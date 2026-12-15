@@ -1,11 +1,4 @@
-import type {
-  DialogueScene,
-  LessonPlan,
-  Mission,
-  QuizQuestion,
-  SimulationValues,
-  SourcedValue,
-} from './types'
+import type { DialogueScene, LessonPlan, MetalId, Mission, QuizQuestion, SimulationValues } from './types'
 
 export interface ContentBundle {
   missions: Mission[]
@@ -25,17 +18,35 @@ function duplicateIds(kind: string, items: { id: string }[]): string[] {
   return problems
 }
 
-function sourceProblems(group: string, values: Partial<Record<string, SourcedValue>>): string[] {
+/**
+ * Walks the simulation data: every number must have a `source` on itself or an
+ * object above it, and every source must be non-empty (and say PLACEHOLDER if
+ * it is one).
+ */
+function sourceProblems(node: unknown, path: string, covered: boolean): string[] {
+  if (typeof node === 'number') return covered ? [] : [`Simulation value ${path} has no source`]
+  if (Array.isArray(node)) return node.flatMap((n, i) => sourceProblems(n, `${path}[${i}]`, covered))
+  if (typeof node !== 'object' || node === null) return []
+  const o = node as Record<string, unknown>
   const problems: string[] = []
-  for (const [key, v] of Object.entries(values)) {
-    if (!v) continue
-    if (v.source.trim() === '') {
-      problems.push(`Simulation value ${group}.${key} has no source`)
-    } else if (v.placeholder && !v.source.startsWith('PLACEHOLDER')) {
-      problems.push(`Simulation value ${group}.${key} is a placeholder but its source doesn't start with "PLACEHOLDER"`)
+  let coversChildren = covered
+  if (typeof o.source === 'string') {
+    if (o.source.trim() === '') {
+      problems.push(`Simulation value ${path} has no source`)
+    } else if (o.placeholder === true && !o.source.startsWith('PLACEHOLDER')) {
+      problems.push(`Simulation value ${path} is a placeholder but its source doesn't start with "PLACEHOLDER"`)
     }
+    coversChildren = true
+  }
+  for (const [key, value] of Object.entries(o)) {
+    if (key === 'source') continue
+    problems.push(...sourceProblems(value, path ? `${path}.${key}` : key, coversChildren))
   }
   return problems
+}
+
+function samePair(x: [MetalId, MetalId], y: [MetalId, MetalId]): boolean {
+  return (x[0] === y[0] && x[1] === y[1]) || (x[0] === y[1] && x[1] === y[0])
 }
 
 /** Checks content for broken references and unsourced numbers. Returns one sentence per problem. */
@@ -64,7 +75,12 @@ export function validateContent(c: ContentBundle): string[] {
       problems.push(`Lesson plan "${lp.id}" points at missing mission "${lp.missionId}"`)
     }
   }
-  problems.push(...sourceProblems('potentialsV', c.simulation.potentialsV))
-  problems.push(...sourceProblems('environmentFactors', c.simulation.environmentFactors))
+  for (const q of c.quiz) {
+    const pair = q.galvanicPair
+    if (pair && c.simulation.unconfirmedPairs.some((r) => samePair(r.applies, pair))) {
+      problems.push(`Quiz question "${q.id}" uses unconfirmed pair ${pair[0]}–${pair[1]}`)
+    }
+  }
+  problems.push(...sourceProblems(c.simulation, '', false))
   return problems
 }

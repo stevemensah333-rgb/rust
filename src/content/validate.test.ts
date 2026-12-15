@@ -4,7 +4,7 @@ import { lessonPlans } from './lessonPlans'
 import { missions } from './missions'
 import { quiz } from './quiz'
 import { simulation } from './simulation'
-import type { DialogueScene, LessonPlan, Mission, QuizQuestion } from './types'
+import type { DialogueScene, LessonPlan, MetalId, Mission, QuizQuestion } from './types'
 import { type ContentBundle, validateContent } from './validate'
 
 const shipped: ContentBundle = { missions, dialogue, quiz, lessonPlans, simulation }
@@ -14,7 +14,7 @@ const empty = (): ContentBundle => ({
   dialogue: [],
   quiz: [],
   lessonPlans: [],
-  simulation: { potentialsV: {}, environmentFactors: {} },
+  simulation: structuredClone(simulation),
 })
 
 const scene = (id: string): DialogueScene => ({
@@ -61,6 +61,7 @@ describe('validateContent', () => {
       choices: [{ id: 'a', text: 'Zinc' }],
       correctChoiceId: 'a',
       hint: null,
+      galvanicPair: null,
     }
     const lp: LessonPlan = {
       id: 'lp1',
@@ -80,7 +81,7 @@ describe('validateContent', () => {
 
   it('flags a simulation value without a source', () => {
     const c = empty()
-    c.simulation.potentialsV.Cu = { value: 0, unit: 'V', source: '', placeholder: false }
+    c.simulation.potentialsV.Cu.source = ''
     const problems = validateContent(c)
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain('Cu')
@@ -88,14 +89,32 @@ describe('validateContent', () => {
 
   it('flags a placeholder value whose source does not start with "PLACEHOLDER"', () => {
     const c = empty()
-    c.simulation.environmentFactors.chloride = {
-      value: 1,
-      unit: '×',
-      source: 'guess',
-      placeholder: true,
-    }
+    c.simulation.voltmeterJitterV = { value: 0.01, unit: 'V', source: 'guess', placeholder: true }
     const problems = validateContent(c)
     expect(problems).toHaveLength(1)
-    expect(problems[0]).toContain('chloride')
+    expect(problems[0]).toContain('voltmeterJitterV')
+  })
+
+  it('flags a simulation number with no source anywhere above it', () => {
+    const c = empty()
+    ;(c.simulation as unknown as Record<string, unknown>).extra = { x: 1 }
+    expect(validateContent(c)).toEqual(['Simulation value extra.x has no source'])
+  })
+
+  it('flags a quiz question that uses an unconfirmed pair, in either order', () => {
+    const q = (id: string, pair: [MetalId, MetalId]): QuizQuestion => ({
+      id,
+      missionId: null,
+      prompt: 'Which metal will corrode?',
+      choices: [{ id: 'a', text: 'This one' }],
+      correctChoiceId: 'a',
+      hint: null,
+      galvanicPair: pair,
+    })
+    const c = { ...empty(), quiz: [q('q1', ['Sn', 'Cu']), q('q2', ['Cu', 'Sn']), q('q3', ['Zn', 'Cu'])] }
+    expect(validateContent(c)).toEqual([
+      'Quiz question "q1" uses unconfirmed pair Sn–Cu',
+      'Quiz question "q2" uses unconfirmed pair Cu–Sn',
+    ])
   })
 })
