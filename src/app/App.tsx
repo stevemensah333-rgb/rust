@@ -9,11 +9,10 @@ import { StudentScreen } from './screens/StudentScreen'
 import { TeacherScreen } from './screens/TeacherScreen'
 import { useRoute } from './useRoute'
 
-const SCREENS: Record<Route, () => React.JSX.Element> = {
+const SCREENS: Record<Exclude<Route, 'data'>, () => React.JSX.Element> = {
   explore: ExploreScreen,
   student: StudentScreen,
   teacher: TeacherScreen,
-  data: DataScreen,
 }
 
 const NAV: Route[] = ['explore', 'student', 'teacher', 'data']
@@ -33,7 +32,6 @@ export default function App() {
     rootRef.current?.querySelector<HTMLElement>('h1')?.focus()
   }, [route])
 
-  const Screen = SCREENS[route]
   return (
     <div ref={rootRef} data-storage={storage}>
       {storage === 'unavailable' && <StorageWarning />}
@@ -48,7 +46,12 @@ export default function App() {
           ))}
         </ul>
       </nav>
-      <Screen />
+      {route === 'data' ? <DataScreen storage={storage} /> : <ScreenFor route={route} />}
     </div>
   )
+}
+
+function ScreenFor({ route }: { route: Exclude<Route, 'data'> }) {
+  const Screen = SCREENS[route]
+  return <Screen />
 }

@@ -1,0 +1,117 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { strings } from '../content/strings'
+import { BACKUP_FORMAT, backupFileName, exportBackup, parseBackup, restoreBackup, type BackupFile } from './backup'
+import { db } from './db'
+import { putRecord } from './records'
+import { SCHEMA_VERSION } from './schema'
+
+beforeEach(async () => {
+  await db.delete()
+  await db.open()
+})
+
+async function seed() {
+  await putRecord('profiles', { id: 'p1', nickname: 'Ama', classId: 'c1', createdAt: 1 })
+  await putRecord('progress', {
+    id: 'p1:m1',
+    profileId: 'p1',
+    missionId: 'm1',
+    status: 'solved',
+    stars: 3,
+    checkpoint: { step: 2 },
+    predictions: [{ questionId: 'q1', correct: false }],
+    updatedAt: 2,
+  })
+  await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], createdAt: 3 })
+  await putRecord('results', { id: 'r1', classId: 'c1', nickname: 'Ama', importedAt: 4, payload: { a: 1 } })
+  await db.meta.put({ key: 'note', value: 'x', schemaVersion: SCHEMA_VERSION })
+}
+
+async function snapshot() {
+  return {
+    profiles: await db.profiles.toArray(),
+    progress: await db.progress.toArray(),
+    classes: await db.classes.toArray(),
+    results: await db.results.toArray(),
+  }
+}
+
+function parsed(text: string): BackupFile {
+  const r = parseBackup(text)
+  if (!r.ok) throw new Error(r.error)
+  return r.backup
+}
+
+describe('backup', () => {
+  it('round-trips every table through export, parse and restore', async () => {
+    await seed()
+    const before = await snapshot()
+    const text = await exportBackup()
+    await Promise.all([db.profiles.clear(), db.progress.clear(), db.classes.clear(), db.results.clear()])
+    await restoreBackup(parsed(text))
+    expect(await snapshot()).toEqual(before)
+  })
+
+  it('leaves meta out of the backup', async () => {
+    await seed()
+    const file = JSON.parse(await exportBackup())
+    expect(file.format).toBe(BACKUP_FORMAT)
+    expect(file.schemaVersion).toBe(SCHEMA_VERSION)
+    expect(Object.keys(file.data).sort()).toEqual(['classes', 'profiles', 'progress', 'results'])
+    expect(JSON.stringify(file)).not.toContain('"note"')
+  })
+
+  it('rejects non-JSON, wrong format and missing version with notBackup', () => {
+    for (const text of [
+      'not json',
+      '{"nope":1}',
+      JSON.stringify({ format: 'other', schemaVersion: 1, data: {} }),
+      JSON.stringify({ format: BACKUP_FORMAT, data: {} }),
+      JSON.stringify({ format: BACKUP_FORMAT, schemaVersion: 0, data: {} }),
+      'null',
+    ]) {
+      expect(parseBackup(text)).toEqual({ ok: false, error: strings.backup.notBackup })
+    }
+  })
+
+  it('rejects a newer schemaVersion with newer', async () => {
+    const file = JSON.parse(await exportBackup())
+    file.schemaVersion = SCHEMA_VERSION + 1
+    expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.newer })
+  })
+
+  it('rejects a record without schemaVersion with damaged', async () => {
+    await seed()
+    const file = JSON.parse(await exportBackup())
+    delete file.data.profiles[0].schemaVersion
+    expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.damaged })
+
+    const noTable = JSON.parse(await exportBackup())
+    delete noTable.data.results
+    expect(parseBackup(JSON.stringify(noTable))).toEqual({ ok: false, error: strings.backup.damaged })
+  })
+
+  it('restore replaces existing data rather than merging', async () => {
+    await seed()
+    const text = await exportBackup()
+    await putRecord('profiles', { id: 'extra', nickname: 'Kofi', classId: null, createdAt: 9 })
+    await restoreBackup(parsed(text))
+    expect(await db.profiles.get('extra')).toBeUndefined()
+    expect(await db.profiles.count()).toBe(1)
+  })
+
+  it('restore leaves data untouched when the file is rejected', async () => {
+    await seed()
+    const before = await snapshot()
+    const bad = parsed(await exportBackup())
+    bad.data.profiles = [{ ...bad.data.profiles[0]!, id: 'new' }]
+    // A progress row without an id makes the write fail part-way through.
+    bad.data.progress = [{ ...bad.data.progress[0]!, id: undefined as unknown as string }]
+    await expect(restoreBackup(bad)).rejects.toThrow()
+    expect(await snapshot()).toEqual(before)
+  })
+
+  it('backupFileName uses the local date', () => {
+    expect(backupFileName(new Date(2026, 11, 5))).toBe('rust-coast-backup-2026-12-05.json')
+  })
+})

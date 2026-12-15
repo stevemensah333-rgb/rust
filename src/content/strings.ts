@@ -6,9 +6,26 @@ export const strings = {
   explore: { title: 'Explore the town', body: 'The town is being built. Check back soon.' },
   student: { title: 'Student', body: 'Load a class pack from your teacher to start.' },
   teacher: { title: 'Teacher', body: 'Teacher tools are coming soon.' },
-  data: { title: 'Your data' },
   storage: {
     unavailable:
       "This browser can't save your progress, so it will be lost when you close this page. Open Rust Coast in Chrome or Edge to keep it.",
+  },
+  backup: {
+    title: 'Your data',
+    intro: 'Your progress is saved only on this device. Back it up to a file to keep it safe.',
+    backUp: 'Back up my data',
+    restore: 'Restore from a file',
+    confirm: 'This replaces all progress on this device with the backup. Continue?',
+    confirmYes: 'Replace my data',
+    cancel: 'Cancel',
+    restored: 'Your data is restored.',
+    notBackup: 'This file isn\'t a Rust Coast backup. Pick the file you saved with "Back up my data".',
+    newer: 'This backup comes from a newer version of Rust Coast. Update the app, then try again.',
+    damaged: "This backup is damaged, so it can't be restored. Your data on this device hasn't changed.",
+    restoreFailed: "Something went wrong, so the backup wasn't restored. Your data on this device hasn't changed.",
+    unavailable: "Backup and restore need saved data, and this browser can't save. Open Rust Coast in Chrome or Edge.",
+    installTip:
+      'On an iPad, Safari can delete your progress if you don\'t open Rust Coast for about a week. To keep it, tap Share, then "Add to Home Screen".',
+    version: 'Version',
   },
 } as const
