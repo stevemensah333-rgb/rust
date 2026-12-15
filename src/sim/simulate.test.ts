@@ -46,7 +46,7 @@ describe('fast-forward (spec §4/§6: turn the dial; the structure survives or i
 
   it('sacrificial anodes keep bare steel at 0 until they are used up, then it rusts', () => {
     const s = scenario({ protection: zincAnodes })
-    const life = anodeLifeYears(zincAnodes, 10)
+    const life = anodeLifeYears(zincAnodes, 0.7) // 10 m² × 0.070 A/m²
     expect(simulateSteel(s, life * 0.99).lossUm).toBe(0)
     const out = simulateSteel(s, 10)
     expect(out.anodesUsedUpAtYears).toBeCloseTo(life, 10)
@@ -67,7 +67,7 @@ describe('fast-forward (spec §4/§6: turn the dial; the structure survives or i
   })
 
   it('half the needed current halves the loss', () => {
-    const half = simulateSteel(scenario({ protection: { kind: 'impressed', currentA: 0.5 } }), 10).lossUm
+    const half = simulateSteel(scenario({ protection: { kind: 'impressed', currentA: 0.35 } }), 10).lossUm
     expect(half).toBeCloseTo(425 / 2, 8)
   })
 
@@ -94,35 +94,46 @@ describe('fast-forward (spec §4/§6: turn the dial; the structure survives or i
   })
 })
 
-describe('coatings and cathodic protection together (real pipelines are coated and protected)', () => {
-  it('a painted pipe with a 0.1% scratch makes the same anodes last 1000 times longer', () => {
-    const bareLife = anodeLifeYears(zincAnodes, 10)
-    const painted = simulateSteel(
-      scenario({ coating: { kind: 'paint', scratch: { widthMm: 1, areaFraction: 0.001 } }, protection: zincAnodes }),
+describe('coatings and cathodic protection together (DNV-RP-B401 current demand)', () => {
+  const H = 8760
+  const charge = 2 * 5 * 780 * 0.85 // two 5 kg zinc anodes, A·h
+
+  it('a painted pipe with a 0.1% scratch: paint breakdown (f = 0.1 + 0.1·t) sets how long the anodes last', () => {
+    const s = 0.001
+    const out = simulateSteel(
+      scenario({ coating: { kind: 'paint', scratch: { widthMm: 1, areaFraction: s } }, protection: zincAnodes }),
       50,
     )
-    expect(bareLife * 1000).toBeGreaterThan(50)
-    expect(painted.anodesUsedUpAtYears).toBeNull()
-    expect(painted.lossUm).toBe(0)
+    // Demand = 10 m² × 0.07 A/m² × (s + (1 − s)(0.1 + 0.1 t)) = c0 + k·t until f reaches 1 at 9 years.
+    const c0 = 0.7 * (s + (1 - s) * 0.1)
+    const k = 0.7 * (1 - s) * 0.1
+    const expected = (-c0 + Math.sqrt(c0 * c0 + 2 * k * (charge / H))) / k
+    expect(expected).toBeLessThan(9)
+    expect(out.anodesUsedUpAtYears).toBeCloseTo(expected, 8)
+    const bareLife = charge / (0.7 * H)
+    expect(out.anodesUsedUpAtYears! / bareLife).toBeCloseTo(3.469, 3) // was 1000× when paint never broke down
+    expect(out.lossUm).toBeCloseTo(42.5 * (50 - expected), 6)
   })
 
-  it('unscratched zinc plus anodes: the anodes are not used until the zinc is gone', () => {
+  it('unscratched zinc plus anodes: anodes supply 0.010 A/m² while the zinc lasts (DNV §6.3.11)', () => {
     const out = simulateSteel(scenario({ coating: { kind: 'zinc', scratch: null }, protection: zincAnodes }), 50)
     const zincLife = zincCoatingLifeYears({ kind: 'zinc', scratch: null }, sea)
+    const anodesEnd = charge / (10 * 0.01 * H) // 0.1 A while the zinc lasts
+    expect(anodesEnd).toBeLessThan(zincLife)
+    expect(out.anodesUsedUpAtYears).toBeCloseTo(anodesEnd, 8)
     expect(out.coatingGoneAtYears).toBeCloseTo(zincLife, 10)
-    expect(out.anodesUsedUpAtYears).toBeCloseTo(zincLife + anodeLifeYears(zincAnodes, 10), 10)
-    expect(out.lossUm).toBeCloseTo(42.5 * (50 - out.anodesUsedUpAtYears!), 8)
+    expect(out.lossUm).toBeCloseTo(42.5 * (50 - zincLife), 6) // the zinc still protects after the anodes are gone
   })
 
-  it('a small impressed current fully protects a well-painted structure it could not protect bare', () => {
-    const current = { kind: 'impressed', currentA: 0.01 } as const
-    const painted = scenario({
-      steelAreaM2: 100,
-      coating: { kind: 'paint', scratch: { widthMm: 1, areaFraction: 0.001 } },
-      protection: current,
-    })
-    expect(simulateSteel(painted, 50).lossUm).toBeCloseTo(0, 9)
-    expect(simulateSteel(scenario({ steelAreaM2: 100, protection: current }), 1).lossUm).toBeCloseTo(42.5 * 0.999, 8)
+  it('an impressed current sized for new paint falls behind as the paint breaks down', () => {
+    const coating = { kind: 'paint', scratch: { widthMm: 1, areaFraction: 0.001 } } as const
+    const startDemand = 100 * 0.07 * (0.001 + 0.999 * 0.1)
+    const sized = scenario({ steelAreaM2: 100, coating, protection: { kind: 'impressed', currentA: startDemand } })
+    const year1 = simulateSteel(sized, 1).lossUm
+    expect(year1).toBeGreaterThan(0)
+    expect(year1).toBeLessThan(42.5)
+    const full = scenario({ steelAreaM2: 100, coating, protection: { kind: 'impressed', currentA: 7 } })
+    expect(simulateSteel(full, 50).lossUm).toBeCloseTo(0, 9)
   })
 
   it.each([0, -1, Number.NaN])('rejects a structure of %s m²', (steelAreaM2) => {

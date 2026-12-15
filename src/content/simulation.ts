@@ -33,6 +33,14 @@ const EXAM_PREP =
   'https://open-exam-prep.com/study-guides/ampp-cp-1-tester/principles-of-cp/sacrificial-anode-materials'
 const MICHELS_POWELL = 'https://www.copper.org/applications/marine/cuni/pdf/splash_zone_michels_powell.pdf'
 
+/** A value read directly from DNV-RP-B401 (October 2010, amended April 2011). */
+const dnv = (value: number, unit: string, where: string) => ({
+  value,
+  unit,
+  source: `Verified primary: DNV-RP-B401 (2010, amended 2011) ${where} ${DNV}`,
+  placeholder: false,
+})
+
 const series = (low: number, high: number) => ({
   low,
   high,
@@ -275,10 +283,35 @@ export const simulation: SimulationValues = {
     source: `Secondary: Michels & Powell, CP does not work in the splash zone; NPL Guide No. 5 §3.4 (verified primary) for dry air ${MICHELS_POWELL} ${NPL}`,
   },
 
-  protectionCurrentDensityAPerM2: {
-    value: 0.1,
-    unit: 'A/m²',
-    source: 'PLACEHOLDER: no current density in science-sources.md; retrieve DNV-RP-B401 design current densities',
-    placeholder: true,
+  // Verified primary: DNV-RP-B401 (October 2010, amended April 2011), read directly. Mean design
+  // current densities are used for anode life (DNV §6.3). Bare steel, seawater, 0–30 m depth.
+  currentDensity: {
+    seawaterMeanAPerM2: {
+      tropical: dnv(0.07, 'A/m²', 'Table 10-2, mean design current density, tropical (> 20 °C), 0–30 m'),
+      subTropical: dnv(0.08, 'A/m²', 'Table 10-2, mean design current density, sub-tropical (12–20 °C), 0–30 m'),
+      temperate: dnv(0.1, 'A/m²', 'Table 10-2, mean design current density, temperate (7–12 °C), 0–30 m'),
+      arctic: dnv(0.12, 'A/m²', 'Table 10-2, mean design current density, arctic (< 7 °C), 0–30 m'),
+    },
+    // Climatic regions by surface water temperature, Table 10-2 header.
+    regionLowerBoundC: {
+      tropical: dnv(20, '°C', 'Table 10-2 climatic regions: tropical is > 20 °C'),
+      subTropical: dnv(12, '°C', 'Table 10-2 climatic regions: sub-tropical is 12–20 °C'),
+      temperate: dnv(7, '°C', 'Table 10-2 climatic regions: temperate is 7–12 °C'),
+    },
+    otherElectrolytesAPerM2: {
+      value: 0.1,
+      unit: 'A/m²',
+      source:
+        'PLACEHOLDER: DNV-RP-B401 covers seawater only (its 0.020 A/m² §6.3.8 figure is for seabed sediments, not onshore soil); no soil or fresh-water figure in science-sources.md',
+      placeholder: true,
+    },
+    zincCoatedAPerM2: dnv(0.01, 'A/m²', '§6.3.11, components coated with zinc, initial/final and mean'),
+  },
+
+  // Verified primary: DNV-RP-B401 §6.4.2 f_c = a + b·t; Table 10-4 Category I (one layer of epoxy
+  // paint, min. 20 µm DFT), 0–30 m — the simplest paint system in the table.
+  paintBreakdown: {
+    a: dnv(0.1, '', 'Table 10-4, coating breakdown constant a, Category I'),
+    b: dnv(0.1, '1/year', 'Table 10-4, coating breakdown constant b, Category I, 0–30 m'),
   },
 }

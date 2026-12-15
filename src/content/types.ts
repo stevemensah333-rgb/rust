@@ -116,5 +116,19 @@ export interface SimulationValues {
   anodeUtilisation: SourcedValue
   anodePassivatesIn: SourcedRule<{ metal: AnodeMetal; environments: EnvironmentKind[] }>[]
   noCathodicProtectionIn: SourcedRule<EnvironmentKind[]>
-  protectionCurrentDensityAPerM2: SourcedValue
+  /** Cathodic-protection current needed per m², by surface (DNV-RP-B401). */
+  currentDensity: {
+    /** Bare steel in seawater, mean design values, 0–30 m, by climatic region (surface water temperature). */
+    seawaterMeanAPerM2: Record<ClimaticRegion, SourcedValue>
+    /** Lower temperature bound of each region: tropical is above it, the others at or above it. */
+    regionLowerBoundC: Record<Exclude<ClimaticRegion, 'arctic'>, SourcedValue>
+    /** Bare steel in soil or fresh water (DNV covers seawater only). */
+    otherElectrolytesAPerM2: SourcedValue
+    /** Zinc-coated steel. */
+    zincCoatedAPerM2: SourcedValue
+  }
+  /** Paint coating breakdown factor f = a + b·t (t in years), capped at 1. */
+  paintBreakdown: { a: SourcedValue; b: SourcedValue }
 }
+
+export type ClimaticRegion = 'tropical' | 'subTropical' | 'temperate' | 'arctic'

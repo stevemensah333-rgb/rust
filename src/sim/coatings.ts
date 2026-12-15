@@ -66,18 +66,6 @@ export function exposedSteelRate(coating: Coating, env: Environment, values: Sim
 }
 
 /**
- * Share of the steel surface that is exposed (what cathodic protection has to
- * protect), 0..1. `coatingIntact` is false once a zinc coating is used up.
- */
-export function exposedSteelShare(coating: Coating, coatingIntact: boolean): number {
-  if (coating.kind === 'none') return 1
-  if (coating.kind === 'zinc' && !coatingIntact) return 1
-  if (coating.scratch === null) return 0
-  checkScratch(coating.scratch)
-  return coating.scratch.areaFraction
-}
-
-/**
  * Years until the zinc coating is used up. Zinc corrodes at its own rate,
  * faster when a scratch makes it protect the steel (zinc is the anode, the
  * exposed steel the cathode).

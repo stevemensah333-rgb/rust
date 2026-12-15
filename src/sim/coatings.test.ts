@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Coating, exposedSteelRate, exposedSteelShare, zincCoatingLifeYears } from './coatings'
+import { type Coating, exposedSteelRate, zincCoatingLifeYears } from './coatings'
 import { selfCorrosionRate } from './environment'
 
 const sea = { kind: 'seawater', temperatureC: 25 } as const
@@ -101,17 +101,3 @@ describe('impossible scratches', () => {
   })
 })
 
-describe('how much steel is exposed (what cathodic protection has to protect)', () => {
-  it('is all of it for bare steel, none for an unscratched coating, the scratch share otherwise', () => {
-    expect(exposedSteelShare({ kind: 'none' }, true)).toBe(1)
-    for (const kind of ['paint', 'zinc', 'tin'] as const) {
-      expect(exposedSteelShare({ kind, scratch: null }, true)).toBe(0)
-      expect(exposedSteelShare({ kind, scratch: scratch(1, 0.001) }, true)).toBe(0.001)
-    }
-  })
-
-  it('is all of it once a zinc coating has been used up', () => {
-    expect(exposedSteelShare({ kind: 'zinc', scratch: null }, false)).toBe(1)
-    expect(exposedSteelShare({ kind: 'zinc', scratch: scratch(1, 0.001) }, false)).toBe(1)
-  })
-})
