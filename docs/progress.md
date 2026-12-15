@@ -18,7 +18,7 @@ Branch `m1-foundation`. Plan: `docs/superpowers/plans/2026-12-15-m1-foundation.m
 ### Evidence (15 December 2026)
 - `npm run typecheck`: clean.
 - `npm test`: 7 files, 53 tests passed (including field-by-field checks that reject damaged backup records, and a check that the app accepts its own backups).
-- `npm run build`: both outputs built. Budgets: `dist/` 344.1 KB of 5 MB; `rust-coast.html` 319.0 KB of 5 MB; first-screen JS 100.4 KB gzipped of 500 KB.
+- `npm run build`: both outputs built. Budgets: `dist/` 344.3 KB of 5 MB; `rust-coast.html` 319.2 KB of 5 MB; first-screen JS 100.4 KB gzipped of 500 KB.
 - `npm run test:e2e`: 9 passed (Chromium). Every test fails automatically if the app requests another site, from any page or the service worker. The tests cover:
   - working offline after the first visit
   - a deep link opening offline
