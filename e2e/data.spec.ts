@@ -1,0 +1,50 @@
+import { readFileSync } from 'node:fs'
+import { expect, test } from '@playwright/test'
+import { sameOrigin, trackForeignRequests } from './helpers.ts'
+
+test('backs up and restores through the Your data screen', async ({ page }) => {
+  const foreign = trackForeignRequests(page, sameOrigin)
+  await page.goto('/#/data')
+  await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Back up my data' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(/^rust-coast-backup-\d{4}-\d{2}-\d{2}\.json$/)
+
+  // Change the explore nickname in the file, so we can see the restore stick.
+  const backup = JSON.parse(readFileSync(await download.path(), 'utf8'))
+  backup.data.profiles[0].nickname = 'Restored Ama'
+  await page.getByLabel('Restore from a file').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  })
+  await page.getByRole('button', { name: 'Replace my data' }).click()
+  await expect(page.getByRole('status')).toHaveText('Your data is restored.')
+
+  await page.reload()
+  await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
+  const nickname = await page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const open = indexedDB.open('rust-coast')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const get = open.result.transaction('profiles').objectStore('profiles').get('explore')
+          get.onsuccess = () => resolve(get.result.nickname)
+          get.onerror = () => reject(get.error)
+        }
+      }),
+  )
+  expect(nickname).toBe('Restored Ama')
+
+  await page.getByLabel('Restore from a file').setInputFiles({
+    name: 'nope.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"nope":1}'),
+  })
+  await expect(page.getByRole('status')).toContainText("isn't a Rust Coast backup")
+  expect(foreign).toEqual([])
+})

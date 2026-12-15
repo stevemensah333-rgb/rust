@@ -1,0 +1,53 @@
+import { readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { expect, test } from '@playwright/test'
+import { localOnly, trackForeignRequests } from './helpers.ts'
+
+const url = pathToFileURL(resolve('dist-single/rust-coast.html')).href
+
+test('opens from file:// and every route renders', async ({ page }) => {
+  const foreign = trackForeignRequests(page, localOnly)
+  for (const [hash, heading] of [
+    ['', 'Explore the town'],
+    ['#/student', 'Student'],
+    ['#/teacher', 'Teacher'],
+    ['#/data', 'Your data'],
+  ]) {
+    await page.goto(url + hash)
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+  }
+  expect(foreign).toEqual([])
+})
+
+test('storage works or the warning shows', async ({ page }, testInfo) => {
+  await page.goto(url)
+  const root = page.locator('[data-storage]')
+  await expect(root).not.toHaveAttribute('data-storage', 'pending')
+  const state = await root.getAttribute('data-storage')
+  testInfo.annotations.push({ type: 'file:// storage', description: String(state) })
+  const warning = page.getByRole('alert')
+  if (state === 'unavailable') await expect(warning).toBeVisible()
+  else {
+    expect(state).toBe('ok')
+    await expect(warning).toHaveCount(0)
+  }
+})
+
+test('registers no service worker', async ({ page }) => {
+  await page.goto(url)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  const count = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return 0
+    try {
+      return (await navigator.serviceWorker.getRegistrations()).length
+    } catch {
+      return 0 // file:// pages may not be allowed to ask
+    }
+  })
+  expect(count).toBe(0)
+})
+
+test('dist-single holds only rust-coast.html', () => {
+  expect(readdirSync('dist-single')).toEqual(['rust-coast.html'])
+})
