@@ -1,10 +1,13 @@
 import { test as base, expect, type Page } from '@playwright/test'
 
-export const PWA_ORIGIN = 'http://localhost:4173'
-
-/** The only places the app may load from: the local preview server, or the file itself. */
-export function isAllowedRequest(url: URL): boolean {
-  return url.origin === PWA_ORIGIN || ['file:', 'data:', 'blob:', 'about:'].includes(url.protocol)
+/**
+ * The only places the app may load from: the file itself, plus the preview
+ * server for the PWA projects (the ones with a baseURL). The single file must
+ * never reach the server: it won't exist on a USB stick.
+ */
+export function isAllowedRequest(url: URL, serverOrigin: string | null): boolean {
+  if (serverOrigin !== null && url.origin === serverOrigin) return true
+  return ['file:', 'data:', 'blob:', 'about:'].includes(url.protocol)
 }
 
 /**
@@ -14,10 +17,11 @@ export function isAllowedRequest(url: URL): boolean {
  */
 export const test = base.extend<{ foreignRequests: string[] }>({
   foreignRequests: [
-    async ({ context }, use) => {
+    async ({ context, baseURL }, use) => {
+      const serverOrigin = baseURL ? new URL(baseURL).origin : null
       const foreign: string[] = []
       context.on('request', (req) => {
-        if (!isAllowedRequest(new URL(req.url()))) foreign.push(req.url())
+        if (!isAllowedRequest(new URL(req.url()), serverOrigin)) foreign.push(req.url())
       })
       await use(foreign)
       expect(foreign, 'requests to other sites').toEqual([])
