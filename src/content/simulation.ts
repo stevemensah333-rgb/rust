@@ -103,8 +103,10 @@ export const simulation: SimulationValues = {
   galvanicFullEffectV: {
     value: 0.15,
     unit: 'V',
-    // Secondary: anodic-index limit for paired metals in harsh/salt environments.
-    source: `Secondary: Engineers Edge anodic index, 0.15 V limit in harsh/salt environments ${ENGINEERS_EDGE}`,
+    // Derived (modelling choice): Engineers Edge gives 0.15 V as a compatibility limit on its
+    // anodic-index scale (not directly comparable to SCE); the model uses it as the point where
+    // the galvanic effect reaches full strength.
+    source: `Derived (researcher modelling choice): full-strength point set at the Engineers Edge 0.15 V harsh/salt-environment compatibility limit (secondary; anodic-index scale, not SCE) ${ENGINEERS_EDGE}`,
     placeholder: false,
   },
   areaRatioExponent: {

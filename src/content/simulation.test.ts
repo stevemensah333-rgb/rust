@@ -75,4 +75,8 @@ describe('simulation data file', () => {
       expect(a.potentialV.value).toBeLessThan(simulation.steelProtectionPotentialV.value)
     }
   })
+
+  it('labels the 0.15 V full-effect point as a modelling choice, not as what its source measured', () => {
+    expect(simulation.galvanicFullEffectV.source).toMatch(/^Derived \(researcher modelling choice\)/)
+  })
 })
