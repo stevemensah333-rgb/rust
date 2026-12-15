@@ -23,6 +23,8 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
   await expect(page.getByText('This replaces all progress on this device with the backup. Continue?')).toBeFocused()
   await page.getByRole('button', { name: 'Replace my data' }).click()
   await expect(page.getByRole('status')).toHaveText('Your data is restored.')
+  // The confirm button is gone, so focus must land on the result, not fall back to the page.
+  await expect(page.getByRole('status')).toBeFocused()
 
   await page.reload()
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
@@ -39,6 +41,15 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
       }),
   )
   expect(nickname).toBe('Restored Ama')
+
+  // Cancelling returns focus to the file picker.
+  await page.getByLabel('Restore from a file').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  })
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByLabel('Restore from a file')).toBeFocused()
 
   await page.getByLabel('Restore from a file').setInputFiles({
     name: 'nope.json',

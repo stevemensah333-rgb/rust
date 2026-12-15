@@ -28,10 +28,22 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
   const [pending, setPending] = useState<BackupFile | null>(null)
   const usable = storage === 'ok'
   const confirmRef = useRef<HTMLParagraphElement>(null)
+  const statusRef = useRef<HTMLParagraphElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  // Where focus goes once the question closes (its buttons disappear with it).
+  const focusAfterClose = useRef<'status' | 'file' | null>(null)
 
-  // Move focus to the question so keyboard and screen-reader users know a choice is waiting.
+  // Keyboard and screen-reader users land on the question when it opens,
+  // and on the result (or back on the file picker) when it closes.
   useEffect(() => {
-    if (pending) confirmRef.current?.focus()
+    if (pending) {
+      confirmRef.current?.focus()
+      return
+    }
+    const target = focusAfterClose.current
+    focusAfterClose.current = null
+    if (target === 'status') statusRef.current?.focus()
+    if (target === 'file') fileRef.current?.focus()
   }, [pending])
 
   async function onBackUp() {
@@ -60,6 +72,12 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
     } catch {
       setMessage(t.restoreFailed)
     }
+    focusAfterClose.current = 'status'
+    setPending(null)
+  }
+
+  function onCancel() {
+    focusAfterClose.current = 'file'
     setPending(null)
   }
 
@@ -77,7 +95,13 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
       <p>
         <label>
           {t.restore}{' '}
-          <input type="file" accept=".json,application/json" onChange={onFile} disabled={!usable} />
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={onFile}
+            disabled={!usable}
+          />
         </label>
       </p>
       {pending && (
@@ -88,12 +112,14 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
           <button type="button" onClick={onConfirm}>
             {t.confirmYes}
           </button>{' '}
-          <button type="button" onClick={() => setPending(null)}>
+          <button type="button" onClick={onCancel}>
             {t.cancel}
           </button>
         </div>
       )}
-      <p role="status">{message}</p>
+      <p ref={statusRef} role="status" tabIndex={-1}>
+        {message}
+      </p>
       <p>
         {t.version}: {__BUILD_ID__}
       </p>
