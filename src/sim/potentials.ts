@@ -4,7 +4,7 @@ import type { MetalId, SimulationValues } from '../content/types'
 import { nominal } from './values'
 
 export interface GalvanicCouple {
-  /** The more active metal (more negative potential): it corrodes. */
+  /** The more active metal (more negative potential): it corrodes. Null for the same metal, or below the 50 mV threshold. */
   anode: MetalId | null
   /** The more noble metal: it is protected. */
   cathode: MetalId | null
@@ -31,10 +31,13 @@ export function galvanicCouple(a: MetalId, b: MetalId, values: SimulationValues 
   const [anode, cathode] = nominal(pa) <= nominal(pb) ? [a, b] : [b, a]
   const an = values.potentialsV[anode]
   const ca = values.potentialsV[cathode]
+  const nominalV = nominal(ca) - nominal(an)
+  // Below the galvanic threshold neither metal is clearly the anode (NPL §3.1).
+  const clear = nominalV >= values.galvanicThresholdV.value
   return {
-    anode,
-    cathode,
-    nominalV: nominal(ca) - nominal(an),
+    anode: clear ? anode : null,
+    cathode: clear ? cathode : null,
+    nominalV,
     // Smallest gap: cathode's most active end vs anode's most noble end; largest: the opposite ends.
     rangeV: [Math.max(0, ca.low - an.high), ca.high - an.low],
     confidence,
@@ -52,8 +55,8 @@ export function voltmeterReading(
   rng: () => number,
   values: SimulationValues = simulation,
 ): number {
+  if (a === b) return 0
   const c = galvanicCouple(a, b, values)
-  if (c.anode === null) return 0
   const jittered = c.nominalV + (2 * rng() - 1) * values.voltmeterJitterV.value
   const clamped = Math.min(c.rangeV[1], Math.max(c.rangeV[0], jittered))
   return Math.round(clamped * 100) / 100

@@ -37,7 +37,6 @@ describe('galvanic couples (spec §6: each metal has a potential; the more activ
       expect(isUnconfirmedPair(b, a)).toBe(true)
       const c = galvanicCouple(b, a)
       expect(c.confidence).toBe('unconfirmed')
-      expect(c.anode).not.toBeNull()
       expect(Number.isFinite(c.nominalV)).toBe(true)
     }
   })
@@ -46,6 +45,21 @@ describe('galvanic couples (spec §6: each metal has a potential; the more activ
     const confirmed = PAIRS.filter(([a, b]) => !isUnconfirmedPair(a, b))
     expect(confirmed).toHaveLength(18)
     for (const [a, b] of confirmed) expect(galvanicCouple(a, b).confidence).toBe('confirmed')
+  })
+
+  it('names no anode below the 50 mV threshold, but the meter still reads the small difference', () => {
+    const c = galvanicCouple('Sn', 'Cu')
+    expect(c.anode).toBeNull()
+    expect(c.cathode).toBeNull()
+    expect(c.nominalV).toBeCloseTo(0.02, 10)
+    expect(voltmeterReading('Sn', 'Cu', () => 0.5)).toBeCloseTo(0.02, 10)
+  })
+
+  it('names an anode for every pair at or above the threshold, and none below it', () => {
+    for (const [a, b] of PAIRS) {
+      const c = galvanicCouple(a, b)
+      expect(c.anode === null).toBe(c.nominalV < 0.05)
+    }
   })
 
   it('reads 0 V with no anode for the same metal on both clips', () => {
