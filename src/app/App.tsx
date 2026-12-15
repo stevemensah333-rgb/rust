@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { strings } from '../content/strings'
 import { routeHref, type Route } from './router'
+import { UpdatePrompt } from './UpdatePrompt'
 import { StorageWarning } from './StorageWarning'
 import { useStorageState } from './useStorageState'
 import { DataScreen } from './screens/DataScreen'
@@ -34,6 +35,7 @@ export default function App() {
 
   return (
     <div ref={rootRef} data-storage={storage}>
+      <UpdatePrompt />
       {storage === 'unavailable' && <StorageWarning />}
       <nav aria-label={strings.appName}>
         <ul>

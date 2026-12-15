@@ -10,6 +10,7 @@ export const strings = {
     unavailable:
       "This browser can't save your progress, so it will be lost when you close this page. Open Rust Coast in Chrome or Edge to keep it.",
   },
+  update: { ready: 'A new version is ready. Reload to update.', reload: 'Reload' },
   backup: {
     title: 'Your data',
     intro: 'Your progress is saved only on this device. Back it up to a file to keep it safe.',

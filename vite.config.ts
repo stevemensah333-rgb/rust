@@ -1,9 +1,43 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
+import { viteSingleFile } from 'vite-plugin-singlefile'
 
-export default defineConfig({
-  plugins: [react()],
-  define: {
-    __BUILD_ID__: JSON.stringify(process.env.BUILD_ID ?? new Date().toISOString()),
-  },
+// Two outputs from one config:
+//   default mode → installable PWA in dist/
+//   --mode single → one self-contained HTML file in dist-single/ (works from file://)
+export default defineConfig(({ mode }) => {
+  const single = mode === 'single'
+  return {
+    base: single ? './' : '/',
+    publicDir: single ? false : 'public',
+    define: {
+      __BUILD_ID__: JSON.stringify(process.env.BUILD_ID ?? new Date().toISOString()),
+    },
+    build: single ? { outDir: 'dist-single', emptyOutDir: true } : {},
+    plugins: [
+      react(),
+      VitePWA({
+        // Service workers can't run from file://, so the single file gets none.
+        disable: single,
+        registerType: 'prompt',
+        injectRegister: false,
+        manifest: {
+          name: 'Rust Coast',
+          short_name: 'Rust Coast',
+          start_url: '.',
+          display: 'standalone',
+          theme_color: '#1E6FA8',
+          background_color: '#BFE6EE',
+          icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,mp3,ogg,json}'],
+          navigateFallback: 'index.html',
+          cleanupOutdatedCaches: true,
+        },
+      }),
+      ...(single ? [viteSingleFile()] : []),
+    ],
+  }
 })
