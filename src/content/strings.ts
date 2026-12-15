@@ -7,4 +7,8 @@ export const strings = {
   student: { title: 'Student', body: 'Load a class pack from your teacher to start.' },
   teacher: { title: 'Teacher', body: 'Teacher tools are coming soon.' },
   data: { title: 'Your data' },
+  storage: {
+    unavailable:
+      "This browser can't save your progress, so it will be lost when you close this page. Open Rust Coast in Chrome or Edge to keep it.",
+  },
 } as const

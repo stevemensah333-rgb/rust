@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { strings } from '../content/strings'
 import { routeHref, type Route } from './router'
+import { StorageWarning } from './StorageWarning'
+import { useStorageState } from './useStorageState'
 import { DataScreen } from './screens/DataScreen'
 import { ExploreScreen } from './screens/ExploreScreen'
 import { StudentScreen } from './screens/StudentScreen'
@@ -18,6 +20,7 @@ const NAV: Route[] = ['explore', 'student', 'teacher', 'data']
 
 export default function App() {
   const route = useRoute()
+  const storage = useStorageState()
   const rootRef = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
 
@@ -32,7 +35,8 @@ export default function App() {
 
   const Screen = SCREENS[route]
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} data-storage={storage}>
+      {storage === 'unavailable' && <StorageWarning />}
       <nav aria-label={strings.appName}>
         <ul>
           {NAV.map((r) => (
