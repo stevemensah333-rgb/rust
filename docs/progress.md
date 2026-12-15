@@ -17,17 +17,17 @@ Branch `m1-foundation`. Plan: `docs/superpowers/plans/2026-12-15-m1-foundation.m
 
 ### Evidence (15 December 2026)
 - `npm run typecheck`: clean.
-- `npm test`: 7 files, 42 tests passed.
+- `npm test`: 7 files, 52 tests passed (including field-by-field checks that reject damaged backup records).
 - `npm run build`: both outputs built. Budgets: `dist/` 343.4 KB of 5 MB; `rust-coast.html` 318.3 KB of 5 MB; first-screen JS 100.1 KB gzipped of 500 KB.
-- `npm run test:e2e`: 8 passed (Chromium). The tests cover:
+- `npm run test:e2e`: 9 passed (Chromium). Every test fails automatically if the app requests another site, from any page or the service worker. The tests cover:
   - working offline after the first visit
   - a deep link opening offline
-  - no requests to other sites
   - backup download, then restore, surviving a reload
   - a bad file being rejected
   - the update prompt after a rebuild
   - the single file opening from `file://` with every route
   - the single file having working storage (Chromium: `ok`) and no service worker
+  - blocked storage: the warning shows and backup and restore are disabled
 - The offline test was checked to be real: with service workers blocked, the same offline reload fails.
 
 ### Not yet checked
@@ -38,6 +38,12 @@ Branch `m1-foundation`. Plan: `docs/superpowers/plans/2026-12-15-m1-foundation.m
 ### What's next
 1. Style guide (spec §9): palette, the bundled Bricolage Grotesque and Atkinson Hyperlegible fonts, shapes.
 2. The shipyard mission end to end (spec §13 item 3), starting with the cited research pass for simulation values.
+
+### Known small issues (from review, deferred)
+- If the database never finishes opening, the app waits forever without a warning.
+- A failed backup download or file read shows no message.
+- A few visible words live outside `strings.ts` (the default nickname "Explorer", the app name in the manifest).
+- `npm run test:e2e` rebuilds `dist/` during the update test; run `npm run build` again before deploying from a local folder.
 
 ### Open questions
 - **Persistent storage at startup:** the app asks for it on first open. Chrome decides silently, but Firefox shows a permission prompt, which sits awkwardly with "opens straight into the town, no setup" (spec §4). Should the request move to the first real progress (first mission or first backup)?
