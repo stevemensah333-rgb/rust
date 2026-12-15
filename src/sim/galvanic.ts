@@ -58,8 +58,12 @@ export function coupledRates(input: CoupleInput, env: Environment, values: Simul
   const aIsAnode = couple.anode === input.a
   const [anodeArea, cathodeArea] = aIsAnode ? [input.areaA, input.areaB] : [input.areaB, input.areaA]
   const factor = areaFactor(cathodeArea / anodeArea, strength, values)
-  const cathodeShare = 1 - strength
+  const [anodeSelf, cathodeSelf] = aIsAnode ? [selfA, selfB] : [selfB, selfA]
+  const anodeRate = anodeSelf * factor
+  // Spec §6: the anode corrodes faster and the noble metal is protected. Some
+  // own rates are placeholders, so the cathode is capped at the anode's rate.
+  const cathodeRate = Math.min(cathodeSelf * (1 - strength), anodeRate)
   return aIsAnode
-    ? { couple, rateA: selfA * factor, rateB: selfB * cathodeShare }
-    : { couple, rateA: selfA * cathodeShare, rateB: selfB * factor }
+    ? { couple, rateA: anodeRate, rateB: cathodeRate }
+    : { couple, rateA: cathodeRate, rateB: anodeRate }
 }

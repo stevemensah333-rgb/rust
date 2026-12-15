@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { EnvironmentKind, MetalId } from '../content/types'
 import { selfCorrosionRate } from './environment'
 import { areaFactor, coupledRates, galvanicStrength } from './galvanic'
 
@@ -85,5 +86,29 @@ describe('galvanic couples (spec §6: the active metal corrodes faster, the nobl
   it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('rejects area %s', (area) => {
     expect(() => coupledRates({ a: 'Zn', b: 'Fe', areaA: area, areaB: 1 }, sea)).toThrow(RangeError)
     expect(() => coupledRates({ a: 'Zn', b: 'Fe', areaA: 1, areaB: area }, sea)).toThrow(RangeError)
+  })
+})
+
+describe('the protected metal never corrodes faster than its anode (spec §6)', () => {
+  it('Zn–Al 1:1 in seawater: aluminium (cathode) is not faster than zinc (anode)', () => {
+    const r = coupledRates({ a: 'Zn', b: 'Al', areaA: 1, areaB: 1 }, sea)
+    expect(r.couple.anode).toBe('Zn')
+    expect(r.rateB).toBeLessThanOrEqual(r.rateA)
+  })
+
+  it('holds for every pair, every environment with an electrolyte and every area ratio', () => {
+    const metals: MetalId[] = ['Mg', 'Al', 'Zn', 'Sn', 'Pb', 'Cu', 'Fe']
+    const envs: EnvironmentKind[] = ['soil', 'freshWater', 'seawater', 'splash']
+    for (const a of metals) {
+      for (const b of metals) {
+        for (const kind of envs) {
+          for (const [areaA, areaB] of [[1, 1], [1, 100], [100, 1]]) {
+            const r = coupledRates({ a, b, areaA: areaA!, areaB: areaB! }, { kind, temperatureC: 25 })
+            if (r.couple.anode === a) expect(r.rateB).toBeLessThanOrEqual(r.rateA)
+            if (r.couple.anode === b) expect(r.rateA).toBeLessThanOrEqual(r.rateB)
+          }
+        }
+      }
+    }
   })
 })
