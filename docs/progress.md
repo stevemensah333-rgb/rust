@@ -85,7 +85,7 @@ Branch `m2-simulation`. Plan: `docs/superpowers/plans/2026-12-15-m2-simulation.m
 - Dry-air rates for Mg, Al, Sn, Pb and Cu (set to steel's 1 µm/y).
 - Voltmeter jitter ±0.01 V.
 - Area-ratio cap 100:1.
-- Protection current density 0.1 A/m². This sets anode life in years, so it's the most important one to replace (DNV-RP-B401).
+- Protection current density in soil and fresh water, 0.1 A/m². Seawater now uses DNV-RP-B401 (tropical mean 0.070 A/m²). The soil figure matters most, because the pipeline mission is underground.
 
 ### What's next
 1. Style guide (spec §9).

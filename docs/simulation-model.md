@@ -13,7 +13,7 @@ This document is for reviewers checking the science. Rust Coast is a classroom m
 | 1 | Each metal has a potential | Midpoint of the flowing-seawater galvanic series range: Mg −1.615, Zn −1.005, Al alloy −0.88, steel −0.66, Cu −0.335, Sn −0.315, Pb −0.22 V vs SCE | ACA (secondary), believed to reproduce LaQue / ASTM G82 Fig. 1 |
 | 2 | The more active metal is the anode | Lower midpoint = anode. Below the 50 mV threshold (Sn–Cu, 0.02 V) no anode is named, but the meter still reads the small difference. Same metal on both sides: no anode, 0 V | as above; NPL §3.1 |
 | 3 | Voltmeter reading | Midpoint difference ± 0.01 V jitter, kept within a range of [cathode low − anode high, cathode high − anode low], shown to 0.01 V. The range reproduces the source's derived pair ranges (Zn–Cu 0.61–0.73 V, Mg–Cu 1.23–1.33 V, Fe–Cu 0.23–0.42 V, Zn–Fe 0.26–0.43 V, Al–Cu 0.39–0.70 V) | ACA; jitter is a PLACEHOLDER |
-| 4 | Rate = base rate × environment factor | Steel: dry air 1, soil 12, fresh water 25, seawater 42.5, splash zone 92.5 µm/y at 25 °C. Factor = environment rate ÷ dry-air rate × 2^((T − 25)/20). The steel ladder is applied to every metal | ISO 9223 via Materials 14:5219; EN 1993-5 via ArcelorMittal; DOE Handbook (temperature) |
+| 4 | Rate = base rate × environment factor | Steel: dry air 1, soil 12, fresh water 25, seawater 42.5, splash zone 92.5 µm/y at 25 °C. Factor = environment rate ÷ dry-air rate × 2^((T − 25)/20). The steel ladder is applied to every metal. Zinc's dry-air rate (0.1, ISO 9223 C1 "≤0.1") makes zinc 0.1× steel everywhere. That ratio is an assumption: in CX air the same table gives about 0.04× | ISO 9223 via Materials 14:5219; EN 1993-5 via ArcelorMittal; DOE Handbook (temperature) |
 | 5 | Temperature limit | Only 5–30 °C is accepted, the range the galvanic series was measured in | ASTM G82 Fig. 1 caption (verified primary) |
 | 6 | Galvanic effect grows with potential difference | Strength 0 below 0.05 V, rising linearly to 1 at 0.15 V and flat above that, because a larger difference "usually, but not always" means more attack. **The 0.15 V full-strength point is a modelling choice.** Engineers Edge gives 0.15 V as a compatibility limit on its anodic-index scale, which is not SCE | NPL Guide No. 5 §3.1 (verified primary); Engineers Edge (secondary); ASTM G82 §4.4.2 |
 | 7 | Area effect | Anode rate × (1 + strength × min(Ac/Aa, 100)^0.5). This fits NPL's 2× at 1:1 and 3× at 4:1 exactly. It is never below the anode's own rate | NPL §5.6 (verified primary); KFUPM rivets ("mild" ≠ zero); cap is a PLACEHOLDER |
@@ -22,9 +22,9 @@ This document is for reviewers checking the science. Rust Coast is a classroom m
 | 10 | A coating hides steel; a scratch exposes it | Paint: bare rate at the scratch. Unscratched coatings expose nothing | — |
 | 11 | Zinc protects a scratch | Steel within 2 mm (soil, fresh water) or 5 mm (seawater, splash) of the zinc edge doesn't rust; wider scratches rust on the unprotected share. In dry air there's no electrolyte, so there's no galvanic protection and the scratch corrodes at the bare dry-air rate. The 100 µm coating is used up at zinc's own rate, faster when it is protecting a scratch | AGA Bare Spots, AGA Time to First Maintenance (verified primary). Immersion protects further, but no number is given, so the air figure is a floor |
 | 12 | Tin makes a scratch corrode faster | The exposed steel is the anode and the tin around it the cathode, so the area effect applies: steel rate × (1 + strength × min(tin area ÷ steel area, 100)^0.5). Fe–Sn is at full strength. In dry air there's no extra attack. The tin doesn't corrode | INFLIBNET, Oxford VR (secondary); NPL area principle |
-| 13 | Sacrificial anodes are used up | Life = count × mass × capacity × 0.85 ÷ (current demand × 8760 h). Capacity: Al 2000, Zn 780, Mg 1100 A·h/kg. **Current demand = 0.1 A/m² × exposed steel area**, so a coating cuts demand to its scratches. Unscratched zinc needs no current until the zinc is gone. Full protection while the anodes last | DNV-RP-B401 Tables 10-6, 10-8 (verified primary); Farwest (Mg) |
+| 13 | Sacrificial anodes are used up | The anodes hold count × mass × capacity × 0.85 A·h (Al 2000, Zn 780, Mg 1100 A·h/kg). They last until the structure has drawn that much charge. **Current demand** comes from DNV-RP-B401:<br>• Bare steel in seawater: the mean design density for the climatic region set by water temperature (tropical > 20 °C 0.070; sub-tropical 0.080; temperate 0.100; arctic 0.120 A/m², 0–30 m).<br>• Paint: a scratch counts as bare steel, and the rest × f_c = 0.10 + 0.10·t (Category I), reaching bare steel after 9 years.<br>• Zinc-coated steel: 0.010 A/m² until the zinc is gone.<br>• Tin: full bare current, like any non-ferrous surface.<br>Full protection while the anodes last | DNV-RP-B401 Tables 10-2, 10-4, 10-6, 10-8, §6.3.10, §6.3.11, §6.4.2, §6.4.9 (verified primary); Farwest (Mg) |
 | 14 | Where anodes fail | No cathodic protection in the splash zone or dry air. Aluminium anodes passivate in fresh water and soil | Michels & Powell; Wikipedia (de Rincon); open-exam-prep |
-| 15 | Impressed current | Inert anode that never depletes. Protected share = min(1, current ÷ demand), with demand from the exposed steel area as in rule 13 | ECS Encyclopedia |
+| 15 | Impressed current | Inert anode that never depletes. Protected share = min(1, current ÷ demand), with demand as in rule 13. As paint breaks down, demand rises, so a current sized for new paint falls behind | ECS Encyclopedia; DNV-RP-B401 |
 | 16 | Time | Dial 0–1 maps to 1 day × 18262.5^p, so 1 day to 50 years, logarithmically | Spec §4 |
 
 ## Unconfirmed pairs
@@ -40,15 +40,15 @@ Sources disagree on the order of **tin, lead and copper**. ACA puts lead noble t
 | Dry-air rate of Mg, Al, Sn, Pb, Cu | 1 µm/y (same as steel) | ISO 9223 tables for those metals, or measurements |
 | Voltmeter jitter | ±0.01 V | Real cKit readings (gap #1 below) |
 | Cap on area ratio | 100:1 | A source for behaviour beyond 100:1 |
-| Protection current density | 0.1 A/m² | DNV-RP-B401 design current densities |
+| Protection current density in **soil and fresh water** | 0.1 A/m² | A soil or fresh-water source (DNV covers seawater only; its 0.020 A/m² for seabed sediments is not onshore soil) |
 
-The current density sets how long anodes last in years, so it is the most important placeholder to replace.
+Seawater current densities now come from DNV-RP-B401. The soil value matters most, because the pipeline mission is underground.
 
 ## What the model leaves out
 
 - **Throwing distance:** how far galvanic current spreads with conductivity (wide in seawater, near the joint in fresh water). There is no numeric source.
 - **Stifling:** galvanic attack falling about 10× within a year (NPL §3.8).
-- **Paint ageing:** intact paint never fails in the model.
+- **Paint ageing and corrosion:** the DNV breakdown factor raises the *current* a painted structure needs, but unprotected painted steel doesn't start rusting as the paint ages. Only a scratch corrodes.
 - **Water chemistry:** flow and velocity, pH and acids, and oxygen as its own variable (oxygen is folded into the environment ladder).
 - **Overprotection:** below −1.15 V, including hydrogen embrittlement with magnesium.
 - **Zinc polarity reversal** above about 60 °C. This is outside the 5–30 °C range anyway.
@@ -56,9 +56,11 @@ The current density sets how long anodes last in years, so it is the most import
 - **Long-term slowdown:** atmospheric rates falling as rust builds up (ISO 9224).
 - **One galvanic series for every electrolyte:** the flowing-seawater series is used in fresh water and soil too, although ASTM G82 §5.2 says each series applies only to its own environment.
 - **Placeholder own rates:** magnesium, aluminium, tin, lead and copper corrode like steel on their own (1 µm/y in dry air, scaled by the steel ladder) until sourced rates are found.
-- **Coating breakdown:** protection current is proportional to exposed steel. There is no coating-breakdown factor (DNV has them; they're not in the source table).
+- **Coating categories and depth:** paint always uses DNV Category I at 0–30 m. Better paint systems (Categories II and III) and deeper water aren't offered. DNV's seawater current densities are also applied to splash-zone steel (where cathodic protection doesn't work anyway).
 - **Zinc and anodes together:** a zinc coating is consumed at the same rate even when sacrificial anodes also protect the scratch.
 - **Scratch geometry:** scratch width and scratch area share are separate inputs and aren't checked against each other.
+- **Galvanic pairs, any area ratio:** the cathode in a galvanic pair is fully protected (at full strength) whatever the area ratio. In reality a small anode can't protect a very large cathode. Its current runs out and protection falls off with distance.
+- **Tin scratches are illustrative:** the tin-scratch result uses the area formula far beyond NPL's measured range (up to 4:1). A 1% scratch is a 99:1 ratio, so the "about 11× faster" figure shows the direction of the effect, not a measured rate.
 
 ## Open questions for experts (from science-sources.md)
 

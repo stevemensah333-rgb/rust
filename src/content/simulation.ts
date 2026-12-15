@@ -139,7 +139,10 @@ export const simulation: SimulationValues = {
       source: `Secondary: ISO 9223 C1 carbon steel via Materials 14:5219 Table 1 ${ISO_9223}`,
       placeholder: false,
     },
-    // Secondary: same table, zinc C1 ≤0.1 µm first year.
+    // Secondary: same table, zinc C1 ≤0.1 µm first year (science-sources.md §3). This is an upper
+    // bound. The engine scales it by the steel environment ladder, which makes zinc 0.1× steel
+    // everywhere. That ratio is a modelling assumption: the same table gives zinc CX 8.4–25 µm against
+    // steel CX 200–700 µm (≈0.04×), so in severe marine air the model wears zinc out early.
     Zn: {
       value: 0.1,
       unit: 'µm/y',
