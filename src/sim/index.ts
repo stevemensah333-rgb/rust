@@ -1,0 +1,3 @@
+// The simulation engine: plain TypeScript, no React or DOM (CLAUDE.md).
+export * from './time'
+export * from './values'
