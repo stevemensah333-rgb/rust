@@ -31,8 +31,9 @@ jobs:
       - name: Build (PWA + single file + budget check)
         run: npm run build
 
-      # Runs Chromium and Firefox. Edge isn't installed on this runner, so the
-      # suite skips it and says so at the top of the log.
+      # Runs every browser the runner has: Chromium and Firefox (installed above)
+      # and Microsoft Edge (preinstalled on ubuntu-latest). Any browser that
+      # can't run is named at the top of the log.
       - name: End-to-end tests
         run: npm run test:e2e
 

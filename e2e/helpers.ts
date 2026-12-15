@@ -1,13 +1,17 @@
 import { test as base, expect, type Page } from '@playwright/test'
 
+const NETWORK_PROTOCOLS = ['http:', 'https:', 'ws:', 'wss:']
+
 /**
- * The only places the app may load from: the file itself, plus the preview
- * server for the PWA projects (the ones with a baseURL). The single file must
- * never reach the server: it won't exist on a USB stick.
+ * Whether a request is fine for an offline app. Only network requests count:
+ * the file itself, in-memory URLs (data:, blob:) and the browser's own pages
+ * (about:, edge://, chrome://) never leave the device. Over the network, only
+ * the preview server is allowed, and only for the PWA projects (the ones with
+ * a baseURL). The single file must never reach it: it won't exist on a USB stick.
  */
 export function isAllowedRequest(url: URL, serverOrigin: string | null): boolean {
-  if (serverOrigin !== null && url.origin === serverOrigin) return true
-  return ['file:', 'data:', 'blob:', 'about:'].includes(url.protocol)
+  if (!NETWORK_PROTOCOLS.includes(url.protocol)) return true
+  return serverOrigin !== null && url.origin === serverOrigin
 }
 
 /**
