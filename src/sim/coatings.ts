@@ -51,6 +51,8 @@ export function exposedSteelRate(coating: Coating, env: Environment, values: Sim
     case 'paint':
       return bare
     case 'zinc': {
+      // Zinc protects by galvanic action, which needs an electrolyte (as for tin).
+      if (!hasElectrolyte(env, values)) return bare
       // Steel within the protected width of the zinc edge doesn't rust; the rest does.
       const protectedMm = values.zincProtectedWidthMm[env.kind].value
       return bare * Math.max(0, 1 - protectedMm / scratch.widthMm)

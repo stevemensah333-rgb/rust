@@ -211,6 +211,7 @@ export const simulation: SimulationValues = {
   },
 
   zincProtectedWidthMm: {
+    // Not used in dry air: with no electrolyte there is no galvanic protection (noElectrolyteIn).
     dryAir: PROTECTED_WIDTH_AIR,
     soil: PROTECTED_WIDTH_AIR,
     freshWater: PROTECTED_WIDTH_AIR,

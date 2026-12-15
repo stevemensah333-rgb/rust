@@ -28,9 +28,13 @@ describe('zinc coating (spec §6: galvanizing still protects a scratch)', () => 
     expect(exposedSteelRate({ kind: 'zinc', scratch: scratch(1) }, sea)).toBe(0)
   })
 
-  it('protects a 2 mm scratch in air, but only half of a 10 mm scratch in seawater', () => {
-    expect(exposedSteelRate({ kind: 'zinc', scratch: scratch(2) }, dry)).toBe(0)
+  it('protects a 2 mm scratch in fresh water, but only half of a 10 mm scratch in seawater', () => {
+    expect(exposedSteelRate({ kind: 'zinc', scratch: scratch(2) }, fresh)).toBe(0)
     expect(exposedSteelRate({ kind: 'zinc', scratch: scratch(10) }, sea)).toBeCloseTo(42.5 * 0.5, 10)
+  })
+
+  it('gives no galvanic protection in dry air, where there is no electrolyte (like tin)', () => {
+    expect(exposedSteelRate({ kind: 'zinc', scratch: scratch(1) }, dry)).toBeCloseTo(selfCorrosionRate('Fe', dry), 10)
   })
 
   it('lasts 100 / 4.25 years unscratched in 25 °C seawater', () => {
