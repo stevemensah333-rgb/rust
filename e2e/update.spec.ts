@@ -1,6 +1,5 @@
 import { execSync } from 'node:child_process'
-import { expect, test } from '@playwright/test'
-import { waitForServiceWorker } from './helpers.ts'
+import { expect, test, waitForServiceWorker } from './helpers.ts'
 
 test('shows the update prompt after a new build', async ({ page }) => {
   test.setTimeout(120_000)

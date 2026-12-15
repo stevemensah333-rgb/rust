@@ -1,9 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
-import { sameOrigin, trackForeignRequests } from './helpers.ts'
+import { expect, test } from './helpers.ts'
 
 test('backs up and restores through the Your data screen', async ({ page }) => {
-  const foreign = trackForeignRequests(page, sameOrigin)
   await page.goto('/#/data')
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
 
@@ -21,6 +19,8 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(backup)),
   })
+  // Screen-reader users must land on the question, not be left on the file input.
+  await expect(page.getByText('This replaces all progress on this device with the backup. Continue?')).toBeFocused()
   await page.getByRole('button', { name: 'Replace my data' }).click()
   await expect(page.getByRole('status')).toHaveText('Your data is restored.')
 
@@ -46,5 +46,4 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
     buffer: Buffer.from('{"nope":1}'),
   })
   await expect(page.getByRole('status')).toContainText("isn't a Rust Coast backup")
-  expect(foreign).toEqual([])
 })

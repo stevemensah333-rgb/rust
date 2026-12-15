@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { strings } from '../../content/strings'
 import { backupFileName, exportBackup, parseBackup, restoreBackup, type BackupFile } from '../../data/backup'
 import { shouldSuggestInstall } from '../../data/storage'
@@ -27,6 +27,12 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
   const [message, setMessage] = useState('')
   const [pending, setPending] = useState<BackupFile | null>(null)
   const usable = storage === 'ok'
+  const confirmRef = useRef<HTMLParagraphElement>(null)
+
+  // Move focus to the question so keyboard and screen-reader users know a choice is waiting.
+  useEffect(() => {
+    if (pending) confirmRef.current?.focus()
+  }, [pending])
 
   async function onBackUp() {
     download(await exportBackup(), backupFileName(new Date()))
@@ -76,7 +82,9 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
       </p>
       {pending && (
         <div>
-          <p>{t.confirm}</p>
+          <p ref={confirmRef} tabIndex={-1}>
+            {t.confirm}
+          </p>
           <button type="button" onClick={onConfirm}>
             {t.confirmYes}
           </button>{' '}

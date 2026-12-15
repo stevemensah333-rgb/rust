@@ -1,13 +1,11 @@
 import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { expect, test } from '@playwright/test'
-import { localOnly, trackForeignRequests } from './helpers.ts'
+import { expect, test } from './helpers.ts'
 
 const url = pathToFileURL(resolve('dist-single/rust-coast.html')).href
 
 test('opens from file:// and every route renders', async ({ page }) => {
-  const foreign = trackForeignRequests(page, localOnly)
   for (const [hash, heading] of [
     ['', 'Explore the town'],
     ['#/student', 'Student'],
@@ -17,7 +15,6 @@ test('opens from file:// and every route renders', async ({ page }) => {
     await page.goto(url + hash)
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
   }
-  expect(foreign).toEqual([])
 })
 
 test('storage works or the warning shows', async ({ page }, testInfo) => {
@@ -50,4 +47,22 @@ test('registers no service worker', async ({ page }) => {
 
 test('dist-single holds only rust-coast.html', () => {
   expect(readdirSync('dist-single')).toEqual(['rust-coast.html'])
+})
+
+test('shows the warning and disables backup when storage is blocked', async ({ page }) => {
+  // Simulate a browser that refuses IndexedDB for file:// pages.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', {
+      get() {
+        throw new DOMException('blocked', 'SecurityError')
+      },
+    })
+  })
+  await page.goto(url + '#/data')
+  await expect(page.getByRole('heading', { level: 1, name: 'Your data' })).toBeVisible()
+  await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'unavailable')
+  await expect(page.getByRole('alert')).toContainText("This browser can't save your progress")
+  await expect(page.getByRole('button', { name: 'Back up my data' })).toBeDisabled()
+  await expect(page.getByLabel('Restore from a file')).toBeDisabled()
+  await expect(page.getByText('Backup and restore need saved data')).toBeVisible()
 })
