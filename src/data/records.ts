@@ -1,4 +1,5 @@
 import { db, type RustCoastDb } from './db'
+import { isMeaningfulSave, requestPersistenceOnce } from './persistence'
 import { SCHEMA_VERSION, type DataTableName, type Profile, type RecordOf } from './schema'
 
 /** The only way to write data records: always stamps the current schemaVersion. */
@@ -10,6 +11,13 @@ export async function putRecord<T extends DataTableName>(
   const stamped = { ...record, schemaVersion: SCHEMA_VERSION } as RecordOf<T>
   // Each table's type matches its record type; the union of tables needs one cast.
   await (database[table] as unknown as { put(r: RecordOf<T>): Promise<unknown> }).put(stamped)
+  if (isMeaningfulSave(table, record)) {
+    try {
+      await requestPersistenceOnce(table, database)
+    } catch {
+      // Asking for persistence must never break a save.
+    }
+  }
 }
 
 export const EXPLORE_PROFILE_ID = 'explore'

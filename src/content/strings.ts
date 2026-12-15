@@ -28,5 +28,6 @@ export const strings = {
     installTip:
       'On an iPad, Safari can delete your progress if you don\'t open Rust Coast for about a week. To keep it, tap Share, then "Add to Home Screen".',
     version: 'Version',
+    persistHint: 'Your browser may clear saved data if the device runs low on space. Back up now and then to keep it safe.',
   },
 } as const

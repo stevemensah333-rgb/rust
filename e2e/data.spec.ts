@@ -58,3 +58,34 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
   })
   await expect(page.getByRole('status')).toContainText("isn't a Rust Coast backup")
 })
+
+test("when the browser won't keep storage, nothing alarms and backup stays easy to find", async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
+  // Record a "denied" answer the way the app does after the first meaningful save.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('rust-coast')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const tx = open.result.transaction('meta', 'readwrite')
+          tx.objectStore('meta').put({
+            key: 'persistence',
+            value: { status: 'denied', trigger: 'classes', askedAt: 1, answeredAt: 2 },
+            schemaVersion: 1,
+          })
+          tx.oncomplete = () => resolve()
+          tx.onerror = () => reject(tx.error)
+        }
+      }),
+  )
+  for (const hash of ['#/', '#/student', '#/teacher']) {
+    await page.goto('/' + hash)
+    await expect(page.getByRole('link', { name: 'Your data' })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  }
+  await page.getByRole('link', { name: 'Your data' }).click()
+  await expect(page.getByText('Your browser may clear saved data if the device runs low on space')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { strings } from '../../content/strings'
 import { backupFileName, exportBackup, parseBackup, restoreBackup, type BackupFile } from '../../data/backup'
+import { readPersistence } from '../../data/persistence'
 import { shouldSuggestInstall } from '../../data/storage'
 import type { StorageStatus } from '../useStorageState'
 
@@ -27,6 +28,19 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
   const [message, setMessage] = useState('')
   const [pending, setPending] = useState<BackupFile | null>(null)
   const usable = storage === 'ok'
+  const [storageAtRisk, setStorageAtRisk] = useState(false)
+
+  // If the browser wouldn't promise to keep our data, suggest backups, calmly.
+  useEffect(() => {
+    if (!usable) return
+    let live = true
+    readPersistence()
+      .then((p) => live && setStorageAtRisk(p?.status === 'denied' || p?.status === 'unsupported'))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [usable])
   const confirmRef = useRef<HTMLParagraphElement>(null)
   const statusRef = useRef<HTMLParagraphElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -86,6 +100,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
       <h1 tabIndex={-1}>{t.title}</h1>
       <p>{t.intro}</p>
       {suggestInstall() && <p>{t.installTip}</p>}
+      {storageAtRisk && <p>{t.persistHint}</p>}
       {usable ? null : storage === 'unavailable' ? <p>{t.unavailable}</p> : null}
       <p>
         <button type="button" onClick={onBackUp} disabled={!usable}>
