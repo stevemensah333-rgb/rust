@@ -1,4 +1,5 @@
-import type { DialogueScene, LessonPlan, MetalId, Mission, QuizQuestion, SimulationValues } from './types'
+import { isUnconfirmedPair } from '../sim/potentials'
+import type { DialogueScene, LessonPlan, Mission, QuizQuestion, SimulationValues } from './types'
 
 export interface ContentBundle {
   missions: Mission[]
@@ -45,10 +46,6 @@ function sourceProblems(node: unknown, path: string, covered: boolean): string[]
   return problems
 }
 
-function samePair(x: [MetalId, MetalId], y: [MetalId, MetalId]): boolean {
-  return (x[0] === y[0] && x[1] === y[1]) || (x[0] === y[1] && x[1] === y[0])
-}
-
 /** Checks content for broken references and unsourced numbers. Returns one sentence per problem. */
 export function validateContent(c: ContentBundle): string[] {
   const problems = [
@@ -77,7 +74,7 @@ export function validateContent(c: ContentBundle): string[] {
   }
   for (const q of c.quiz) {
     const pair = q.galvanicPair
-    if (pair && c.simulation.unconfirmedPairs.some((r) => samePair(r.applies, pair))) {
+    if (pair && isUnconfirmedPair(pair[0], pair[1], c.simulation)) {
       problems.push(`Quiz question "${q.id}" uses unconfirmed pair ${pair[0]}–${pair[1]}`)
     }
   }
