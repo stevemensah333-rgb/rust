@@ -49,6 +49,11 @@ export interface QuizQuestion {
   choices: { id: string; text: string }[]
   correctChoiceId: string
   hint: string | null
+  /**
+   * The two metals a "which one corrodes?" prediction is about, or null.
+   * validateContent rejects pairs the data file marks as unconfirmed.
+   */
+  galvanicPair: [MetalId, MetalId] | null
 }
 
 export interface LessonPlan {
@@ -62,9 +67,68 @@ export interface LessonPlan {
   modelLeavesOut: string[]
 }
 
-export type EnvironmentFactor = 'moisture' | 'chloride' | 'oxygen' | 'temperature'
-
-export interface SimulationValues {
-  potentialsV: Partial<Record<MetalId, SourcedValue>>
-  environmentFactors: Partial<Record<EnvironmentFactor, SourcedValue>>
+/** A range of values from one source, such as a galvanic-series band. */
+export interface SourcedRange {
+  low: number
+  high: number
+  unit: string
+  source: string
+  placeholder: boolean
 }
+
+export type Sourced = SourcedValue | SourcedRange
+
+/** A rule (not a number) taken from a source, such as "no cathodic protection in the splash zone". */
+export interface SourcedRule<T> {
+  applies: T
+  source: string
+}
+
+export type EnvironmentKind = 'dryAir' | 'soil' | 'freshWater' | 'seawater' | 'splash'
+
+/** Metals used as sacrificial anodes. */
+export type AnodeMetal = 'Mg' | 'Zn' | 'Al'
+
+/** Every number the simulation uses. See src/content/simulation.ts for sources. */
+export interface SimulationValues {
+  /** Flowing-seawater galvanic series, V vs SCE. */
+  potentialsV: Record<MetalId, SourcedRange>
+  /** Pairs whose order sources disagree on. Computed, but never used as prediction questions. */
+  unconfirmedPairs: SourcedRule<[MetalId, MetalId]>[]
+  voltmeterJitterV: SourcedValue
+  /** Below this potential difference there is no galvanic effect. */
+  galvanicThresholdV: SourcedValue
+  /** At or above this potential difference the galvanic effect is at full strength. */
+  galvanicFullEffectV: SourcedValue
+  areaRatioExponent: SourcedValue
+  maxAreaRatio: SourcedValue
+  /** Each metal's own corrosion rate in dry indoor air. */
+  dryAirRateUmPerYear: Record<MetalId, SourcedValue>
+  /** Carbon-steel corrosion rate in each environment. */
+  environmentRateUmPerYear: Record<EnvironmentKind, Sourced>
+  temperature: { referenceC: SourcedValue; doublingC: SourcedValue; minC: SourcedValue; maxC: SourcedValue }
+  noElectrolyteIn: SourcedRule<EnvironmentKind[]>
+  zincCoatingThicknessUm: SourcedValue
+  /** Width of bare steel next to zinc that stays fully protected. */
+  zincProtectedWidthMm: Record<EnvironmentKind, SourcedValue>
+  steelProtectionPotentialV: SourcedValue
+  anodes: Record<AnodeMetal, { potentialV: SourcedValue; capacityAhPerKg: SourcedValue }>
+  anodeUtilisation: SourcedValue
+  anodePassivatesIn: SourcedRule<{ metal: AnodeMetal; environments: EnvironmentKind[] }>[]
+  noCathodicProtectionIn: SourcedRule<EnvironmentKind[]>
+  /** Cathodic-protection current needed per m², by surface (DNV-RP-B401). */
+  currentDensity: {
+    /** Bare steel in seawater, mean design values, 0–30 m, by climatic region (surface water temperature). */
+    seawaterMeanAPerM2: Record<ClimaticRegion, SourcedValue>
+    /** Lower temperature bound of each region: tropical is above it, the others at or above it. */
+    regionLowerBoundC: Record<Exclude<ClimaticRegion, 'arctic'>, SourcedValue>
+    /** Bare steel in soil or fresh water (DNV covers seawater only). */
+    otherElectrolytesAPerM2: SourcedValue
+    /** Zinc-coated steel. */
+    zincCoatedAPerM2: SourcedValue
+  }
+  /** Paint coating breakdown factor f = a + b·t (t in years), capped at 1. */
+  paintBreakdown: { a: SourcedValue; b: SourcedValue }
+}
+
+export type ClimaticRegion = 'tropical' | 'subTropical' | 'temperate' | 'arctic'

@@ -52,10 +52,6 @@ Automated tests can't stand in for these. **Edge and iPad Safari need a manual c
 - **Microsoft Edge on Windows** (the target school laptops): CI only runs Edge on Linux. Open the hosted PWA once online, go offline and reload, open a deep link offline, back up and restore, reload and confirm data is kept. Then open `rust-coast.html` from a USB stick or folder and repeat the save-and-reload check.
 - **iPad Safari:** Playwright can't drive iPad Safari. Open the hosted PWA once online, go offline and reload, save data and reload. Add it to the Home Screen and repeat. Confirm the install tip shows in Safari but not in the installed app.
 
-### What's next
-1. Style guide (spec §9): palette, the bundled Bricolage Grotesque and Atkinson Hyperlegible fonts, shapes.
-2. The shipyard mission end to end (spec §13 item 3), starting with the cited research pass for simulation values.
-
 ### Known small issues (from review, deferred)
 - If the database never finishes opening, the app waits forever without a warning.
 - A failed backup download or file read shows no message.
@@ -65,3 +61,34 @@ Automated tests can't stand in for these. **Edge and iPad Safari need a manual c
 ### Open questions
 - **Real-device checks:** who will run the Edge-on-Windows and iPad Safari checks above, and when?
 - `npm audit`: 4 moderate entries (glob and minimatch, pulled in through vite-plugin-pwa → workbox-build). They're build-time only and never in the shipped app. No non-breaking fix exists; `--force` would downgrade vite-plugin-pwa 2 → 1. Recheck when vite-plugin-pwa or workbox-build release an update.
+
+## Milestone 2: Simulation engine (done 15 December 2026)
+
+Branch `m2-simulation`. Plan: `docs/superpowers/plans/2026-12-15-m2-simulation.md`. Model notes for reviewers: `docs/simulation-model.md`.
+
+### What's done
+- `src/content/simulation.ts`: every number cited from `docs/science-sources.md`, with its confidence label. A test fails if a cited URL isn't in that document, if a source lacks a confidence label, or if anything marked unverified is used.
+- `src/sim/` (no React or DOM; enforced by its own type config and a test):
+  - galvanic potentials for the seven metals
+  - anode/cathode selection
+  - voltmeter readings with jitter and a source-based range
+  - corrosion rate = base rate × environment factor (five environments, 5–30 °C)
+  - the area effect
+  - coatings and scratches (zinc protects, tin accelerates)
+  - sacrificial anode depletion
+  - impressed current
+  - a logarithmic 1 day – 50 year dial
+  - fast-forwarding a structure through time
+- **Unconfirmed pairs:** Sn–Pb, Sn–Cu and Pb–Cu are marked unconfirmed. The engine labels them, and `validateContent` rejects quiz questions that use them.
+
+### Placeholders (no source yet)
+- Dry-air rates for Mg, Al, Sn, Pb and Cu (set to steel's 1 µm/y).
+- Voltmeter jitter ±0.01 V.
+- Area-ratio cap 100:1.
+- Protection current density in soil and fresh water, 0.1 A/m². Seawater now uses DNV-RP-B401 (tropical mean 0.070 A/m²). The soil figure matters most, because the pipeline mission is underground.
+
+### What's next
+1. Style guide (spec §9).
+2. The shipyard mission end to end (spec §13 item 3), using `galvanicCouple` and `voltmeterReading`. Its prediction questions must set `galvanicPair`, so the unconfirmed-pair rule applies.
+3. Send `docs/simulation-model.md` and the placeholder list to AMPP's experts when the kit arrives (spec §6).
+

@@ -305,6 +305,46 @@ The numbers in Topic 1 support the explanation. In flowing seawater, zinc (-0.98
 
 **Recommendation:** for galvanized steel, exposed steel within **2 mm** of zinc does not rust in normal air, rising to **5 mm** in industrial-marine air and further when immersed. Beyond that, the steel rusts progressively while the zinc is consumed (AGA Bare Spots; prefer these environment-specific figures to the ≈6 mm figure). For tinplate, exposed steel at a scratch corrodes **faster than bare steel**, and the rate rises with A_tin/A_steel using the Topic 2 area model; the tin itself does not corrode (INFLIBNET; Oxford VR). An optional "sealed food can" mode, deaerated and acidic, reverses polarity so that tin protects (INFLIBNET). The researchers suggest these classroom one-liners (their own wording, not cited): "Zinc is a bodyguard: it takes the hits so the steel doesn't." "Tin is a raincoat: perfect until it rips. Then the steel underneath rusts even faster."
 
+## 4b. Cathodic protection current demand (DNV-RP-B401)
+
+Added 15 December 2026. Read directly from **DNV-RP-B401, October 2010, amended April 2011** ([hosted copy](https://www.engr.mun.ca/~sbruneau/teaching/8751ocean/DNV%20cathode%20design.pdf), verified primary). A secondary source quoted the 1993 edition as tropical 0–30 m initial 0.150, final 0.090, mean 0.070 A/m². The 2010 edition gives the same initial and mean values but a **final value of 0.100**, not 0.090.
+
+### Design current densities for bare steel in seawater, 0–30 m depth
+
+The climatic region is set by surface water temperature. Mean values are used for anode life (DNV §6.3; Table 10-2).
+
+| Region | Surface water | Initial (Table 10-1) | Final (Table 10-1) | Mean (Table 10-2) | Units |
+|---|---|---|---|---|---|
+| Tropical | > 20 °C | 0.150 | 0.100 | 0.070 | A/m² |
+| Sub-tropical | 12–20 °C | 0.170 | 0.110 | 0.080 | A/m² |
+| Temperate | 7–12 °C (Table 10-1 says 7–11) | 0.200 | 0.130 | 0.100 | A/m² |
+| Arctic | < 7 °C | 0.250 | 0.170 | 0.120 | A/m² |
+
+Other DNV current densities (verified primary):
+
+| Item | Value | Units | Clause |
+|---|---|---|---|
+| Bare steel buried in seabed sediments (initial/final and mean) | 0.020 | A/m² | §6.3.8 |
+| Components coated with zinc or aluminium (initial/final and mean) | 0.010 | A/m² | §6.3.11 |
+| Stainless steel and non-ferrous components in a system with carbon steel | Same as bare steel (Tables 10-1 and 10-2) | – | §6.3.10 |
+| Heated components | +0.001 per °C above 25 °C | A/m² | §6.3.9 |
+
+DNV gives no figures for onshore soil or fresh water. Seabed sediments are not onshore soil.
+
+### Coating breakdown factor for paint
+
+DNV §6.4.1–6.4.2 defines the coating breakdown factor as **f_c = a + b·t**, where t is the coating age in years. f_c = 0 means the coating insulates completely, and f_c = 1 means it gives no current reduction. f_c is capped at 1 (§6.4.5). Damage expected during fabrication or installation is counted as **bare metal area** (§6.4.9). Table 10-4 gives default constants (verified primary):
+
+| Category (§6.4.6) | Description | a | b (0–30 m) | b (> 30 m) |
+|---|---|---|---|---|
+| I | One layer of epoxy paint, min. 20 µm DFT (includes shop primers) | 0.10 | 0.10 | 0.05 |
+| II | One or more marine paint layers, min. 250 µm DFT | 0.05 | 0.025 | 0.015 |
+| III | Two or more marine paint layers, min. 350 µm DFT | 0.02 | 0.012 | 0.008 |
+
+DNV calls these values "rather course but conservative engineering judgements" (§6.4.6 guidance note). Coatings applied without blast cleaning use f_c = 1 (§6.4.6).
+
+**Recommendation:** for a simple paint system, use Category I at 0–30 m: a = 0.10, b = 0.10. f_c then reaches 1 after 9 years. Current demand on a painted surface with a scratch = density × (scratch area + coated area × f_c(t)).
+
 ## 6. Two of the five careers need no degree to start
 
 All five roles are real and documented. Coatings inspector and CP technician have tiered, experience-based AMPP certifications with no degree requirement at entry. Marine engineer and materials scientist are degree-route jobs covered by government careers sites. Corrosion engineer has **no government career profile** under that title (BLS, NCS and Prospects all use "materials engineer"), so its description rests on an industry job-description site plus AMPP's certification ladder.
