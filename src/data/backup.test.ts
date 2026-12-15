@@ -91,6 +91,30 @@ describe('backup', () => {
     expect(parseBackup(JSON.stringify(noTable))).toEqual({ ok: false, error: strings.backup.damaged })
   })
 
+  it.each([
+    ['profiles', (r: Record<string, unknown>): void => { delete r.nickname }],
+    ['profiles', (r: Record<string, unknown>): void => { r.classId = 5 }],
+    ['progress', (r: Record<string, unknown>): void => { r.stars = 'lots' }],
+    ['progress', (r: Record<string, unknown>): void => { r.status = 'done' }],
+    ['progress', (r: Record<string, unknown>): void => { r.predictions = [{ questionId: 'q1' }] }],
+    ['classes', (r: Record<string, unknown>): void => { delete r.nicknames }],
+    ['classes', (r: Record<string, unknown>): void => { r.nicknames = [1, 2] }],
+    ['results', (r: Record<string, unknown>): void => { r.importedAt = 'yesterday' }],
+    ['results', (r: Record<string, unknown>): void => { delete r.classId }],
+  ] as const)('rejects a %s record with a missing or mistyped field', async (table, damage) => {
+    await seed()
+    const file = JSON.parse(await exportBackup())
+    damage(file.data[table][0])
+    expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.damaged })
+  })
+
+  it('rejects a record whose schemaVersion is newer than the file', async () => {
+    await seed()
+    const file = JSON.parse(await exportBackup())
+    file.data.classes[0].schemaVersion = SCHEMA_VERSION + 6
+    expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.damaged })
+  })
+
   it('restore replaces existing data rather than merging', async () => {
     await seed()
     const text = await exportBackup()

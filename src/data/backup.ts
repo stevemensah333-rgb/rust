@@ -56,7 +56,29 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
   return JSON.stringify(file, null, 2)
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+type Row = Record<string, unknown>
+
+const isObject = (v: unknown): v is Row => typeof v === 'object' && v !== null
+const isString = (v: unknown): v is string => typeof v === 'string'
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isStringArray = (v: unknown) => Array.isArray(v) && v.every(isString)
+
+/** Field-by-field checks for each table, so a damaged record is never restored. */
+const ROW_CHECKS: Record<DataTableName, (r: Row) => boolean> = {
+  profiles: (r) =>
+    isString(r.nickname) && (r.classId === null || isString(r.classId)) && isNumber(r.createdAt),
+  progress: (r) =>
+    isString(r.profileId) &&
+    isString(r.missionId) &&
+    ['not-started', 'in-progress', 'solved'].includes(r.status as string) &&
+    [0, 1, 2, 3].includes(r.stars as number) &&
+    'checkpoint' in r &&
+    Array.isArray(r.predictions) &&
+    r.predictions.every((p) => isObject(p) && isString(p.questionId) && typeof p.correct === 'boolean') &&
+    isNumber(r.updatedAt),
+  classes: (r) => isString(r.name) && isStringArray(r.nicknames) && isNumber(r.createdAt),
+  results: (r) => isString(r.classId) && isString(r.nickname) && isNumber(r.importedAt) && 'payload' in r,
+}
 
 /** Reads a backup file's text. Never touches the database. */
 export function parseBackup(text: string): ParseResult {
@@ -82,7 +104,14 @@ export function parseBackup(text: string): ParseResult {
     const rows = data[table]
     if (!Array.isArray(rows)) return { ok: false, error: strings.backup.damaged }
     for (const row of rows) {
-      if (!isObject(row) || typeof row.id !== 'string' || typeof row.schemaVersion !== 'number') {
+      if (
+        !isObject(row) ||
+        !isString(row.id) ||
+        !Number.isInteger(row.schemaVersion) ||
+        (row.schemaVersion as number) < 1 ||
+        (row.schemaVersion as number) > raw.schemaVersion ||
+        !ROW_CHECKS[table](row)
+      ) {
         return { ok: false, error: strings.backup.damaged }
       }
     }
