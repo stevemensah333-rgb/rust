@@ -6,4 +6,5 @@ export const strings = {
   explore: { title: 'Explore the town', body: 'The town is being built. Check back soon.' },
   student: { title: 'Student', body: 'Load a class pack from your teacher to start.' },
   teacher: { title: 'Teacher', body: 'Teacher tools are coming soon.' },
+  data: { title: 'Your data' },
 } as const
