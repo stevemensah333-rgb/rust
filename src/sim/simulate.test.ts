@@ -94,6 +94,42 @@ describe('fast-forward (spec §4/§6: turn the dial; the structure survives or i
   })
 })
 
+describe('coatings and cathodic protection together (real pipelines are coated and protected)', () => {
+  it('a painted pipe with a 0.1% scratch makes the same anodes last 1000 times longer', () => {
+    const bareLife = anodeLifeYears(zincAnodes, 10)
+    const painted = simulateSteel(
+      scenario({ coating: { kind: 'paint', scratch: { widthMm: 1, areaFraction: 0.001 } }, protection: zincAnodes }),
+      50,
+    )
+    expect(bareLife * 1000).toBeGreaterThan(50)
+    expect(painted.anodesUsedUpAtYears).toBeNull()
+    expect(painted.lossUm).toBe(0)
+  })
+
+  it('unscratched zinc plus anodes: the anodes are not used until the zinc is gone', () => {
+    const out = simulateSteel(scenario({ coating: { kind: 'zinc', scratch: null }, protection: zincAnodes }), 50)
+    const zincLife = zincCoatingLifeYears({ kind: 'zinc', scratch: null }, sea)
+    expect(out.coatingGoneAtYears).toBeCloseTo(zincLife, 10)
+    expect(out.anodesUsedUpAtYears).toBeCloseTo(zincLife + anodeLifeYears(zincAnodes, 10), 10)
+    expect(out.lossUm).toBeCloseTo(42.5 * (50 - out.anodesUsedUpAtYears!), 8)
+  })
+
+  it('a small impressed current fully protects a well-painted structure it could not protect bare', () => {
+    const current = { kind: 'impressed', currentA: 0.01 } as const
+    const painted = scenario({
+      steelAreaM2: 100,
+      coating: { kind: 'paint', scratch: { widthMm: 1, areaFraction: 0.001 } },
+      protection: current,
+    })
+    expect(simulateSteel(painted, 50).lossUm).toBeCloseTo(0, 9)
+    expect(simulateSteel(scenario({ steelAreaM2: 100, protection: current }), 1).lossUm).toBeCloseTo(42.5 * 0.999, 8)
+  })
+
+  it.each([0, -1, Number.NaN])('rejects a structure of %s m²', (steelAreaM2) => {
+    expect(() => simulateSteel(scenario({ steelAreaM2 }), 1)).toThrow(RangeError)
+  })
+})
+
 describe('corrosion level (spec §9: each structure has a level from 0 to 1)', () => {
   it('is loss over allowance, clamped to 0–1', () => {
     expect(corrosionLevel(0, 100)).toBe(0)

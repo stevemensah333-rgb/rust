@@ -15,9 +15,10 @@ export type SacrificialProtection = Extract<Protection, { kind: 'sacrificial' }>
 /** Hours per year as used in science-sources §4 (consumption = 8,760 h ÷ capacity). */
 export const HOURS_PER_YEAR = 8760
 
-function checkSteelArea(steelAreaM2: number) {
-  if (!Number.isFinite(steelAreaM2) || steelAreaM2 <= 0) {
-    throw new RangeError(`steelAreaM2 must be positive (got ${steelAreaM2})`)
+/** Exposed steel can be 0 m² (an unscratched coating), but never negative. */
+function checkExposedArea(exposedSteelM2: number) {
+  if (!Number.isFinite(exposedSteelM2) || exposedSteelM2 < 0) {
+    throw new RangeError(`exposed steel area must be 0 m² or more (got ${exposedSteelM2})`)
   }
 }
 
@@ -31,10 +32,13 @@ function checkProtection(p: Protection) {
   }
 }
 
-/** Current needed to protect this much steel, A. */
-export function currentDemandA(steelAreaM2: number, values: SimulationValues = simulation): number {
-  checkSteelArea(steelAreaM2)
-  return values.protectionCurrentDensityAPerM2.value * steelAreaM2
+/**
+ * Current needed to protect this much exposed steel, A. Only bare steel draws
+ * current: the current density is per m² of exposed steel.
+ */
+export function currentDemandA(exposedSteelM2: number, values: SimulationValues = simulation): number {
+  checkExposedArea(exposedSteelM2)
+  return values.protectionCurrentDensityAPerM2.value * exposedSteelM2
 }
 
 /**
@@ -52,15 +56,21 @@ export function protectionWorks(p: Protection, env: Environment, values: Simulat
   return true
 }
 
-/** Years until sacrificial anodes are used up (at the utilisation factor). */
+/** Charge the anodes can deliver before they count as used up (at the utilisation factor), A·h. */
+export function anodeChargeAh(p: SacrificialProtection, values: SimulationValues = simulation): number {
+  checkProtection(p)
+  return p.count * p.massKg * values.anodes[p.metal].capacityAhPerKg.value * values.anodeUtilisation.value
+}
+
+/** Years until sacrificial anodes are used up protecting this much exposed steel (Infinity for none). */
 export function anodeLifeYears(
   p: SacrificialProtection,
-  steelAreaM2: number,
+  exposedSteelM2: number,
   values: SimulationValues = simulation,
 ): number {
-  checkProtection(p)
-  const chargeAh = p.count * p.massKg * values.anodes[p.metal].capacityAhPerKg.value * values.anodeUtilisation.value
-  return chargeAh / (currentDemandA(steelAreaM2, values) * HOURS_PER_YEAR)
+  const demand = currentDemandA(exposedSteelM2, values)
+  const charge = anodeChargeAh(p, values)
+  return demand === 0 ? Number.POSITIVE_INFINITY : charge / (demand * HOURS_PER_YEAR)
 }
 
 /**
@@ -70,12 +80,12 @@ export function anodeLifeYears(
 export function protectedFraction(
   p: Protection,
   env: Environment,
-  steelAreaM2: number,
+  exposedSteelM2: number,
   values: SimulationValues = simulation,
 ): number {
   checkProtection(p)
-  const demand = currentDemandA(steelAreaM2, values)
+  const demand = currentDemandA(exposedSteelM2, values)
   if (!protectionWorks(p, env, values)) return 0
-  if (p.kind === 'impressed') return Math.min(1, p.currentA / demand)
+  if (p.kind === 'impressed') return demand === 0 ? 1 : Math.min(1, p.currentA / demand)
   return 1
 }

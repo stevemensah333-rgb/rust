@@ -88,6 +88,14 @@ describe('where cathodic protection cannot work', () => {
   })
 })
 
+describe('protecting only the exposed steel', () => {
+  it('needs no current, and uses no anode, when no steel is exposed', () => {
+    expect(currentDemandA(0)).toBe(0)
+    expect(anodeLifeYears(anodes('Zn'), 0)).toBe(Number.POSITIVE_INFINITY)
+    expect(protectedFraction({ kind: 'impressed', currentA: 0.001 }, sea, 0)).toBe(1)
+  })
+})
+
 describe('impossible inputs', () => {
   it.each([
     [anodes('Zn', 0), 10],
@@ -95,7 +103,7 @@ describe('impossible inputs', () => {
     [anodes('Zn', 2, 0), 10],
     [anodes('Zn', 2, -1), 10],
     [anodes('Zn', 2, Number.NaN), 10],
-    [anodes('Zn'), 0],
+    [anodes('Zn'), -1],
     [anodes('Zn'), Number.NaN],
   ])('rejects anodes %j on %s m² of steel', (p, area) => {
     expect(() => anodeLifeYears(p, area)).toThrow(RangeError)

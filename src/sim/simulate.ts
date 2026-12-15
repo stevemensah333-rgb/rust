@@ -2,9 +2,16 @@
 // are used up and anodes are consumed.
 import { simulation } from '../content/simulation'
 import type { SimulationValues } from '../content/types'
-import { type Coating, exposedSteelRate, zincCoatingLifeYears } from './coatings'
+import { type Coating, exposedSteelRate, exposedSteelShare, zincCoatingLifeYears } from './coatings'
 import type { Environment } from './environment'
-import { type Protection, anodeLifeYears, protectedFraction, protectionWorks } from './protection'
+import {
+  HOURS_PER_YEAR,
+  type Protection,
+  anodeChargeAh,
+  currentDemandA,
+  protectedFraction,
+  protectionWorks,
+} from './protection'
 
 export interface Scenario {
   environment: Environment
@@ -27,21 +34,30 @@ export function simulateSteel(s: Scenario, years: number, values: SimulationValu
   if (!Number.isFinite(years) || years < 0) throw new RangeError(`years must be 0 or more (got ${years})`)
   const { environment: env, coating, protection, steelAreaM2 } = s
 
-  // Validates protection inputs and steel area up front, even at year 0.
-  const shielded = protectedFraction(protection, env, steelAreaM2, values)
+  if (!Number.isFinite(steelAreaM2) || steelAreaM2 <= 0) {
+    throw new RangeError(`steelAreaM2 must be positive (got ${steelAreaM2})`)
+  }
 
+  // Two phases: while a zinc coating is intact, and after. Only exposed steel
+  // draws protection current, so each phase has its own demand.
   const coatingEnd = coating.kind === 'zinc' ? zincCoatingLifeYears(coating, env, values) : Infinity
+  const exposedBefore = steelAreaM2 * exposedSteelShare(coating, true)
+  const exposedAfter = steelAreaM2 * exposedSteelShare(coating, false)
+  const shieldedBefore = protectedFraction(protection, env, exposedBefore, values)
+  const shieldedAfter = protectedFraction(protection, env, exposedAfter, values)
+
   const anodesEnd =
     protection.kind === 'sacrificial' && protectionWorks(protection, env, values)
-      ? anodeLifeYears(protection, steelAreaM2, values)
+      ? anodesUsedUpAt(anodeChargeAh(protection, values), currentDemandA(exposedBefore, values), currentDemandA(exposedAfter, values), coatingEnd)
       : Infinity
 
   const intactRate = exposedSteelRate(coating, env, values)
   const bareRate = exposedSteelRate({ kind: 'none' }, env, values)
   const rateAt = (t: number) => {
-    const coatingRate = t < coatingEnd ? intactRate : bareRate
+    const intact = t < coatingEnd
+    const coatingRate = intact ? intactRate : bareRate
     const protectionOn = protection.kind === 'impressed' || t < anodesEnd
-    return coatingRate * (protectionOn ? 1 - shielded : 1)
+    return coatingRate * (protectionOn ? 1 - (intact ? shieldedBefore : shieldedAfter) : 1)
   }
 
   const cuts = [0, ...[coatingEnd, anodesEnd].filter((t) => t > 0 && t < years).sort((a, b) => a - b), years]
@@ -57,6 +73,19 @@ export function simulateSteel(s: Scenario, years: number, values: SimulationValu
     coatingGoneAtYears: coatingEnd < years ? coatingEnd : null,
     anodesUsedUpAtYears: anodesEnd < years ? anodesEnd : null,
   }
+}
+
+/**
+ * When anodes holding `chargeAh` run out, if they supply `demandBeforeA` until
+ * the coating ends at `coatingEnd` and `demandAfterA` after that.
+ */
+function anodesUsedUpAt(chargeAh: number, demandBeforeA: number, demandAfterA: number, coatingEnd: number): number {
+  const perYearBefore = demandBeforeA * HOURS_PER_YEAR
+  if (perYearBefore > 0 && chargeAh / perYearBefore <= coatingEnd) return chargeAh / perYearBefore
+  if (!Number.isFinite(coatingEnd)) return Number.POSITIVE_INFINITY
+  const left = chargeAh - perYearBefore * coatingEnd
+  const perYearAfter = demandAfterA * HOURS_PER_YEAR
+  return perYearAfter > 0 ? coatingEnd + left / perYearAfter : Number.POSITIVE_INFINITY
 }
 
 /** A structure's corrosion level for drawing rust (spec §9): loss over the allowance, 0..1. */
