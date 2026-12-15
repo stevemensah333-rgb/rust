@@ -63,7 +63,10 @@ const isString = (v: unknown): v is string => typeof v === 'string'
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isStringArray = (v: unknown) => Array.isArray(v) && v.every(isString)
 
-/** Field-by-field checks for each table, so a damaged record is never restored. */
+/**
+ * Field-by-field checks for each table, so a damaged record is never restored.
+ * `checkpoint` and `payload` are `unknown` and may be absent: JSON drops undefined values.
+ */
 const ROW_CHECKS: Record<DataTableName, (r: Row) => boolean> = {
   profiles: (r) =>
     isString(r.nickname) && (r.classId === null || isString(r.classId)) && isNumber(r.createdAt),
@@ -72,12 +75,11 @@ const ROW_CHECKS: Record<DataTableName, (r: Row) => boolean> = {
     isString(r.missionId) &&
     ['not-started', 'in-progress', 'solved'].includes(r.status as string) &&
     [0, 1, 2, 3].includes(r.stars as number) &&
-    'checkpoint' in r &&
     Array.isArray(r.predictions) &&
     r.predictions.every((p) => isObject(p) && isString(p.questionId) && typeof p.correct === 'boolean') &&
     isNumber(r.updatedAt),
   classes: (r) => isString(r.name) && isStringArray(r.nicknames) && isNumber(r.createdAt),
-  results: (r) => isString(r.classId) && isString(r.nickname) && isNumber(r.importedAt) && 'payload' in r,
+  results: (r) => isString(r.classId) && isString(r.nickname) && isNumber(r.importedAt),
 }
 
 /** Reads a backup file's text. Never touches the database. */

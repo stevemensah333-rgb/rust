@@ -108,6 +108,22 @@ describe('backup', () => {
     expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.damaged })
   })
 
+  it('accepts its own export when checkpoint and payload are undefined', async () => {
+    // JSON drops keys whose value is undefined, so these fields vanish on export.
+    await putRecord('progress', {
+      id: 'p1:m2',
+      profileId: 'p1',
+      missionId: 'm2',
+      status: 'not-started',
+      stars: 0,
+      checkpoint: undefined,
+      predictions: [],
+      updatedAt: 1,
+    })
+    await putRecord('results', { id: 'r2', classId: 'c1', nickname: 'Ama', importedAt: 1, payload: undefined })
+    expect(parseBackup(await exportBackup()).ok).toBe(true)
+  })
+
   it('rejects a record whose schemaVersion is newer than the file', async () => {
     await seed()
     const file = JSON.parse(await exportBackup())
