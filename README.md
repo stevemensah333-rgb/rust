@@ -25,6 +25,7 @@ npm install
 
 - `npm test`: unit tests (Vitest).
 - `npm run test:e2e`: end-to-end tests (Playwright). Run `npm run build` first. These tests load the built app, go offline and reload, open deep links offline, check the update prompt, back up and restore data, and open the single file from `file://`. The first time, install the browsers with `npx playwright install chromium firefox`.
+- CI (GitHub Actions, Ubuntu) runs type check, unit tests, build and the e2e suite in Chromium, Firefox and Edge on every push.
 - The offline, data and single-file tests run in every browser that works on the machine: Chromium always, Firefox (`npx playwright install firefox`) if it starts, and Microsoft Edge if it's installed. Any browser that's skipped is named at the start of the run, with the reason.
 - `npm run typecheck`: TypeScript checks.
 

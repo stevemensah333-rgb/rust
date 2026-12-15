@@ -18,9 +18,9 @@ Branch `m1-foundation`. Plan: `docs/superpowers/plans/2026-12-15-m1-foundation.m
 
 ### Evidence (15 December 2026)
 - `npm run typecheck`: clean.
-- `npm test`: 8 files, 64 tests passed. These include field-by-field checks that reject damaged backup records, a check that the app accepts its own backups, and the once-per-device persistent-storage rules.
+- `npm test`: 9 files, 68 tests passed. These include the e2e request classifier, field-by-field checks that reject damaged backup records, a check that the app accepts its own backups, and the once-per-device persistent-storage rules.
 - `npm run build`: both outputs built. Budgets: `dist/` 345.2 KB of 5 MB; `rust-coast.html` 320.1 KB of 5 MB; first-screen JS 100.7 KB gzipped of 500 KB.
-- `npm run test:e2e`: 12 passed (Chromium; Firefox and Edge skipped, see below). Every test fails automatically if the app requests another site, from any page or the service worker. The tests cover:
+- `npm run test:e2e`: 12 passed on the development Mac (Chromium; Firefox and Edge skipped there) and 34 passed on CI (Chromium, Firefox and Edge, see Browsers below). Every test fails automatically if the app requests another site, from any page or the service worker. The tests cover:
   - working offline after the first visit
   - a deep link opening offline
   - backup download, then restore, surviving a reload
@@ -33,18 +33,24 @@ Branch `m1-foundation`. Plan: `docs/superpowers/plans/2026-12-15-m1-foundation.m
   - no alarm when persistent storage isn't granted, with the Your data link on every screen
 - The offline test was checked to be real: with service workers blocked, the same offline reload fails.
 
-### Not yet checked
-The e2e suite checks every browser that runs on the machine, and names any it skips. Results on the development Mac (macOS 27.3), 15 December 2026:
+### Browsers
+The e2e suite runs in every browser available on the machine and names any it skips. CI (`.github/workflows/ci.yml`) runs type check, unit tests, build with the budget check, and the full e2e suite on every push, on GitHub's `ubuntu-latest` runner.
 
-| Browser | PWA works offline after one visit | Single file opens from file:// | Data saves and survives a reload |
-|---|---|---|---|
-| Chromium | Pass | Pass | Pass (PWA and single file) |
-| Firefox (Playwright 1.66, Firefox 162) | Not run | Not run | Not run |
-| Microsoft Edge | Not run | Not run | Not run |
+| Browser | Where | PWA works offline after one visit | Single file opens from file:// | Data saves and survives a reload |
+|---|---|---|---|---|
+| Chromium | Development Mac and CI | Pass | Pass | Pass (PWA and single file) |
+| Firefox | CI (Linux) | Pass | Pass | Pass (PWA and single file) |
+| Microsoft Edge | CI (Linux) | Pass | Pass | Pass (PWA and single file) |
 
-- **Firefox:** Playwright's Firefox exits at startup with "Could not find profile folder." It fails before reading any profile setting. Tried: symlinked, real and home-folder profile paths; `XRE_PROFILE_PATH`/`XRE_PROFILE_LOCAL_PATH`; a forced reinstall; running outside the sandbox. This is the browser build on macOS 27, not the app. 1.66 is the newest stable Playwright. The tests run automatically wherever Firefox starts (another Mac, Windows, Linux, CI).
-- **Edge:** not installed on the development Mac. The tests run automatically wherever Edge is installed.
-- **iPad Safari:** needs a manual test on a real iPad. Playwright can't drive iPad Safari. Check: open the hosted PWA once online, then go offline and reload; save data and reload; add to Home Screen and repeat; confirm the install tip shows in Safari but not in the installed app.
+CI run 49643562376 on commit `544a1b9`: 34 e2e tests passed (11 per browser plus the update-prompt test).
+
+- **Firefox on the development Mac:** Playwright's Firefox won't start on macOS 27 ("Could not find profile folder"). This is the browser build, not the app, and the suite skips it there with that reason. CI covers Firefox.
+- **Edge on CI:** the first run failed one test because Edge loads its own `edge://` downloads panel during the backup download. The offline check now counts only network requests (`http`, `https`, `ws`, `wss`), so browser-internal pages are ignored. Unit tests pin that rule.
+
+### Before submission: manual checks on real devices
+Automated tests can't stand in for these. **Edge and iPad Safari need a manual check on real devices before submission.**
+- **Microsoft Edge on Windows** (the target school laptops): CI only runs Edge on Linux. Open the hosted PWA once online, go offline and reload, open a deep link offline, back up and restore, reload and confirm data is kept. Then open `rust-coast.html` from a USB stick or folder and repeat the save-and-reload check.
+- **iPad Safari:** Playwright can't drive iPad Safari. Open the hosted PWA once online, go offline and reload, save data and reload. Add it to the Home Screen and repeat. Confirm the install tip shows in Safari but not in the installed app.
 
 ### What's next
 1. Style guide (spec §9): palette, the bundled Bricolage Grotesque and Atkinson Hyperlegible fonts, shapes.
@@ -57,5 +63,5 @@ The e2e suite checks every browser that runs on the machine, and names any it sk
 - `npm run test:e2e` rebuilds `dist/` during the update test; run `npm run build` again before deploying from a local folder.
 
 ### Open questions
-- **Edge and Firefox:** who can run `npm run test:e2e` on a machine where they work (for example Windows with Edge, or a Mac on macOS 26)? CI on GitHub Actions (Ubuntu) would cover Firefox.
+- **Real-device checks:** who will run the Edge-on-Windows and iPad Safari checks above, and when?
 - `npm audit`: 4 moderate entries (glob and minimatch, pulled in through vite-plugin-pwa → workbox-build). They're build-time only and never in the shipped app. No non-breaking fix exists; `--force` would downgrade vite-plugin-pwa 2 → 1. Recheck when vite-plugin-pwa or workbox-build release an update.
