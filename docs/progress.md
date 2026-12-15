@@ -9,7 +9,8 @@ Branch `m1-foundation`. Plan: `docs/superpowers/plans/2026-12-15-m1-foundation.m
 - `npm run build` produces the PWA in `dist/` and a self-contained `dist-single/rust-coast.html`, then checks the size budgets. `npm run preview` serves the PWA.
 - Offline caching through a service worker, with the "A new version is ready. Reload to update." prompt.
 - A Dexie database with tables for profiles, progress, classes, results and meta. Every record carries `schemaVersion` (currently 1).
-- A storage check at startup. If the browser can't save, the app warns the user. The app also asks for persistent storage.
+- A storage check at startup. If the browser can't save, the app warns the user.
+- Persistent storage is requested once per device, only after the first meaningful save: a student profile or class created, or a mission completed. It's never requested at startup. The answer is recorded on the device. If it isn't granted, nothing alarming appears; the Your data screen suggests backing up now and then, and the Your data link is on every screen.
 - Backup and restore of all data as a JSON file on the Your data screen. Bad, damaged or newer files are rejected with a clear message and nothing changes. Restore is all-or-nothing. On iPad and iPhone the screen shows a tip to install the app.
 - Empty typed content files in `src/content/` (missions, dialogue, quiz, lesson plans, simulation values), one strings file, and a content validator that requires a source for every simulation number.
 - An app shell with hash routes for explore (the default), student, teacher and Your data. All screens are placeholders.
@@ -17,9 +18,9 @@ Branch `m1-foundation`. Plan: `docs/superpowers/plans/2026-12-15-m1-foundation.m
 
 ### Evidence (15 December 2026)
 - `npm run typecheck`: clean.
-- `npm test`: 7 files, 53 tests passed (including field-by-field checks that reject damaged backup records, and a check that the app accepts its own backups).
-- `npm run build`: both outputs built. Budgets: `dist/` 344.3 KB of 5 MB; `rust-coast.html` 319.2 KB of 5 MB; first-screen JS 100.4 KB gzipped of 500 KB.
-- `npm run test:e2e`: 9 passed (Chromium). Every test fails automatically if the app requests another site, from any page or the service worker. The tests cover:
+- `npm test`: 8 files, 64 tests passed. These include field-by-field checks that reject damaged backup records, a check that the app accepts its own backups, and the once-per-device persistent-storage rules.
+- `npm run build`: both outputs built. Budgets: `dist/` 345.2 KB of 5 MB; `rust-coast.html` 320.1 KB of 5 MB; first-screen JS 100.7 KB gzipped of 500 KB.
+- `npm run test:e2e`: 12 passed (Chromium; Firefox and Edge skipped, see below). Every test fails automatically if the app requests another site, from any page or the service worker. The tests cover:
   - working offline after the first visit
   - a deep link opening offline
   - backup download, then restore, surviving a reload
@@ -28,12 +29,22 @@ Branch `m1-foundation`. Plan: `docs/superpowers/plans/2026-12-15-m1-foundation.m
   - the single file opening from `file://` with every route
   - the single file having working storage (Chromium: `ok`) and no service worker
   - blocked storage: the warning shows and backup and restore are disabled
+  - saved data surviving a reload (PWA and single file)
+  - no alarm when persistent storage isn't granted, with the Your data link on every screen
 - The offline test was checked to be real: with service workers blocked, the same offline reload fails.
 
 ### Not yet checked
-- **Firefox:** Playwright's Firefox won't start on the development Mac (macOS 27, "Could not find profile folder"), and desktop Firefox isn't installed. The Firefox tests exist but are opt-in (`E2E_FIREFOX=1`). Firefox on `file://` and offline is not yet checked.
-- **Edge:** not installed on the development Mac, so not yet checked.
-- **iPad Safari:** not yet checked.
+The e2e suite checks every browser that runs on the machine, and names any it skips. Results on the development Mac (macOS 27.3), 15 December 2026:
+
+| Browser | PWA works offline after one visit | Single file opens from file:// | Data saves and survives a reload |
+|---|---|---|---|
+| Chromium | Pass | Pass | Pass (PWA and single file) |
+| Firefox (Playwright 1.66, Firefox 162) | Not run | Not run | Not run |
+| Microsoft Edge | Not run | Not run | Not run |
+
+- **Firefox:** Playwright's Firefox exits at startup with "Could not find profile folder." It fails before reading any profile setting. Tried: symlinked, real and home-folder profile paths; `XRE_PROFILE_PATH`/`XRE_PROFILE_LOCAL_PATH`; a forced reinstall; running outside the sandbox. This is the browser build on macOS 27, not the app. 1.66 is the newest stable Playwright. The tests run automatically wherever Firefox starts (another Mac, Windows, Linux, CI).
+- **Edge:** not installed on the development Mac. The tests run automatically wherever Edge is installed.
+- **iPad Safari:** needs a manual test on a real iPad. Playwright can't drive iPad Safari. Check: open the hosted PWA once online, then go offline and reload; save data and reload; add to Home Screen and repeat; confirm the install tip shows in Safari but not in the installed app.
 
 ### What's next
 1. Style guide (spec §9): palette, the bundled Bricolage Grotesque and Atkinson Hyperlegible fonts, shapes.
@@ -46,6 +57,5 @@ Branch `m1-foundation`. Plan: `docs/superpowers/plans/2026-12-15-m1-foundation.m
 - `npm run test:e2e` rebuilds `dist/` during the update test; run `npm run build` again before deploying from a local folder.
 
 ### Open questions
-- **Persistent storage at startup:** the app asks for it on first open. Chrome decides silently, but Firefox shows a permission prompt, which sits awkwardly with "opens straight into the town, no setup" (spec §4). Should the request move to the first real progress (first mission or first backup)?
-- **Edge and Firefox:** who can run the `file://` storage check on a machine that has them?
-- `npm audit` reports 4 moderate issues in dev dependencies. Review them before submission.
+- **Edge and Firefox:** who can run `npm run test:e2e` on a machine where they work (for example Windows with Edge, or a Mac on macOS 26)? CI on GitHub Actions (Ubuntu) would cover Firefox.
+- `npm audit`: 4 moderate entries (glob and minimatch, pulled in through vite-plugin-pwa → workbox-build). They're build-time only and never in the shipped app. No non-breaking fix exists; `--force` would downgrade vite-plugin-pwa 2 → 1. Recheck when vite-plugin-pwa or workbox-build release an update.

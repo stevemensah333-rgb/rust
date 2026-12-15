@@ -37,3 +37,19 @@ export async function waitForServiceWorker(page: Page) {
     await navigator.serviceWorker.ready
   })
 }
+
+/** Reads the explore profile's createdAt straight from IndexedDB (undefined if missing). */
+export async function exploreCreatedAt(page: Page): Promise<number | undefined> {
+  return page.evaluate(
+    () =>
+      new Promise<number | undefined>((resolve, reject) => {
+        const open = indexedDB.open('rust-coast')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const get = open.result.transaction('profiles').objectStore('profiles').get('explore')
+          get.onsuccess = () => resolve(get.result?.createdAt)
+          get.onerror = () => reject(get.error)
+        }
+      }),
+  )
+}

@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { expect, test } from './helpers.ts'
+import { expect, exploreCreatedAt, test } from './helpers.ts'
 
 const url = pathToFileURL(resolve('dist-single/rust-coast.html')).href
 
@@ -65,4 +65,22 @@ test('shows the warning and disables backup when storage is blocked', async ({ p
   await expect(page.getByRole('button', { name: 'Back up my data' })).toBeDisabled()
   await expect(page.getByLabel('Restore from a file')).toBeDisabled()
   await expect(page.getByText('Backup and restore need saved data')).toBeVisible()
+})
+
+test('data saves and survives a reload, or the warning shows', async ({ page }, testInfo) => {
+  await page.goto(url)
+  const root = page.locator('[data-storage]')
+  await expect(root).not.toHaveAttribute('data-storage', 'pending')
+  const state = await root.getAttribute('data-storage')
+  testInfo.annotations.push({ type: 'file:// storage', description: String(state) })
+  if (state === 'unavailable') {
+    // Allowed by the spec, as long as the student is told (checked in 'storage works or the warning shows').
+    await expect(page.getByRole('alert')).toBeVisible()
+    return
+  }
+  const saved = await exploreCreatedAt(page)
+  expect(saved).toEqual(expect.any(Number))
+  await page.reload()
+  await expect(root).toHaveAttribute('data-storage', 'ok')
+  expect(await exploreCreatedAt(page)).toBe(saved)
 })
