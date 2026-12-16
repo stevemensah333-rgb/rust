@@ -31,6 +31,8 @@ export interface MissionState {
   dialYears: number
   explainIndex: number
   explainFirstTry: boolean[]
+  /** True once every explain question has been answered right; the first pass is the one that counts. */
+  explainDone: boolean
   hint: string | null
   fix: FixSelection
   outcome: FixOutcome | null
@@ -66,6 +68,7 @@ export function initialState(mission: Mission, tutorialDone: boolean): MissionSt
     dialYears: 0,
     explainIndex: 0,
     explainFirstTry: mission.explainQuestionIds.map(() => true),
+    explainDone: false,
     hint: null,
     fix: { anodes: null, paint: false },
     outcome: null,
@@ -82,13 +85,18 @@ export function gradePrediction(pair: [MetalId, MetalId], answer: MetalId): Grad
   return answer === anode ? 'right' : 'wrong'
 }
 
+/** A count of anodes as a non-negative whole number (NaN and negatives become 0). */
+function wholeCount(n: number): number {
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0
+}
+
 export function evaluateFix(mission: Mission, sel: FixSelection): FixOutcome {
   const { fix } = mission
   const paintOption = fix.options.find((o) => o.kind === 'paint')
   const anodeOption = sel.anodes
     ? fix.options.find((o) => o.kind === 'anodes' && o.metal === sel.anodes?.metal)
     : undefined
-  const count = sel.anodes && anodeOption ? Math.max(0, sel.anodes.count) : 0
+  const count = sel.anodes && anodeOption ? wholeCount(sel.anodes.count) : 0
 
   const scenario: Scenario = {
     environment: { kind: fix.environment.kind, temperatureC: fix.environment.temperatureC.value },
@@ -150,7 +158,7 @@ function answer(state: MissionState, choiceId: string, mission: Mission): Missio
   }
   const last = state.explainIndex + 1 >= mission.explainQuestionIds.length
   return last
-    ? { ...state, hint: null, step: 'fix' }
+    ? { ...state, hint: null, step: 'fix', explainDone: true }
     : { ...state, hint: null, explainIndex: state.explainIndex + 1 }
 }
 
@@ -182,7 +190,7 @@ function next(state: MissionState, mission: Mission): MissionState {
     case 'run':
       return { ...state, step: 'observe' }
     case 'observe':
-      return { ...state, step: mission.explainQuestionIds.length > 0 ? 'explain' : 'fix' }
+      return { ...state, step: mission.explainQuestionIds.length > 0 && !state.explainDone ? 'explain' : 'fix' }
     case 'outcome':
       if (!state.outcome) return state
       return state.outcome.survives ? { ...state, step: 'payoff' } : { ...state, step: 'setup', outcome: null }

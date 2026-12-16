@@ -179,6 +179,29 @@ describe('mission flow', () => {
     expect(s.predictions).toEqual([{ questionId: 'shipyard-anode', correct: false }])
   })
 
+  it('after a failed fix, a second pass skips the explanations and keeps the first-try star', () => {
+    let s = answerAll(run(toObserve(initialState(mission, true)), { type: 'next' }))
+    s = run(s, { type: 'setFix', fix: bad }, { type: 'runFix' }, { type: 'next' })
+    expect(s.step).toBe('setup')
+    s = run(s, { type: 'next' }, { type: 'next' }, { type: 'next' })
+    expect(s.step).toBe('observe')
+    s = run(s, { type: 'next' })
+    expect(s.step).toBe('fix')
+    expect(s.explainFirstTry).toEqual([true, true])
+    expect(run(s, { type: 'answer', choiceId: 'x' })).toBe(s)
+  })
+
+  it('a NaN or fractional anode count is treated as a whole number, never NaN', () => {
+    const nan = evaluateFix(mission, { anodes: { metal: 'Al', count: Number.NaN }, paint: false })
+    expect(nan.cost).toBe(0)
+    expect(nan.lossUm).toBeCloseTo(evaluateFix(mission, bad).lossUm, 9)
+    expect(evaluateFix(mission, { anodes: { metal: 'Al', count: -3 }, paint: false }).cost).toBe(0)
+    const frac = evaluateFix(mission, { anodes: { metal: 'Al', count: 2.7 }, paint: false })
+    const two = evaluateFix(mission, { anodes: { metal: 'Al', count: 2 }, paint: false })
+    expect(frac.cost).toBe(80)
+    expect(frac.lossUm).toBeCloseTo(two.lossUm, 9)
+  })
+
   it('clamps the dial to 0..50 and treats NaN as 0', () => {
     const s = run(toObserve(initialState(mission, true)))
     expect(run(s, { type: 'setDial', years: 99 }).dialYears).toBe(50)
