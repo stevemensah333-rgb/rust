@@ -228,6 +228,13 @@ export function missionReducer(state: MissionState, action: MissionAction, missi
     case 'retry':
       return state.step === 'outcome' ? { ...state, step: 'fix', outcome: null } : state
     case 'reset':
-      return { ...initialState(mission, state.tutorialDone), predictions: state.predictions }
+      // The first pass through the explanations is the one that counts, so reset keeps that record.
+      return {
+        ...initialState(mission, state.tutorialDone),
+        predictions: state.predictions,
+        explainIndex: state.explainIndex,
+        explainFirstTry: state.explainFirstTry,
+        explainDone: state.explainDone,
+      }
   }
 }

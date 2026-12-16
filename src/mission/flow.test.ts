@@ -202,6 +202,25 @@ describe('mission flow', () => {
     expect(frac.lossUm).toBeCloseTo(two.lossUm, 9)
   })
 
+  it('reset cannot win back a lost first-try star', () => {
+    let s = run(toObserve(initialState(mission, true)), { type: 'next' })
+    s = run(s, { type: 'answer', choiceId: 'strong' })
+    // Mid-explain reset: the wrong answer is remembered.
+    let r = run(s, { type: 'reset' })
+    expect(r.explainFirstTry).toEqual([false, true])
+    r = run(toObserve({ ...r, step: 'setup', tutorialDone: true }), { type: 'next' })
+    expect(r.step).toBe('explain')
+    expect(r.explainFirstTry[0]).toBe(false)
+    // Finish, then reset: still lost, and the explanations are not asked again.
+    s = answerAll(s)
+    expect(s.step).toBe('fix')
+    const done = run(s, { type: 'reset' })
+    expect(done.explainFirstTry).toEqual([false, true])
+    const back = run(toObserve({ ...done, step: 'setup' }), { type: 'next' })
+    expect(back.step).toBe('fix')
+    expect(back.explainFirstTry[0]).toBe(false)
+  })
+
   it('clamps the dial to 0..50 and treats NaN as 0', () => {
     const s = run(toObserve(initialState(mission, true)))
     expect(run(s, { type: 'setDial', years: 99 }).dialYears).toBe(50)
