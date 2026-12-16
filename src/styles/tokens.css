@@ -27,6 +27,12 @@
   --harbour-top: #3d8cc4;
   --harbour-left: #1e6fa8;
   --harbour-right: #14507b;
+  /* Copper is a material colour, not damage. It leans rose so it never reads as a rust-ramp step
+     (rust is orange; copper here is a muted pink-brown). Ink on --copper-left is 4.9:1 (AA);
+     the other two tones carry no text. */
+  --copper-top: #dba58f;
+  --copper-left: #c9826b;
+  --copper-right: #9a5a46;
 
   /* Type: Bricolage Grotesque for titles and big numbers, Atkinson
      Hyperlegible for everything else. Major-third scale from 16 px
