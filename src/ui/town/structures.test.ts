@@ -69,6 +69,6 @@ describe('StructureHotspot', () => {
     expect(render('bridge')).toContain('>Bridge<')
     const market = render('market')
     expect(market).toContain('>Market<')
-    expect(market).toContain('>Coming soon<')
+    expect(market).toMatch(/> ?Coming soon</)
   })
 })

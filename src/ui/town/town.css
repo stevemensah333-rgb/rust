@@ -45,9 +45,10 @@
   stroke-linejoin: round;
 }
 
-/* Locked structures still explain themselves, so they keep an outline, dashed. */
+/* Locked structures still explain themselves, so they keep an outline, dashed.
+   The fill is transparent, not none, so a tap in a gap (railings, truss) still lands. */
 .town-hotspot-locked .town-outline polygon {
-  fill: none;
+  fill: transparent;
   stroke-dasharray: 8 6;
 }
 

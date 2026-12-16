@@ -23,7 +23,8 @@ import './town.css'
 
 export type { StructureArtProps }
 
-const ART: Record<TownStructureId, { Art: (p: StructureArtProps) => JSX.Element; shape: StructureShape }> = {
+/** Each structure's art and the shapes its outline and sign are built from. */
+export const ART: Record<TownStructureId, { Art: (p: StructureArtProps) => JSX.Element; shape: StructureShape }> = {
   shipyard: { Art: Shipyard, shape: shipyardShape },
   bridge: { Art: Bridge, shape: bridgeShape },
   pipeline: { Art: Pipeline, shape: pipelineShape },
@@ -60,7 +61,8 @@ function NameSign({ view, shape }: { view: StructureView; shape: StructureShape 
       </text>
       {second ? (
         <text x={px} y={top + 42} textAnchor="middle" className="town-sign-line">
-          {second}
+          {/* The space keeps the name and this line apart when read as text ("Pier Coming soon"), matching the label. */}
+          {` ${second}`}
         </text>
       ) : (
         [0, 1, 2].map((i) => (
@@ -115,7 +117,7 @@ export function StructureHotspot({
 
   if (view.status !== 'coming-soon' && view.href !== null) {
     return (
-      <a href={view.href} className="town-hotspot" {...common}>
+      <a href={view.href} className="town-hotspot" draggable={false} {...common}>
         {body}
       </a>
     )
