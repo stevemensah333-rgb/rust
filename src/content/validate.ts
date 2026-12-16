@@ -74,6 +74,11 @@ function townProblems(t: TownSpec): string[] {
       problems.push(`Town structure "${s.id}" is playable but has no mission id`)
     }
   }
+  for (const kind of ['canoes', 'walkers', 'gulls'] as const) {
+    if (t.ambientTiles[kind].length !== t.ambient[kind]) {
+      problems.push(`The town has ${t.ambient[kind]} ${kind} but ${t.ambientTiles[kind].length} spots for them`)
+    }
+  }
   return problems
 }
 

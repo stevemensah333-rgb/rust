@@ -5,11 +5,6 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export const strings = {
   appName: 'Rust Coast',
   nav: { explore: 'Explore', student: 'Student', teacher: 'Teacher', data: 'Your data' },
-  explore: {
-    title: 'Explore the town',
-    body: 'The town is being built. Check back soon.',
-    shipyard: 'Go to the shipyard',
-  },
   town: {
     title: 'Explore the town',
     intro: 'Tap a place to start. Fix a mission and its place gets restored.',

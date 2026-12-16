@@ -216,4 +216,11 @@ export interface TownSpec {
   structures: TownStructure[]
   /** Game values: kept sparse so structures read clearly (§5). */
   ambient: { canoes: number; walkers: number; gulls: number }
+  /** Game values: where ambient life rests, in town tiles. One spot per canoe, walker and gull; waves are scenery. */
+  ambientTiles: {
+    canoes: { x: number; y: number }[]
+    walkers: { x: number; y: number }[]
+    gulls: { x: number; y: number }[]
+    waves: { x: number; y: number }[]
+  }
 }

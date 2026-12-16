@@ -114,3 +114,245 @@
 .town-star-earned {
   fill: var(--ink);
 }
+
+/* Ambient life (Task 8): transform and opacity only, slow and small. */
+.town-ambient g[class^='town-'] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.town-canoe {
+  animation: town-bob 7s ease-in-out infinite alternate;
+}
+
+.town-walker {
+  animation: town-stroll 11s ease-in-out infinite alternate;
+}
+
+.town-gull {
+  animation: town-glide 16s ease-in-out infinite alternate;
+}
+
+.town-gull-wings {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: town-flap 1.2s ease-in-out infinite alternate;
+}
+
+.town-wave {
+  animation: town-swell 5s ease-in-out infinite alternate;
+}
+
+@keyframes town-bob {
+  from { transform: translate(-6px, 0); }
+  to { transform: translate(6px, 2px); }
+}
+
+@keyframes town-stroll {
+  from { transform: translate(-12px, -6px); }
+  to { transform: translate(12px, 6px); }
+}
+
+@keyframes town-glide {
+  from { transform: translate(-60px, 10px); }
+  to { transform: translate(60px, -10px); }
+}
+
+@keyframes town-flap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.5); }
+}
+
+@keyframes town-swell {
+  from { opacity: 0.3; transform: translateX(-4px); }
+  to { opacity: 0.9; transform: translateX(4px); }
+}
+
+.town-ambient-still *,
+.town-ambient-still {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .town-ambient * {
+    animation: none !important;
+  }
+}
+
+/* The town screen (Task 8). */
+.town-screen {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.town-screen h1 {
+  margin: 0.25rem 0;
+}
+
+.town-screen .town-intro {
+  margin: 0 0 0.5rem;
+}
+
+.town-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The window onto the world. clip (not hidden) so focus can never scroll it
+   behind the translate; touch-action none so touch drags reach the pan code. */
+.town-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: var(--harbour-left);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  cursor: grab;
+}
+
+.town-viewport:active {
+  cursor: grabbing;
+}
+
+.town-viewport:focus-visible {
+  outline: var(--outline) solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: inset 0 0 0 3px var(--paper);
+}
+
+/* Look buttons sit on the frame's edges, over the scene. */
+.town-look {
+  position: absolute;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  font: inherit;
+  font-size: var(--step-0);
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.town-look:focus-visible {
+  outline: var(--outline) solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+.town-look-left { left: 10px; top: 50%; transform: translateY(-50%); }
+.town-look-right { right: 10px; top: 50%; transform: translateY(-50%); }
+.town-look-up { top: 10px; left: 50%; transform: translateX(-50%); }
+.town-look-down { bottom: 10px; left: 50%; transform: translateX(-50%); }
+
+/* The Places list: compact, one row under the scene. */
+.town-places {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.town-places h2 {
+  margin: 0;
+  font-size: var(--step-0);
+}
+
+.town-places ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.town-place-button {
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  text-decoration: underline dashed;
+  cursor: pointer;
+}
+
+.town-status {
+  min-height: 1.5em;
+  margin: 0.25rem 0 0;
+}
+
+/* The phone view: a row of five cards. */
+.town-turn {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+}
+
+.town-cards {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0 0.5rem;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.town-card {
+  flex: 0 0 9.5rem;
+}
+
+.town-card > a,
+.town-card > button {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.5rem;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--spray);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.town-card > button {
+  border-style: dashed;
+}
+
+.town-card > a:focus-visible,
+.town-card > button:focus-visible {
+  outline: var(--outline) solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+.town-card svg {
+  display: block;
+  width: 100%;
+  height: 5.5rem;
+}
+
+.town-card-text {
+  text-align: center;
+}
+
+.town-card-name {
+  font-weight: 700;
+}
+
+.town-card-status {
+  display: block;
+}

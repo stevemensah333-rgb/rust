@@ -50,4 +50,12 @@ export const town: TownSpec = {
   ],
   // Game values: sparse so the structures read clearly.
   ambient: { canoes: 3, walkers: 4, gulls: 2 },
+  // Game values: resting spots, clear of the five structures. Canoes on the water,
+  // walkers on the street and beach, gulls over the sea, waves out past the shore.
+  ambientTiles: {
+    canoes: [{ x: 3.4, y: 11.4 }, { x: 9.8, y: 9.6 }, { x: 13, y: 8.2 }],
+    walkers: [{ x: 3.6, y: 6.6 }, { x: 6.9, y: 6.55 }, { x: 5.2, y: 8.7 }, { x: 9.8, y: 5.2 }],
+    gulls: [{ x: 6, y: 11 }, { x: 11.5, y: 8.5 }],
+    waves: [{ x: 1, y: 13 }, { x: 5, y: 12.5 }, { x: 8.5, y: 11.5 }, { x: 11.5, y: 10 }, { x: 14.5, y: 7.5 }],
+  },
 }

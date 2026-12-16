@@ -80,6 +80,13 @@ describe('validateContent', () => {
     expect(problems).toHaveLength(3)
   })
 
+  it('rejects a town whose ambient spots do not match its counts', () => {
+    const bad: TownSpec = { ...town, ambientTiles: { ...town.ambientTiles, canoes: town.ambientTiles.canoes.slice(1) } }
+    expect(validateContent({ ...shipped, town: bad })).toEqual([
+      `The town has ${town.ambient.canoes} canoes but ${town.ambient.canoes - 1} spots for them`,
+    ])
+  })
+
   it('accepts the shipped content', () => {
     expect(validateContent(shipped)).toEqual([])
   })

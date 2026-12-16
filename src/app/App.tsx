@@ -8,16 +8,16 @@ import { StorageWarning } from './StorageWarning'
 import { useStorageState } from './useStorageState'
 import { BeingBuiltScreen } from './screens/BeingBuiltScreen'
 import { DataScreen } from './screens/DataScreen'
-import { ExploreScreen } from './screens/ExploreScreen'
 import { StudentScreen } from './screens/StudentScreen'
 import { TeacherScreen } from './screens/TeacherScreen'
+import { TownScreen } from './screens/TownScreen'
 import { useMissionId, useRoute } from './useRoute'
 
 // The mission screen carries the dive, the atom view and Motion, so it loads only when a mission opens.
 const MissionScreen = lazy(() => import('./mission/MissionScreen').then((m) => ({ default: m.MissionScreen })))
 
 const SCREENS: Record<Exclude<Route, 'data'>, () => React.JSX.Element> = {
-  explore: ExploreScreen,
+  explore: TownScreen,
   student: StudentScreen,
   teacher: TeacherScreen,
 }

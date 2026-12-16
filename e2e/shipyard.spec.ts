@@ -730,10 +730,10 @@ test('success restores the boat, shows the career card and three stars, and Expl
 
   // Explore shows it.
   await page.getByRole('link', { name: 'Back to Explore' }).click()
-  await expect(page.getByRole('link', { name: 'Go to the shipyard' })).toBeVisible()
-  const status = page.locator('main p', { hasText: 'Go to the shipyard' })
-  await expect(status).toContainText('Solved')
-  await expect(status).toContainText('3 of 3 stars')
+  const shipyard = page.locator('[data-structure="shipyard"]')
+  await expect(shipyard).toBeVisible()
+  await expect(shipyard).toHaveAttribute('aria-label', /Solved/)
+  await expect(shipyard).toHaveAttribute('aria-label', /3 of 3 stars/)
 })
 
 test('Explore shows no stars until the mission is solved', async ({ page }) => {
@@ -745,9 +745,9 @@ test('Explore shows no stars until the mission is solved', async ({ page }) => {
   await expect.poll(() => savedStep(page)).toBe('outcome')
   expect(await savedStatus(page)).toBe('in-progress')
   await page.goto('#/')
-  const status = page.locator('main p', { hasText: 'Go to the shipyard' })
-  await expect(status).toContainText('In progress')
-  await expect(status).not.toContainText('stars')
+  const shipyard = page.locator('[data-structure="shipyard"]')
+  await expect(shipyard).toHaveAttribute('aria-label', /In progress/)
+  await expect(shipyard).not.toHaveAttribute('aria-label', /stars/)
 })
 
 test('reopening a solved mission in the same session goes straight to the career card', async ({ page }) => {
@@ -758,7 +758,8 @@ test('reopening a solved mission in the same session goes straight to the career
   await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
   await expect.poll(() => savedStep(page)).toBe('payoff')
   await page.getByRole('link', { name: 'Back to Explore' }).click()
-  await page.getByRole('link', { name: /shipyard/i }).click()
+  // The hotspot comes first; the Places list under the town repeats it.
+  await page.getByRole('link', { name: /shipyard/i }).first().click()
   await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: 'The boat is restored' })).toHaveCount(0)
 })
@@ -992,9 +993,9 @@ test('play again returns to the bench and keeps the stars', async ({ page }) => 
   await expect.poll(() => savedStep(page)).toBe('setup')
   expect(await savedStatus(page)).toBe('solved')
   await page.goto('#/')
-  const status = page.locator('main p', { hasText: 'Go to the shipyard' })
-  await expect(status).toContainText('Solved')
-  await expect(status).toContainText('3 of 3 stars')
+  const shipyard = page.locator('[data-structure="shipyard"]')
+  await expect(shipyard).toHaveAttribute('aria-label', /Solved/)
+  await expect(shipyard).toHaveAttribute('aria-label', /3 of 3 stars/)
 })
 
 test('confirming a reset from setup closes the question and clears the bench', async ({ page }) => {
