@@ -252,3 +252,32 @@ Direction: `.superpowers/sdd/2026-12-16-town/redesign-direction.md`. Part 2 (the
 ### Open questions
 - **Mission exit link:** the owner's decision assumed missions have their own back link, but only the payoff had one. A plain "Back to the town" link was added above every mission step as a stopgap. Owner to confirm or design a proper one.
 - **Mute button:** its name stays "Mute sound" and `aria-pressed` says whether sound is off (a toggle should not change its name too).
+
+## Town redesign, part 2: the visual pass (done 16 December 2026)
+
+### What's done
+- **Decay vs restoration is the progress map.** Unsolved story levels raised (pier 0.95, pipeline 0.92, shipyard 0.90, bridge 0.86, market 0.82; same order as before). Rusting steel now shows denser mask patches, a rust stain wash that grows with level, and rust streaks that run off the bottom of steel faces onto what's below (drawn inside the steel's `data-steel` group). The shipyard's deck and bow rust with its hull. The shipyard, bridge and pipeline show leaning paper-and-ink warning signs while unfixed. A restored place is clean galvanized steel, and a zinc-spark gleam sweeps across it once (600 ms) when the restore finishes. Under reduced motion there is no gleam.
+- **Paint tones** (owner approved): paint green `#21907A` and paint violet `#6A4FA3`, each with top, left and right tones, in `tokens.css`, `palette.ts`, the style guide (swatches and a ΔE table) and design §9. They are used on the fishing canoes, the market umbrellas, one green and one violet house, and shutters on three houses. `src/styles/cvd.ts` (Machado 2009 simulation, CIEDE2000) checks every paint tone stays at least 15 ΔE00 from each rust step and zinc spark in normal, protan, deutan and tritan vision. The first green proposed (`#2F8F5B`) failed (10.2 against rust 2 under protanopia), so it was moved towards sea green.
+- **Sky band:** spray at the top fades to sand at the horizon, with a low paper sun upper left, far hills and a warm haze over the land. The water tower moved forward on the hill so it stands against the sky in the first view. All five places still show at 1366×768 without panning.
+- **Signboards:** the name plank (Bricolage, 20 px) hangs from a crossbar on two wooden posts, with stars below (ink when earned, outlined when not). Coming-soon places also hang a smaller "Coming soon" plank (16 px) and keep the dashed outline. The planks swing from the crossbar. No sign covers a place's outline or another sign at 1366×768 or 1024×768.
+- **Play:** waves are crest lines that drift along the shore, one canoe bobs, and the gulls glide. Tapping a canoe rocks it twice, plays the slosh, and scatters the gulls (they arc away and drift back, with the gull call). Canoes and gulls are aria-hidden, have no outline and take no focus. A drag that starts on a canoe still pans. Under reduced motion nothing moves, but the tap still makes the sound.
+- **Fixes carried over from part 1:**
+  - The menu now closes when Tab leaves it.
+  - The menu's landmark is named "Pages".
+  - The edge arrows use `any-pointer: coarse`.
+  - Engineer Ama now names the first unsolved playable place, so with the shipyard and bridge solved she points at the pipeline.
+  - The mission's "Back to the town" link sits inside a `<nav aria-label="Leave the mission">`.
+- **Pan:** the town's SVG now moves by a composited CSS transform (`will-change: transform`). The `data-pan-x/y` hooks are unchanged.
+
+### Evidence (16 December 2026)
+- `npm test`: 523 passing in 45 files.
+- e2e (Chromium, PWA and single file): 126 passing. The town spec passed three runs in a row (48 each).
+- axe: 0 violations, including on a mission step.
+- `npm run build`: `dist/` 824.3 KB, `rust-coast.html` 835.9 KB, first-screen JS 153.1 KB gzipped.
+- `npm run perf:town` (4×): the keyboard glide holds 60 fps and the drag holds about 57 fps. The drag has one 150 to 167 ms frame at the first press. That frame is the AudioContext being created on the first gesture (from part 1): with sound muted the press costs 17 ms. The restore after the first paint runs at 54 to 56 fps, with one 50 to 67 ms frame (it re-renders the heavier rust each frame).
+
+### Open questions
+- **Palette addition:** paint green and violet are now in §9. Owner to confirm the tuned green (sea green rather than leaf green).
+- **Mission exit:** the stopgap link is now a landmark. A designed exit is still owner's call.
+- **First-press frame:** creating the AudioContext on the first press costs one long frame on slow machines. It could be created on pointerup or click instead, so the frame doesn't land at the start of a drag. This was not changed (part 1's sound engine).
+- **Restore frames:** one frame over 50 ms during the rust peel. This could be fixed by memoising the plates per visible-shape set. It was not done, because the brief said not to rasterise and not to cut detail.

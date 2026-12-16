@@ -58,7 +58,7 @@ test('the shipyard payoff links back with the restore hand-off', async ({ page }
 // ---- The town (Task 8) ----
 
 // Mirrors src/content/town.ts (Story and Game values), as the other specs mirror the words.
-const UNSOLVED: Record<string, string> = { shipyard: '0.65', bridge: '0.55', pipeline: '0.70', pier: '0.80', market: '0.35' }
+const UNSOLVED: Record<string, string> = { shipyard: '0.90', bridge: '0.86', pipeline: '0.92', pier: '0.95', market: '0.82' }
 const AMBIENT = { canoe: 3, walker: 4, gull: 2 }
 const WORLD_W = 1600
 const REGION = 'The town. Drag or use the arrow keys to look around.'
@@ -241,11 +241,14 @@ test.describe('the town at 1366×768', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1366)
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(768)
     const view = (await region(page).boundingBox())!
-    const ship = (await hotspot(page, 'shipyard').boundingBox())!
-    expect(ship.x).toBeGreaterThanOrEqual(view.x)
-    expect(ship.y).toBeGreaterThanOrEqual(view.y)
-    expect(ship.x + ship.width).toBeLessThanOrEqual(view.x + view.width)
-    expect(ship.y + ship.height).toBeLessThanOrEqual(view.y + view.height)
+    // All five places, signboards included, show without panning.
+    for (const id of Object.keys(UNSOLVED)) {
+      const b = (await hotspot(page, id).boundingBox())!
+      expect(b.x, id).toBeGreaterThanOrEqual(view.x)
+      expect(b.y, id).toBeGreaterThanOrEqual(view.y)
+      expect(b.x + b.width, id).toBeLessThanOrEqual(view.x + view.width)
+      expect(b.y + b.height, id).toBeLessThanOrEqual(view.y + view.height)
+    }
   })
 
   test('tapping a coming-soon place says so and goes nowhere', async ({ page }) => {
@@ -585,11 +588,11 @@ test.describe('the town at 1366×768', () => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await openAt(page, '#/?restored=shipyard')
-    await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', '0.65')
+    await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', UNSOLVED.shipyard!)
     // Nothing to restore, so the address is cleaned straight away.
     await expect.poll(() => new URL(page.url()).hash).toBe('#/')
     await page.waitForTimeout(1500)
-    await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', '0.65')
+    await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', UNSOLVED.shipyard!)
     await expect(status(page)).toHaveText('')
     await openAt(page, '#/?restored=nope')
     for (const [id, level] of Object.entries(UNSOLVED)) await expect(hotspot(page, id)).toHaveAttribute('data-level', level)
@@ -776,7 +779,7 @@ test.describe('the top bar', () => {
     await page.goto('#/')
     const button = bar(page).getByRole('button', { name: 'Menu' })
     await expect(button).toHaveAttribute('aria-expanded', 'false')
-    const menu = bar(page).getByRole('navigation', { name: 'Menu' })
+    const menu = bar(page).getByRole('navigation', { name: 'Pages' })
     await expect(menu.getByRole('link')).toHaveCount(0)
     await button.click()
     await expect(button).toHaveAttribute('aria-expanded', 'true')
@@ -794,6 +797,29 @@ test.describe('the top bar', () => {
     await expect(menu.getByRole('link')).toHaveCount(0)
     await button.click()
     await page.mouse.click(600, 400)
+    await expect(menu.getByRole('link')).toHaveCount(0)
+  })
+
+  test('Tab out of the open menu closes it; Tab inside it keeps it open', async ({ page }) => {
+    await page.goto('#/')
+    const button = bar(page).getByRole('button', { name: 'Menu' })
+    const menu = bar(page).getByRole('navigation', { name: 'Pages' })
+    await button.click()
+    await expect(menu.getByRole('link')).toHaveCount(3)
+    await button.focus()
+    await page.keyboard.press('Tab')
+    await expect(menu.getByRole('link', { name: 'Student' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(menu.getByRole('link', { name: 'Your data' })).toBeFocused()
+    await expect(button).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Tab')
+    await expect(menu.getByRole('link')).toHaveCount(0)
+    await expect(button).toHaveAttribute('aria-expanded', 'false')
+    // Shift+Tab back out past the button closes it too.
+    await button.click()
+    await button.focus()
+    await page.keyboard.press('Shift+Tab')
     await expect(menu.getByRole('link')).toHaveCount(0)
   })
 
@@ -851,7 +877,9 @@ test.describe('the top bar', () => {
     await page.goto('#/mission/shipyard')
     await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
     await expect(bar(page)).toHaveCount(0)
-    // With no bar, the mission still has a way out at every step.
+    // With no bar, the mission still has a way out at every step, inside its own landmark.
+    await expect(page.getByRole('navigation', { name: 'Leave the mission' }).getByRole('link', { name: 'Back to the town' })).toBeVisible()
+    await expectNoAxeViolations(page, 'a mission step')
     await page.getByRole('link', { name: 'Back to the town' }).click()
     await expect(page).toHaveURL(/#\/$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeFocused()
@@ -896,7 +924,7 @@ test.describe('the town as a game screen', () => {
     }
   })
 
-  test("Engineer Ama's line follows progress: the shipyard first, then the bridge, then well done", async ({ page }) => {
+  test("Engineer Ama's line follows progress: the shipyard, the bridge, the pipeline, then well done", async ({ page }) => {
     await page.goto('#/')
     await expect(mentorLine(page)).toHaveText("The shipyard's boat is rusting through. Start there.")
     await expect(page.locator('.town-mentor').getByRole('img', { name: 'Engineer Ama' })).toBeVisible()
@@ -904,6 +932,8 @@ test.describe('the town as a game screen', () => {
     await page.reload()
     await expect(mentorLine(page)).toHaveText('The boat is safe. The bridge is next, when its mission is ready.')
     await seedProgress(page, solved('bridge'))
+    await page.reload()
+    await expect(mentorLine(page)).toHaveText('The boat and the bridge are safe. The pipeline is next, when its mission is ready.')
     await seedProgress(page, solved('pipeline'))
     await page.reload()
     await expect(mentorLine(page)).toHaveText('Every place is restored. Well done.')
@@ -977,5 +1007,189 @@ test.describe('the town on a touch screen', () => {
     const x0 = await panX(page)
     await right.tap()
     await expect.poll(() => panX(page)).toBe(x0 + 80)
+  })
+})
+
+// ---- The visual pass: decay and restoration, paint, sky, signboards, play (town redesign part 2) ----
+
+/** Every running animation inside <main>, by name. */
+const runningIn = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((a) => {
+        const t = (a.effect as KeyframeEffect | null)?.target
+        return a.playState === 'running' && t instanceof Element && t.closest('main') !== null
+      })
+      .map((a) => (a as CSSAnimation).animationName ?? 'unknown'),
+  )
+
+/** Counts every time a [data-gleam] appears, from the first paint. */
+async function countGleams(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { gleams: number }
+    w.gleams = 0
+    new MutationObserver((list) => {
+      for (const m of list) for (const n of m.addedNodes) if (n instanceof Element && (n.matches('[data-gleam]') || n.querySelector('[data-gleam]'))) w.gleams++
+    }).observe(document, { subtree: true, childList: true })
+  })
+}
+const gleams = (page: Page) => page.evaluate(() => (window as unknown as { gleams: number }).gleams)
+
+test.describe('the town tells its story', () => {
+  test.use({ viewport: { width: 1366, height: 768 } })
+
+  test('unfixed places are heavily rusted with streaks and warning signs; the restored shipyard is clean and gleams once', async ({ page }) => {
+    await page.goto('#/')
+    for (const id of ['shipyard', 'bridge', 'pipeline']) {
+      await expect(hotspot(page, id).locator('[data-part="warning-sign"]').first()).toBeVisible()
+      expect(await hotspot(page, id).locator('[data-part="streaks"] path').count(), `${id} streaks`).toBeGreaterThan(0)
+    }
+    await seedProgress(page, SOLVED_SHIPYARD)
+    await countGleams(page)
+    await openAt(page, '#/?restored=shipyard')
+    const ship = hotspot(page, 'shipyard')
+    await expect(ship.locator('[data-gleam]')).toHaveCount(1)
+    await expect(ship).toHaveAttribute('data-level', '0.00')
+    // The gleam is zinc spark and sweeps once, then goes.
+    await expect(ship.locator('.town-gleam-band')).toHaveCSS('fill', 'rgb(63, 224, 197)')
+    await expect(ship.locator('[data-gleam]')).toHaveCount(0, { timeout: 3000 })
+    await page.waitForTimeout(800)
+    expect(await gleams(page)).toBe(1)
+    // Restored means clean: no rust, no streaks, no warning sign.
+    expect(await ship.locator('[fill^="var(--rust-"]').count()).toBe(0)
+    await expect(ship.locator('[data-part="streaks"]')).toHaveCount(0)
+    await expect(ship.locator('[data-part="warning-sign"]')).toHaveCount(0)
+    // Zinc spark appears nowhere else in the scene now.
+    expect(await page.locator('main [fill="var(--zinc-spark)"]').count()).toBe(0)
+    // A reload shows it clean with no gleam.
+    await page.reload()
+    await expect(ship).toHaveAttribute('data-level', '0.00')
+    await page.waitForTimeout(800)
+    expect(await gleams(page)).toBe(0)
+  })
+
+  test('the sky band shows under the bar, with the low sun upper left; no rust colours in the scenery', async ({ page }) => {
+    await page.goto('#/')
+    const view = (await region(page).boundingBox())!
+    const sky = (await page.locator('[data-part="sky"]').boundingBox())!
+    // The sky band fills the top of the first view.
+    expect(sky.y).toBeLessThanOrEqual(view.y)
+    expect(sky.y + sky.height - view.y).toBeGreaterThan(60)
+    const sun = (await page.locator('[data-part="sun"]').boundingBox())!
+    expect(sun.x + sun.width / 2).toBeLessThan(view.x + view.width / 3)
+    expect(sun.y).toBeGreaterThanOrEqual(view.y)
+    await expect(page.locator('.town-terrain [fill^="var(--rust-"], .town-decor [fill^="var(--rust-"]')).toHaveCount(0)
+  })
+
+  test('signboards show the stars earned and hang Coming soon planks, in big enough type, clear of every place', async ({ page }) => {
+    await seedProgress(page, SOLVED_SHIPYARD)
+    await page.reload()
+    const ship = hotspot(page, 'shipyard')
+    await expect(ship.locator('[data-star="earned"]')).toHaveCount(2)
+    await expect(ship.locator('[data-star="open"]')).toHaveCount(1)
+    await expect(ship.locator('[data-star="earned"]').first()).toHaveCSS('fill', 'rgb(16, 42, 60)')
+    for (const id of ['pier', 'market']) {
+      await expect(hotspot(page, id).locator('.town-sign-hang')).toBeVisible()
+      await expect(hotspot(page, id).locator('.town-sign-line')).toHaveText(/Coming soon/)
+      await expect(hotspot(page, id).locator('.town-outline polygon').first()).toHaveCSS('stroke-dasharray', /8/)
+    }
+    for (const id of Object.keys(UNSOLVED)) {
+      const sign = hotspot(page, id).locator('[data-sign]')
+      // The stars and words are drawn for the eye; the place's label says them.
+      expect(await sign.evaluate((el) => el.closest('[aria-hidden="true"]') !== null), id).toBe(true)
+      expect(parseFloat(await sign.locator('.town-sign-name').evaluate((el) => getComputedStyle(el).fontSize)), id).toBeGreaterThanOrEqual(16)
+      expect(await sign.locator('.town-sign-name').evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Bricolage/)
+    }
+    // No signboard covers a place's outline, nor another signboard.
+    const clash = await page.evaluate(() => {
+      const signs = [...document.querySelectorAll('[data-structure]')].map((el) => ({ id: el.getAttribute('data-structure'), r: el.querySelector('[data-sign]')!.getBoundingClientRect() }))
+      const out: string[] = []
+      for (const el of document.querySelectorAll('[data-structure]')) {
+        for (const poly of el.querySelectorAll<SVGPolygonElement>('.town-hit polygon')) {
+          const m = poly.getScreenCTM()!
+          for (const pt of poly.points) {
+            const q = new DOMPoint(pt.x, pt.y).matrixTransform(m)
+            for (const s of signs) if (q.x > s.r.left + 1 && q.x < s.r.right - 1 && q.y > s.r.top + 1 && q.y < s.r.bottom - 1) out.push(`${el.getAttribute('data-structure')} under the ${s.id} sign`)
+          }
+        }
+      }
+      for (const a of signs) for (const b of signs) if (a.id! < b.id! && a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom) out.push(`${a.id}/${b.id} signs overlap`)
+      return [...new Set(out)]
+    })
+    expect(clash).toEqual([])
+  })
+
+  test('the sign swings from the top of its posts', async ({ page }) => {
+    await page.goto('#/')
+    const sign = hotspot(page, 'bridge').locator('[data-sign]')
+    expect(await sign.evaluate((el) => getComputedStyle(el).transformOrigin.split(' ')[1])).toBe('0px')
+    const p = await pointOn(page, 'bridge')
+    await page.mouse.move(p.x, p.y)
+    expect(await sign.evaluate((el) => getComputedStyle(el).animationName)).toBe('town-sign-swing')
+  })
+
+  test('tapping a canoe rocks it and scatters the gulls, without opening a place or panning', async ({ page }) => {
+    await page.goto('#/')
+    await expect(hotspot(page, 'shipyard')).toBeVisible()
+    const canoe = page.locator('[data-ambient="canoe"]').first()
+    expect(await canoe.evaluate((el) => el.closest('[aria-hidden="true"]') !== null)).toBe(true)
+    const x0 = await panX(page)
+    const y0 = await panY(page)
+    const hash = new URL(page.url()).hash
+    const b = (await canoe.locator('.town-canoe-hit').boundingBox())!
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+    await expect(canoe).toHaveAttribute('data-rocking', '')
+    for (const g of await page.locator('[data-ambient="gull"]').all()) await expect(g).toHaveAttribute('data-scatter', '')
+    expect(await runningIn(page)).toEqual(expect.arrayContaining(['town-rock', 'town-scatter-left']))
+    expect({ x: await panX(page), y: await panY(page) }).toEqual({ x: x0, y: y0 })
+    expect(new URL(page.url()).hash).toBe(hash)
+    // It rocks twice and settles; the gulls drift back.
+    await expect(canoe).not.toHaveAttribute('data-rocking', '', { timeout: 4000 })
+    await expect(page.locator('[data-ambient="gull"][data-scatter]')).toHaveCount(0, { timeout: 5000 })
+    // Canoes are play, not places: no outline and nothing focusable.
+    expect(await page.locator('[data-ambient] [tabindex], [data-ambient] a, [data-ambient] .town-outline').count()).toBe(0)
+  })
+
+  test('a drag that starts on a canoe still pans, and does not rock it', async ({ page }) => {
+    await page.goto('#/')
+    await expect(hotspot(page, 'shipyard')).toBeVisible()
+    const canoe = page.locator('[data-ambient="canoe"]').first()
+    const b = (await canoe.locator('.town-canoe-hit').boundingBox())!
+    const x0 = await panX(page)
+    await dragBy(page, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, 60, 0)
+    await expect.poll(() => panX(page)).toBeLessThan(x0)
+    await expect(canoe).not.toHaveAttribute('data-rocking', '')
+    await expect(page.locator('[data-ambient="gull"][data-scatter]')).toHaveCount(0)
+  })
+
+  test('painted canoes, umbrellas and walls use the paint tones, never rust', async ({ page }) => {
+    await page.goto('#/')
+    await expect(hotspot(page, 'shipyard')).toBeVisible()
+    expect(await page.locator('[data-ambient="canoe"] [fill^="var(--paint-"]').count()).toBeGreaterThan(0)
+    expect(await page.locator('.town-decor [fill^="var(--paint-"]').count()).toBeGreaterThan(0)
+    // Paint never touches steel.
+    expect(await page.locator('[data-steel] [fill^="var(--paint-"]').count()).toBe(0)
+  })
+})
+
+test.describe('the town story with reduced motion', () => {
+  test.use({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' })
+
+  test('no gleam sweep, no bob, no rocking, nothing running; a canoe tap changes nothing visible', async ({ page }) => {
+    await seedProgress(page, SOLVED_SHIPYARD)
+    await countGleams(page)
+    await openAt(page, '#/?restored=shipyard')
+    await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', '0.00')
+    await expect(status(page)).toHaveText('The shipyard is restored.')
+    await page.waitForTimeout(500)
+    expect(await gleams(page)).toBe(0)
+    const canoe = page.locator('[data-ambient="canoe"]').first()
+    const b = (await canoe.locator('.town-canoe-hit').boundingBox())!
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+    await page.waitForTimeout(200)
+    await expect(canoe).not.toHaveAttribute('data-rocking', '')
+    await expect(page.locator('[data-ambient="gull"][data-scatter]')).toHaveCount(0)
+    expect(await runningIn(page)).toEqual([])
   })
 })
