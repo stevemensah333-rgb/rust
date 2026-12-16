@@ -1,0 +1,31 @@
+/* The town's scenery (design §5, §9). Palette tokens only; no rust colours. */
+.town-street {
+  fill: var(--sand-left);
+  opacity: 0.55;
+}
+
+/* Fresher river water: a spray tint over the harbour's lit tone. */
+.town-fresh {
+  fill: var(--spray);
+  opacity: 0.55;
+}
+
+.town-surf circle {
+  fill: var(--paper);
+  opacity: 0.9;
+}
+
+.town-foam {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 14 8;
+}
+
+/* Corrugated tin: thin lines down each roof slope. */
+.town-roof-line {
+  stroke: var(--steel-left);
+  stroke-width: 1;
+}

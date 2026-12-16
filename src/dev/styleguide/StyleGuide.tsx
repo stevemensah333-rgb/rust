@@ -10,6 +10,10 @@ import { Dive } from '../../ui/dive/Dive'
 import { Drop } from '../../ui/drop/Drop'
 import { IsoBlock } from '../../ui/iso/IsoBlock'
 import { RustPlate } from '../../ui/rust/RustPlate'
+import { Decor } from '../../ui/town/Decor'
+import { Terrain } from '../../ui/town/Terrain'
+import { tileToWorld } from '../../ui/town/project'
+import { town } from '../../content/town'
 import type { RustMask } from '../../ui/rust/rustStage'
 
 const MASK = masks.masks[0] as RustMask
@@ -34,6 +38,7 @@ export function StyleGuide() {
   const [layers, setLayers] = useState({ rim: true, highlight: true, softEdge: true })
   const [dive, setDive] = useState<{ open: boolean; from: DOMRect | null }>({ open: false, from: null })
   const [openCircuit, setOpenCircuit] = useState(false)
+  const [showTiles, setShowTiles] = useState(false)
   const diveDrop = useRef<HTMLButtonElement>(null)
   const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const closeDive = () => {
@@ -274,6 +279,29 @@ export function StyleGuide() {
           <Dive from={dive.from} open={dive.open} onClose={closeDive}>
             <AtomView key={String(openCircuit)} anode="Fe" cathode={openCircuit ? null : 'Cu'} reducedMotion={reduceMotion} label="Inside the drop: iron dissolves at the anode, electrons run through the wire to the copper cathode." />
           </Dive>
+        </section>
+        <section aria-labelledby="town">
+          <h2 id="town">Town</h2>
+          <p>The coastline at half size: sea along the bottom, the harbour basin, the beach with surf by the pier, the river mouth, the hill and its water tower. Nothing here has an outline, because none of it can be touched.</p>
+          <label>
+            <input type="checkbox" checked={showTiles} onChange={(e) => setShowTiles(e.target.checked)} /> Show where the five structures go
+          </label>
+          <svg className="sg-town" viewBox={`0 0 ${town.world.w} ${town.world.h}`} width={town.world.w / 2} height={town.world.h / 2} role="img" aria-label="The town's coastline, without its five structures">
+            <Terrain />
+            <Decor />
+            {showTiles &&
+              town.structures.map((s) => {
+                const p = tileToWorld(s.tile.x, s.tile.y)
+                return (
+                  <g key={s.id}>
+                    <circle cx={p.x} cy={p.y} r={10} fill="var(--ink)" />
+                    <text x={p.x + 16} y={p.y + 10} fontSize={32} fill="var(--ink)">
+                      {s.id}
+                    </text>
+                  </g>
+                )
+              })}
+          </svg>
         </section>
       </main>
     </div>
