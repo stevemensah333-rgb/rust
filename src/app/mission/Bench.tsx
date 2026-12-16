@@ -56,9 +56,11 @@ interface Props {
   sky?: ReactNode
   /** Controls shown right under the stage (the time dial). */
   controls?: ReactNode
+  /** The tutorial step that is pointing at part of the bench, if any. */
+  coach?: 'place' | 'clip' | 'dial'
 }
 
-export function Bench({ mission, bench, dispatch, years, sky, controls }: Props) {
+export function Bench({ mission, bench, dispatch, years, sky, controls, coach }: Props) {
   const closed = circuitClosed(bench)
   const pair = benchPair(bench)
   const [a, b] = pair ?? [null, null]
@@ -170,7 +172,7 @@ export function Bench({ mission, bench, dispatch, years, sky, controls }: Props)
   }
 
   return (
-    <section className="bench" aria-label={strings.bench.title}>
+    <section className="bench" aria-label={strings.bench.title} data-coach={coach}>
       <div className="bench-tray">
         <h2 className="bench-tray-title">{strings.bench.tray}</h2>
         <ul className="bench-tray-list">
@@ -181,6 +183,7 @@ export function Bench({ mission, bench, dispatch, years, sky, controls }: Props)
                 className="metal-btn"
                 aria-label={cap(name(m))}
                 aria-pressed={held === m}
+                data-coach-target={m === 'Fe' ? 'place' : undefined}
                 onPointerDown={(e) => onTrayDown(e, m)}
                 onClick={() => {
                   if (performance.now() - justDragged.current < 80) return
@@ -224,6 +227,7 @@ export function Bench({ mission, bench, dispatch, years, sky, controls }: Props)
                   ref={(el) => void (clipRefs.current[i] = el)}
                   aria-label={strings.bench.clip(i === 0 ? 'left' : 'right')}
                   aria-pressed={bench.clips[i]}
+                  data-coach-target={metal === 'Fe' ? 'clip' : undefined}
                   disabled={metal === null}
                   onClick={() => dispatch({ type: bench.clips[i] ? 'unclip' : 'clip', slot: i })}
                 >
@@ -235,6 +239,7 @@ export function Bench({ mission, bench, dispatch, years, sky, controls }: Props)
                   data-slot={i}
                   data-over={drag?.over === i || undefined}
                   data-ready={held !== null || undefined}
+                  data-coach-target={metal === null ? 'place' : undefined}
                   aria-label={strings.bench.slot(side, metal ? name(metal) : null)}
                   onClick={() => onSlot(i)}
                 >

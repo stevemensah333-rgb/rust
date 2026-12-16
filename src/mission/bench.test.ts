@@ -4,6 +4,11 @@ import { type BenchState, benchPair, benchReducer, circuitClosed } from './bench
 const empty: BenchState = { slots: [null, null], clips: [false, false], held: null }
 
 describe('the lab bench', () => {
+  it('reset empties the slots, the clips and the hand', () => {
+    const busy: BenchState = { slots: ['Fe', 'Cu'], clips: [true, false], held: 'Zn' }
+    expect(benchReducer(busy, { type: 'reset' })).toEqual(empty)
+  })
+
   it('tap-tap: pick a metal, then a slot, places it', () => {
     const picked = benchReducer(empty, { type: 'pick', metal: 'Fe' })
     expect(picked.held).toBe('Fe')

@@ -17,6 +17,7 @@ export type BenchAction =
   | { type: 'clip'; slot: Slot }
   | { type: 'unclip'; slot: Slot }
   | { type: 'cancel' }
+  | { type: 'reset' }
 
 export const emptyBench: BenchState = { slots: [null, null], clips: [false, false], held: null }
 
@@ -43,6 +44,8 @@ export function benchReducer(b: BenchState, a: BenchAction): BenchState {
       return b.slots[a.slot] === null ? b : { ...b, clips: withSlot(b.clips, a.slot, true) }
     case 'unclip':
       return { ...b, clips: withSlot(b.clips, a.slot, false) }
+    case 'reset':
+      return emptyBench
     case 'cancel':
       return b.held === null ? b : { ...b, held: null }
   }
