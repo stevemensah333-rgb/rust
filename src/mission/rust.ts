@@ -16,10 +16,13 @@ export function stripLevels({ mission, slots, closed, years }: StripRustInput): 
   const allowance = mission.bench.stripAllowanceUm
   const [a, b] = slots
   const level = (rate: number) => corrosionLevel(rate * years, allowance)
+  // Rust is iron oxide, and only steel's corrosion rate is sourced. The other metals' own rates are
+  // PLACEHOLDERs, so drawing their corrosion would show invented science: their strips stay clean.
+  const forMetal = (m: MetalId | null, rate: () => number) => (m === 'Fe' ? level(rate()) : 0)
   if (closed && a !== null && b !== null) {
     // Both strips are one unit of area (game value).
     const { rateA, rateB } = coupledRates({ a, b, areaA: 1, areaB: 1 }, env)
-    return [level(rateA), level(rateB)]
+    return [forMetal(a, () => rateA), forMetal(b, () => rateB)]
   }
-  return [a === null ? 0 : level(selfCorrosionRate(a, env)), b === null ? 0 : level(selfCorrosionRate(b, env))]
+  return [forMetal(a, () => selfCorrosionRate('Fe', env)), forMetal(b, () => selfCorrosionRate('Fe', env))]
 }

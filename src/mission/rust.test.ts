@@ -22,6 +22,17 @@ describe('stripLevels', () => {
     expect(open[0]).toBeGreaterThan(0)
     // Open, steel rusts on its own: slower than coupled to copper, but never back to clean.
     expect(open[0]).toBeLessThanOrEqual(closed[0])
+    expect(open[0]).toBeLessThan(1) // 20 years open is not yet fully gone, so the strip still tells the story
+  })
+
+  it('only steel shows rust; copper stays clean open or closed', () => {
+    for (const closed of [true, false]) {
+      for (const years of [1, 20, 50]) {
+        expect(stripLevels({ ...base, slots: ['Fe', 'Cu'], closed, years })[1]).toBe(0)
+        expect(stripLevels({ ...base, slots: ['Cu', 'Fe'], closed, years })[0]).toBe(0)
+        expect(stripLevels({ ...base, slots: ['Zn', 'Al'], closed, years })).toEqual([0, 0])
+      }
+    }
   })
 
   it('leaves an empty slot clean', () => {

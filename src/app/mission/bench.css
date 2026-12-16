@@ -4,7 +4,10 @@
   display: grid;
   gap: 1.25rem;
   margin-top: 1rem;
-  grid-template-areas: 'stage' 'tray';
+  grid-template-areas: 'stage' 'controls' 'tray';
+}
+.bench-controls {
+  grid-area: controls;
 }
 .bench-tray {
   grid-area: tray;
@@ -375,7 +378,8 @@
 @media (min-width: 860px) {
   .bench {
     grid-template-columns: 250px minmax(0, 1fr);
-    grid-template-areas: 'tray stage';
+    grid-template-areas: 'tray stage' 'tray controls';
+    grid-template-rows: auto 1fr;
     align-items: start;
   }
   .bench-tray-list {
@@ -407,4 +411,47 @@
   .slot-btn {
     transition: transform 120ms ease-out, background-color 120ms ease-out;
   }
+}
+
+/* The app's button: chunky ink outline, a drop edge, a visible focus ring (same tokens as the style guide's .btn). */
+.mission-btn {
+  min-height: 3rem;
+  padding: 0.6rem 1.4rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--harbour);
+  color: var(--paper);
+  font-family: var(--font-body);
+  font-size: var(--step-1);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--ink);
+}
+.mission-btn[aria-pressed='true'] {
+  background: var(--ink);
+}
+.mission-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+.mission-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 4px 0 var(--ink), var(--focus-ring);
+}
+.mission-btn:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
+  box-shadow: none;
+  background: var(--paper);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mission-btn {
+    transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+  }
+}
+.mission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }

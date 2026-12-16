@@ -122,7 +122,7 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
         <p>{strings.bench.instruction}</p>
         <Bench mission={mission} bench={bench} dispatch={dispatchBench} years={state.dialYears} />
         <p>
-          <button type="button" disabled={!(circuitClosed(bench) && isTarget)} onClick={() => dispatch({ type: 'next' })}>
+          <button type="button" className="mission-btn" disabled={!(circuitClosed(bench) && isTarget)} onClick={() => dispatch({ type: 'next' })}>
             {strings.mission.next}
           </button>
         </p>
@@ -136,14 +136,14 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
       <main>
         {damaged && <p role="status">{strings.mission.damaged}</p>}
         <h1 tabIndex={-1}>{strings.predictPlaceholder.prompt}</h1>
-        <p>
+        <p className="mission-actions">
           {(pair ?? []).map((m) => (
-            <button key={m} type="button" aria-pressed={state.prediction === m} onClick={() => dispatch({ type: 'predict', metal: m })}>
+            <button key={m} type="button" className="mission-btn" aria-pressed={state.prediction === m} onClick={() => dispatch({ type: 'predict', metal: m })}>
               {strings.predictPlaceholder.pick(strings.bench.metals[m])}
             </button>
           ))}
         </p>
-        <button type="button" disabled={state.prediction === null} onClick={() => dispatch({ type: 'next' })}>
+        <button type="button" className="mission-btn" disabled={state.prediction === null} onClick={() => dispatch({ type: 'next' })}>
           {strings.mission.next}
         </button>
       </main>
@@ -162,17 +162,19 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
           dispatch={dispatchBench}
           years={state.dialYears}
           sky={<Sky dial={dialPos} reducedMotion={reducedMotion} />}
+          controls={
+            state.step === 'run' ? (
+              <>
+                <TimeDial value={dialPos} onChange={(p) => dispatch({ type: 'setDial', years: yearsAtDial(p) })} />
+                <p className="run-actions">
+                  <button type="button" className="mission-btn" onClick={() => dispatch({ type: 'next' })}>
+                    {strings.dial.seeWhatHappened}
+                  </button>
+                </p>
+              </>
+            ) : undefined
+          }
         />
-        {state.step === 'run' && (
-          <>
-            <TimeDial value={dialPos} onChange={(p) => dispatch({ type: 'setDial', years: yearsAtDial(p) })} />
-            <p className="run-actions">
-              <button type="button" onClick={() => dispatch({ type: 'next' })}>
-                {strings.dial.seeWhatHappened}
-              </button>
-            </p>
-          </>
-        )}
       </main>
     )
   }

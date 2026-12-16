@@ -54,9 +54,11 @@ interface Props {
   years: number
   /** The sky behind the bench, when the mission is running. */
   sky?: ReactNode
+  /** Controls shown right under the stage (the time dial). */
+  controls?: ReactNode
 }
 
-export function Bench({ mission, bench, dispatch, years, sky }: Props) {
+export function Bench({ mission, bench, dispatch, years, sky, controls }: Props) {
   const closed = circuitClosed(bench)
   const pair = benchPair(bench)
   const [a, b] = pair ?? [null, null]
@@ -289,6 +291,8 @@ export function Bench({ mission, bench, dispatch, years, sky }: Props) {
           )}
         </svg>
       </div>
+
+      {controls && <div className="bench-controls">{controls}</div>}
 
       {drag && (
         <div className="drag-ghost" aria-hidden="true" style={{ left: drag.x, top: drag.y }}>
