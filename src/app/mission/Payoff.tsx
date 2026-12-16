@@ -22,6 +22,9 @@ interface Props {
   predictions: MissionState['predictions']
   reducedMotion: boolean
   damaged: boolean
+  /** A mission that was already solved when it loaded skips the restore and the success scene. */
+  startAtCard?: boolean
+  onPlayAgain: () => void
 }
 
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1)
@@ -60,9 +63,9 @@ function useRestore(from: number, reducedMotion: boolean): number {
   return level
 }
 
-export function Payoff({ mission, outcome, fix, explainedFirstTry, predictions, reducedMotion, damaged }: Props) {
+export function Payoff({ mission, outcome, fix, explainedFirstTry, predictions, reducedMotion, damaged, startAtCard = false, onPlayAgain }: Props) {
   // Mounted only while the step is 'payoff', so a later visit starts again from the restore.
-  const [phase, setPhase] = useState<Phase>('restore')
+  const [phase, setPhase] = useState<Phase>(startAtCard ? 'card' : 'restore')
   const level = useRestore(outcome.level, reducedMotion)
   const t = strings.payoff
   const title = useRef<HTMLHeadingElement>(null)
@@ -151,7 +154,10 @@ export function Payoff({ mission, outcome, fix, explainedFirstTry, predictions, 
                 {right < predictions.length && <p>{t.recordNote}</p>}
               </section>
             )}
-            <p>
+            <p className="payoff-actions">
+              <button type="button" className="mission-btn mission-btn--quiet" onClick={onPlayAgain}>
+                {t.playAgain}
+              </button>
               <a className="payoff-back" href={routeHref('explore')}>
                 {strings.mission.backToExplore}
               </a>

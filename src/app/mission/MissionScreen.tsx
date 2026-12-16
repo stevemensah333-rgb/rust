@@ -24,6 +24,9 @@ import { Sky, useReducedMotion } from '../../ui/sky/SkyLayer'
 import { dialForDays, DAYS_PER_YEAR, yearsAtDial } from '../../sim'
 import { ScenePlayer } from './ScenePlayer'
 import { TimeDial } from './TimeDial'
+import { ResetControl } from './ResetControl'
+import { Tutorial } from './Tutorial'
+import { furthest, tutorialStep, type TutorialStep } from '../../mission/tutorial'
 
 export function MissionScreen({ missionId }: { missionId: string }) {
   const mission = missions.find((m) => m.id === missionId)
@@ -100,6 +103,27 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
   }, [state])
 
   const reducedMotion = useReducedMotion()
+
+  // ---- Tutorial: the coach reads the real bench, so only the dial has a value of its own ----
+  const [tutorialDial, setTutorialDial] = useState(0)
+  const [reached, setReached] = useState<TutorialStep>('place')
+  const coachStep = furthest(reached, tutorialStep(bench, tutorialDial > 0))
+  useEffect(() => setReached(coachStep), [coachStep])
+  // The tutorial's placements are practice: clear them before the mission starts.
+  const endTutorial = (type: 'next' | 'skipTutorial') => {
+    dispatchBench({ type: 'reset' })
+    dispatch({ type })
+    void markTutorialDone(EXPLORE_PROFILE_ID).catch(() => {})
+  }
+  // Start the experiment again: a clean bench, and the reducer keeps the prediction record.
+  const resetExperiment = () => {
+    dispatchBench({ type: 'reset' })
+    dispatch({ type: 'reset' })
+    setReopened(false)
+  }
+  const reset = <ResetControl onReset={resetExperiment} />
+  // A mission that loads already solved goes straight to the career card.
+  const [reopened, setReopened] = useState(initial.step === 'payoff')
   // A failed run shows its result card first; Continue then plays the failure scene.
   const [failureCardDone, setFailureCardDone] = useState(false)
   useEffect(() => {
@@ -136,6 +160,8 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
         predictions={state.predictions}
         reducedMotion={reducedMotion}
         damaged={damaged}
+        startAtCard={reopened}
+        onPlayAgain={resetExperiment}
       />
     )
   }
@@ -170,6 +196,28 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
     )
   }
 
+  if (state.step === 'tutorial') {
+    return (
+      <main>
+        {damaged && <p role="status">{strings.mission.damaged}</p>}
+        <h1 tabIndex={-1}>{strings.tutorial.title}</h1>
+        <Tutorial step={coachStep} onSkip={() => endTutorial('skipTutorial')} onFinish={() => endTutorial('next')} />
+        <Bench
+          mission={mission}
+          bench={bench}
+          dispatch={dispatchBench}
+          years={0}
+          coach={coachStep === 'done' ? undefined : coachStep}
+          controls={
+            coachStep === 'dial' || coachStep === 'done' ? (
+              <TimeDial value={tutorialDial} onChange={setTutorialDial} />
+            ) : undefined
+          }
+        />
+      </main>
+    )
+  }
+
   if (state.step === 'setup') {
     const [fa, fb] = mission.prediction.galvanicPair
     const isTarget = pair !== null && ((pair[0] === fa && pair[1] === fb) || (pair[0] === fb && pair[1] === fa))
@@ -187,6 +235,7 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
             {strings.mission.next}
           </button>
         </p>
+        {reset}
       </main>
     )
   }
@@ -201,6 +250,7 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
             {strings.mission.next}
           </button>
         </p>
+        {reset}
       </main>
     )
   }
@@ -278,6 +328,7 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
             />
           </Dive>
         )}
+        {state.step !== 'dive' && reset}
       </main>
     )
   }

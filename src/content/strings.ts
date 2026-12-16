@@ -47,6 +47,34 @@ export const strings = {
     month: { one: 'month', other: 'months' },
     year: { one: 'year', other: 'years' },
   },
+  tutorial: {
+    title: 'Quick tour',
+    skip: 'Skip tutorial',
+    finish: 'Start the mission',
+    stepOf: (n: number) => `Step ${n} of 3`,
+    place: {
+      heading: 'Place the steel in the beaker',
+      hint: 'Drag the steel into a slot. Or tap the steel, then tap a slot. Or use the keyboard: Tab to the steel, press Enter, Tab to a slot and press Enter.',
+    },
+    clip: {
+      heading: 'Clip a wire to it',
+      hint: 'Tap the clip above the steel, or Tab to it and press Enter. The wire joins the metal to the voltmeter.',
+    },
+    dial: {
+      heading: 'Turn the time dial',
+      hint: 'Drag round the dial, or Tab to it and press the arrow keys. It runs from one day to fifty years.',
+    },
+    done: {
+      heading: 'You can place, clip and turn time',
+      hint: 'That is all you need. The bench will be empty when the mission starts.',
+    },
+  },
+  reset: {
+    button: 'Reset experiment',
+    question: 'Start the experiment again? Your predictions so far are kept.',
+    confirm: 'Yes, start again',
+    cancel: 'Keep going',
+  },
   dial: {
     label: 'Time in the water',
     hint: 'Turn the dial, or use the arrow keys. Page Up and Page Down jump further.',
@@ -155,6 +183,7 @@ export const strings = {
   },
   payoff: {
     title: 'The boat is restored',
+    playAgain: 'Play again',
     restoreNote: 'The rust is gone and the steel is bright again.',
     cardLabel: (role: string) => `Career card: ${role}`,
     dayToDay: 'What they do',

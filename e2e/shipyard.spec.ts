@@ -49,14 +49,14 @@ test('the brief plays three lines, advances on tap and Enter, and Skip ends it',
   await page.reload()
   await expect(line).toContainText(LINE_1)
   await page.getByRole('button', { name: 'Skip' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'tutorial' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
 })
 
 test('Escape skips the brief', async ({ page }) => {
   await page.goto('#/mission/shipyard')
   await expect(page.locator('[aria-live="polite"]')).toContainText(LINE_1)
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('heading', { level: 1, name: 'tutorial' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
 })
 
 async function savedDialYears(page: Page): Promise<number> {
@@ -84,10 +84,10 @@ test('the shipyard mission keeps its step after a reload', async ({ page }) => {
   await page.goto('#/mission/shipyard')
   await expect(page.locator('[aria-live="polite"]')).toContainText(LINE_1)
   await page.getByRole('button', { name: 'Skip' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'tutorial' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
   await expect.poll(() => savedStatus(page)).toBe('in-progress')
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1, name: 'tutorial' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
 })
 
 test('an unknown mission offers a way back', async ({ page }) => {
@@ -98,11 +98,11 @@ test('an unknown mission offers a way back', async ({ page }) => {
 
 // ---- The lab bench (setup step) ----
 
-/** Skips the brief and the tutorial placeholder to land on the lab bench. */
+/** Skips the brief and the tutorial to land on the lab bench. */
 async function openBench(page: Page) {
   await page.goto('#/mission/shipyard')
-  await page.getByRole('button', { name: 'Skip' }).click()
-  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await page.getByRole('button', { name: 'Skip tutorial' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeVisible()
 }
 
@@ -544,18 +544,17 @@ test('success restores the boat, shows the career card and three stars, and Expl
   await expect(status).toContainText('3 of 3 stars')
 })
 
-test('a second success in the same session plays the success scene again', async ({ page }) => {
+test('reopening a solved mission in the same session goes straight to the career card', async ({ page }) => {
   await openFix(page)
   await solveWithinBudget(page)
   await page.getByRole('button', { name: 'Next' }).click()
-  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
+  await expect.poll(() => savedStep(page)).toBe('payoff')
   await page.getByRole('link', { name: 'Back to Explore' }).click()
-  // Back in the mission (no reload): the payoff plays from the top, scene included.
   await page.getByRole('link', { name: /shipyard/i }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'The boat is restored' })).toBeVisible()
-  await page.getByRole('button', { name: 'Next' }).click()
-  await expect(page.locator('[aria-live="polite"]')).toContainText("Twenty years and the hull's still sound.")
+  await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'The boat is restored' })).toHaveCount(0)
 })
 
 test('failure plays the failure scene and returns to the bench', async ({ page }) => {
@@ -578,4 +577,163 @@ test.describe('payoff with reduced motion', () => {
     await expect(page.locator('svg.boat')).toHaveAttribute('data-level', '0.00')
     await expect(page.getByTestId('restore-stage')).toHaveAttribute('data-motion', 'fade')
   })
+})
+
+
+// ---- The 60-second tutorial ----
+
+/** Reads one field of the first progress record or the tutorial flag straight from IndexedDB. */
+async function idbRead<T>(page: Page, store: 'progress' | 'meta', pick: string): Promise<T | null> {
+  return page.evaluate(
+    ([st, fn]) =>
+      new Promise<unknown>((resolve) => {
+        const open = indexedDB.open('rust-coast')
+        open.onerror = () => resolve(null)
+        open.onsuccess = () => {
+          const idb = open.result
+          if (!idb.objectStoreNames.contains(st!)) return resolve(null)
+          const all = idb.transaction(st!).objectStore(st!).getAll()
+          all.onerror = () => resolve(null)
+          all.onsuccess = () => {
+            idb.close()
+            resolve(new Function('rows', `return (${fn})(rows)`)(all.result))
+          }
+        }
+      }),
+    [store, pick],
+  ) as Promise<T | null>
+}
+const tutorialSaved = (page: Page) =>
+  idbRead<boolean>(page, 'meta', '(rows) => rows.some((r) => String(r.key).startsWith("tutorialDone") && r.value === true)')
+const savedStep = (page: Page) => idbRead<string>(page, 'progress', '(rows) => rows[0]?.checkpoint?.state?.step ?? null')
+const savedPredictionCount = (page: Page) => idbRead<number>(page, 'progress', '(rows) => rows[0]?.predictions?.length ?? -1')
+
+const coach = (page: Page) => page.getByTestId('coach')
+
+test('the tutorial teaches place, clip and dial, and finishes by doing them', async ({ page }) => {
+  await page.goto('#/mission/shipyard')
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Skip tutorial' })).toBeVisible()
+
+  // 1. Place. The hint names drag, tap and keyboard, and the dial is not out yet.
+  await expect(coach(page)).toContainText('Place the steel in the beaker')
+  await expect(coach(page)).toContainText('Drag')
+  await expect(coach(page)).toContainText('tap')
+  await expect(coach(page)).toContainText('keyboard')
+  await expect(page.getByRole('slider', { name: 'Time in the water' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Steel', exact: true }).click()
+  await expect(coach(page)).toContainText('Place the steel in the beaker') // holding is not placing
+  await page.getByRole('button', { name: /^Left slot/ }).click()
+
+  // 2. Clip.
+  await expect(coach(page)).toContainText('Clip a wire to it')
+  await page.getByRole('button', { name: 'Clip the wire to the left metal' }).click()
+
+  // 3. Dial. It appears now, and turning it finishes the step.
+  await expect(coach(page)).toContainText('Turn the time dial')
+  await expect(page.getByRole('slider', { name: 'Time in the water' })).toBeVisible()
+  await dial(page).focus()
+  await page.keyboard.press('PageUp')
+  await expect(coach(page)).toContainText('You can place, clip and turn time')
+
+  // Finishing resets the bench and starts the mission proper.
+  await page.getByRole('button', { name: 'Start the mission' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Left slot: empty' })).toBeVisible()
+  await expect(page.getByRole('slider', { name: 'Time in the water' })).toHaveCount(0)
+  await expect(page.getByTestId('coach')).toHaveCount(0)
+  await expect.poll(() => tutorialSaved(page)).toBe(true)
+})
+
+test('skip ends it, and it does not come back', async ({ page }) => {
+  await openBench(page)
+  await expect.poll(() => tutorialSaved(page)).toBe(true)
+  await expect.poll(() => savedStep(page)).toBe('setup')
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Quick tour' })).toHaveCount(0)
+})
+
+test('a second visit skips it', async ({ page }) => {
+  await openBench(page)
+  await expect.poll(() => tutorialSaved(page)).toBe(true)
+  // Forget the mission's progress but not the fact that the tour was done.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open('rust-coast')
+        open.onsuccess = () => {
+          const tx = open.result.transaction('progress', 'readwrite')
+          tx.objectStore('progress').clear()
+          tx.oncomplete = () => {
+            open.result.close()
+            resolve()
+          }
+        }
+      }),
+  )
+  await page.goto('#/')
+  await page.goto('#/mission/shipyard')
+  await page.reload()
+  await expect(page.locator('[aria-live="polite"]')).toContainText(LINE_1)
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeVisible()
+})
+
+// ---- Reset and play again ----
+
+test('reset experiment clears the bench and keeps the prediction record', async ({ page }) => {
+  await openRun(page)
+  await expect.poll(() => savedPredictionCount(page)).toBe(1)
+  const reset = page.getByRole('button', { name: 'Reset experiment' })
+  await reset.click()
+  await expect(page.getByText('Start the experiment again? Your predictions so far are kept.')).toBeVisible()
+
+  // Keep going closes it and changes nothing.
+  await page.getByRole('button', { name: 'Keep going' }).click()
+  await expect(page.getByText('Start the experiment again?')).toHaveCount(0)
+  await expect(dial(page)).toBeVisible()
+
+  await reset.click()
+  await page.getByRole('button', { name: 'Yes, start again' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Left slot: empty' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Right slot: empty' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Clip the wire to the left metal' })).toBeDisabled()
+  await expect.poll(() => savedStep(page)).toBe('setup')
+  expect(await savedPredictionCount(page)).toBe(1)
+  // It is on the setup step too.
+  await expect(page.getByRole('button', { name: 'Reset experiment' })).toBeVisible()
+})
+
+test('a solved mission reopens at the career card', async ({ page }) => {
+  await openFix(page)
+  await solveWithinBudget(page)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
+  await expect.poll(() => savedStatus(page)).toBe('solved')
+  await expect.poll(() => savedStep(page)).toBe('payoff')
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'The boat is restored' })).toHaveCount(0)
+})
+
+test('play again returns to the bench and keeps the stars', async ({ page }) => {
+  await openFix(page)
+  await solveWithinBudget(page)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await expect(page.getByText('3 of 3 stars: solved, within budget, explained first time')).toBeVisible()
+  await expect.poll(() => savedStatus(page)).toBe('solved')
+  await page.getByRole('button', { name: 'Play again' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Left slot: empty' })).toBeVisible()
+  await expect.poll(() => savedStep(page)).toBe('setup')
+  expect(await savedStatus(page)).toBe('solved')
+  await page.goto('#/')
+  const status = page.locator('main p', { hasText: 'Go to the shipyard' })
+  await expect(status).toContainText('Solved')
+  await expect(status).toContainText('3 of 3 stars')
 })

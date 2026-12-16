@@ -166,7 +166,7 @@ describe('mission flow', () => {
     s = run(s, { type: 'skipTutorial' })
     expect(s.predictions).toEqual([{ questionId: 'shipyard-anode', correct: true }])
     const r = run(s, { type: 'reset' })
-    expect(r.step).toBe('brief')
+    expect(r.step).toBe('setup')
     expect(r.tutorialDone).toBe(true)
     expect(r.predictions).toEqual(s.predictions)
     expect(r.pair).toBeNull()

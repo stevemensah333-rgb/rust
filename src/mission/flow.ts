@@ -245,6 +245,8 @@ export function missionReducer(state: MissionState, action: MissionAction, missi
       // The first pass through the explanations is the one that counts, so reset keeps that record.
       return {
         ...initialState(mission, state.tutorialDone),
+        // The brief and the tutorial are behind you: start again at the bench.
+        step: 'setup',
         predictions: state.predictions,
         explainIndex: state.explainIndex,
         explainFirstTry: state.explainFirstTry,
