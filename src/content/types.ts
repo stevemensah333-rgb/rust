@@ -72,6 +72,10 @@ export type FixOption =
 
 export interface FixSpec {
   budget: number
+  /**
+   * Story parameter: the design life the mission chooses for the structure. No standard sets it
+   * (DNV-RP-B401 only says anodes must last the structure's design life, whatever it is).
+   */
   designLifeYears: number
   environment: { kind: EnvironmentKind; temperatureC: SourcedValue }
   hullAreaM2: number

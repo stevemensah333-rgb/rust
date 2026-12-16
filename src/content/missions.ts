@@ -16,11 +16,13 @@ export const missions: Mission[] = [
     bench: { stripAllowanceUm: 100 },
     fix: {
       // Game values (not science): anode sizes and prices tuned so one anode is never enough,
-      // two aluminium or two magnesium anodes last the full 20 years within budget, and zinc needs
-      // three (over budget). A fix only counts if its anodes last the whole design life, as
-      // DNV-RP-B401 sizes them (docs/science-sources.md §4). No paint option here: coatings are
-      // modelled in the bridge mission. Checked in shipyard.test.ts.
+      // two aluminium or two magnesium anodes outlast the design life within budget, and zinc needs
+      // three (over budget). A fix only counts if its anodes last the structure's design life:
+      // DNV-RP-B401 says anodes should last at least that long (docs/science-sources.md §4). DNV
+      // doesn't set the length; the mission does (designLifeYears). No paint option here: coatings
+      // are modelled in the bridge mission. Checked in shipyard.test.ts.
       budget: 100,
+      // Story parameter, not a standard: the design life this mission chooses for Kojo's boat.
       designLifeYears: 20,
       environment: {
         kind: 'seawater',

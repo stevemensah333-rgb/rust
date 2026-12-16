@@ -124,7 +124,7 @@ The whole shipyard mission works end to end at `#/mission/shipyard` (the screen 
 - the lab bench: drag, tap or keyboard to build a pair; clips, voltmeter, wires
 - predict, then the time dial (one day to fifty years) with a sky that follows the dial
 - observe, with the drop dive (the atom view of the anode and cathode reactions)
-- explain (two questions, hints on a wrong answer), then fix the boat (anodes that must last all 20 years, a budget in credits)
+- explain (two questions, hints on a wrong answer), then fix the boat (anodes that must last the mission's design life, a budget in credits)
 - fast-forward 20 years, the result card, the failure scene or the restored boat
 - the payoff: career card, three stars, the prediction record
 - reset experiment and play again; progress saved and restored; Explore shows the shipyard solved
@@ -162,9 +162,13 @@ Still open from milestone 2: dry-air rates for Mg, Al, Sn, Pb and Cu (set to ste
 - After setup the bench is read-only and built from the saved pair with both wires on, so a reload shows the same experiment and the rust never shrinks.
 - A practice pair shows right or wrong straight away; the explain step has "Look again"; a repeated wrong answer is announced again; saved states are checked against each other; reset works on explain, fix and the result; dial saves are throttled; stars show only for solved missions.
 
+### Accessibility
+- **Slashed zeros are kept on purpose (decided 16 December 2026).** Body text uses Atkinson Hyperlegible, which draws 0 with a slash so it can't be mistaken for the letter O. It's a legibility feature for low-vision readers, so numbers inside sentences ("100 percent", "40 credits each") show a slashed zero. Bricolage Grotesque stays for big standalone numbers such as the voltmeter reading.
+- Focus moves to the new heading on every step change; every drag has tap and keyboard alternatives; axe (WCAG 2.0 and 2.1, A and AA) passes on all 23 screens.
+
 ### Code review fixes (16 December 2026)
 - Focus moves to the new heading on every step change (it used to fall to the page body).
-- A fix only counts if its anodes last the whole 20 years (DNV sizes anodes for the design life). Before, every winning fix ran out of anodes in 5 to 7 years and passed only by staying under the placeholder allowance. Anode sizes are retuned (game values: Zn 36 kg, Al 20 kg, Mg 36 kg); the result card says when anodes ran out; the fix intro says anodes wear away.
+- A fix only counts if its anodes last the structure's design life, which DNV-RP-B401 requires. DNV doesn't set the length: the shipyard's 20 years is a story parameter in `src/content/missions.ts`. Before, every winning fix ran out of anodes in 5 to 7 years and passed only by staying under the placeholder allowance. Anode sizes are retuned (game values: Zn 36 kg, Al 20 kg, Mg 36 kg); the result card says when anodes ran out; the fix intro says anodes wear away.
 - Budget shown in credits with a coin (a game unit, not real money).
 - The success scene says real ships use paint as well as anodes, and that paint comes at the bridge.
 - See what happened asks for a dial turn first; saves to one record run in order; anode count capped; payoff checkpoints must hold a fix that survived; failure years round down; the payoff says "Stars this run".
@@ -178,5 +182,4 @@ Still open from milestone 2: dry-air rates for Mg, Al, Sn, Pb and Cu (set to ste
 
 ### Open questions
 - **Edge and iPad:** the Edge (Windows) and iPad Safari checks are still to do on real devices. Only Chromium ran here; Firefox and Edge weren't available on this machine.
-- **Slashed zeros:** Atkinson Hyperlegible draws 0 with a slash on purpose (so it can't be read as the letter O), and it has no plain zero. Numbers inside sentences already use it. Keep it, or switch in-sentence numbers to Bricolage (plain zero)?
 - **Real cKit voltages:** the kit's cell voltages in its own electrolyte are still unreported; the voltmeter shows the library series for now.
