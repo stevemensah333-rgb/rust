@@ -1,4 +1,4 @@
-import { expect, exploreCreatedAt, test, waitForServiceWorker } from './helpers.ts'
+import { expect, exploreCreatedAt, loadedFonts, test, waitForServiceWorker } from './helpers.ts'
 
 test('works offline after the first visit', async ({ page, context }) => {
   await page.goto('/')
@@ -30,4 +30,17 @@ test('data saves and survives a reload', async ({ page }) => {
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
   // Same record, not a new one made at startup: the save really stuck.
   expect(await exploreCreatedAt(page)).toBe(saved)
+})
+
+test('uses the bundled fonts, even offline', async ({ page, context }) => {
+  await page.goto('/')
+  await waitForServiceWorker(page)
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Explore the town' })).toBeVisible()
+  const fonts = await loadedFonts(page)
+  expect(fonts).toContain('Atkinson Hyperlegible 400')
+  expect(fonts.some((f) => f.startsWith('Bricolage Grotesque'))).toBe(true)
+  const heading = await page.getByRole('heading', { level: 1 }).evaluate((h) => getComputedStyle(h).fontFamily)
+  expect(heading).toContain('Bricolage Grotesque')
 })

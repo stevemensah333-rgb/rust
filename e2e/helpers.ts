@@ -57,3 +57,11 @@ export async function exploreCreatedAt(page: Page): Promise<number | undefined> 
       }),
   )
 }
+
+/** The bundled font faces that have actually loaded on the page, e.g. "Atkinson Hyperlegible 400". */
+export async function loadedFonts(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    await document.fonts.ready
+    return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family.replace(/"/g, '')} ${f.weight}`)
+  })
+}
