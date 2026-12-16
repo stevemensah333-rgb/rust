@@ -230,10 +230,21 @@ test('unclipping a wire does not make rust disappear', async ({ page }) => {
   await expect(page.locator('.strip-rust')).toHaveCount(1)
   await page.getByRole('button', { name: 'Clip the wire to the right metal' }).click() // opens the circuit
   await expect(page.getByText('No reading: the circuit is open').first()).toBeAttached()
-  // Open, each metal corrodes on its own: the steel is still rusty (copper now corrodes slowly too).
+  // Open, the steel corrodes on its own and keeps its rust.
   await expect(page.getByText(/^steel strip: \d+ percent eaten away/)).toBeAttached()
-  expect(await page.locator('.strip-rust').count()).toBeGreaterThanOrEqual(1)
-  await expect(page.getByText(/^steel strip: \d+ percent eaten away/)).toBeAttached()
+  await expect(page.getByRole('button', { name: 'Left slot: steel' }).locator('.strip-rust')).toHaveCount(1)
+  await expect(page.locator('.strip-rust')).toHaveCount(1)
+})
+
+test('only steel shows rust; copper stays clean open or closed', async ({ page }) => {
+  await openRun(page)
+  await turnDial(page, 'End')
+  for (const reclip of [false, true]) {
+    if (reclip) await page.getByRole('button', { name: 'Clip the wire to the right metal' }).click()
+    await expect(page.getByRole('button', { name: 'Right slot: copper' }).locator('.strip-rust')).toHaveCount(0)
+    await expect(page.getByText(/^copper strip:/)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Left slot: steel' }).locator('.strip-rust')).toHaveCount(1)
+  }
 })
 
 test('the dial works with arrow keys and says the time in words', async ({ page }) => {
