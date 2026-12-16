@@ -1,0 +1,240 @@
+// The Rust Coast style guide (design §9). A developer tool, so its words live
+// here rather than in src/content/strings.ts, which is for student-facing text.
+import { useState } from 'react'
+import masks from '../../assets/rust/masks.json'
+import { contrastRatio, wcag } from '../../styles/contrast'
+import { PALETTE, TEXT_PAIRS } from '../../styles/palette'
+import { Bust, type Expression } from '../../ui/characters/Bust'
+import { Drop } from '../../ui/drop/Drop'
+import { IsoBlock } from '../../ui/iso/IsoBlock'
+import { RustPlate } from '../../ui/rust/RustPlate'
+import type { RustMask } from '../../ui/rust/rustStage'
+
+const MASK = masks.masks[0] as RustMask
+const STAGES = [0, 0.2, 0.4, 0.6, 0.8, 1]
+const EXPRESSIONS: Expression[] = ['neutral', 'happy', 'worried', 'surprised', 'thinking']
+const MENTOR_SKIN = '#6a4532'
+
+const CORE = PALETTE.filter((c) => !c.token.startsWith('rust'))
+const RAMP = PALETTE.filter((c) => c.token.startsWith('rust'))
+
+const PAIRS = PALETTE.flatMap((a, i) => PALETTE.slice(i + 1).map((b) => ({ a, b, ratio: contrastRatio(a.hex, b.hex) }))).sort(
+  (x, y) => y.ratio - x.ratio,
+)
+const isTextPair = (a: string, b: string) => TEXT_PAIRS.some((p) => (p.fg === a && p.bg === b) || (p.fg === b && p.bg === a))
+
+function Verdict({ ok }: { ok: boolean }) {
+  return <span className={ok ? 'verdict verdict--pass' : 'verdict verdict--fail'}>{ok ? '✓ Pass' : '✗ Fail'}</span>
+}
+
+export function StyleGuide() {
+  const [level, setLevel] = useState(0.5)
+  const [layers, setLayers] = useState({ rim: true, highlight: true, softEdge: true })
+  const passCount = PAIRS.filter((p) => wcag(p.ratio).normalText).length
+
+  return (
+    <div className="sg">
+      <header className="sg-hero">
+        <div className="sg-hero__text">
+          <h1>Rust Coast style guide</h1>
+          <p className="sg-lede">
+            One palette, one sun from the upper left, one shape language. Orange always means damage, and anything with a
+            thick outline can be touched.
+          </p>
+          <p className="sg-note">Developer page. The app never ships it.</p>
+        </div>
+        <Drop size={300} label="A drop of salt water with the atom view inside: iron atoms, an iron ion leaving, electrons moving." />
+      </header>
+
+      <main>
+        <section aria-labelledby="palette">
+          <h2 id="palette">Palette</h2>
+          <p>Every colour is a CSS variable in <code>src/styles/tokens.css</code>.</p>
+          <ul className="swatches">
+            {CORE.map((c) => (
+              <li key={c.token} className="swatch">
+                <span className="swatch__chip" style={{ background: `var(--${c.token})` }} />
+                <strong>{c.name}</strong>
+                <code>--{c.token}</code>
+                <code>{c.hex}</code>
+                <span className="swatch__role">{c.role}</span>
+              </li>
+            ))}
+          </ul>
+          <h3>Rust ramp: corrosion only</h3>
+          <p>Nothing else in the app uses these four colours. Rust also always carries texture, so colour is never the only cue.</p>
+          <div className="ramp">
+            {RAMP.map((c) => (
+              <div key={c.token} className="ramp__step" style={{ background: `var(--${c.token})`, color: c.token === 'rust-1' || c.token === 'rust-2' ? 'var(--ink)' : 'var(--paper)' }}>
+                <strong>{c.name}</strong>
+                <code>{c.hex}</code>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="contrast">
+          <h2 id="contrast">Contrast</h2>
+          <p>
+            All {PAIRS.length} pairs, checked against WCAG 2.1 AA. {passCount} pass for body text. Pairs the interface uses for
+            text are marked, and all of them pass.
+          </p>
+          <div className="table-wrap">
+            <table className="contrast">
+              <thead>
+                <tr>
+                  <th scope="col">Pair</th>
+                  <th scope="col">Sample</th>
+                  <th scope="col">Ratio</th>
+                  <th scope="col">Body text (4.5)</th>
+                  <th scope="col">Large text, graphics (3)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PAIRS.map(({ a, b, ratio }) => {
+                  const v = wcag(ratio)
+                  const used = isTextPair(a.hex, b.hex)
+                  return (
+                    <tr key={a.token + b.token} className={used ? 'contrast__used' : undefined}>
+                      <th scope="row">
+                        {a.name} / {b.name}
+                        {used && <span className="contrast__tag">used for text</span>}
+                      </th>
+                      <td>
+                        <span className="contrast__sample" style={{ color: a.hex, background: b.hex }}>
+                          Aa
+                        </span>
+                      </td>
+                      <td className="contrast__ratio">{ratio.toFixed(2)}:1</td>
+                      <td>
+                        <Verdict ok={v.normalText} />
+                      </td>
+                      <td>
+                        <Verdict ok={v.largeText} />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="type">
+          <h2 id="type">Type</h2>
+          <p>
+            Bricolage Grotesque for titles and big numbers. Atkinson Hyperlegible, designed for legibility, for everything else.
+            Both are bundled with the app. The scale steps by 1.25, and nothing goes below 16 px.
+          </p>
+          <div className="type-scale">
+            <p className="t-6 display">Rust Coast</p>
+            <p className="t-5 display">0.67 V</p>
+            <p className="t-4 display">The bridge</p>
+            <p className="t-3 display">Fix the town</p>
+            <p className="t-2">Which metal will corrode?</p>
+            <p className="t-1">Zinc gives up its electrons so the steel doesn't have to.</p>
+            <p className="t-0">
+              Tap a drop of salt water to look inside. The metal is losing atoms, one at a time, and the electrons travel through
+              the wire.
+            </p>
+          </div>
+        </section>
+
+        <section aria-labelledby="shapes">
+          <h2 id="shapes">Shapes and light</h2>
+          <p>One sun from the upper left. Every block has a lit top, a mid left face and a dark right face. No real-time lighting.</p>
+          <div className="blocks">
+            <figure>
+              <IsoBlock w={120} d={90} h={46} tones={{ top: 'var(--sand-top)', left: 'var(--sand-left)', right: 'var(--sand-right)' }} title="A sand block, lit from the upper left" />
+              <figcaption>Scenery: no outline</figcaption>
+            </figure>
+            <figure>
+              <IsoBlock w={70} d={70} h={110} tones={{ top: 'var(--harbour-top)', left: 'var(--harbour-left)', right: 'var(--harbour-right)' }} title="A harbour-blue block, lit from the upper left" />
+              <figcaption>Scenery, tall</figcaption>
+            </figure>
+            <figure>
+              <button type="button" className="block-button" aria-label="Steel sample, can be picked up">
+                <IsoBlock w={90} d={60} h={34} outlined tones={{ top: 'var(--steel-top)', left: 'var(--steel-left)', right: 'var(--steel-right)' }} title="" />
+              </button>
+              <figcaption>Something you can touch: thick outline</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section aria-labelledby="touch">
+          <h2 id="touch">Things you can touch</h2>
+          <p>A thick ink outline marks everything interactive. Press Tab to see the focus ring: paper inside, ink outside, so it shows on any background.</p>
+          <div className="buttons">
+            <button type="button" className="btn btn--primary">Run the experiment</button>
+            <button type="button" className="btn btn--secondary">Reset</button>
+            <button type="button" className="btn btn--secondary" disabled>
+              Fast-forward
+            </button>
+          </div>
+          <p>
+            On harbour blue, use Paper buttons only. A blue button's ink outline against blue is 2.75:1, below the 3:1 that
+            interface edges need.
+          </p>
+          <div className="buttons buttons--on-blue">
+            <button type="button" className="btn btn--secondary">Place zinc</button>
+            <button type="button" className="btn btn--secondary">Clip the wire</button>
+          </div>
+        </section>
+
+        <section aria-labelledby="rust">
+          <h2 id="rust">Rust stages</h2>
+          <p>
+            One steel plate from clean (0) to failed (1). Patches come from masks made once at build time. They spread and darken
+            through the ramp, then pits, flakes and holes appear.
+          </p>
+          <div className="plates">
+            {STAGES.map((l) => (
+              <figure key={l}>
+                <RustPlate mask={MASK} level={l} width={160} title={`Steel plate at corrosion level ${l}`} />
+                <figcaption>{l.toFixed(1)}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <div className="scrub">
+            <label htmlFor="rust-level">Corrosion level: {level.toFixed(2)}</label>
+            <input id="rust-level" type="range" min="0" max="1" step="0.01" value={level} onChange={(e) => setLevel(Number(e.target.value))} />
+            <RustPlate mask={MASK} level={level} width={320} title={`Steel plate at corrosion level ${level.toFixed(2)}`} />
+          </div>
+        </section>
+
+        <section aria-labelledby="characters">
+          <h2 id="characters">Characters</h2>
+          <p>The mentor, a corrosion engineer. Flat geometric shapes; the five expressions only swap the eyebrows and mouth.</p>
+          <div className="busts">
+            {EXPRESSIONS.map((e) => (
+              <figure key={e}>
+                <Bust expression={e} skin={MENTOR_SKIN} title={`Mentor, ${e}`} size={130} />
+                <figcaption>{e[0]!.toUpperCase() + e.slice(1)}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="drop">
+          <h2 id="drop">The salt-water drop</h2>
+          <p>
+            The atom view runs inside a circular mask, under a glossy rim, a curved highlight and a soft edge. With reduced motion
+            on, it holds still. Turn the layers off to see how it's built.
+          </p>
+          <div className="drop-lab">
+            <Drop size={220} layers={layers} label="The salt-water drop, built from its layers." />
+            <fieldset>
+              <legend>Layers</legend>
+              {(['rim', 'highlight', 'softEdge'] as const).map((k) => (
+                <label key={k} className="check">
+                  <input type="checkbox" checked={layers[k]} onChange={(e) => setLayers({ ...layers, [k]: e.target.checked })} />
+                  {k === 'softEdge' ? 'Soft edge' : k === 'rim' ? 'Glossy rim' : 'Highlight'}
+                </label>
+              ))}
+            </fieldset>
+          </div>
+        </section>
+      </main>
+    </div>
+  )
+}

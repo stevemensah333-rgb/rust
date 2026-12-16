@@ -92,3 +92,22 @@ Branch `m2-simulation`. Plan: `docs/superpowers/plans/2026-12-15-m2-simulation.m
 2. The shipyard mission end to end (spec §13 item 3), using `galvanicCouple` and `voltmeterReading`. Its prediction questions must set `galvanicPair`, so the unconfirmed-pair rule applies.
 3. Send `docs/simulation-model.md` and the placeholder list to AMPP's experts when the kit arrives (spec §6).
 
+
+## Style guide (done 16 December 2026)
+
+Branch `style-guide`. Dev-only page at `/styleguide` (`npm run dev`); it is never built into the app (an e2e test checks).
+
+- Tokens in `src/styles/tokens.css`: the §9 palette, the rust ramp (corrosion only), Ink `#102A3C` and Paper `#FFFFFF` for text, three tones per material, a 1.25 type scale from 16 px, outline and focus ring.
+- Fonts bundled locally (Latin subsets, about 75 KB): Bricolage Grotesque and Atkinson Hyperlegible, both OFL, listed in CREDITS.md. The app itself doesn't load them yet.
+- Reusable pieces in `src/ui/`: isometric block, rust plate (masks from `scripts/generate-rust-masks.mjs`, checked at build), mentor bust with five expressions, salt-water drop with a placeholder atom view.
+- Contrast: all 55 palette pairs checked; every pairing used for text passes AA (unit-tested).
+
+### Rules the contrast check set
+- On harbour blue, use Paper buttons only (Ink on Harbour is 2.75:1).
+- Harbour-blue text on Spray or Sand is large-text only (4.05, 3.85).
+- Zinc spark (1.66) and Galvanized (2.61) need a darker edge on white; draw them on blue or with an outline.
+- Rust 2 is large-text and graphics only against Paper or Ink, so never put body text on it.
+
+### What's next
+- Adopt the tokens and fonts in the app shell.
+- The shipyard mission (spec §13 item 3).

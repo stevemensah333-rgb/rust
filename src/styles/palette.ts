@@ -1,0 +1,38 @@
+// The Rust Coast palette (design §9). tokens.css defines the same values as CSS
+// variables; contrast.test.ts checks they match.
+
+export interface PaletteColour {
+  token: string
+  name: string
+  hex: string
+  role: string
+}
+
+export const PALETTE: PaletteColour[] = [
+  { token: 'harbour', name: 'Harbour blue', hex: '#1E6FA8', role: 'Sea, primary interface' },
+  { token: 'spray', name: 'Spray', hex: '#BFE6EE', role: 'Sky, light backgrounds' },
+  { token: 'sand', name: 'Sand', hex: '#F2D7A0', role: 'Land, warm surfaces' },
+  { token: 'galvanized', name: 'Galvanized', hex: '#8FA3B0', role: 'Clean metal' },
+  { token: 'rust-1', name: 'Rust 1', hex: '#E8A15B', role: 'Corrosion only: fresh rust' },
+  { token: 'rust-2', name: 'Rust 2', hex: '#C8632A', role: 'Corrosion only' },
+  { token: 'rust-3', name: 'Rust 3', hex: '#8A3A1C', role: 'Corrosion only' },
+  { token: 'rust-4', name: 'Rust 4', hex: '#4A2312', role: 'Corrosion only: deep rust' },
+  { token: 'zinc-spark', name: 'Zinc spark', hex: '#3FE0C5', role: 'Protection and electrons, the one bright accent' },
+  { token: 'ink', name: 'Ink', hex: '#102A3C', role: 'Text and outlines (added in the style guide)' },
+  { token: 'paper', name: 'Paper', hex: '#FFFFFF', role: 'Text on blue, page ground (added in the style guide)' },
+]
+
+const hex = (token: string) => PALETTE.find((c) => c.token === token)!.hex
+
+/** Every text-on-background pairing the interface uses. Each must pass AA for body text. */
+export const TEXT_PAIRS = [
+  { name: 'Ink on paper', fg: hex('ink'), bg: hex('paper') },
+  { name: 'Ink on spray', fg: hex('ink'), bg: hex('spray') },
+  { name: 'Ink on sand', fg: hex('ink'), bg: hex('sand') },
+  { name: 'Ink on galvanized', fg: hex('ink'), bg: hex('galvanized') },
+  { name: 'Ink on zinc spark', fg: hex('ink'), bg: hex('zinc-spark') },
+  { name: 'Ink on rust 1 (label on fresh rust)', fg: hex('ink'), bg: hex('rust-1') },
+  { name: 'Paper on harbour blue (primary button)', fg: hex('paper'), bg: hex('harbour') },
+  { name: 'Paper on ink', fg: hex('paper'), bg: hex('ink') },
+  { name: 'Paper on rust 3 (label on deep rust)', fg: hex('paper'), bg: hex('rust-3') },
+]

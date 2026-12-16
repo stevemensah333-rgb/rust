@@ -5,3 +5,6 @@ Every asset shipped in Rust Coast, with its source and licence. Allowed licences
 | Asset | Source | Licence |
 |---|---|---|
 | `public/icon.svg` | Drawn for Rust Coast | MIT (project) |
+| Bricolage Grotesque (variable, Latin subset), via `@fontsource-variable/bricolage-grotesque` 5.3.2 | The Bricolage Grotesque Project Authors, https://github.com/ateliertriay/bricolage | SIL Open Font License 1.1 |
+| Atkinson Hyperlegible (400 and 700, Latin subset), via `@fontsource/atkinson-hyperlegible` 5.3.1 | Braille Institute of America, https://www.brailleinstitute.org/freefont | SIL Open Font License 1.1 |
+| Rust masks (`src/assets/rust/masks.json`) | Generated for Rust Coast by `scripts/generate-rust-masks.mjs` | MIT (project) |
