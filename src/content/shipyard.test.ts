@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { bareCurrentDensityAPerM2, currentDemandPieces, demandAt } from '../sim/demand'
 import { galvanicCouple } from '../sim/potentials'
 import { type Scenario, simulateSteel } from '../sim/simulate'
 import { careers } from './careers'
@@ -27,8 +28,9 @@ const base = (): Scenario => ({
 
 /**
  * A fix survives when the steel loss over the design life stays below the allowance and any anodes
- * are still working at the end of it. DNV-RP-B401 sizes anodes for at least the structure's design
- * life (docs/science-sources.md §4), so anodes that run out early are a failed design.
+ * are still working at the end of it. DNV-RP-B401 says anodes must last at least the structure's
+ * design life (docs/science-sources.md §4); it doesn't set that length. The mission's design life
+ * (20 years) is a story parameter in missions.ts.
  */
 const fails = (s: Scenario) => {
   const r = simulateSteel(s, fix.designLifeYears)
@@ -99,7 +101,7 @@ describe('shipyard content', () => {
     }
   })
 
-  it('at least one fix within budget survives 20 years', () => {
+  it('at least one fix within budget survives the design life', () => {
     expect(choices().some((c) => c.cost <= fix.budget && !fails(c.scenario))).toBe(true)
   })
 
@@ -114,6 +116,28 @@ describe('shipyard content', () => {
     expect(ok('aluminium')).toBe(true)
     expect(ok('magnesium')).toBe(true)
     expect(ok('zinc')).toBe(false)
+  })
+
+  it('anode sizing uses the sourced DNV tropical seawater density (0.070 A/m²), not the 0.1 placeholder', () => {
+    const env = { kind: fix.environment.kind, temperatureC: fix.environment.temperatureC.value }
+    expect(bareCurrentDensityAPerM2(env)).toBe(simulation.currentDensity.seawaterMeanAPerM2.tropical.value)
+    expect(simulation.currentDensity.seawaterMeanAPerM2.tropical.value).toBe(0.07)
+    expect(simulation.currentDensity.seawaterMeanAPerM2.tropical.placeholder).not.toBe(true)
+    const demandA = demandAt(currentDemandPieces({ kind: 'none' }, env, fix.hullAreaM2, Infinity, simulation, fix.partner.areaM2), 0)
+    expect(demandA).toBeCloseTo((fix.hullAreaM2 + fix.partner.areaM2) * 0.07, 9)
+  })
+
+  it('magnesium carries a one-line hint, sourced from science-sources.md, that it belongs in soil and fresh water', () => {
+    const mg = fix.options.find((o) => o.kind === 'anodes' && o.metal === 'Mg')
+    const note = mg?.kind === 'anodes' ? mg.note : undefined
+    expect(note?.text).toMatch(/soil and fresh water/)
+    expect(note?.text).toMatch(/zinc or aluminium/)
+    expect(note?.text.split(/(?<=\.)\s/).length).toBe(1) // one line
+    expect(note?.source).toMatch(/science-sources\.md §4/)
+    expect(doc).toContain('Where each anode belongs')
+    expect(doc).toMatch(/seldom used in seawater/)
+    // Only magnesium has one.
+    expect(fix.options.filter((o) => o.kind === 'anodes' && o.note)).toHaveLength(1)
   })
 
   it('every surviving anode fix keeps its anodes working for the whole design life', () => {

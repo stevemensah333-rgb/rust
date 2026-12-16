@@ -188,3 +188,11 @@
     padding-inline: 0.25rem;
   }
 }
+.fix-note {
+  margin: 0;
+}
+.fix-note:not(:empty) {
+  padding: 0.5rem 0.75rem;
+  border-left: var(--outline) solid var(--ink);
+  background: var(--paper);
+}

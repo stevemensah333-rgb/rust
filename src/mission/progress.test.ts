@@ -45,6 +45,67 @@ describe('mission progress', () => {
     expect(state?.outcome).toEqual({ ...old, anodesRanOutAtYears: null })
   })
 
+  describe('explain questions changing between versions of the content', () => {
+    const ids = mission.explainQuestionIds
+    // A version-1 checkpoint, as milestone 4 wrote it: no question ids, a record by position.
+    const v1 = (state: Record<string, unknown>) => ({ version: 1, state: { ...busy, ...state } })
+    const putOld = (checkpoint: unknown, status = 'in-progress', stars = 0) =>
+      db.progress.put({
+        id: 'explore:shipyard', profileId: 'explore', missionId: 'shipyard', status: status as 'in-progress',
+        stars: stars as 0, checkpoint, predictions: [], updatedAt: 1, schemaVersion: 1,
+      })
+
+    it('saves the question ids with the record (checkpoint version 2)', () => {
+      const c = toCheckpoint(busy)
+      expect(c.version).toBe(2)
+      expect(c.explainQuestionIds).toEqual(ids)
+    })
+
+    it('a version-1 checkpoint loads unchanged when the questions are the same', () => {
+      const old = v1({ step: 'fix', explainIndex: 1, explainFirstTry: [true, false], explainDone: true })
+      expect(fromCheckpoint(old, mission)).toEqual({ ...busy, step: 'fix', explainIndex: 1, explainFirstTry: [true, false], explainDone: true })
+    })
+
+    it('loads old progress after a question is added: kept answers stay, the new question starts fresh', async () => {
+      const grown = { ...mission, explainQuestionIds: [...ids, 'shipyard-new-question'] }
+      await putOld(v1({ step: 'payoff', explainIndex: 1, explainFirstTry: [true, false], explainDone: true,
+        outcome: { lossUm: 1, level: 0, survives: true, failedAtYears: null, cost: 80, withinBudget: true } }), 'solved', 2)
+      const { state, damaged } = await loadMission('explore', grown)
+      expect(damaged).toBe(false)
+      expect(state.step).toBe('payoff')
+      expect(state.explainFirstTry).toEqual([true, false, true])
+      expect((await db.progress.get('explore:shipyard'))?.status).toBe('solved')
+    })
+
+    it('loads old progress after a question is removed: the record shrinks to the questions left', async () => {
+      const shrunk = { ...mission, explainQuestionIds: [ids[1]!] }
+      await putOld(v1({ step: 'fix', explainIndex: 1, explainFirstTry: [true, false], explainDone: true }))
+      const { state, damaged } = await loadMission('explore', shrunk)
+      expect(damaged).toBe(false)
+      expect(state.explainFirstTry).toEqual([false])
+      expect(state.explainIndex).toBe(0)
+    })
+
+    it('mid-explain on a question that was removed: resumes at the first question not yet answered', () => {
+      const reordered = { ...mission, explainQuestionIds: [ids[0]!, 'shipyard-new-question'] }
+      // On question 2 (the electrons one) with question 1 answered; then question 2 is replaced.
+      const state = fromCheckpoint(v1({ step: 'explain', explainIndex: 1, explainFirstTry: [true, true], hint: 'old hint' }), reordered)
+      expect(state).toMatchObject({ step: 'explain', explainIndex: 1, explainFirstTry: [true, true], hint: null })
+    })
+
+    it('mid-explain with a new question added before: resumes there, so no question is skipped', () => {
+      const moved = { ...mission, explainQuestionIds: ['shipyard-new-question', ids[0]!, ids[1]!] }
+      const state = fromCheckpoint(v1({ step: 'explain', explainIndex: 1, explainFirstTry: [true, false], hint: 'h' }), moved)
+      expect(state).toMatchObject({ step: 'explain', explainIndex: 0, explainFirstTry: [true, true, false], hint: null })
+    })
+
+    it('mid-explain with a new question added after: stays on the same question with its hint', () => {
+      const grown = { ...mission, explainQuestionIds: [ids[0]!, ids[1]!, 'shipyard-new-question'] }
+      const state = fromCheckpoint(v1({ step: 'explain', explainIndex: 1, explainFirstTry: [true, false], hint: 'h' }), grown)
+      expect(state).toMatchObject({ step: 'explain', explainIndex: 1, explainFirstTry: [true, false, true], hint: 'h' })
+    })
+  })
+
   it('starts at the brief when there is no record', async () => {
     const { state, damaged } = await loadMission('explore', mission)
     expect(damaged).toBe(false)
@@ -60,7 +121,7 @@ describe('mission progress', () => {
   })
 
   it.each([
-    ['wrong version', { version: 2, state: busy }],
+    ['unknown version', { version: 99, state: busy }],
     ['missing fields', { version: 1, state: { missionId: 'shipyard', step: 'brief' } }],
     ['unknown step', { version: 1, state: { ...busy, step: 'bogus' } }],
     ['wrong mission', { version: 1, state: { ...busy, missionId: 'other' } }],

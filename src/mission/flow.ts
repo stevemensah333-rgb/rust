@@ -135,8 +135,9 @@ export function evaluateFix(mission: Mission, sel: FixSelection): FixOutcome {
   const lossAt = (years: number) => simulateSteel(scenario, years).lossUm
   const atEnd = simulateSteel(scenario, fix.designLifeYears)
   const lossUm = atEnd.lossUm
-  // DNV-RP-B401 sizes anodes to last at least the structure's design life, so anodes that
-  // run out early fail the fix even if the steel is still within its allowance.
+  // DNV-RP-B401 says anodes must last at least the structure's design life. It doesn't set
+  // that length: the mission does (fix.designLifeYears, a story parameter). Anodes that run out
+  // before it fail the fix even if the steel is still within its allowance.
   const anodesRanOutAtYears = atEnd.anodesUsedUpAtYears
   const steelHeld = lossUm < allowance
   const survives = steelHeld && anodesRanOutAtYears === null

@@ -67,11 +67,24 @@ export interface CareerCard {
 }
 
 export type FixOption =
-  | { id: string; kind: 'anodes'; metal: AnodeMetal; massKg: number; costEach: number; maxCount: number }
+  | {
+      id: string
+      kind: 'anodes'
+      metal: AnodeMetal
+      massKg: number
+      costEach: number
+      maxCount: number
+      /** One line shown when this anode is picked, with where the claim comes from. */
+      note?: { text: string; source: string }
+    }
   | { id: string; kind: 'paint'; cost: number; scratch: { widthMm: number; areaFraction: number } }
 
 export interface FixSpec {
   budget: number
+  /**
+   * Story parameter: the design life the mission chooses for the structure. No standard sets it
+   * (DNV-RP-B401 only says anodes must last the structure's design life, whatever it is).
+   */
   designLifeYears: number
   environment: { kind: EnvironmentKind; temperatureC: SourcedValue }
   hullAreaM2: number

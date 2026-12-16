@@ -75,6 +75,9 @@ test('the brief plays three lines, advances on tap and Enter, and Skip ends it',
 test('Escape skips the brief', async ({ page }) => {
   await page.goto('#/mission/shipyard')
   await expect(page.locator('[aria-live="polite"]')).toContainText(LINE_1)
+  // The key listener is attached in the same effect that focuses Next: wait for it, or a fast
+  // press can land before the listener exists (seen once in CI on Edge).
+  await expect(page.locator('.scene-next')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
 })
@@ -656,6 +659,16 @@ test('with normal motion the fast-forward animates and then finishes', async ({ 
   await expect(page.getByRole('radio', { name: /^Zinc/ })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Add an anode' })).toBeDisabled()
   await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
+})
+
+test('picking magnesium shows a one-line hint that it is mostly used in soil and fresh water', async ({ page }) => {
+  await openFix(page)
+  const hint = page.getByRole('status').filter({ hasText: /soil and fresh water/ })
+  await expect(hint).toHaveCount(0)
+  await page.getByRole('radio', { name: /^Magnesium/ }).check()
+  await expect(hint).toBeVisible()
+  await page.getByRole('radio', { name: /^Aluminium/ }).check()
+  await expect(hint).toHaveCount(0)
 })
 
 // Firefox gives requestAnimationFrame the frame's start time, which can be earlier than the
