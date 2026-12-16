@@ -1,0 +1,135 @@
+// One structure in the town as a touch target (design §5, §7, §9, §10).
+//
+// Playable structures are links to their mission; coming-soon ones are
+// buttons that explain themselves and never navigate. The hotspot places
+// itself in the world at its structure's tile, so TownScene only lists them.
+// Both kinds get the chunky ink outline (dashed when locked), a thicker focus
+// ring when focused from the keyboard, and a name sign on a post: a paper
+// plaque with the name in ink, plus "Coming soon" or the stars earned. The
+// sign is hidden from screen readers because the hotspot's label already
+// says all of it.
+import type { JSX, KeyboardEvent } from 'react'
+import { strings } from '../../content/strings'
+import type { TownStructureId } from '../../content/types'
+import type { StructureView } from '../../town/townState'
+import { tileToWorld } from './project'
+import { Bridge, bridgeShape } from './structures/Bridge'
+import { type StructureArtProps, type StructureShape, iso } from './structures/geometry'
+import { Market, marketShape } from './structures/Market'
+import { Pier, pierShape } from './structures/Pier'
+import { Pipeline, pipelineShape } from './structures/Pipeline'
+import { Shipyard, shipyardShape } from './structures/Shipyard'
+import './town.css'
+
+export type { StructureArtProps }
+
+const ART: Record<TownStructureId, { Art: (p: StructureArtProps) => JSX.Element; shape: StructureShape }> = {
+  shipyard: { Art: Shipyard, shape: shipyardShape },
+  bridge: { Art: Bridge, shape: bridgeShape },
+  pipeline: { Art: Pipeline, shape: pipelineShape },
+  pier: { Art: Pier, shape: pierShape },
+  market: { Art: Market, shape: marketShape },
+}
+
+/** Game values: the name sign, in px at world scale (one world px is one CSS px at 1366×768). */
+const SIGN = { name: 18, line: 16, padX: 12, height: 52, charW: 0.6, starR: 7, starGap: 20 } as const
+
+/** A five-point star, centred, for the sign. */
+function starPoints(cx: number, cy: number, r: number): string {
+  return Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5
+    const rr = i % 2 ? r * 0.45 : r
+    return `${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`
+  }).join(' ')
+}
+
+function NameSign({ view, shape }: { view: StructureView; shape: StructureShape }) {
+  const locked = view.status === 'coming-soon'
+  const [px, py] = iso(shape.sign)
+  const bottom = py - shape.post
+  const second = locked ? strings.town.comingSoon : null
+  const textW = Math.max(view.name.length * SIGN.name * SIGN.charW, second ? second.length * SIGN.line * 0.55 : SIGN.starGap * 3)
+  const w = Math.round(textW + 2 * SIGN.padX)
+  const top = bottom - SIGN.height
+  return (
+    <g className="town-sign" aria-hidden="true">
+      <line x1={px} y1={py} x2={px} y2={bottom} className="town-sign-post" />
+      <rect x={px - w / 2} y={top} width={w} height={SIGN.height} rx={10} className="town-sign-plaque" />
+      <text x={px} y={top + 22} textAnchor="middle" className="town-sign-name">
+        {view.name}
+      </text>
+      {second ? (
+        <text x={px} y={top + 42} textAnchor="middle" className="town-sign-line">
+          {second}
+        </text>
+      ) : (
+        [0, 1, 2].map((i) => (
+          <polygon
+            key={i}
+            points={starPoints(px + (i - 1) * SIGN.starGap, top + 36, SIGN.starR)}
+            className={i < view.stars ? 'town-star town-star-earned' : 'town-star'}
+          />
+        ))
+      )}
+    </g>
+  )
+}
+
+export function StructureHotspot({
+  view,
+  onComingSoon,
+  onFocusPlace,
+}: {
+  view: StructureView
+  onComingSoon: (view: StructureView) => void
+  onFocusPlace: (worldCenter: { x: number; y: number }) => void
+}): JSX.Element {
+  const { structure, level } = view
+  const { Art, shape } = ART[structure.id]
+  const at = tileToWorld(structure.tile.x, structure.tile.y)
+  // The structure's world centre: halfway from its tile up to the top of its sign post.
+  const [sx, sy] = iso(shape.sign)
+  const centre = { x: at.x + sx / 2, y: at.y + (sy - shape.post) / 2 }
+  const ring = (cls: string) => (
+    <g className={cls}>
+      {shape.outline.map((p, i) => (
+        <polygon key={i} points={p} />
+      ))}
+    </g>
+  )
+  const body = (
+    <g transform={`translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`}>
+      {ring('town-ring-ink')}
+      {ring('town-ring-paper')}
+      {ring('town-outline')}
+      <Art level={level} />
+      <NameSign view={view} shape={shape} />
+    </g>
+  )
+  const common = {
+    'aria-label': view.label,
+    'data-structure': structure.id,
+    'data-level': level.toFixed(2),
+    onFocus: () => onFocusPlace(centre),
+  }
+
+  if (view.status !== 'coming-soon' && view.href !== null) {
+    return (
+      <a href={view.href} className="town-hotspot" {...common}>
+        {body}
+      </a>
+    )
+  }
+
+  const onKeyDown = (e: KeyboardEvent<SVGGElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault() // Space would scroll the page
+      onComingSoon(view)
+    }
+  }
+  return (
+    <g role="button" tabIndex={0} aria-disabled="true" className="town-hotspot town-hotspot-locked" onClick={() => onComingSoon(view)} onKeyDown={onKeyDown} {...common}>
+      {body}
+    </g>
+  )
+}

@@ -13,6 +13,13 @@ import { RustPlate } from '../../ui/rust/RustPlate'
 import { Decor } from '../../ui/town/Decor'
 import { Terrain } from '../../ui/town/Terrain'
 import { tileToWorld } from '../../ui/town/project'
+import { StructureHotspot } from '../../ui/town/StructureHotspot'
+import { Bridge } from '../../ui/town/structures/Bridge'
+import { Market } from '../../ui/town/structures/Market'
+import { Pier } from '../../ui/town/structures/Pier'
+import { Pipeline } from '../../ui/town/structures/Pipeline'
+import { Shipyard } from '../../ui/town/structures/Shipyard'
+import { structureViews } from '../../town/townState'
 import { town } from '../../content/town'
 import type { RustMask } from '../../ui/rust/rustStage'
 
@@ -39,6 +46,7 @@ export function StyleGuide() {
   const [dive, setDive] = useState<{ open: boolean; from: DOMRect | null }>({ open: false, from: null })
   const [openCircuit, setOpenCircuit] = useState(false)
   const [showTiles, setShowTiles] = useState(false)
+  const [showStructures, setShowStructures] = useState(true)
   const diveDrop = useRef<HTMLButtonElement>(null)
   const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const closeDive = () => {
@@ -289,6 +297,8 @@ export function StyleGuide() {
           <svg className="sg-town" viewBox={`0 0 ${town.world.w} ${town.world.h}`} width={town.world.w / 2} height={town.world.h / 2} role="img" aria-label="The town's coastline, without its five structures">
             <Terrain />
             <Decor />
+            {showStructures &&
+              structureViews(town, []).map((v) => <StructureHotspot key={v.structure.id} view={v} onComingSoon={() => {}} onFocusPlace={() => {}} />)}
             {showTiles &&
               town.structures.map((s) => {
                 const p = tileToWorld(s.tile.x, s.tile.y)
@@ -302,6 +312,20 @@ export function StyleGuide() {
                 )
               })}
           </svg>
+          <label>
+            <input type="checkbox" checked={showStructures} onChange={(e) => setShowStructures(e.target.checked)} /> Show the five structures (unsolved)
+          </label>
+          <p>The five structures at rust level 0 (top) and 0.8 (bottom). Only the steel rusts: the hull, the bridge's girder and trusses, the pipe, the pier's railings and the market roof.</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {[0, 0.8].map((lvl) =>
+              [Shipyard, Bridge, Pipeline, Pier, Market].map((Art, i) => (
+                <svg key={`${lvl}-${i}`} viewBox="-150 -170 300 300" width={240} height={240} role="img" aria-label={`Structure ${i + 1} at rust level ${lvl}`}>
+                  <rect x={-150} y={-170} width={300} height={300} fill="var(--sand-top)" />
+                  <Art level={lvl} />
+                </svg>
+              )),
+            )}
+          </div>
         </section>
       </main>
     </div>

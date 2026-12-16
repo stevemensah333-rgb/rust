@@ -29,3 +29,87 @@
   stroke: var(--steel-left);
   stroke-width: 1;
 }
+
+/* The five structures as touch targets (Task 5). Chunky ink outlines only
+   here: these are the things you can touch. The outline is the structure's
+   own shapes stroked 6 px wide behind the art, so 3 px shows outside it. */
+.town-hotspot {
+  cursor: pointer;
+  outline: none;
+}
+
+.town-outline polygon {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 6px; /* 2 × --outline */
+  stroke-linejoin: round;
+}
+
+/* Locked structures still explain themselves, so they keep an outline, dashed. */
+.town-hotspot-locked .town-outline polygon {
+  fill: none;
+  stroke-dasharray: 8 6;
+}
+
+/* The focus ring: paper inside, ink outside (as --focus-ring), only from the keyboard. */
+.town-ring-ink polygon,
+.town-ring-paper polygon {
+  fill: none;
+  stroke: none;
+  stroke-linejoin: round;
+}
+
+.town-hotspot:focus-visible .town-ring-ink polygon {
+  stroke: var(--ink);
+  stroke-width: 22px;
+}
+
+.town-hotspot:focus-visible .town-ring-paper polygon {
+  stroke: var(--paper);
+  stroke-width: 14px;
+}
+
+.town-sign-post {
+  stroke: var(--steel-right);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.town-sign-plaque {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: var(--outline);
+}
+
+.town-hotspot-locked .town-sign-plaque {
+  stroke-dasharray: 8 6;
+}
+
+.town-hotspot:focus-visible .town-sign-plaque {
+  stroke-width: 6px;
+}
+
+.town-sign text {
+  fill: var(--ink);
+  font-family: var(--font-body);
+}
+
+.town-sign-name {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.town-sign-line {
+  font-size: 16px;
+}
+
+.town-star {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.town-star-earned {
+  fill: var(--ink);
+}
