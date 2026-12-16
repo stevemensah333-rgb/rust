@@ -17,6 +17,8 @@ export const PALETTE: PaletteColour[] = [
   { token: 'rust-2', name: 'Rust 2', hex: '#C8632A', role: 'Corrosion only' },
   { token: 'rust-3', name: 'Rust 3', hex: '#8A3A1C', role: 'Corrosion only' },
   { token: 'rust-4', name: 'Rust 4', hex: '#4A2312', role: 'Corrosion only: deep rust' },
+  { token: 'paint-green', name: 'Paint green', hex: '#21907A', role: 'Painted wood and fabric only (canoes, umbrellas, walls); never steel, never interface' },
+  { token: 'paint-violet', name: 'Paint violet', hex: '#6A4FA3', role: 'Painted wood and fabric only (canoes, umbrellas, walls); never steel, never interface' },
   { token: 'zinc-spark', name: 'Zinc spark', hex: '#3FE0C5', role: 'Protection and electrons, the one bright accent' },
   { token: 'ink', name: 'Ink', hex: '#102A3C', role: 'Text and outlines (added in the style guide)' },
   { token: 'paper', name: 'Paper', hex: '#FFFFFF', role: 'Text on blue, page ground (added in the style guide)' },
@@ -36,3 +38,19 @@ export const TEXT_PAIRS = [
   { name: 'Paper on ink', fg: hex('paper'), bg: hex('ink') },
   { name: 'Paper on rust 3 (label on deep rust)', fg: hex('paper'), bg: hex('rust-3') },
 ]
+
+/** The paint tones (lit top, mid left, dark right), for the colour-vision check and the style guide. */
+export const PAINT_TONES: { token: string; hex: string }[] = [
+  { token: 'paint-green-top', hex: '#48A088' },
+  { token: 'paint-green-left', hex: '#21907A' },
+  { token: 'paint-green-right', hex: '#007860' },
+  { token: 'paint-violet-top', hex: '#8A71C4' },
+  { token: 'paint-violet-left', hex: '#6A4FA3' },
+  { token: 'paint-violet-right', hex: '#4A347A' },
+]
+
+/** What paint must never be mistaken for: every rust step and zinc spark. */
+export const PAINT_MUST_DIFFER = PALETTE.filter((c) => c.token.startsWith('rust') || c.token === 'zinc-spark')
+
+/** Game value: the smallest CIEDE2000 allowed between a paint tone and rust or zinc spark, in any vision. */
+export const PAINT_MIN_DE = 15

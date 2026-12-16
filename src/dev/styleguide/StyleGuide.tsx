@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react'
 import masks from '../../assets/rust/masks.json'
 import { contrastRatio, wcag } from '../../styles/contrast'
-import { PALETTE, TEXT_PAIRS } from '../../styles/palette'
+import { PAINT_MIN_DE, PAINT_MUST_DIFFER, PAINT_TONES, PALETTE, TEXT_PAIRS } from '../../styles/palette'
+import { VISIONS, cvdDistance } from '../../styles/cvd'
 import { Bust, type Expression } from '../../ui/characters/Bust'
 import { AtomView } from '../../ui/atoms/AtomView'
 import { Dive } from '../../ui/dive/Dive'
@@ -28,7 +29,7 @@ const STAGES = [0, 0.2, 0.4, 0.6, 0.8, 1]
 const EXPRESSIONS: Expression[] = ['neutral', 'happy', 'worried', 'surprised', 'thinking']
 const MENTOR_SKIN = '#6a4532'
 
-const CORE = PALETTE.filter((c) => !c.token.startsWith('rust'))
+const CORE = PALETTE.filter((c) => !c.token.startsWith('rust') && !c.token.startsWith('paint'))
 const RAMP = PALETTE.filter((c) => c.token.startsWith('rust'))
 
 const PAIRS = PALETTE.flatMap((a, i) => PALETTE.slice(i + 1).map((b) => ({ a, b, ratio: contrastRatio(a.hex, b.hex) }))).sort(
@@ -93,6 +94,53 @@ export function StyleGuide() {
                 <code>{c.hex}</code>
               </div>
             ))}
+          </div>
+          <h3>Paint: painted wood and fabric only</h3>
+          <p>
+            Canoes, market umbrellas, a few walls and shutters. Never steel, never interface. Paint always comes in stripes
+            and patterns with paper and ink, so it never reads as a rust patch.
+          </p>
+          <ul className="swatches">
+            {PAINT_TONES.map((c) => (
+              <li key={c.token} className="swatch">
+                <span className="swatch__chip" style={{ background: `var(--${c.token})` }} />
+                <code>--{c.token}</code>
+                <code>{c.hex}</code>
+              </li>
+            ))}
+          </ul>
+          <p>
+            Smallest CIEDE2000 difference from each rust step and zinc spark, over normal vision and simulated protanopia,
+            deuteranopia and tritanopia (Machado 2009, severity 1). Every value must be at least {PAINT_MIN_DE}.
+          </p>
+          <div className="table-wrap">
+            <table className="contrast">
+              <thead>
+                <tr>
+                  <th scope="col">Paint tone</th>
+                  {PAINT_MUST_DIFFER.map((c) => (
+                    <th key={c.token} scope="col">
+                      {c.name}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {PAINT_TONES.map((p) => (
+                  <tr key={p.token}>
+                    <th scope="row">--{p.token}</th>
+                    {PAINT_MUST_DIFFER.map((c) => {
+                      const worst = Math.min(...VISIONS.map((v) => cvdDistance(p.hex, c.hex, v)))
+                      return (
+                        <td key={c.token}>
+                          {worst.toFixed(1)} <Verdict ok={worst >= PAINT_MIN_DE} />
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
 

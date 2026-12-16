@@ -12,6 +12,12 @@
   --rust-3: #8a3a1c;
   --rust-4: #4a2312;
   --zinc-spark: #3fe0c5;
+  /* Paint: painted wood and fabric only (canoes, umbrellas, walls, shutters);
+     never steel, never interface. Tuned so every tone stays at least 15 CIEDE2000
+     from each rust step and zinc spark in normal, protan, deutan and tritan
+     vision (src/styles/cvd.test.ts). */
+  --paint-green: #21907a;
+  --paint-violet: #6a4fa3;
   /* Neutrals added in the style guide */
   --ink: #102a3c;
   --paper: #ffffff;
@@ -27,6 +33,12 @@
   --harbour-top: #3d8cc4;
   --harbour-left: #1e6fa8;
   --harbour-right: #14507b;
+  --paint-green-top: #48a088;
+  --paint-green-left: #21907a;
+  --paint-green-right: #007860;
+  --paint-violet-top: #8a71c4;
+  --paint-violet-left: #6a4fa3;
+  --paint-violet-right: #4a347a;
   /* Copper is a material colour, not damage. It is a rose copper (hue about 350 degrees), well away from the
      orange rust ramp (hue 20 to 30), so orange still only means damage. Copper strips also carry a brushed-line
      texture, so the metal never depends on colour alone. Ink on --copper-left is 5.0:1 (AA); the other
