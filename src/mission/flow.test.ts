@@ -19,6 +19,15 @@ import {
 const mission = missions.find((m) => m.id === 'shipyard')
 if (!mission) throw new Error('shipyard mission missing')
 
+/** The flow still supports a paint option for other missions; the shipyard itself offers none. */
+const paintMission = {
+  ...mission,
+  fix: {
+    ...mission.fix,
+    options: [...mission.fix.options, { id: 'paint', kind: 'paint' as const, cost: 30, scratch: { widthMm: 1, areaFraction: 0.001 } }],
+  },
+}
+
 const run = (s: MissionState, ...actions: MissionAction[]) =>
   actions.reduce((acc, a) => missionReducer(acc, a, mission), s)
 
@@ -157,7 +166,7 @@ describe('mission flow', () => {
 
     const ok = evaluateFix(mission, good)
     expect(ok).toMatchObject({ survives: true, failedAtYears: null, cost: 120, withinBudget: false })
-    expect(evaluateFix(mission, { anodes: { metal: 'Mg', count: 2 }, paint: true })).toMatchObject({ cost: 130 })
+    expect(evaluateFix(paintMission, { anodes: { metal: 'Mg', count: 2 }, paint: true })).toMatchObject({ cost: 130 })
     expect(evaluateFix(mission, { anodes: { metal: 'Al', count: 2 }, paint: false }).cost).toBe(80)
   })
 
@@ -236,15 +245,17 @@ describe('fixScenario and fixCost', () => {
   it('builds the hull scenario, with the partner, scratch and anodes only when chosen', () => {
     const none = fixScenario(mission, { anodes: null, paint: false })
     expect(none).toMatchObject({ coating: { kind: 'none' }, protection: { kind: 'none' }, steelAreaM2: f.hullAreaM2, galvanicPartner: f.partner })
-    const full = fixScenario(mission, { anodes: { metal: 'Zn', count: 2 }, paint: true })
+    const full = fixScenario(paintMission, { anodes: { metal: 'Zn', count: 2 }, paint: true })
     expect(full.coating).toEqual({ kind: 'paint', scratch: { widthMm: 1, areaFraction: 0.001 } })
     expect(full.protection).toEqual({ kind: 'sacrificial', metal: 'Zn', count: 2, massKg: 8 })
     expect(fixScenario(mission, { anodes: { metal: 'Zn', count: 0 }, paint: false }).protection).toEqual({ kind: 'none' })
   })
   it('evaluateFix uses it, and fixCost adds anodes and paint', () => {
     const sel: FixSelection = { anodes: { metal: 'Al', count: 2 }, paint: true }
-    expect(evaluateFix(mission, sel).lossUm).toBeCloseTo(simulateSteel(fixScenario(mission, sel), f.designLifeYears).lossUm, 9)
-    expect(fixCost(mission, sel)).toBe(110)
+    expect(evaluateFix(paintMission, sel).lossUm).toBeCloseTo(simulateSteel(fixScenario(paintMission, sel), f.designLifeYears).lossUm, 9)
+    expect(fixCost(paintMission, sel)).toBe(110)
+    // The shipyard offers no paint, so asking for it changes nothing.
+    expect(fixCost(mission, sel)).toBe(80)
     expect(fixCost(mission, { anodes: null, paint: false })).toBe(0)
   })
 })

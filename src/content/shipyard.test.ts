@@ -71,13 +71,24 @@ describe('shipyard content', () => {
     expect(yearsToFail).toBeDefined()
   })
 
-  it('paint alone fails sooner than doing nothing (attack focuses on the scratch)', () => {
-    const paint = fix.options.find((o) => o.kind === 'paint')
-    expect(paint).toBeDefined()
-    if (paint?.kind !== 'paint') return
-    const painted = { ...base(), coating: { kind: 'paint' as const, scratch: paint.scratch } }
-    for (const y of [1, 5, 10]) {
-      expect(simulateSteel(painted, y).lossUm).toBeGreaterThan(simulateSteel(base(), y).lossUm)
+  it('offers no paint: the shipyard fix is anodes only', () => {
+    expect(fix.options.some((o) => o.kind === 'paint')).toBe(false)
+  })
+
+  it('every offered fix: more anodes never does worse', () => {
+    const anodes = fix.options.flatMap((o) => (o.kind === 'anodes' ? [o] : []))
+    expect(anodes.length).toBeGreaterThan(0)
+    for (const o of anodes) {
+      let previous = simulateSteel(base(), fix.designLifeYears).lossUm
+      for (let count = 1; count <= o.maxCount; count++) {
+        const scenario: Scenario = {
+          ...base(),
+          protection: { kind: 'sacrificial', metal: o.metal, count, massKg: o.massKg },
+        }
+        const loss = simulateSteel(scenario, fix.designLifeYears).lossUm
+        expect(loss, `${o.id} x${count}`).toBeLessThanOrEqual(previous)
+        previous = loss
+      }
     }
   })
 

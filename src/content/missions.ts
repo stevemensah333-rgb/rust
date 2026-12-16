@@ -16,7 +16,7 @@ export const missions: Mission[] = [
     bench: { stripAllowanceUm: 100 },
     fix: {
       // Game values (not science): tuned so one anode is never enough, aluminium or magnesium within
-      // budget survives 20 years, zinc needs more than the budget, and paint alone fails. Checked in shipyard.test.ts.
+      // budget survives 20 years, and zinc needs more than the budget. No paint option here: coatings are modelled in the bridge mission. Checked in shipyard.test.ts.
       budget: 100,
       designLifeYears: 20,
       environment: {
@@ -41,7 +41,6 @@ export const missions: Mission[] = [
         { id: 'zinc', kind: 'anodes', metal: 'Zn', massKg: 8, costEach: 40, maxCount: 4 },
         { id: 'aluminium', kind: 'anodes', metal: 'Al', massKg: 6, costEach: 40, maxCount: 4 },
         { id: 'magnesium', kind: 'anodes', metal: 'Mg', massKg: 8, costEach: 50, maxCount: 4 },
-        { id: 'paint', kind: 'paint', cost: 30, scratch: { widthMm: 1, areaFraction: 0.001 } },
       ],
     },
     careerCardId: 'marine-engineer',

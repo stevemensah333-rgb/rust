@@ -50,6 +50,7 @@ Seawater current densities now come from DNV-RP-B401. The soil value matters mos
 - **Throwing distance:** how far galvanic current spreads with conductivity (wide in seawater, near the joint in fresh water). There is no numeric source.
 - **Stifling:** galvanic attack falling about 10× within a year (NPL §3.8).
 - **Paint ageing and corrosion:** the DNV breakdown factor raises the *current* a painted structure needs, but unprotected painted steel doesn't start rusting as the paint ages. Only a scratch corrodes.
+- **Paint with anodes over time:** the coating breakdown and the scratch focus are not yet consistent over time, so painting a hull that also has anodes comes out worse than anodes alone. The shipyard therefore offers no paint. Coatings are modelled in the bridge mission.
 - **Water chemistry:** flow and velocity, pH and acids, and oxygen as its own variable (oxygen is folded into the environment ladder).
 - **Overprotection:** below −1.15 V, including hydrogen embrittlement with magnesium.
 - **Zinc polarity reversal** above about 60 °C. This is outside the 5–30 °C range anyway.

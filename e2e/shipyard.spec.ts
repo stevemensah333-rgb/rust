@@ -487,14 +487,10 @@ test.describe('fix the boat, with reduced motion', () => {
     await expect(page.getByText('Over budget by 20')).toBeVisible()
   })
 
-  test('paint alone fails sooner than doing nothing', async ({ page }) => {
+  test('the fix offers anodes only: there is no paint option', async ({ page }) => {
     await openFix(page)
-    await fastForward(page).click()
-    const none = await failedAfter(page)
-    await page.getByRole('button', { name: 'Try a different fix' }).click()
-    await page.getByRole('checkbox', { name: /^Paint the hull/ }).check()
-    await fastForward(page).click()
-    expect(await failedAfter(page)).toBeLessThan(none)
+    await expect(page.getByRole('checkbox', { name: /^Paint the hull/ })).toHaveCount(0)
+    await expect(page.getByRole('radio', { name: /^Zinc/ })).toBeVisible()
   })
 
   test('the failure card comes before the failure scene, and Continue plays it', async ({ page }) => {
