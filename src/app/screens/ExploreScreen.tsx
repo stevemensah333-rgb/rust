@@ -25,7 +25,7 @@ export function ExploreScreen() {
         <a href="#/mission/shipyard">{strings.explore.shipyard}</a>
         {' · '}
         <span>{strings.mission.status[status]}</span>
-        {progress && progress.stars > 0 && <span>{`, ${strings.mission.stars(progress.stars)}`}</span>}
+        {progress && progress.status === 'solved' && progress.stars > 0 && <span>{`, ${strings.mission.stars(progress.stars)}`}</span>}
       </p>
     </main>
   )

@@ -3,24 +3,29 @@
 import { useId, useState } from 'react'
 import { strings } from '../../content/strings'
 import type { MetalId } from '../../content/types'
+import type { Grade } from '../../mission/flow'
 import { ungradedReason } from '../../mission/predictReason'
+import { galvanicCouple } from '../../sim'
 import './panels.css'
 
 interface Props {
   pair: [MetalId, MetalId]
   /** The locked-in prediction, or null. */
   prediction: MetalId | null
+  /** How the locked prediction was graded. Shown straight away when the panel is a practice try (not the page). */
+  grade?: Grade | null
   onLock: (metal: MetalId) => void
   /** Shown as the page heading on the predict step; on the bench it is a smaller heading. */
   asPage?: boolean
 }
 
-export function PredictPanel({ pair, prediction, onLock, asPage = false }: Props) {
+export function PredictPanel({ pair, prediction, grade = null, onLock, asPage = false }: Props) {
   const [choice, setChoice] = useState<MetalId | null>(prediction)
   const headingId = useId()
   const reason = ungradedReason(pair)
   const locked = prediction !== null
   const names = strings.bench.metals
+  const { anode, cathode } = galvanicCouple(pair[0], pair[1])
   const Heading = asPage ? 'h1' : 'h2'
 
   return (
@@ -51,8 +56,20 @@ export function PredictPanel({ pair, prediction, onLock, asPage = false }: Props
         </button>
       </p>
       <p className="panel-locked" role="status">
-        {prediction ? strings.predict.locked(names[prediction]) : ''}
+        {prediction ? (asPage ? strings.predict.lockedNext : strings.predict.locked)(names[prediction]) : ''}
       </p>
+      {/* A practice pair has no later step to show the answer, so it is shown here. */}
+      {!asPage && (
+        <div className="panel-reveal" role="status" data-testid="predict-reveal">
+          {prediction && grade && (
+            <>
+              <p>{grade === 'right' ? strings.observe.right : grade === 'wrong' ? strings.observe.wrong : strings.observe.notGraded}</p>
+              {anode && cathode && <p>{strings.observe.reason(names[anode], names[cathode])}</p>}
+              {grade === 'wrong' && <p className="panel-note">{strings.observe.wrongNote}</p>}
+            </>
+          )}
+        </div>
+      )}
     </section>
   )
 }

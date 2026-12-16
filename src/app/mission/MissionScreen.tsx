@@ -1,13 +1,14 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { characters } from '../../content/characters'
 import { dialogue } from '../../content/dialogue'
 import { missions } from '../../content/missions'
 import { strings } from '../../content/strings'
 import type { Mission } from '../../content/types'
 import { EXPLORE_PROFILE_ID } from '../../data/records'
-import { benchPair, benchReducer, circuitClosed, emptyBench, type BenchState } from '../../mission/bench'
+import { benchPair, benchReducer, circuitClosed, emptyBench, lockedBench, type BenchState } from '../../mission/bench'
 import { computeStars, initialState, missionReducer, type MissionAction, type MissionState } from '../../mission/flow'
 import { loadMission, markTutorialDone, saveMission } from '../../mission/progress'
+import { createMissionSaver } from '../../mission/saver'
 import { routeHref } from '../router'
 import { Bench } from './Bench'
 import { ExplainPanel } from './ExplainPanel'
@@ -77,7 +78,7 @@ function MissionShell(props: { mission: Mission; initial: MissionState; damaged:
 function MissionBody({
   mission,
   initial,
-  damaged,
+  damaged: damagedOnLoad,
   onSaveError,
 }: {
   mission: Mission
@@ -89,7 +90,9 @@ function MissionBody({
     (s: MissionState, a: MissionAction) => missionReducer(s, a, mission),
     initial,
   )
-  const first = useRef(true)
+  // A state that cannot be shown sends the student back to the brief, with the same notice as a damaged save.
+  const [fellBack, setFellBack] = useState(false)
+  const damaged = damagedOnLoad || fellBack
   const dropBtn = useRef<HTMLButtonElement>(null)
   const [diveFrom, setDiveFrom] = useState<DOMRect | null>(null)
 
@@ -99,29 +102,53 @@ function MissionBody({
     initial.pair,
     (pair): BenchState => ({ ...emptyBench, slots: pair ?? [null, null] }),
   )
-  const pair = benchPair(bench)
-  const pairKey = pair ? pair.join('-') : ''
+  // The bench is editable only while setting up. After that it shows the saved pair with both wires on,
+  // so a reload shows the same experiment and the strips keep rusting as the coupled pair they are.
+  const editable = state.step === 'setup' || state.step === 'tutorial'
+  const benchedPair = benchPair(bench)
+  const pair = editable ? benchedPair : state.pair
+  const pairKey = benchedPair ? benchedPair.join('-') : ''
+  const lockedKey = state.pair ? state.pair.join('-') : ''
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const locked = useMemo(() => (state.pair ? lockedBench(state.pair) : null), [lockedKey])
   useEffect(() => {
     // Tell the flow whenever the pair on the bench changes; it decides when Next is allowed.
-    if (pairKey !== (state.pair ? state.pair.join('-') : '')) dispatch({ type: 'setPair', pair })
+    if (pairKey !== lockedKey) dispatch({ type: 'setPair', pair: benchedPair })
   }, [pairKey])
 
-  // Save after every change, but not the state we just loaded.
+  // Save after every change, but not the state we just loaded. Dial turns are saved at most every
+  // 500 ms, and the tutorial flag is written once.
+  const saver = useRef<ReturnType<typeof createMissionSaver> | null>(null)
+  const onSaveErrorRef = useRef(onSaveError)
+  onSaveErrorRef.current = onSaveError
+  if (saver.current === null) {
+    saver.current = createMissionSaver({
+      initial,
+      save: (s) => {
+        const stars = s.outcome
+          ? computeStars({
+              survives: s.outcome.survives,
+              withinBudget: s.outcome.withinBudget,
+              explainedFirstTry: s.explainFirstTry.every(Boolean),
+            })
+          : 0
+        void saveMission(EXPLORE_PROFILE_ID, s, stars).catch(() => onSaveErrorRef.current())
+      },
+      markTutorial: () => void markTutorialDone(EXPLORE_PROFILE_ID).catch(() => onSaveErrorRef.current()),
+    })
+  }
   useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
-    const stars = state.outcome
-      ? computeStars({
-          survives: state.outcome.survives,
-          withinBudget: state.outcome.withinBudget,
-          explainedFirstTry: state.explainFirstTry.every(Boolean),
-        })
-      : 0
-    void saveMission(EXPLORE_PROFILE_ID, state, stars).catch(onSaveError)
-    if (state.tutorialDone) void markTutorialDone(EXPLORE_PROFILE_ID).catch(onSaveError)
+    saver.current?.push(state)
   }, [state])
+  // A pending dial value is written when the student leaves or hides the page.
+  useEffect(() => {
+    const flush = () => saver.current?.flush()
+    window.addEventListener('pagehide', flush)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [])
 
   const reducedMotion = useReducedMotion()
 
@@ -206,6 +233,7 @@ function MissionBody({
           onChange={(fix) => dispatch({ type: 'setFix', fix })}
           onRun={() => dispatch({ type: 'runFix' })}
         />
+        {reset}
       </main>
     )
   }
@@ -221,6 +249,7 @@ function MissionBody({
           onNext={() => (state.outcome?.survives ? dispatch({ type: 'next' }) : setFailureCardDone(true))}
           onRetry={() => dispatch({ type: 'retry' })}
         />
+        {reset}
       </main>
     )
   }
@@ -257,7 +286,7 @@ function MissionBody({
         <p>{strings.bench.instruction}</p>
         <Bench mission={mission} bench={bench} dispatch={dispatchBench} years={state.dialYears} />
         {pair && circuitClosed(bench) && !isTarget && (
-          <PredictPanel key={pairKey} pair={pair} prediction={state.prediction} onLock={(metal) => dispatch({ type: 'predict', metal })} />
+          <PredictPanel key={pairKey} pair={pair} prediction={state.prediction} grade={state.predictionGrade} onLock={(metal) => dispatch({ type: 'predict', metal })} />
         )}
         <p>
           <button type="button" className="mission-btn" disabled={!(circuitClosed(bench) && isTarget)} onClick={() => dispatch({ type: 'next' })}>
@@ -297,13 +326,15 @@ function MissionBody({
             total={mission.explainQuestionIds.length}
             hint={state.hint}
             onCheck={(choiceId) => dispatch({ type: 'answer', choiceId })}
+            onLookAgain={() => dispatch({ type: 'lookAgain' })}
           />
+          {reset}
         </main>
       )
     }
   }
 
-  if (state.step === 'run' || state.step === 'observe' || state.step === 'dive') {
+  if ((state.step === 'run' || state.step === 'observe' || state.step === 'dive') && locked) {
     const dialPos = dialForDays(state.dialYears * DAYS_PER_YEAR)
     return (
       <main>
@@ -311,8 +342,9 @@ function MissionBody({
         <h1 tabIndex={-1}>{state.step === 'run' ? strings.bench.title : strings.observe.title}</h1>
         <Bench
           mission={mission}
-          bench={bench}
+          bench={locked}
           dispatch={dispatchBench}
+          readOnly
           years={state.dialYears}
           sky={<Sky dial={dialPos} reducedMotion={reducedMotion} />}
           controls={
@@ -351,7 +383,7 @@ function MissionBody({
           >
             <AtomView
               anode={galvanicCouple(pair[0], pair[1]).anode ?? pair[0]}
-              cathode={circuitClosed(bench) ? galvanicCouple(pair[0], pair[1]).cathode : null}
+              cathode={galvanicCouple(pair[0], pair[1]).cathode}
               reducedMotion={reducedMotion}
               label={strings.atomView.label}
             />
@@ -362,13 +394,25 @@ function MissionBody({
     )
   }
 
+  // Nothing above could show this state (for example an experiment step with no pair on the bench).
+  // Start again from the brief and say why.
+  return (
+    <Fallback
+      onRestart={() => {
+        dispatchBench({ type: 'reset' })
+        dispatch({ type: 'restart' })
+        setFellBack(true)
+      }}
+    />
+  )
+}
+
+/** Restarts the mission once, as soon as it is shown. */
+function Fallback({ onRestart }: { onRestart: () => void }) {
+  useEffect(onRestart, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main>
-      {damaged && <p role="status">{strings.mission.damaged}</p>}
-      <h1 tabIndex={-1}>{state.step}</h1>
-      <button type="button" onClick={() => dispatch({ type: 'next' })}>
-        {strings.mission.next}
-      </button>
+      <h1 tabIndex={-1}>{strings.mission.loading}</h1>
     </main>
   )
 }

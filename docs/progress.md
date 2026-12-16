@@ -147,16 +147,20 @@ Still open from milestone 2: dry-air rates for Mg, Al, Sn, Pb and Cu (set to ste
 
 ### Known small issues (deferred from review)
 - A few unit tests are thin: the "doing nothing fails" check, paint and anode wiring (tested only indirectly), the boundaries where loss equals the allowance or cost equals the budget, and a few invalid-action paths.
-- An open steel strip rusts more slowly than a clipped one, so the rust level can drop a little when the student unclips a wire. It is what the model says, but a student may notice.
-- The clips are not saved across a reload; the pair is, so the student clips again.
 - Focus ring: after a mouse click on the scene panel the ring isn't shown; Enter held down can skip lines quickly.
 - A few details to tidy: some words live outside `strings.ts` (the Kojo bust label, capital letters in the predict panel, unused strings); the voltmeter can flash "—" for one frame when the pair changes; the tutorial heading doesn't take focus when it opens.
-- Touch: `touch-action: none` on the tray might block scrolling on a real phone (needs a real-device check); drag listeners aren't removed if the screen closes mid-drag.
+- Touch: the tray now uses `touch-action: pan-y` so a tablet can scroll past it, which means a drag that starts with an upward swipe is taken by the page; tap-tap and the keyboard still work (needs a real-device check); drag listeners aren't removed if the screen closes mid-drag.
 - The reduced-motion dive and the second-success tests check the end state, not each frame. Some new e2e tests were never seen failing first.
 - The atom view recalculates a few things on each frame; fine today, worth tuning if it slows on old devices.
 - The budget has no currency unit.
 
+### Final-review fixes (milestone 4)
+- The shipyard offers anodes only: paint with anodes always did worse than anodes alone (see `docs/simulation-model.md`).
+- After setup the bench is read-only and built from the saved pair with both wires on, so a reload shows the same experiment and the rust never shrinks.
+- A practice pair shows right or wrong straight away; the explain step has "Look again"; a repeated wrong answer is announced again; saved states are checked against each other; reset works on explain, fix and the result; dial saves are throttled; stars show only for solved missions.
+
 ### What's next
+0. Split `MissionScreen.tsx` into one component per step (it is now one long chain of `if` blocks) before the bridge mission adds more.
 1. The bridge mission (milestone 5), then the pipeline mission (milestone 6): both reuse the bench, the dial, the explain and fix panels, and the payoff.
 2. Anodes that wear out during a run, other metals' corrosion products, and read aloud (see `docs/simulation-model.md`, "What the model leaves out").
 3. Send the placeholder list to AMPP's experts when the kit arrives.

@@ -15,6 +15,8 @@ export interface MissionCheckpoint {
 const STEPS: readonly Step[] = [
   'brief', 'tutorial', 'setup', 'predict', 'run', 'observe', 'dive', 'explain', 'fix', 'outcome', 'payoff',
 ]
+/** Steps that show the experiment, so there must be a pair on the bench. */
+const NEEDS_PAIR: readonly Step[] = ['predict', 'run', 'observe', 'dive', 'explain']
 const METALS: readonly string[] = ['Mg', 'Al', 'Zn', 'Sn', 'Pb', 'Cu', 'Fe']
 const ANODE_METALS: readonly string[] = ['Mg', 'Zn', 'Al']
 
@@ -63,8 +65,15 @@ export function fromCheckpoint(raw: unknown, mission: Mission): MissionState | n
     nullOr(s.outcome, validOutcome) &&
     Array.isArray(s.predictions) &&
     s.predictions.every((p) => isObj(p) && typeof p.questionId === 'string' && typeof p.correct === 'boolean')
-  // Every field was checked above, so the shape is a MissionState.
-  return ok ? (s as unknown as MissionState) : null
+  if (!ok) return null
+  // Every field was checked above, so the shape is a MissionState. Now check that the fields agree.
+  const state = s as unknown as MissionState
+  const questions = mission.explainQuestionIds.length
+  if (state.explainFirstTry.length !== questions) return null
+  if (!Number.isInteger(state.explainIndex) || state.explainIndex < 0 || state.explainIndex >= Math.max(1, questions)) return null
+  if ((state.step === 'outcome' || state.step === 'payoff') && state.outcome === null) return null
+  if (NEEDS_PAIR.includes(state.step) && state.pair === null) return null
+  return state
 }
 
 const progressId = (profileId: string, missionId: string) => `${profileId}:${missionId}`
@@ -109,7 +118,8 @@ export async function saveMission(
       profileId,
       missionId: s.missionId,
       status: solved ? 'solved' : s.step === 'brief' ? 'not-started' : 'in-progress',
-      stars: Math.max(existing?.stars ?? 0, stars) as 0 | 1 | 2 | 3,
+      // Stars belong to a solved mission: an unsolved one never shows any, whatever the last run scored.
+      stars: (solved ? Math.max(existing?.stars ?? 0, stars) : (existing?.stars ?? 0)) as 0 | 1 | 2 | 3,
       checkpoint: toCheckpoint(s),
       predictions: s.predictions,
       updatedAt: Date.now(),

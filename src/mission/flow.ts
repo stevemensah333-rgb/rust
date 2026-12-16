@@ -48,10 +48,12 @@ export type MissionAction =
   | { type: 'openDive' }
   | { type: 'closeDive' }
   | { type: 'answer'; choiceId: string }
+  | { type: 'lookAgain' }
   | { type: 'setFix'; fix: FixSelection }
   | { type: 'runFix' }
   | { type: 'retry' }
   | { type: 'reset' }
+  | { type: 'restart' }
 
 const MAX_DIAL_YEARS = 50
 /** Bisection stops when the bracket is this narrow, in years. */
@@ -235,12 +237,18 @@ export function missionReducer(state: MissionState, action: MissionAction, missi
       return state.step === 'dive' ? { ...state, step: 'observe' } : state
     case 'answer':
       return state.step === 'explain' ? answer(state, action.choiceId, mission) : state
+    case 'lookAgain':
+      // Back to the strips and the drop; Next returns to the same question, and the record is untouched.
+      return state.step === 'explain' ? { ...state, step: 'observe', hint: null } : state
     case 'setFix':
       return state.step === 'fix' ? { ...state, fix: action.fix } : state
     case 'runFix':
       return state.step === 'fix' ? { ...state, outcome: evaluateFix(mission, state.fix), step: 'outcome' } : state
     case 'retry':
       return state.step === 'outcome' ? { ...state, step: 'fix', outcome: null } : state
+    case 'restart':
+      // A state that cannot be shown (a damaged save): start from the brief.
+      return initialState(mission, state.tutorialDone)
     case 'reset':
       // The first pass through the explanations is the one that counts, so reset keeps that record.
       return {

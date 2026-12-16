@@ -240,6 +240,42 @@ describe('mission flow', () => {
   })
 })
 
+describe('restart', () => {
+  it('goes back to the brief with nothing kept but the tutorial flag', () => {
+    const s = toObserve(initialState(mission, true))
+    expect(missionReducer(s, { type: 'restart' }, mission)).toEqual(initialState(mission, true))
+  })
+})
+
+describe('look again', () => {
+  const toExplain = (s: MissionState) => run(s, { type: 'next' })
+  const wrong = (s: MissionState) => run(s, { type: 'answer', choiceId: 'strong' })
+
+  it('goes from explain back to observe, and Next returns to the same question', () => {
+    let s = toExplain(toObserve(initialState(mission, true)))
+    expect(s.step).toBe('explain')
+    s = run(s, { type: 'answer', choiceId: 'active' }) // question 1 right, now on question 2
+    expect(s.explainIndex).toBe(1)
+    s = run(wrong(s), { type: 'lookAgain' })
+    expect(s.step).toBe('observe')
+    expect(s.hint).toBeNull()
+    expect(s.explainDone).toBe(false)
+    s = run(s, { type: 'next' })
+    expect(s).toMatchObject({ step: 'explain', explainIndex: 1 })
+  })
+
+  it('keeps first-try semantics: a wrong answer still counts, looking again does not reset it', () => {
+    let s = toExplain(toObserve(initialState(mission, true)))
+    s = run(wrong(s), { type: 'lookAgain' }, { type: 'next' })
+    expect(s.explainFirstTry).toEqual([false, true])
+  })
+
+  it('only works on the explain step', () => {
+    const observe = toObserve(initialState(mission, true))
+    expect(missionReducer(observe, { type: 'lookAgain' }, mission)).toBe(observe)
+  })
+})
+
 describe('fixScenario and fixCost', () => {
   const f = mission.fix
   it('builds the hull scenario, with the partner, scratch and anodes only when chosen', () => {

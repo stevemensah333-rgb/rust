@@ -283,18 +283,23 @@
   bottom: -4px;
   transform: rotate(16deg);
 }
-.clip-btn[aria-pressed='true'] {
+.clip-btn[aria-pressed='true'],
+.clip-btn[data-on] {
   background: var(--ink);
 }
 .clip-btn[aria-pressed='true'] .clip-jaws::before,
-.clip-btn[aria-pressed='true'] .clip-jaws::after {
+.clip-btn[aria-pressed='true'] .clip-jaws::after,
+.clip-btn[data-on] .clip-jaws::before,
+.clip-btn[data-on] .clip-jaws::after {
   transform: none;
   background: var(--paper);
 }
-.clip-btn[aria-pressed='true'] .clip-jaws::before {
+.clip-btn[aria-pressed='true'] .clip-jaws::before,
+.clip-btn[data-on] .clip-jaws::before {
   top: -1px;
 }
-.clip-btn[aria-pressed='true'] .clip-jaws::after {
+.clip-btn[aria-pressed='true'] .clip-jaws::after,
+.clip-btn[data-on] .clip-jaws::after {
   bottom: -1px;
 }
 
@@ -337,7 +342,9 @@
   font-size: var(--step-0);
   text-align: left;
   cursor: grab;
-  touch-action: none;
+  /* Vertical swipes still scroll the page, so a tablet can scroll past the tray. A drag starts after 6 px of
+     sideways movement; tap-tap and the keyboard work everywhere. */
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -378,7 +385,25 @@
   filter: drop-shadow(3px 4px 0 rgb(16 42 60 / 0.35));
 }
 
+/* After setup the bench is only a picture of the experiment: no tray, nothing to press. */
+.bench[data-readonly] {
+  grid-template-areas: 'stage' 'controls';
+}
+.bench[data-readonly] .slot-btn {
+  cursor: default;
+  pointer-events: none;
+}
+.bench[data-readonly] .clip-btn {
+  cursor: default;
+  border-color: transparent;
+}
+
 @media (min-width: 860px) {
+  .bench[data-readonly] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'stage' 'controls';
+    grid-template-rows: auto;
+  }
   .bench {
     grid-template-columns: 250px minmax(0, 1fr);
     grid-template-areas: 'tray stage' 'tray controls';

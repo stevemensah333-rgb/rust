@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type BenchState, benchPair, benchReducer, circuitClosed } from './bench'
+import { type BenchState, benchPair, benchReducer, circuitClosed, lockedBench } from './bench'
 
 const empty: BenchState = { slots: [null, null], clips: [false, false], held: null }
 
@@ -91,5 +91,14 @@ describe('the lab bench', () => {
   it('picking the metal you already hold puts it down', () => {
     const s = benchReducer(empty, { type: 'pick', metal: 'Fe' })
     expect(benchReducer(s, { type: 'pick', metal: 'Fe' }).held).toBeNull()
+  })
+})
+
+describe('the locked bench', () => {
+  it('holds the pair with both clips on and nothing in the hand, so the circuit is closed', () => {
+    const locked = lockedBench(['Fe', 'Cu'])
+    expect(locked).toEqual({ slots: ['Fe', 'Cu'], clips: [true, true], held: null })
+    expect(circuitClosed(locked)).toBe(true)
+    expect(benchPair(locked)).toEqual(['Fe', 'Cu'])
   })
 })

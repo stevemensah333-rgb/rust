@@ -1,5 +1,5 @@
 // Explain (design §4): one question at a time. A wrong answer shows the hint and stays put.
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { strings } from '../../content/strings'
 import type { QuizQuestion } from '../../content/types'
 import './panels.css'
@@ -10,10 +10,15 @@ interface Props {
   total: number
   hint: string | null
   onCheck: (choiceId: string) => void
+  /** Go back to the strips and the drop; Next brings the student back to this question. */
+  onLookAgain: () => void
 }
 
-export function ExplainPanel({ question, index, total, hint, onCheck }: Props) {
+export function ExplainPanel({ question, index, total, hint, onCheck, onLookAgain }: Props) {
   const [choice, setChoice] = useState<string | null>(null)
+  // Every Check counts, so a wrong answer given twice still changes the words and is read out again.
+  const noteId = useId()
+  const [checks, setChecks] = useState(0)
   return (
     <section className="panel explain-panel">
       <p className="panel-progress">{strings.explain.progress(index + 1, total)}</p>
@@ -30,12 +35,30 @@ export function ExplainPanel({ question, index, total, hint, onCheck }: Props) {
         ))}
       </div>
       <p className="panel-hint" role="status">
-        {hint ? <><strong>{strings.explain.hintLabel}: </strong>{hint}</> : ''}
+        {hint ? (
+          <>
+            <span className="sr-only">{strings.explain.attempt(checks)} </span>
+            <strong>{strings.explain.hintLabel}: </strong>
+            {hint}
+          </>
+        ) : (
+          ''
+        )}
       </p>
       <p className="panel-actions">
-        <button type="button" className="mission-btn" disabled={choice === null} onClick={() => choice && onCheck(choice)}>
+        <button type="button" className="mission-btn" disabled={choice === null} onClick={() => {
+          if (!choice) return
+          setChecks((n) => n + 1)
+          onCheck(choice)
+        }}>
           {strings.explain.check}
         </button>
+        <button type="button" className="mission-btn mission-btn--quiet" onClick={onLookAgain} aria-describedby={noteId}>
+          {strings.explain.lookAgain}
+        </button>
+      </p>
+      <p id={noteId} className="panel-note">
+        {strings.explain.lookAgainNote}
       </p>
     </section>
   )

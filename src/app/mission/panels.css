@@ -35,6 +35,9 @@
 .panel-locked:empty {
   display: none;
 }
+.panel-reveal:empty {
+  display: none;
+}
 .panel-hint {
   padding: 0.5rem 0.75rem;
   background: var(--paper);

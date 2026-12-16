@@ -60,3 +60,8 @@ export function benchPair(b: BenchState): [MetalId, MetalId] | null {
   const [x, y] = b.slots
   return x !== null && y !== null ? [x, y] : null
 }
+
+/** The bench once the experiment is set up: this pair, both wires clipped, nothing in the hand. */
+export function lockedBench(pair: [MetalId, MetalId]): BenchState {
+  return { slots: [pair[0], pair[1]], clips: [true, true], held: null }
+}

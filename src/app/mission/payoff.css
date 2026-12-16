@@ -118,7 +118,7 @@
 .career-sources ul {
   margin: 0;
   padding-left: 1.1rem;
-  font-size: 0.85rem;
+  font-size: 1rem;
 }
 /* Harbour blue is too pale on the sand card (below 4.5:1), so the links are ink and underlined. */
 .career-sources a:link,

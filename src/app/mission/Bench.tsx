@@ -58,9 +58,11 @@ interface Props {
   controls?: ReactNode
   /** The tutorial step that is pointing at part of the bench, if any. */
   coach?: 'place' | 'clip' | 'dial'
+  /** After setup the bench only shows the experiment: no tray, no taking metals out, no clips to toggle. */
+  readOnly?: boolean
 }
 
-export function Bench({ mission, bench, dispatch, years, sky, controls, coach }: Props) {
+export function Bench({ mission, bench, dispatch, years, sky, controls, coach, readOnly = false }: Props) {
   const closed = circuitClosed(bench)
   const pair = benchPair(bench)
   const [a, b] = pair ?? [null, null]
@@ -133,7 +135,7 @@ export function Bench({ mission, bench, dispatch, years, sky, controls, coach }:
 
   // ---- Wires: curved paths from each clip to a jack on the voltmeter ----
   const stageRef = useRef<HTMLDivElement>(null)
-  const clipRefs = useRef<(HTMLButtonElement | null)[]>([null, null])
+  const clipRefs = useRef<(HTMLElement | null)[]>([null, null])
   const jackRefs = useRef<(HTMLSpanElement | null)[]>([null, null])
   const meterRef = useRef<HTMLDivElement>(null)
   const [wires, setWires] = useState<(string | null)[]>([null, null])
@@ -172,7 +174,8 @@ export function Bench({ mission, bench, dispatch, years, sky, controls, coach }:
   }
 
   return (
-    <section className="bench" aria-label={strings.bench.title} data-coach={coach}>
+    <section className="bench" aria-label={strings.bench.title} data-coach={coach} data-readonly={readOnly || undefined}>
+      {!readOnly && (
       <div className="bench-tray">
         <h2 className="bench-tray-title">{strings.bench.tray}</h2>
         <ul className="bench-tray-list">
@@ -206,6 +209,7 @@ export function Bench({ mission, bench, dispatch, years, sky, controls, coach }:
           {held ? strings.bench.holding(name(held)) : strings.bench.trayHint}
         </p>
       </div>
+      )}
 
       <div className="bench-stage" ref={stageRef}>
         {sky}
@@ -218,63 +222,86 @@ export function Bench({ mission, bench, dispatch, years, sky, controls, coach }:
             const side = strings.bench.sides[i]
             const level = levels[i]
             const mask = MASKS[i % MASKS.length]!
+            const slotInner = (
+              <>
+            <span className="strip" aria-hidden="true">
+              {metal ? (
+                <span className="strip-iso">
+                  <IsoBlock {...STRIP} tones={METAL_TONES[metal]} outlined title={name(metal)} />
+                  {metal === 'Cu' && (
+                    <span
+                      className="strip-brushed"
+                      style={{ left: FACE.x, top: FACE.y, width: FACE.width, height: FACE.height, clipPath: FACE.polygon }}
+                    />
+                  )}
+                  {level > 0 && (
+                    <span
+                      className="strip-rust"
+                      style={{ left: FACE.x, top: FACE.y, width: FACE.width, height: FACE.height, clipPath: FACE.polygon }}
+                    >
+                      <span
+                        className="strip-rust-fit"
+                        style={{ width: FACE.width, transform: `scaleY(${(FACE.height / (FACE.width * (mask.height / mask.width))).toFixed(3)})` }}
+                      >
+                        <RustPlate mask={mask} level={level} title="" width={FACE.width} bare />
+                      </span>
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <span className="strip-ghost" />
+              )}
+            </span>
+            <span className="slot-caption">{metal ? cap(name(metal)) : strings.bench.empty}</span>
+            {metal && level > 0 && (
+              <span className="sr-only">{strings.bench.rustNote(name(metal), Math.round(level * 100))}</span>
+            )}
+              </>
+            )
             return (
               <div className="slot-col" key={i}>
-                <button
-                  type="button"
-                  className="clip-btn"
-                  ref={(el) => void (clipRefs.current[i] = el)}
-                  aria-label={strings.bench.clip(i === 0 ? 'left' : 'right')}
-                  aria-pressed={bench.clips[i]}
-                  data-coach-target={metal === 'Fe' ? 'clip' : undefined}
-                  disabled={metal === null}
-                  onClick={() => dispatch({ type: bench.clips[i] ? 'unclip' : 'clip', slot: i })}
-                >
-                  <span aria-hidden="true" className="clip-jaws" />
-                </button>
-                <button
-                  type="button"
-                  className="slot-btn"
-                  data-slot={i}
-                  data-over={drag?.over === i || undefined}
-                  data-ready={held !== null || undefined}
-                  data-coach-target={metal === null ? 'place' : undefined}
-                  aria-label={strings.bench.slot(side, metal ? name(metal) : null)}
-                  onClick={() => onSlot(i)}
-                >
-                  <span className="strip" aria-hidden="true">
-                    {metal ? (
-                      <span className="strip-iso">
-                        <IsoBlock {...STRIP} tones={METAL_TONES[metal]} outlined title={name(metal)} />
-                        {metal === 'Cu' && (
-                          <span
-                            className="strip-brushed"
-                            style={{ left: FACE.x, top: FACE.y, width: FACE.width, height: FACE.height, clipPath: FACE.polygon }}
-                          />
-                        )}
-                        {level > 0 && (
-                          <span
-                            className="strip-rust"
-                            style={{ left: FACE.x, top: FACE.y, width: FACE.width, height: FACE.height, clipPath: FACE.polygon }}
-                          >
-                            <span
-                              className="strip-rust-fit"
-                              style={{ width: FACE.width, transform: `scaleY(${(FACE.height / (FACE.width * (mask.height / mask.width))).toFixed(3)})` }}
-                            >
-                              <RustPlate mask={mask} level={level} title="" width={FACE.width} bare />
-                            </span>
-                          </span>
-                        )}
-                      </span>
-                    ) : (
-                      <span className="strip-ghost" />
-                    )}
+                {readOnly ? (
+                  <span
+                    className="clip-btn"
+                    ref={(el) => void (clipRefs.current[i] = el)}
+                    role="img"
+                    data-on
+                    aria-label={strings.bench.clipped(i === 0 ? 'left' : 'right')}
+                  >
+                    <span aria-hidden="true" className="clip-jaws" />
                   </span>
-                  <span className="slot-caption">{metal ? cap(name(metal)) : strings.bench.empty}</span>
-                  {metal && level > 0 && (
-                    <span className="sr-only">{strings.bench.rustNote(name(metal), Math.round(level * 100))}</span>
-                  )}
-                </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="clip-btn"
+                    ref={(el) => void (clipRefs.current[i] = el)}
+                    aria-label={strings.bench.clip(i === 0 ? 'left' : 'right')}
+                    aria-pressed={bench.clips[i]}
+                    data-coach-target={metal === 'Fe' ? 'clip' : undefined}
+                    disabled={metal === null}
+                    onClick={() => dispatch({ type: bench.clips[i] ? 'unclip' : 'clip', slot: i })}
+                  >
+                    <span aria-hidden="true" className="clip-jaws" />
+                  </button>
+                )}
+                {readOnly ? (
+                  <div className="slot-btn" role="group" data-slot={i} aria-label={strings.bench.slot(side, metal ? name(metal) : null)}>
+                  {slotInner}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="slot-btn"
+                    data-slot={i}
+                    data-over={drag?.over === i || undefined}
+                    data-ready={held !== null || undefined}
+                    data-coach-target={metal === null ? 'place' : undefined}
+                    aria-label={strings.bench.slot(side, metal ? name(metal) : null)}
+                    onClick={() => onSlot(i)}
+                  >
+                  {slotInner}
+                  </button>
+                )}
               </div>
             )
           })}

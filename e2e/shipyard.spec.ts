@@ -168,6 +168,14 @@ test('builds steel–copper by dragging and the voltmeter reads 0.31–0.34 V', 
   await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
 })
 
+test('the tray lets a tablet scroll past it, and a drag still places a metal', async ({ page }) => {
+  await openBench(page)
+  const steel = page.getByRole('button', { name: 'Steel', exact: true })
+  expect(await steel.evaluate((el) => getComputedStyle(el).touchAction)).toBe('pan-y')
+  await drag(page, steel, page.getByRole('button', { name: /^Left slot/ }))
+  await expect(page.getByRole('button', { name: 'Left slot: steel' })).toBeVisible()
+})
+
 test('builds it by tapping only', async ({ page }) => {
   await openBench(page)
   await page.getByRole('button', { name: 'Steel', exact: true }).click()
@@ -257,33 +265,31 @@ test('turning the dial to 1 year rusts the steel strip and not the copper', asyn
   await expect(page.locator('.strip-rust')).toHaveCount(0)
   await turnDial(page, 'PageUp', 6) // 0.6 of the way round is about a year
   await expect(dial(page)).toHaveAttribute('aria-valuetext', '1 year')
-  await expect(page.getByText(/^steel strip: \d+ percent eaten away/)).toBeAttached()
+  await expect(page.getByText(/^steel strip: \d+ percent of the safety margin is used up/)).toBeAttached()
   await expect(page.getByText(/^copper strip:/)).toHaveCount(0)
   await expect(page.locator('.strip-rust')).toHaveCount(1)
 })
 
-test('unclipping a wire does not make rust disappear', async ({ page }) => {
+test('after setup the bench is read-only: no tray, no clips to toggle, and the circuit stays closed', async ({ page }) => {
   await openRun(page)
+  await expect(page.getByRole('button', { name: 'Steel', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Metals' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Clip the wire/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^(Left|Right) slot/ })).toHaveCount(0)
+  await expect(page.getByRole('img', { name: 'The wire is clipped to the left metal' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'The wire is clipped to the right metal' })).toBeVisible()
+  await expectFeCuReading(page)
   await turnDial(page, 'End')
-  await turnDial(page, 'PageDown') // about 19 years
-  await expect(page.locator('.strip-rust')).toHaveCount(1)
-  await page.getByRole('button', { name: 'Clip the wire to the right metal' }).click() // opens the circuit
-  await expect(page.getByText('No reading: the circuit is open').first()).toBeAttached()
-  // Open, the steel corrodes on its own and keeps its rust.
-  await expect(page.getByText(/^steel strip: \d+ percent eaten away/)).toBeAttached()
-  await expect(page.getByRole('button', { name: 'Left slot: steel' }).locator('.strip-rust')).toHaveCount(1)
+  await expect(page.getByText('No reading: the circuit is open')).toHaveCount(0)
   await expect(page.locator('.strip-rust')).toHaveCount(1)
 })
 
-test('only steel shows rust; copper stays clean open or closed', async ({ page }) => {
+test('copper stays clean while the steel rusts', async ({ page }) => {
   await openRun(page)
   await turnDial(page, 'End')
-  for (const reclip of [false, true]) {
-    if (reclip) await page.getByRole('button', { name: 'Clip the wire to the right metal' }).click()
-    await expect(page.getByRole('button', { name: 'Right slot: copper' }).locator('.strip-rust')).toHaveCount(0)
-    await expect(page.getByText(/^copper strip:/)).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Left slot: steel' }).locator('.strip-rust')).toHaveCount(1)
-  }
+  await expect(page.getByRole('group', { name: 'Right slot: copper' }).locator('.strip-rust')).toHaveCount(0)
+  await expect(page.getByText(/^copper strip:/)).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Left slot: steel' }).locator('.strip-rust')).toHaveCount(1)
 })
 
 test('the dial works with arrow keys and says the time in words', async ({ page }) => {
@@ -309,8 +315,24 @@ test('the dial keeps its place after a reload and See what happened keeps the ru
   await expect(dial(page)).toHaveAttribute('aria-valuetext', '1 year')
   await page.getByRole('button', { name: 'See what happened' }).click()
   await expect(page.getByRole('slider')).toHaveCount(0)
-  // After a reload the clips are off, so the steel rusts on its own, but it is still rusty.
-  await expect(page.getByText(/^steel strip: \d+ percent eaten away/)).toBeAttached()
+  await expect(page.getByText(/^steel strip: \d+ percent of the safety margin is used up/)).toBeAttached()
+})
+
+test('after a reload in observe, the circuit is still closed and the rust is unchanged', async ({ page }) => {
+  await openRun(page)
+  await turnDial(page, 'PageUp', 6)
+  await expect.poll(() => savedDialYears(page)).toBeGreaterThan(0.5)
+  await page.getByRole('button', { name: 'See what happened' }).click()
+  const note = page.getByText(/^steel strip: \d+ percent of the safety margin is used up/)
+  const before = await note.textContent()
+  await expectFeCuReading(page)
+  await expect.poll(() => savedStep(page)).toBe('observe')
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'What happened' })).toBeVisible()
+  await expectFeCuReading(page)
+  await expect(page.getByText('No reading: the circuit is open')).toHaveCount(0)
+  await expect(page.getByRole('img', { name: 'The wire is clipped to the left metal' })).toBeVisible()
+  await expect(note).toHaveText(before!)
 })
 
 test('the sky sweeps through the phases as the dial turns', async ({ page }) => {
@@ -372,6 +394,42 @@ test('a wrong explanation shows the hint and stays; the right one moves on', asy
   await expect(page.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible()
 })
 
+/** On the second explain question with the right answer to the first already given. */
+async function openSecondQuestion(page: Page) {
+  await openObserve(page)
+  await page.getByRole('button', { name: 'Explain it' }).click()
+  await page.getByRole('radio', { name: /^Steel is more active/ }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByText('Question 2 of 2')).toBeVisible()
+}
+
+test('look again from a wrong answer reaches the drop and returns to the same question', async ({ page }) => {
+  await openSecondQuestion(page)
+  await page.getByRole('radio', { name: 'Through the salt water' }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Ions move in the water. Electrons need metal.' })).toBeVisible()
+  await page.getByRole('button', { name: 'Look again' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'What happened' })).toBeVisible()
+  await page.getByRole('button', { name: 'Look inside the drop' }).click()
+  await expect(page.getByRole('dialog', { name: 'Inside the drop' })).toBeVisible()
+  await page.getByRole('button', { name: 'Back to the bench' }).click()
+  await page.getByRole('button', { name: 'Explain it' }).click()
+  await expect(page.getByText('Question 2 of 2')).toBeVisible()
+  await expect(page.getByText('How do the electrons get from the steel to the copper?')).toBeVisible()
+})
+
+test('a wrong answer given again is announced again', async ({ page }) => {
+  await openSecondQuestion(page)
+  const status = page.getByRole('status').filter({ hasText: 'Ions move in the water. Electrons need metal.' })
+  await page.getByRole('radio', { name: 'Through the salt water' }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(status).toContainText('Not quite, try 1.')
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(status).toContainText('Not quite, try 2.')
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(status).toContainText('Not quite, try 3.')
+})
+
 test('a Sn–Cu pair is never marked right or wrong', async ({ page }) => {
   await openBench(page)
   await buildPair(page, 'Tin', 'Copper')
@@ -382,6 +440,30 @@ test('a Sn–Cu pair is never marked right or wrong', async ({ page }) => {
   await page.getByRole('button', { name: 'Lock in my prediction' }).click()
   await expect(page.getByText(/^Locked in: tin/)).toBeVisible()
   await expect(page.getByText(/prediction was (right|wrong)|Predictions right/)).toHaveCount(0)
+})
+
+test('a free pair (Zn–Fe) reveals right or wrong straight away', async ({ page }) => {
+  await openBench(page)
+  await buildPair(page, 'Zinc', 'Steel')
+  await page.getByRole('radio', { name: 'Zinc' }).check()
+  await page.getByRole('button', { name: 'Lock in my prediction' }).click()
+  const reveal = page.getByTestId('predict-reveal')
+  await expect(reveal).toContainText('Your prediction was right.')
+  await expect(reveal).toContainText("Zinc is the anode: it's more active than steel.")
+  await expect(page.getByText(/let the time run/i)).toHaveCount(0)
+  // It is practice: nothing is added to the record, and Next stays off for a pair that is not the mission pair.
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
+  await expect.poll(() => savedPredictionCount(page)).toBeLessThanOrEqual(0)
+})
+
+test('a free pair prediction that is wrong says why, without blame', async ({ page }) => {
+  await openBench(page)
+  await buildPair(page, 'Zinc', 'Steel')
+  await page.getByRole('radio', { name: 'Steel' }).check()
+  await page.getByRole('button', { name: 'Lock in my prediction' }).click()
+  const reveal = page.getByTestId('predict-reveal')
+  await expect(reveal).toContainText('Your prediction was wrong this time.')
+  await expect(reveal).toContainText("Zinc is the anode: it's more active than steel.")
 })
 
 // ---- The drop dive (from observe) ----
@@ -399,15 +481,12 @@ test('tapping the drop dives in and shows the anode reaction, Back returns focus
   await expect(drop).toBeFocused()
 })
 
-test('the dive with an open circuit says so, and Escape closes it', async ({ page }) => {
+test('the dive shows the closed circuit, and Escape closes it', async ({ page }) => {
   await openObserve(page)
-  await page.getByRole('button', { name: 'Clip the wire to the right metal' }).click()
   const drop = page.getByRole('button', { name: 'Look inside the drop' })
   await drop.click()
   const dive = page.getByRole('dialog', { name: 'Inside the drop' })
-  await expect(dive.locator('.atom-view__live')).toHaveText(
-    'The circuit is open, so no electrons flow through the wire to the other metal. The iron still corrodes slowly on its own in salt water.',
-  )
+  await expect(dive.locator('.atom-view__live')).toHaveText(/^Atoms of iron at the anode give up electrons/)
   await page.keyboard.press('Escape')
   await expect(dive).toHaveCount(0)
   await expect(drop).toBeFocused()
@@ -462,7 +541,7 @@ test.describe('fix the boat, with reduced motion', () => {
     await fastForward(page).click()
     await expect(failedYears(page)).toBeVisible()
     expect(await failedAfter(page)).toBeLessThan(20)
-    await expect(page.getByTestId('result').getByRole('img', { name: /100 percent eaten away/ })).toBeVisible()
+    await expect(page.getByTestId('result').getByRole('img', { name: /100 percent of the safety margin is used up/ })).toBeVisible()
   })
 
   test('enough aluminium anodes within budget: the hull survives', async ({ page }) => {
@@ -523,7 +602,7 @@ async function solveWithinBudget(page: Page) {
   await page.getByRole('button', { name: 'Next' }).click()
 }
 
-const restoredHull = (page: Page) => page.getByRole('img', { name: /0 percent eaten away/ })
+const restoredHull = (page: Page) => page.getByRole('img', { name: /0 percent of the safety margin is used up/ })
 
 test('success restores the boat, shows the career card and three stars, and Explore shows the shipyard solved', async ({ page }) => {
   await openFix(page)
@@ -562,6 +641,20 @@ test('success restores the boat, shows the career card and three stars, and Expl
   const status = page.locator('main p', { hasText: 'Go to the shipyard' })
   await expect(status).toContainText('Solved')
   await expect(status).toContainText('3 of 3 stars')
+})
+
+test('Explore shows no stars until the mission is solved', async ({ page }) => {
+  await openFix(page)
+  await chooseAnodes(page, 'Aluminium', 2)
+  await fastForward(page).click()
+  await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
+  // The run survived, but the student has not reached the payoff yet.
+  await expect.poll(() => savedStep(page)).toBe('outcome')
+  expect(await savedStatus(page)).toBe('in-progress')
+  await page.goto('#/')
+  const status = page.locator('main p', { hasText: 'Go to the shipyard' })
+  await expect(status).toContainText('In progress')
+  await expect(status).not.toContainText('stars')
 })
 
 test('reopening a solved mission in the same session goes straight to the career card', async ({ page }) => {
@@ -734,6 +827,50 @@ test('reset experiment clears the bench and keeps the prediction record', async 
   expect(await savedPredictionCount(page)).toBe(1)
   // It is on the setup step too.
   await expect(page.getByRole('button', { name: 'Reset experiment' })).toBeVisible()
+})
+
+test('reset experiment is offered on explain, fix and the result, and keeps the explanation record', async ({ page }) => {
+  await openSecondQuestion(page)
+  await expect(page.getByRole('button', { name: 'Reset experiment' })).toBeVisible()
+  await page.getByRole('radio', { name: /^Through the metal wire/ }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reset experiment' })).toBeVisible()
+  await fastForward(page).click()
+  await expect(page.getByTestId('result')).toBeVisible()
+  await page.getByRole('button', { name: 'Reset experiment' }).click()
+  await page.getByRole('button', { name: 'Yes, start again' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Left slot: empty' })).toBeVisible()
+  expect(await savedPredictionCount(page)).toBe(1)
+})
+
+test('a saved state that cannot be shown starts again at the brief, and says so', async ({ page }) => {
+  await openRun(page)
+  await expect.poll(() => savedStep(page)).toBe('run')
+  // Damage the save: an experiment step with no pair on the bench.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open('rust-coast')
+        open.onsuccess = () => {
+          const store = open.result.transaction('progress', 'readwrite').objectStore('progress')
+          const all = store.getAll()
+          all.onsuccess = () => {
+            const row = all.result[0]
+            row.checkpoint.state.pair = null
+            const put = store.put(row)
+            put.onsuccess = () => {
+              open.result.close()
+              resolve()
+            }
+          }
+        }
+      }),
+  )
+  await page.reload()
+  await expect(page.getByText("Your saved progress couldn't be read, so this mission starts again from the beginning.")).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
 })
 
 test('a solved mission reopens at the career card', async ({ page }) => {
@@ -1039,7 +1176,7 @@ test('reload in the middle of the dive resumes at observe with the dial kept', a
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Look inside the drop' })).toBeVisible()
   expect(await savedDialYears(page)).toBe(years)
-  await expect(page.getByText(/^steel strip: \d+ percent eaten away/)).toBeAttached()
+  await expect(page.getByText(/^steel strip: \d+ percent of the safety margin is used up/)).toBeAttached()
   await expect(page.locator('.strip-rust')).toHaveCount(1)
 })
 

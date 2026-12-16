@@ -49,9 +49,9 @@
   .atom-view__label {
     max-width: 46%;
     padding: 4px 6px;
-    font-size: 0.8125rem;
+    font-size: 1rem;
   }
   .atom-view__label strong {
-    font-size: 0.9375rem;
+    font-size: 1rem;
   }
 }

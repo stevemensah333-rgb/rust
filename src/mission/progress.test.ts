@@ -62,6 +62,16 @@ describe('mission progress', () => {
     ['wrong field type', { version: 1, state: { ...busy, dialYears: 'x' } }],
     ['bad metal', { version: 1, state: { ...busy, prediction: 'Au' } }],
     ['not an object', 'x'],
+    ['outcome step with no outcome', { version: 1, state: { ...busy, step: 'outcome', outcome: null } }],
+    ['payoff step with no outcome', { version: 1, state: { ...busy, step: 'payoff', outcome: null } }],
+    ['explain index past the last question', { version: 1, state: { ...busy, step: 'explain', explainIndex: 2 } }],
+    ['negative explain index', { version: 1, state: { ...busy, step: 'explain', explainIndex: -1 } }],
+    ['explain record of the wrong length', { version: 1, state: { ...busy, explainFirstTry: [true] } }],
+    ['predict step with no pair', { version: 1, state: { ...busy, step: 'predict', pair: null } }],
+    ['run step with no pair', { version: 1, state: { ...busy, step: 'run', pair: null } }],
+    ['observe step with no pair', { version: 1, state: { ...busy, step: 'observe', pair: null } }],
+    ['dive step with no pair', { version: 1, state: { ...busy, step: 'dive', pair: null } }],
+    ['explain step with no pair', { version: 1, state: { ...busy, step: 'explain', pair: null } }],
   ])('resumes from a damaged checkpoint (%s) at the brief, and says so', async (_n, checkpoint) => {
     expect(fromCheckpoint(checkpoint, mission)).toBeNull()
     await markTutorialDone('explore')
@@ -83,6 +93,13 @@ describe('mission progress', () => {
     await saveMission('explore', { ...busy, step: 'setup' }, 1)
     rec = await db.progress.get('explore:shipyard')
     expect(rec).toMatchObject({ status: 'solved', stars: 3 })
+  })
+
+  it('saves stars only once the mission is solved', async () => {
+    await saveMission('explore', { ...busy, step: 'outcome' }, 3)
+    expect(await db.progress.get('explore:shipyard')).toMatchObject({ status: 'in-progress', stars: 0 })
+    await saveMission('explore', { ...busy, step: 'payoff' }, 3)
+    expect(await db.progress.get('explore:shipyard')).toMatchObject({ status: 'solved', stars: 3 })
   })
 
   it('keeps the tutorial flag per profile', async () => {
