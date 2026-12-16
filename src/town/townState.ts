@@ -1,4 +1,5 @@
 import { strings } from '../content/strings'
+import { townMentor } from '../content/dialogue'
 import type { TownSpec, TownStructure } from '../content/types'
 import { EXPLORE_PROFILE_ID } from '../data/records'
 import type { MissionProgress } from '../data/schema'
@@ -41,4 +42,24 @@ export function structureViews(spec: TownSpec, progress: readonly MissionProgres
       label: strings.town.label(name, said),
     }
   })
+}
+
+/** Restored places for the top bar: solved playable places, out of all playable ones. */
+export function restoredCount(views: readonly StructureView[]): { done: number; total: number } {
+  const playable = views.filter((v) => v.structure.availability === 'playable')
+  return { done: playable.filter((v) => v.status === 'solved').length, total: playable.length }
+}
+
+export type MentorMoment = keyof typeof townMentor.lines
+
+/** Where the student is, for Engineer Ama: start at the shipyard, then the bridge, then well done. */
+export function mentorMoment(views: readonly StructureView[]): MentorMoment {
+  const { done, total } = restoredCount(views)
+  if (total > 0 && done === total) return 'allSolved'
+  return views.some((v) => v.structure.id === 'shipyard' && v.status === 'solved') ? 'shipyardSolved' : 'start'
+}
+
+/** Engineer Ama's line over the town. */
+export function mentorLine(views: readonly StructureView[]): string {
+  return townMentor.lines[mentorMoment(views)]
 }

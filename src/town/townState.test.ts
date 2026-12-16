@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { town } from '../content/town'
 import { EXPLORE_PROFILE_ID } from '../data/records'
 import type { MissionProgress } from '../data/schema'
-import { structureViews } from './townState'
+import { characters } from '../content/characters'
+import { townMentor } from '../content/dialogue'
+import { mentorLine, restoredCount, structureViews } from './townState'
 
 function rec(missionId: string, status: MissionProgress['status'], stars: 0 | 1 | 2 | 3, profileId = EXPLORE_PROFILE_ID): MissionProgress {
   return { id: `${profileId}:${missionId}`, profileId, missionId, status, stars, checkpoint: null, predictions: [], updatedAt: 0, schemaVersion: 1 }
@@ -44,5 +46,36 @@ describe('structureViews', () => {
     expect(s.href).toBeNull()
     expect(s.status).toBe('coming-soon')
     expect(s.level).toBe(0.8)
+  })
+})
+
+describe('restoredCount', () => {
+  it('counts solved playable places out of the playable ones', () => {
+    expect(restoredCount(structureViews(town, []))).toEqual({ done: 0, total: 3 })
+    expect(restoredCount(structureViews(town, [rec('shipyard', 'solved', 2)]))).toEqual({ done: 1, total: 3 })
+    expect(restoredCount(structureViews(town, [rec('shipyard', 'in-progress', 0)]))).toEqual({ done: 0, total: 3 })
+    const all = ['shipyard', 'bridge', 'pipeline'].map((id) => rec(id, 'solved', 1))
+    expect(restoredCount(structureViews(town, all))).toEqual({ done: 3, total: 3 })
+  })
+  it('ignores another profile and coming-soon places', () => {
+    expect(restoredCount(structureViews(town, [rec('shipyard', 'solved', 2, 'someone'), rec('pier', 'solved', 3)]))).toEqual({ done: 0, total: 3 })
+  })
+})
+
+describe('mentorLine', () => {
+  it('points at the shipyard first, the bridge once the shipyard is solved, and says well done when all three are', () => {
+    expect(mentorLine(structureViews(town, []))).toBe(townMentor.lines.start)
+    expect(mentorLine(structureViews(town, [rec('shipyard', 'in-progress', 0)]))).toBe(townMentor.lines.start)
+    expect(mentorLine(structureViews(town, [rec('shipyard', 'solved', 2)]))).toBe(townMentor.lines.shipyardSolved)
+    const all = ['shipyard', 'bridge', 'pipeline'].map((id) => rec(id, 'solved', 1))
+    expect(mentorLine(structureViews(town, all))).toBe(townMentor.lines.allSolved)
+  })
+  it('the lines are the agreed copy, spoken by Engineer Ama', () => {
+    expect(characters.find((c) => c.id === townMentor.characterId)?.name).toBe('Engineer Ama')
+    expect(townMentor.lines).toEqual({
+      start: "The shipyard's boat is rusting through. Start there.",
+      shipyardSolved: 'The boat is safe. The bridge is next, when its mission is ready.',
+      allSolved: 'Every place is restored. Well done.',
+    })
   })
 })

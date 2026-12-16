@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GLIDE_MS, centerOn, clampPan, glideOffset, panBy } from './pan'
+import { GLIDE_MS, centerOn, clampPan, glideOffset, panBy, panRoom } from './pan'
 
 const world = { w: 1600, h: 900 }
 const view = { w: 1366, h: 700 }
@@ -30,5 +30,20 @@ describe('pan', () => {
     const mid = glideOffset(from, to, GLIDE_MS / 2)
     expect(mid.x).toBeGreaterThan(50)
     expect(mid.x).toBeLessThan(100)
+  })
+})
+
+describe('panRoom', () => {
+  it('says which ways the view can still move', () => {
+    expect(panRoom({ x: 0, y: 0 }, world, view)).toEqual({ left: false, right: true, up: false, down: true })
+    expect(panRoom({ x: 234, y: 200 }, world, view)).toEqual({ left: true, right: false, up: true, down: false })
+    expect(panRoom({ x: 100, y: 100 }, world, view)).toEqual({ left: true, right: true, up: true, down: true })
+  })
+  it('a view larger than the world cannot move at all', () => {
+    const big = { w: 2000, h: 1000 }
+    expect(panRoom(clampPan({ x: 0, y: 0 }, world, big), world, big)).toEqual({ left: false, right: false, up: false, down: false })
+  })
+  it('a view not measured yet cannot move', () => {
+    expect(panRoom({ x: 0, y: 0 }, world, { w: 0, h: 0 }).left).toBe(false)
   })
 })

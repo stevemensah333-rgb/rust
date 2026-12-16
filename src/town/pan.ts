@@ -30,3 +30,14 @@ export function glideOffset(from: Point, to: Point, elapsedMs: number): Point {
   const e = 1 - (1 - t) ** 3
   return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e }
 }
+
+export interface PanRoom { left: boolean; right: boolean; up: boolean; down: boolean }
+
+/** Which ways the view can still move from `offset`. A view not measured yet (zero size) cannot move. */
+export function panRoom(offset: Point, world: Size, view: Size): PanRoom {
+  if (view.w <= 0 || view.h <= 0) return { left: false, right: false, up: false, down: false }
+  const min = clampPan({ x: -Infinity, y: -Infinity }, world, view)
+  const max = clampPan({ x: Infinity, y: Infinity }, world, view)
+  // Half a pixel of slack: offsets are fractional during a glide, and the drawn pan is rounded.
+  return { left: offset.x > min.x + 0.5, right: offset.x < max.x - 0.5, up: offset.y > min.y + 0.5, down: offset.y < max.y - 0.5 }
+}

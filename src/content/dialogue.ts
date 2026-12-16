@@ -1,4 +1,4 @@
-import type { DialogueScene } from './types'
+import type { DialogueScene, Expression } from './types'
 
 export const dialogue: DialogueScene[] = [
   {
@@ -31,3 +31,21 @@ export const dialogue: DialogueScene[] = [
     ],
   },
 ]
+
+/**
+ * Engineer Ama's one line over the town, chosen by progress (src/town/townState.ts mentorLine).
+ * Story copy agreed in the town redesign direction (16 December 2026).
+ */
+export const townMentor: {
+  characterId: string
+  lines: { start: string; shipyardSolved: string; allSolved: string }
+  expressions: { start: Expression; shipyardSolved: Expression; allSolved: Expression }
+} = {
+  characterId: 'mentor',
+  expressions: { start: 'thinking', shipyardSolved: 'happy', allSolved: 'happy' },
+  lines: {
+    start: "The shipyard's boat is rusting through. Start there.",
+    shipyardSolved: 'The boat is safe. The bridge is next, when its mission is ready.',
+    allSolved: 'Every place is restored. Well done.',
+  },
+}
