@@ -636,6 +636,7 @@ test('the tutorial teaches place, clip and dial, and finishes by doing them', as
   await dial(page).focus()
   await page.keyboard.press('PageUp')
   await expect(coach(page)).toContainText('You can place, clip and turn time')
+  await expect(page.getByRole('button', { name: 'Start the mission' })).toBeFocused()
 
   // Finishing resets the bench and starts the mission proper.
   await page.getByRole('button', { name: 'Start the mission' }).click()
@@ -688,7 +689,9 @@ test('reset experiment clears the bench and keeps the prediction record', async 
   await expect.poll(() => savedPredictionCount(page)).toBe(1)
   const reset = page.getByRole('button', { name: 'Reset experiment' })
   await reset.click()
-  await expect(page.getByText('Start the experiment again? Your predictions so far are kept.')).toBeVisible()
+  await expect(page.getByText('Start the experiment again? Your predictions so far are kept.')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Keep going' })).toBeFocused()
 
   // Keep going closes it and changes nothing.
   await page.getByRole('button', { name: 'Keep going' }).click()
@@ -697,7 +700,7 @@ test('reset experiment clears the bench and keeps the prediction record', async 
 
   await reset.click()
   await page.getByRole('button', { name: 'Yes, start again' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeFocused()
   await expect(page.getByRole('button', { name: 'Left slot: empty' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Right slot: empty' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Clip the wire to the left metal' })).toBeDisabled()
@@ -728,7 +731,7 @@ test('play again returns to the bench and keeps the stars', async ({ page }) => 
   await expect(page.getByText('3 of 3 stars: solved, within budget, explained first time')).toBeVisible()
   await expect.poll(() => savedStatus(page)).toBe('solved')
   await page.getByRole('button', { name: 'Play again' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeFocused()
   await expect(page.getByRole('button', { name: 'Left slot: empty' })).toBeVisible()
   await expect.poll(() => savedStep(page)).toBe('setup')
   expect(await savedStatus(page)).toBe('solved')
@@ -736,4 +739,19 @@ test('play again returns to the bench and keeps the stars', async ({ page }) => 
   const status = page.locator('main p', { hasText: 'Go to the shipyard' })
   await expect(status).toContainText('Solved')
   await expect(status).toContainText('3 of 3 stars')
+})
+
+test('confirming a reset from setup closes the question and clears the bench', async ({ page }) => {
+  await openBench(page)
+  await page.getByRole('button', { name: 'Steel', exact: true }).click()
+  await page.getByRole('button', { name: /^Left slot/ }).click()
+  await page.getByRole('button', { name: 'Clip the wire to the left metal' }).click()
+  await expect(page.getByRole('button', { name: 'Left slot: steel' })).toBeVisible()
+  await page.getByRole('button', { name: 'Reset experiment' }).click()
+  await page.getByRole('button', { name: 'Yes, start again' }).click()
+  await expect(page.getByText('Start the experiment again?')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Reset experiment' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Left slot: empty' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Clip the wire to the left metal' })).toBeDisabled()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeFocused()
 })

@@ -120,7 +120,15 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
     dispatchBench({ type: 'reset' })
     dispatch({ type: 'reset' })
     setReopened(false)
+    focusHeading.current = true
   }
+  // The control that was clicked is gone, so focus lands on the new screen's heading.
+  const focusHeading = useRef(false)
+  useEffect(() => {
+    if (!focusHeading.current) return
+    focusHeading.current = false
+    document.querySelector<HTMLElement>('main h1')?.focus()
+  })
   const reset = <ResetControl onReset={resetExperiment} />
   // A mission that loads already solved goes straight to the career card.
   const [reopened, setReopened] = useState(initial.step === 'payoff')

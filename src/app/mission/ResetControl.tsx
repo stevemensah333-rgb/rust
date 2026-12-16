@@ -4,11 +4,11 @@ import { strings } from '../../content/strings'
 
 export function ResetControl({ onReset }: { onReset: () => void }) {
   const [asking, setAsking] = useState(false)
-  const keep = useRef<HTMLButtonElement>(null)
+  const question = useRef<HTMLParagraphElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   const t = strings.reset
   useEffect(() => {
-    if (asking) keep.current?.focus()
+    if (asking) question.current?.focus()
   }, [asking])
   const close = () => {
     setAsking(false)
@@ -33,12 +33,15 @@ export function ResetControl({ onReset }: { onReset: () => void }) {
         if (e.key === 'Escape') close()
       }}
     >
-      <p id="reset-question">{t.question}</p>
+      <p id="reset-question" ref={question} tabIndex={-1}>{t.question}</p>
       <div>
-        <button ref={keep} type="button" className="mission-btn mission-btn--quiet" onClick={close}>
+        <button type="button" className="mission-btn mission-btn--quiet" onClick={close}>
           {t.cancel}
         </button>
-        <button type="button" className="mission-btn" onClick={onReset}>
+        <button type="button" className="mission-btn" onClick={() => {
+            setAsking(false)
+            onReset()
+          }}>
           {t.confirm}
         </button>
       </div>
