@@ -57,6 +57,21 @@ export function usePan(opts: { world: Size; reducedMotion: boolean }): PanApi {
     setOffset(safe)
   }, [])
 
+  const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // The click that ends a drag fires right after pointerup; clear the flag once that window has passed.
+  const clearDragSoon = useCallback(() => {
+    if (clearTimerRef.current !== null) clearTimeout(clearTimerRef.current)
+    clearTimerRef.current = setTimeout(() => {
+      draggedRef.current = false
+      clearTimerRef.current = null
+    }, 0)
+  }, [])
+
+  useEffect(() => () => {
+    if (clearTimerRef.current !== null) clearTimeout(clearTimerRef.current)
+  }, [])
+
   const cancelGlide = useCallback(() => {
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
     rafRef.current = null
@@ -105,6 +120,8 @@ export function usePan(opts: { world: Size; reducedMotion: boolean }): PanApi {
     onPointerDown: (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return
       cancelGlide()
+      if (clearTimerRef.current !== null) clearTimeout(clearTimerRef.current)
+      clearTimerRef.current = null
       draggedRef.current = false
       dragRef.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, from: offsetRef.current }
     },
@@ -126,15 +143,20 @@ export function usePan(opts: { world: Size; reducedMotion: boolean }): PanApi {
       if (dragRef.current?.id === e.pointerId) {
         dragRef.current = null
         try { e.currentTarget.releasePointerCapture(e.pointerId) } catch { /* not captured */ }
+        clearDragSoon()
       }
     },
     onPointerCancel: (e) => {
-      if (dragRef.current?.id === e.pointerId) dragRef.current = null
+      if (dragRef.current?.id === e.pointerId) {
+        dragRef.current = null
+        clearDragSoon()
+      }
     },
     onKeyDown: (e) => {
       const d = keyDelta(e.key)
       if (!d) return
       e.preventDefault()
+      draggedRef.current = false
       panBy(d.x, d.y)
     },
   }
