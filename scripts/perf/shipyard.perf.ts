@@ -188,7 +188,7 @@ test('shipyard mission: frame rates, screenshots and axe on every screen', async
   // The fast-forward time-lapse (2.5 s animation).
   await startFrames(page)
   await page.getByRole('button', { name: 'Fast-forward 20 years' }).click()
-  await expect(page.getByText(/The hull failed after \d+ years?/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/The (hull failed|anodes ran out) after \d+ years?/)).toBeVisible({ timeout: 20_000 })
   await stopFrames(page, 'Fast-forward time-lapse (fix step: dial + hull rust, 2.5 s)')
   await step(page, 'outcome-failed')
   await page.getByRole('button', { name: 'Continue' }).click()
