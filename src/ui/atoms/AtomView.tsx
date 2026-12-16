@@ -182,7 +182,7 @@ export function AtomView({ anode, cathode, reducedMotion, label }: Props) {
       <canvas ref={canvas} className="atom-view__canvas" aria-hidden="true" />
       <div className="atom-view__label atom-view__label--anode" style={{ left: cx(0.21) }}>
         <strong>{s.anode}</strong>
-        <span lang="en">{s.anodeReaction(anode, ionCharge(anode))}</span>
+        {cathode !== null && <span lang="en">{s.anodeReaction(anode, ionCharge(anode))}</span>}
       </div>
       {cathode !== null && (
         <div className="atom-view__label atom-view__label--cathode" style={{ left: cx(0.79) }}>
