@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { zincCoatingLifeYears } from './coatings'
+import { exposedSteelRate, zincCoatingLifeYears } from './coatings'
+import { areaFactor } from './galvanic'
 import { anodeLifeYears } from './protection'
 import { type Scenario, corrosionLevel, simulateSteel } from './simulate'
 
@@ -205,6 +206,29 @@ describe('a noble partner on the structure (a copper propeller on a steel hull)'
     const withProp = simulateSteel(hull({ protection: anodes }), 60).anodesUsedUpAtYears!
     const without = simulateSteel(hull({ protection: anodes, galvanicPartner: undefined }), 60).anodesUsedUpAtYears!
     expect(withProp).toBeCloseTo(without * (4 / 5), 8)
+  })
+
+  it('under partial protection the partner attacks the unprotected share only', () => {
+    // demand = (4 + 1) m² × 0.07 = 0.35 A; 0.175 A protects half
+    const protection = { kind: 'impressed', currentA: 0.175 } as const
+    expect(simulateSteel(hull({ protection }), 1).lossUm).toBeCloseTo(63.75 * 0.5, 8)
+  })
+
+  it('on a scratched tin coating the partner factor multiplies the tin scratch rate', () => {
+    const coating = { kind: 'tin', scratch: { widthMm: 1, areaFraction: 0.01 } } as const
+    const tinRate = exposedSteelRate(coating, sea)
+    expect(tinRate).toBeGreaterThan(42.5)
+    // exposed 0.04 m², Cu 1 m²: ratio 25, full strength (Fe–Cu 0.325 V)
+    expect(simulateSteel(hull({ coating }), 1).lossUm).toBeCloseTo(tinRate * areaFactor(25, 1), 8)
+  })
+
+  it('on a scratched zinc coating wider than the protected width the factor multiplies the zinc scratch rate', () => {
+    const coating = { kind: 'zinc', scratch: { widthMm: 10, areaFraction: 0.01 } } as const
+    const zincRate = exposedSteelRate(coating, sea)
+    expect(zincRate).toBeGreaterThan(0)
+    expect(zincRate).toBeLessThan(42.5)
+    expect(zincCoatingLifeYears(coating, sea)).toBeGreaterThan(1)
+    expect(simulateSteel(hull({ coating }), 1).lossUm).toBeCloseTo(zincRate * areaFactor(25, 1), 8)
   })
 
   it.each([0, -1, NaN])('rejects a partner area of %s', (areaM2) => {
