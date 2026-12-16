@@ -29,6 +29,55 @@ export interface Mission {
   briefSceneId: string
   successSceneId: string
   failureSceneId: string
+  prediction: PredictionQuestion
+  /** Quiz questions asked after the mission, in order. */
+  explainQuestionIds: string[]
+  /** Game values for the bench step. */
+  bench: { stripAllowanceUm: number }
+  fix: FixSpec
+  careerCardId: string
+  mentorId: string
+  crewId: string
+}
+
+/** The answer is computed by the engine from the pair. */
+export interface PredictionQuestion {
+  id: string
+  prompt: string
+  galvanicPair: [MetalId, MetalId]
+}
+
+export interface Character {
+  id: string
+  name: string
+  role: string
+  /** Skin tone as a hex colour. Never a rust-ramp colour (rust is for corrosion only). */
+  skin: string
+}
+
+export interface CareerCard {
+  id: string
+  characterId: string
+  role: string
+  dayToDay: string
+  studied: string
+  fact: string
+  /** URLs; each must appear in docs/science-sources.md. */
+  sources: string[]
+}
+
+export type FixOption =
+  | { id: string; kind: 'anodes'; metal: AnodeMetal; massKg: number; costEach: number; maxCount: number }
+  | { id: string; kind: 'paint'; cost: number; scratch: { widthMm: number; areaFraction: number } }
+
+export interface FixSpec {
+  budget: number
+  designLifeYears: number
+  environment: { kind: EnvironmentKind; temperatureC: SourcedValue }
+  hullAreaM2: number
+  partner: { metal: MetalId; areaM2: number }
+  allowanceUm: SourcedValue
+  options: FixOption[]
 }
 
 export interface DialogueLine {

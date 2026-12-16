@@ -1,0 +1,221 @@
+/* Payoff (design §9): the restored boat on a spray backdrop, then a sand career card with an ink outline.
+   Rust colours are not used here; the boat draws its own rust, and the rest is harbour, sand, paper and ink. */
+.payoff {
+  max-width: 62rem;
+  color: var(--ink);
+}
+.payoff h1 {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  line-height: var(--leading-display);
+}
+.restore-stage {
+  display: grid;
+  justify-items: center;
+  max-width: 34rem;
+  padding: 1rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--spray);
+}
+.restore-stage .boat {
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+}
+.restore-stage--fade .boat {
+  animation: payoff-fade 250ms ease-out;
+}
+@keyframes payoff-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.payoff-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+/* The card hangs from a lanyard slot. */
+.career {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  padding: 2.1rem 1.25rem 1.25rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sand);
+  box-shadow: 0 5px 0 var(--ink);
+}
+.career::before {
+  content: '';
+  position: absolute;
+  top: 0.7rem;
+  left: 50%;
+  width: 3.2rem;
+  height: 0.7rem;
+  transform: translateX(-50%);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+}
+.career-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  border-bottom: var(--outline) solid var(--ink);
+  padding-bottom: 0.75rem;
+}
+.career-head svg {
+  flex: none;
+  border-radius: var(--radius);
+  background: var(--spray);
+}
+.career-role {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  line-height: var(--leading-display);
+}
+.career-name {
+  margin: 0.2rem 0 0;
+}
+.career-body {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+}
+.career-body dt,
+.career h3,
+.stars h2 {
+  margin: 0 0 0.15rem;
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+.career-body dd,
+.career p {
+  margin: 0;
+  max-width: 38rem;
+}
+.career-fact {
+  padding: 0.75rem 0.9rem;
+  border: var(--outline) solid var(--ink);
+  border-left-width: 0.7rem;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.career-sources h3 {
+  font-size: var(--step-0);
+}
+.career-sources ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 1rem;
+}
+/* Harbour blue is too pale on the sand card (below 4.5:1), so the links are ink and underlined. */
+.career-sources a:link,
+.career-sources a:visited {
+  color: var(--ink);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.career a:focus-visible,
+.payoff-back:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 4px;
+}
+
+.payoff-results {
+  display: grid;
+  gap: 1rem;
+}
+.stars {
+  padding: 1rem 1.1rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--spray);
+}
+.stars h2 {
+  margin-bottom: 0.4rem;
+}
+.stars-summary {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+.stars ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stars li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* A star is filled when earned and an empty dashed outline when not, so the state never rests on colour. */
+.star {
+  flex: none;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-dasharray: 2.5 2.5;
+}
+.star--on {
+  fill: var(--sand-top);
+  stroke-dasharray: none;
+  stroke-width: 2;
+}
+.record {
+  padding: 0.75rem 1rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.record p {
+  margin: 0;
+}
+.record p + p {
+  margin-top: 0.4rem;
+}
+.record-line {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+.payoff-back {
+  color: var(--harbour);
+  font-weight: 700;
+  font-size: var(--step-1);
+}
+
+@media (max-width: 720px) {
+  .payoff-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .career-head {
+    align-items: center;
+  }
+  .career-role {
+    font-size: var(--step-2);
+  }
+}
+
+.payoff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}

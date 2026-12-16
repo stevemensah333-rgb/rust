@@ -1,0 +1,151 @@
+/* Predict, observe and explain panels (design §9): sand cards with chunky ink outlines on anything you can touch.
+   Rust colours are not used here; they mean corrosion only. */
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 44rem;
+  margin: 1rem 0;
+  padding: 1.25rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sand);
+  color: var(--ink);
+}
+.panel h1,
+.panel h2 {
+  margin: 0;
+  font-family: var(--font-display);
+}
+.panel p {
+  margin: 0;
+}
+.panel-note {
+  padding: 0.5rem 0.75rem;
+  border-left: 6px solid var(--harbour);
+  background: var(--paper);
+}
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.panel-progress {
+  font-size: 1rem;
+}
+.panel-locked:empty {
+  display: none;
+}
+.panel-reveal:empty {
+  display: none;
+}
+.panel-hint {
+  padding: 0.5rem 0.75rem;
+  background: var(--paper);
+  border-left: 6px solid var(--harbour);
+}
+.panel-hint:empty {
+  display: none;
+}
+.panel-record {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.explain-prompt {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+}
+
+/* Radio choices as big tap targets. */
+.choice-row,
+.choice-col {
+  display: grid;
+  gap: 0.6rem;
+}
+.choice-row {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.9rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  cursor: pointer;
+}
+.choice--metal {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+.choice input {
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0;
+  flex: none;
+  accent-color: var(--harbour);
+}
+.choice:has(input:checked) {
+  background: var(--spray);
+}
+.choice:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+.choice:has(input:disabled) {
+  cursor: default;
+}
+
+/* Observe */
+.observe-panel {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.observe-text {
+  display: grid;
+  gap: 0.75rem;
+}
+.reveal {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 700;
+}
+.observe-drop {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+.drop-btn {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.drop-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.drop-btn .drop {
+  margin: 0;
+}
+.drop-caption {
+  font-size: 1rem;
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .observe-panel {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drop-btn:hover .drop {
+    transform: scale(1.04);
+  }
+  .drop-btn .drop {
+    transition: transform 120ms ease-out;
+  }
+}

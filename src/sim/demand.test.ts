@@ -106,3 +106,26 @@ describe('charge used by the protection system', () => {
     expect(yearsToUseCharge(none, 1000)).toBe(Number.POSITIVE_INFINITY)
   })
 })
+
+describe('a galvanic partner draws protection current too (DNV-RP-B401 §6.3.10)', () => {
+  it('adds the partner area × bare density to a bare hull', () => {
+    const [p] = currentDemandPieces({ kind: 'none' }, sea, 4, Infinity, undefined, 1)
+    expect(p!.startA).toBeCloseTo(5 * 0.07, 12)
+  })
+
+  it('adds it to every piece, including a scratched paint that breaks down', () => {
+    const coating = { kind: 'paint', scratch: { widthMm: 1, areaFraction: 0.01 } } as const
+    const base = currentDemandPieces(coating, sea, 4, Infinity)
+    const withP = currentDemandPieces(coating, sea, 4, Infinity, undefined, 1)
+    expect(withP).toHaveLength(base.length)
+    base.forEach((b, i) => {
+      expect(withP[i]!.startA).toBeCloseTo(b.startA + 0.07, 12)
+      expect(withP[i]!.slopeAPerYear).toBe(b.slopeAPerYear)
+    })
+  })
+
+  it('adds nothing in dry air', () => {
+    const [p] = currentDemandPieces({ kind: 'none' }, at('dryAir'), 4, Infinity, undefined, 1)
+    expect(p!.startA).toBe(0)
+  })
+})

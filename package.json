@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "tsc -b",
-    "gen:rust-masks": "node scripts/generate-rust-masks.mjs"
+    "gen:rust-masks": "node scripts/generate-rust-masks.mjs",
+    "perf:shipyard": "playwright test --config scripts/perf/playwright.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
@@ -25,6 +26,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

@@ -27,6 +27,13 @@
   --harbour-top: #3d8cc4;
   --harbour-left: #1e6fa8;
   --harbour-right: #14507b;
+  /* Copper is a material colour, not damage. It is a rose copper (hue about 350 degrees), well away from the
+     orange rust ramp (hue 20 to 30), so orange still only means damage. Copper strips also carry a brushed-line
+     texture, so the metal never depends on colour alone. Ink on --copper-left is 5.0:1 (AA); the other
+     two tones carry no text. */
+  --copper-top: #e4b0b8;
+  --copper-left: #c8838d;
+  --copper-right: #8c4a58;
 
   /* Type: Bricolage Grotesque for titles and big numbers, Atkinson
      Hyperlegible for everything else. Major-third scale from 16 px

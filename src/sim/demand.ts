@@ -37,6 +37,8 @@ export function bareCurrentDensityAPerM2(env: Environment, values: SimulationVal
  * - bare steel and tin: full bare-steel demand (DNV §6.3.10: non-ferrous surfaces draw it too)
  * - paint: scratch counted as bare (§6.4.9); the rest × f_c = a + b·t, capped at 1 (§6.4.2, §6.4.5)
  * - zinc: scratch bare; the rest at the zinc-coated density (§6.3.11) until the zinc is gone, then bare
+ * A galvanic partner (e.g. a propeller) of `partnerAreaM2` adds its own bare-steel
+ * demand to every piece (DNV §6.3.10: non-ferrous surfaces draw it too).
  */
 export function currentDemandPieces(
   coating: Coating,
@@ -44,6 +46,22 @@ export function currentDemandPieces(
   steelAreaM2: number,
   coatingEndYears: number,
   values: SimulationValues = simulation,
+  partnerAreaM2 = 0,
+): DemandPiece[] {
+  const partnerA = partnerAreaM2 * bareCurrentDensityAPerM2(env, values)
+  return withPartner(basePieces(coating, env, steelAreaM2, coatingEndYears, values), partnerA)
+}
+
+function withPartner(pieces: DemandPiece[], partnerA: number): DemandPiece[] {
+  return partnerA === 0 ? pieces : pieces.map((p) => ({ ...p, startA: p.startA + partnerA }))
+}
+
+function basePieces(
+  coating: Coating,
+  env: Environment,
+  steelAreaM2: number,
+  coatingEndYears: number,
+  values: SimulationValues,
 ): DemandPiece[] {
   const bare = steelAreaM2 * bareCurrentDensityAPerM2(env, values)
   const forever = (startA: number, from = 0): DemandPiece => ({ from, to: Infinity, startA, slopeAPerYear: 0 })

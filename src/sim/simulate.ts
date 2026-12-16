@@ -1,10 +1,12 @@
 // Fast-forwarding a structure (spec §4, §6): steel loss over time, as coatings
 // break down or are used up and anodes are consumed.
 import { simulation } from '../content/simulation'
-import type { SimulationValues } from '../content/types'
+import type { MetalId, SimulationValues } from '../content/types'
 import { type Coating, exposedSteelRate, zincCoatingLifeYears } from './coatings'
 import { currentDemandPieces, demandAt, yearsToUseCharge } from './demand'
-import type { Environment } from './environment'
+import { type Environment, hasElectrolyte } from './environment'
+import { areaFactor, galvanicStrength } from './galvanic'
+import { galvanicCouple } from './potentials'
 import { type Protection, anodeChargeAh, protectedFraction, protectionWorks } from './protection'
 
 export interface Scenario {
@@ -12,6 +14,8 @@ export interface Scenario {
   coating: Coating
   protection: Protection
   steelAreaM2: number
+  /** A noble metal wired to the structure (a propeller on a hull); it also draws protection current. */
+  galvanicPartner?: { metal: MetalId; areaM2: number }
 }
 
 export interface SteelOutcome {
@@ -41,8 +45,13 @@ export function simulateSteel(s: Scenario, years: number, values: SimulationValu
     throw new RangeError(`steelAreaM2 must be positive (got ${steelAreaM2})`)
   }
 
+  const partner = s.galvanicPartner
+  if (partner && (!Number.isFinite(partner.areaM2) || partner.areaM2 <= 0)) {
+    throw new RangeError(`galvanicPartner.areaM2 must be positive (got ${partner.areaM2})`)
+  }
+
   const coatingEnd = coating.kind === 'zinc' ? zincCoatingLifeYears(coating, env, values) : Infinity
-  const demand = currentDemandPieces(coating, env, steelAreaM2, coatingEnd, values)
+  const demand = currentDemandPieces(coating, env, steelAreaM2, coatingEnd, values, partner?.areaM2)
   protectedFraction(protection, env, demandAt(demand, 0), values) // validates the protection inputs
 
   const works = protectionWorks(protection, env, values)
@@ -53,6 +62,18 @@ export function simulateSteel(s: Scenario, years: number, values: SimulationValu
 
   const intactRate = exposedSteelRate(coating, env, values)
   const bareRate = exposedSteelRate({ kind: 'none' }, env, values)
+  // The partner attacks steel only if steel is the anode against it, in an electrolyte.
+  const couple = partner ? galvanicCouple('Fe', partner.metal, values) : null
+  const partnerStrength =
+    partner && couple?.anode === 'Fe' && hasElectrolyte(env, values) ? galvanicStrength(couple.nominalV, values) : 0
+  const scratchShare = coating.kind === 'none' ? 1 : (coating.scratch?.areaFraction ?? 0)
+  /** Multiplier on the exposed-steel rate from the partner, given whether the coating is intact. */
+  const partnerFactor = (coatingIntact: boolean) => {
+    if (!partner || partnerStrength === 0) return 1
+    const share = coatingIntact ? scratchShare : 1
+    if (share === 0) return 1 // nothing exposed, nothing to attack
+    return areaFactor(partner.areaM2 / (steelAreaM2 * share), partnerStrength, values)
+  }
   /**
    * The corrosion rate inside one segment. Which regime applies (coating
    * intact, anodes still working, which demand piece) is fixed by the
@@ -60,7 +81,8 @@ export function simulateSteel(s: Scenario, years: number, values: SimulationValu
    * regime; only the smooth part (demand within one piece) varies with t.
    */
   const rateInSegment = (mid: number) => {
-    const coatingRate = mid < coatingEnd ? intactRate : bareRate
+    const intact = mid < coatingEnd
+    const coatingRate = (intact ? intactRate : bareRate) * partnerFactor(intact)
     const protectionOn = protection.kind === 'impressed' || mid < anodesEnd
     const piece = demand.find((p) => mid >= p.from && mid < p.to) ?? demand[demand.length - 1]!
     return (t: number) => {

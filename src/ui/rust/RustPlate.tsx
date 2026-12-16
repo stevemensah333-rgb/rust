@@ -9,22 +9,28 @@ interface Props {
   level: number
   title: string
   width?: number
+  /** Draw only the rust, not the steel plate under it, so it can sit on another metal. */
+  bare?: boolean
+  /** Stretch the plate to this height (it then ignores the mask's own proportions), so it can fill a face. */
+  height?: number
 }
 
-export function RustPlate({ mask, level, title, width = 240 }: Props) {
+export function RustPlate({ mask, level, title, width = 240, bare = false, height }: Props) {
   const clip = useId()
   const shapes = visibleShapes(mask, level)
   return (
-    <svg viewBox={`0 0 ${mask.width} ${mask.height}`} width={width} role="img" aria-label={title} className="rust-plate">
+    <svg viewBox={`0 0 ${mask.width} ${mask.height}`} width={width} height={height} preserveAspectRatio={height === undefined ? undefined : 'none'} {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })} className="rust-plate">
       <defs>
         <clipPath id={clip}>
           <rect width={mask.width} height={mask.height} rx="14" />
         </clipPath>
       </defs>
       <g clipPath={`url(#${clip})`}>
-        <rect width={mask.width} height={mask.height} fill="var(--steel-top)" />
+        {!bare && <rect width={mask.width} height={mask.height} fill="var(--steel-top)" />}
         {/* A light band from the upper left: the plate is clean, galvanized-grey metal. */}
-        <rect width={mask.width} height={mask.height} fill="var(--steel-left)" opacity="0.35" transform="skewX(-35) translate(170 0)" />
+        {!bare && (
+          <rect width={mask.width} height={mask.height} fill="var(--steel-left)" opacity="0.35" transform="skewX(-35) translate(170 0)" />
+        )}
         {shapes.map((s, i) => {
           if (s.kind === 'patch') return <path key={i} d={s.d} fill={`var(--rust-${patchShade(level, s.threshold)})`} opacity="0.92" />
           return null
@@ -42,7 +48,7 @@ export function RustPlate({ mask, level, title, width = 240 }: Props) {
           }
         })}
       </g>
-      <rect width={mask.width} height={mask.height} rx="14" fill="none" stroke="var(--steel-right)" strokeWidth="3" />
+      {!bare && <rect width={mask.width} height={mask.height} rx="14" fill="none" stroke="var(--steel-right)" strokeWidth="3" />}
     </svg>
   )
 }

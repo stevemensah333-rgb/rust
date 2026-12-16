@@ -1,0 +1,111 @@
+/* The coach panel (design §9): a paper card with the chunky ink outline, a harbour edge on the side that
+   points at the bench, and a sand halo on the part you should use. No rust colours. */
+.coach {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  justify-content: space-between;
+  max-width: 46rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0.9rem 1.1rem;
+  border: var(--outline) solid var(--ink);
+  border-left: 0.6rem solid var(--harbour);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+/* The notch under the panel points down at the bench. */
+.coach::after {
+  content: '';
+  position: absolute;
+  left: 2rem;
+  bottom: -0.95rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  background: var(--paper);
+  border-right: var(--outline) solid var(--ink);
+  border-bottom: var(--outline) solid var(--ink);
+  transform: rotate(45deg);
+}
+.coach-body {
+  flex: 1 1 22rem;
+  max-width: 36rem;
+}
+.coach-body p {
+  margin: 0;
+}
+.coach-count {
+  font-size: var(--step-0);
+  font-weight: 700;
+  color: var(--harbour-right);
+}
+.coach-heading {
+  margin: 0.1rem 0 0.3rem;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: var(--leading-display);
+}
+.coach-hint {
+  font-size: var(--step-0);
+  line-height: var(--leading-body);
+}
+.coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* The part of the bench to use. A dashed harbour outline sits clear of the focus ring. */
+.bench[data-coach='place'] [data-coach-target='place'],
+.bench[data-coach='clip'] [data-coach-target='clip'] {
+  outline: 4px dashed var(--harbour);
+  outline-offset: 4px;
+  border-radius: var(--radius);
+}
+.bench[data-coach='place'] .metal-btn[data-coach-target] {
+  background-color: var(--sand);
+}
+.bench[data-coach='dial'] .time-dial {
+  outline: 4px dashed var(--harbour);
+  outline-offset: 6px;
+  border-radius: var(--radius);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bench[data-coach] [data-coach-target],
+  .bench[data-coach='dial'] .time-dial {
+    animation: coach-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes coach-pulse {
+    50% {
+      outline-offset: 8px;
+    }
+  }
+}
+
+/* ---- Reset experiment ---- */
+.reset-control {
+  margin: 1.5rem 0 0;
+}
+.reset-confirm {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 34rem;
+  padding: 0.9rem 1.1rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sand);
+  color: var(--ink);
+}
+.reset-confirm p {
+  margin: 0;
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+.reset-confirm div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

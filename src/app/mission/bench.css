@@ -1,0 +1,448 @@
+/* The lab bench (design §5, §9). Chunky ink outlines mark everything you can touch. Phone first:
+   voltmeter on top, beaker under it, tray below; from 860 px the tray moves to the left. */
+.bench {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+  grid-template-areas: 'stage' 'controls' 'tray';
+}
+.bench-controls {
+  grid-area: controls;
+}
+.bench-tray {
+  grid-area: tray;
+}
+.bench-stage {
+  grid-area: stage;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 2.75rem;
+  grid-template-areas: 'meter' 'water';
+  padding: 1.25rem 1rem 1rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: linear-gradient(var(--spray) 0 62%, var(--sand) 62% 100%);
+}
+.voltmeter {
+  grid-area: meter;
+  position: relative;
+  justify-self: center;
+  width: min(100%, 300px);
+  box-sizing: border-box;
+  padding: 0.75rem 1rem 1.25rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 4px 4px 0 var(--harbour-right);
+}
+.bench-water {
+  grid-area: water;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 460px;
+  width: 100%;
+  justify-self: center;
+}
+
+/* ---- Voltmeter ---- */
+.voltmeter p {
+  margin: 0;
+}
+.voltmeter-label {
+  font-family: var(--font-display);
+  font-size: var(--step-0);
+  font-weight: 600;
+}
+.voltmeter .voltmeter-screen {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+  padding: 0.2rem 0.75rem;
+  border-radius: 8px;
+  background: var(--spray);
+  color: var(--ink);
+}
+.voltmeter-value {
+  font-family: var(--font-display);
+  font-size: var(--step-5);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.voltmeter-unit {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 700;
+}
+.voltmeter-state {
+  font-size: var(--step-0);
+}
+.voltmeter-jacks {
+  position: absolute;
+  display: flex;
+  gap: 2.5rem;
+  left: 50%;
+  bottom: -13px;
+  transform: translateX(-50%);
+}
+.jack {
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border: var(--outline) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 4px var(--galvanized);
+}
+
+/* ---- Beaker, slots and clips ---- */
+.slot-col {
+  position: relative;
+  height: 268px;
+}
+.beaker {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  bottom: 48px;
+  height: 140px;
+  box-sizing: border-box;
+  border: var(--outline) solid var(--ink);
+  border-top-width: 0;
+  border-radius: 4px 4px 30px 30px;
+  background: rgb(255 255 255 / 0.45);
+}
+.beaker::before {
+  /* the rim */
+  content: '';
+  position: absolute;
+  left: -9px;
+  right: -9px;
+  top: -3px;
+  height: 0;
+  border-top: var(--outline) solid var(--ink);
+  border-radius: 3px;
+}
+.water-front {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  left: calc(3% + 3px);
+  right: calc(3% + 3px);
+  bottom: 51px;
+  height: 108px;
+  border-top: var(--outline) solid var(--paper);
+  border-radius: 0 0 27px 27px;
+  background: rgb(30 111 168 / 0.5);
+}
+.water-label {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 62px;
+  transform: translateX(-50%);
+  padding: 0 0.4rem;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--step-0);
+  white-space: nowrap;
+}
+.slot-btn {
+  position: absolute;
+  z-index: 1;
+  inset: 44px 6px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0;
+  border: var(--outline) solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.strip {
+  position: relative;
+  display: block;
+  height: 176px;
+  width: 100%;
+  margin-bottom: 8px;
+}
+.strip-iso {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: block;
+  line-height: 0;
+}
+.strip-iso > svg {
+  display: block;
+}
+.strip-ghost {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 38px;
+  height: 120px;
+  transform: translateX(-50%);
+  border: var(--outline) dashed var(--ink);
+  border-radius: 10px;
+  opacity: 0.7;
+}
+.strip-brushed,
+.strip-rust {
+  position: absolute;
+  pointer-events: none;
+}
+.strip-brushed {
+  /* Fine horizontal lines on copper: a texture cue so copper is not told apart by colour alone. */
+  background: repeating-linear-gradient(0deg, rgb(16 42 60 / 0.35) 0 1px, transparent 1px 4px);
+}
+.strip-rust > .strip-rust-fit {
+  position: absolute;
+  display: block;
+  transform-origin: 0 0;
+}
+.slot-caption {
+  min-width: 5.5rem;
+  box-sizing: border-box;
+  padding: 0.3rem 0.6rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-size: var(--step-0);
+  line-height: 1.2;
+  text-align: center;
+}
+.slot-btn[data-ready] {
+  border: var(--outline) dashed var(--ink);
+  background: rgb(255 255 255 / 0.3);
+}
+.slot-btn[data-over] {
+  border-style: solid;
+  background: rgb(255 255 255 / 0.55);
+}
+.slot-btn:focus-visible,
+.metal-btn:focus-visible,
+.clip-btn:focus-visible {
+  outline: 3px solid transparent;
+  box-shadow: var(--focus-ring);
+}
+
+.clip-btn {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 14px;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  padding: 0;
+  border: var(--outline) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  cursor: pointer;
+}
+.clip-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.clip-jaws {
+  position: relative;
+  display: block;
+  margin: auto;
+  width: 22px;
+  height: 14px;
+}
+.clip-jaws::before,
+.clip-jaws::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 22px;
+  height: 6px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  box-sizing: border-box;
+  background: var(--galvanized);
+}
+.clip-jaws::before {
+  top: -4px;
+  transform: rotate(-16deg);
+}
+.clip-jaws::after {
+  bottom: -4px;
+  transform: rotate(16deg);
+}
+.clip-btn[aria-pressed='true'],
+.clip-btn[data-on] {
+  background: var(--ink);
+}
+.clip-btn[aria-pressed='true'] .clip-jaws::before,
+.clip-btn[aria-pressed='true'] .clip-jaws::after,
+.clip-btn[data-on] .clip-jaws::before,
+.clip-btn[data-on] .clip-jaws::after {
+  transform: none;
+  background: var(--paper);
+}
+.clip-btn[aria-pressed='true'] .clip-jaws::before,
+.clip-btn[data-on] .clip-jaws::before {
+  top: -1px;
+}
+.clip-btn[aria-pressed='true'] .clip-jaws::after,
+.clip-btn[data-on] .clip-jaws::after {
+  bottom: -1px;
+}
+
+.bench-wires {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ---- Tray ---- */
+.bench-tray-title {
+  margin: 0 0 0.5rem;
+  font-size: var(--step-1);
+}
+.bench-tray-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.metal-btn {
+  width: 100%;
+  min-height: 52px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.6rem 0.25rem 0.4rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step-0);
+  text-align: left;
+  cursor: grab;
+  /* Vertical swipes still scroll the page, so a tablet can scroll past the tray. A drag starts after 6 px of
+     sideways movement; tap-tap and the keyboard work everywhere. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.metal-btn[aria-pressed='true'] {
+  background: var(--sand);
+  transform: translateY(-3px);
+  box-shadow: 0 4px 0 var(--ink);
+}
+.metal-btn[aria-pressed='true']:focus-visible {
+  box-shadow: 0 4px 0 var(--ink), var(--focus-ring);
+}
+.metal-swatch {
+  flex: none;
+  display: block;
+  width: 30px;
+  line-height: 0;
+}
+.metal-name {
+  flex: 1;
+}
+.metal-symbol {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.metal-symbol::before {
+  content: attr(data-symbol);
+}
+.bench-hint {
+  margin: 0.75rem 0 0;
+  max-width: 34ch;
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  line-height: 0;
+  transform: translate(-50%, -85%);
+  filter: drop-shadow(3px 4px 0 rgb(16 42 60 / 0.35));
+}
+
+/* After setup the bench is only a picture of the experiment: no tray, nothing to press. */
+.bench[data-readonly] {
+  grid-template-areas: 'stage' 'controls';
+}
+.bench[data-readonly] .slot-btn {
+  cursor: default;
+  pointer-events: none;
+}
+.bench[data-readonly] .clip-btn {
+  cursor: default;
+  border-color: transparent;
+}
+
+@media (min-width: 860px) {
+  .bench[data-readonly] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'stage' 'controls';
+    grid-template-rows: auto;
+  }
+  .bench {
+    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-areas: 'tray stage' 'tray controls';
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .bench-tray-list {
+    grid-template-columns: 1fr;
+  }
+  .bench-stage {
+    grid-template-columns: minmax(0, 1fr) 270px;
+    grid-template-areas: 'water meter';
+    align-items: center;
+    gap: 2.5rem;
+    padding: 1.5rem 2rem 1.5rem 1.5rem;
+  }
+  .voltmeter {
+    width: auto;
+    justify-self: stretch;
+  }
+  .voltmeter-jacks {
+    left: -13px;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    flex-direction: column;
+    gap: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .metal-btn,
+  .slot-btn {
+    transition: transform 120ms ease-out, background-color 120ms ease-out;
+  }
+}
+
+.mission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

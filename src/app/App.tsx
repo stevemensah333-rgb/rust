@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, lazy, useEffect, useRef } from 'react'
 import { strings } from '../content/strings'
 import { routeHref, type Route } from './router'
 import { UpdatePrompt } from './UpdatePrompt'
@@ -8,7 +8,10 @@ import { DataScreen } from './screens/DataScreen'
 import { ExploreScreen } from './screens/ExploreScreen'
 import { StudentScreen } from './screens/StudentScreen'
 import { TeacherScreen } from './screens/TeacherScreen'
-import { useRoute } from './useRoute'
+import { useMissionId, useRoute } from './useRoute'
+
+// The mission screen carries the dive, the atom view and Motion, so it loads only when a mission opens.
+const MissionScreen = lazy(() => import('./mission/MissionScreen').then((m) => ({ default: m.MissionScreen })))
 
 const SCREENS: Record<Exclude<Route, 'data'>, () => React.JSX.Element> = {
   explore: ExploreScreen,
@@ -20,6 +23,7 @@ const NAV: Route[] = ['explore', 'student', 'teacher', 'data']
 
 export default function App() {
   const route = useRoute()
+  const missionId = useMissionId()
   const storage = useStorageState()
   const rootRef = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
@@ -31,7 +35,7 @@ export default function App() {
       return
     }
     rootRef.current?.querySelector<HTMLElement>('h1')?.focus()
-  }, [route])
+  }, [route, missionId])
 
   return (
     <div ref={rootRef} data-storage={storage}>
@@ -48,7 +52,21 @@ export default function App() {
           ))}
         </ul>
       </nav>
-      {route === 'data' ? <DataScreen storage={storage} /> : <ScreenFor route={route} />}
+      {missionId !== null ? (
+        <Suspense
+          fallback={
+            <main>
+              <p role="status">{strings.mission.loading}</p>
+            </main>
+          }
+        >
+          <MissionScreen missionId={missionId} />
+        </Suspense>
+      ) : route === 'data' ? (
+        <DataScreen storage={storage} />
+      ) : (
+        <ScreenFor route={route} />
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseRoute, routeHref } from './router'
+import { parseMissionId, parseRoute, routeHref } from './router'
 
 describe('parseRoute', () => {
   it.each([
@@ -22,5 +22,18 @@ describe('parseRoute', () => {
     for (const r of ['explore', 'student', 'teacher', 'data'] as const) {
       expect(parseRoute(routeHref(r))).toBe(r)
     }
+  })
+})
+
+describe('parseMissionId', () => {
+  it.each([
+    ['#/mission/shipyard', 'shipyard'],
+    ['#/mission/', null],
+    ['#/student', null],
+    ['#/mission/Shipyard/', 'shipyard'],
+    ['#/mission/shipyard?x=1', 'shipyard'],
+    ['', null],
+  ])('parseMissionId(%j) → %s', (hash, id) => {
+    expect(parseMissionId(hash)).toBe(id)
   })
 })
