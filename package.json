@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "typecheck": "tsc -b",
     "gen:rust-masks": "node scripts/generate-rust-masks.mjs",
-    "perf:shipyard": "playwright test --config scripts/perf/playwright.config.ts"
+    "perf:shipyard": "playwright test --config scripts/perf/playwright.config.ts shipyard",
+    "perf:town": "playwright test --config scripts/perf/playwright.config.ts town"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
