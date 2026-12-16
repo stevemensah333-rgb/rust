@@ -4,7 +4,7 @@ import { EXPLORE_PROFILE_ID } from '../data/records'
 import type { MissionProgress } from '../data/schema'
 import { characters } from '../content/characters'
 import { townMentor } from '../content/dialogue'
-import { mentorLine, restoredCount, structureViews } from './townState'
+import { mentorLine, mentorMoment, restoredCount, structureViews } from './townState'
 
 function rec(missionId: string, status: MissionProgress['status'], stars: 0 | 1 | 2 | 3, profileId = EXPLORE_PROFILE_ID): MissionProgress {
   return { id: `${profileId}:${missionId}`, profileId, missionId, status, stars, checkpoint: null, predictions: [], updatedAt: 0, schemaVersion: 1 }
@@ -32,7 +32,7 @@ describe('structureViews', () => {
   })
   it('an in-progress mission keeps the unsolved level and shows no stars', () => {
     const s = get(structureViews(town, [rec('bridge', 'in-progress', 2)]), 'bridge')
-    expect(s.level).toBe(0.55)
+    expect(s.level).toBe(0.86)
     expect(s.stars).toBe(0)
     expect(s.label).toBe('Bridge. In progress')
   })
@@ -45,7 +45,7 @@ describe('structureViews', () => {
     const s = get(structureViews(town, [rec('pier', 'solved', 3)]), 'pier')
     expect(s.href).toBeNull()
     expect(s.status).toBe('coming-soon')
-    expect(s.level).toBe(0.8)
+    expect(s.level).toBe(0.95)
   })
 })
 
@@ -63,19 +63,29 @@ describe('restoredCount', () => {
 })
 
 describe('mentorLine', () => {
-  it('points at the shipyard first, the bridge once the shipyard is solved, and says well done when all three are', () => {
-    expect(mentorLine(structureViews(town, []))).toBe(townMentor.lines.start)
-    expect(mentorLine(structureViews(town, [rec('shipyard', 'in-progress', 0)]))).toBe(townMentor.lines.start)
-    expect(mentorLine(structureViews(town, [rec('shipyard', 'solved', 2)]))).toBe(townMentor.lines.shipyardSolved)
+  const L = townMentor.lines
+  it('points at the first unsolved playable place, in order, and says well done when all three are solved', () => {
+    expect(mentorLine(structureViews(town, []))).toBe(L.shipyard)
+    expect(mentorLine(structureViews(town, [rec('shipyard', 'in-progress', 0)]))).toBe(L.shipyard)
+    expect(mentorLine(structureViews(town, [rec('shipyard', 'solved', 2)]))).toBe(L.bridge)
     const all = ['shipyard', 'bridge', 'pipeline'].map((id) => rec(id, 'solved', 1))
-    expect(mentorLine(structureViews(town, all))).toBe(townMentor.lines.allSolved)
+    expect(mentorLine(structureViews(town, all))).toBe(L.allSolved)
   })
-  it('the lines are the agreed copy, spoken by Engineer Ama', () => {
+  it('with the shipyard and bridge solved, the pipeline is next (not the bridge)', () => {
+    const v = structureViews(town, [rec('shipyard', 'solved', 2), rec('bridge', 'solved', 1)])
+    expect(mentorMoment(v)).toBe('pipeline')
+    expect(mentorLine(v)).toBe(L.pipeline)
+    expect(mentorLine(v)).not.toMatch(/bridge is next/i)
+  })
+  it('an earlier unsolved place comes first: with only the bridge solved, the shipyard is still next', () => {
+    expect(mentorMoment(structureViews(town, [rec('bridge', 'solved', 3)]))).toBe('shipyard')
+    expect(mentorMoment(structureViews(town, [rec('shipyard', 'solved', 3), rec('pipeline', 'solved', 3)]))).toBe('bridge')
+  })
+  it('the lines are the agreed copy, spoken by Engineer Ama, with a line for every place', () => {
     expect(characters.find((c) => c.id === townMentor.characterId)?.name).toBe('Engineer Ama')
-    expect(townMentor.lines).toEqual({
-      start: "The shipyard's boat is rusting through. Start there.",
-      shipyardSolved: 'The boat is safe. The bridge is next, when its mission is ready.',
-      allSolved: 'Every place is restored. Well done.',
-    })
+    expect(L.shipyard).toBe("The shipyard's boat is rusting through. Start there.")
+    expect(L.bridge).toBe('The boat is safe. The bridge is next, when its mission is ready.')
+    expect(L.allSolved).toBe('Every place is restored. Well done.')
+    for (const s of town.structures) expect(L[s.id]).toBeTruthy()
   })
 })

@@ -1,4 +1,4 @@
-import type { DialogueScene, Expression } from './types'
+import type { DialogueScene, Expression, TownStructureId } from './types'
 
 export const dialogue: DialogueScene[] = [
   {
@@ -33,19 +33,23 @@ export const dialogue: DialogueScene[] = [
 ]
 
 /**
- * Engineer Ama's one line over the town, chosen by progress (src/town/townState.ts mentorLine).
- * Story copy agreed in the town redesign direction (16 December 2026).
+ * Engineer Ama's one line over the town, chosen by progress (src/town/townState.ts mentorLine): the line
+ * for the first unsolved playable place, in the town's order, or allSolved. Each line may assume the
+ * places before it are solved. Story copy agreed in the town redesign direction (16 December 2026).
  */
 export const townMentor: {
   characterId: string
-  lines: { start: string; shipyardSolved: string; allSolved: string }
-  expressions: { start: Expression; shipyardSolved: Expression; allSolved: Expression }
+  lines: Record<TownStructureId | 'allSolved', string>
+  expressions: Record<TownStructureId | 'allSolved', Expression>
 } = {
   characterId: 'mentor',
-  expressions: { start: 'thinking', shipyardSolved: 'happy', allSolved: 'happy' },
+  expressions: { shipyard: 'thinking', bridge: 'happy', pipeline: 'happy', pier: 'happy', market: 'happy', allSolved: 'happy' },
   lines: {
-    start: "The shipyard's boat is rusting through. Start there.",
-    shipyardSolved: 'The boat is safe. The bridge is next, when its mission is ready.',
+    shipyard: "The shipyard's boat is rusting through. Start there.",
+    bridge: 'The boat is safe. The bridge is next, when its mission is ready.',
+    pipeline: 'The boat and the bridge are safe. The pipeline is next, when its mission is ready.',
+    pier: 'The pier is next. Its railings are rusting in the salt spray.',
+    market: 'The market is next. Its roof is starting to rust.',
     allSolved: 'Every place is restored. Well done.',
   },
 }

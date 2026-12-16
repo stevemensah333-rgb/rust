@@ -2,7 +2,7 @@
 // wordmark back to the town, how many places are restored, one mute for all sound, and a menu
 // for the Student, Teacher and Your data screens.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { FocusEvent, KeyboardEvent } from 'react'
 import { ListIcon } from '@phosphor-icons/react/dist/csr/List'
 import { SpeakerHighIcon } from '@phosphor-icons/react/dist/csr/SpeakerHigh'
 import { SpeakerSlashIcon } from '@phosphor-icons/react/dist/csr/SpeakerSlash'
@@ -49,6 +49,12 @@ export function TopBar({ route, refreshKey }: { route: Route | null; refreshKey:
     }
   }
 
+  // Tabbing out of the menu closes it (focus moving inside it, or to nothing, keeps it open).
+  const onBlur = (e: FocusEvent<HTMLElement>) => {
+    const to = e.relatedTarget as Node | null
+    if (open && to !== null && !e.currentTarget.contains(to)) setOpen(false)
+  }
+
   const onMute = () => {
     toggleMuted()
     // Unmuting answers with a soft click, so the student hears that sound is back.
@@ -72,7 +78,7 @@ export function TopBar({ route, refreshKey }: { route: Route | null; refreshKey:
       <button type="button" className="app-bar-btn" aria-label={strings.bar.mute} aria-pressed={muted} onClick={onMute}>
         {muted ? <SpeakerSlashIcon aria-hidden="true" size={22} weight="bold" /> : <SpeakerHighIcon aria-hidden="true" size={22} weight="bold" />}
       </button>
-      <nav ref={menuRef} className="app-bar-menu" aria-label={strings.bar.menu} onKeyDown={onKeyDown}>
+      <nav ref={menuRef} className="app-bar-menu" aria-label={strings.bar.pages} onKeyDown={onKeyDown} onBlur={onBlur}>
         <button ref={buttonRef} type="button" className="app-bar-btn app-bar-menu-button" aria-expanded={open} aria-controls="app-menu" onClick={() => setOpen((o) => !o)}>
           <ListIcon aria-hidden="true" size={22} weight="bold" />
           <span>{strings.bar.menu}</span>

@@ -52,9 +52,9 @@ export default function App() {
       {storage === 'unavailable' && <StorageWarning />}
       {inMission ? (
         // Missions keep their own layout; this is the one way out at every step (the payoff also links back).
-        <p className="mission-exit">
+        <nav className="mission-exit" aria-label={strings.mission.leaveNav}>
           <a href={routeHref('explore')}>{strings.mission.leave}</a>
-        </p>
+        </nav>
       ) : (
         <TopBar route={missionId === null ? route : null} refreshKey={`${route}:${missionId ?? ''}`} />
       )}

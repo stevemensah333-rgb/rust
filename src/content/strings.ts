@@ -12,6 +12,8 @@ export const strings = {
     restored: 'restored',
     mute: 'Mute sound',
     menu: 'Menu',
+    /** The menu's landmark name (its button is "Menu"). */
+    pages: 'Pages',
   },
   town: {
     title: 'Explore the town',
@@ -40,6 +42,8 @@ export const strings = {
     backToExplore: 'Back to Explore',
     /** The way out of a mission at any step (the top bar is hidden inside missions). */
     leave: 'Back to the town',
+    /** The landmark round that way out. */
+    leaveNav: 'Leave the mission',
     damaged: "Your saved progress couldn't be read, so this mission starts again from the beginning.",
     loading: 'Loading the mission',
     next: 'Next',

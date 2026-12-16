@@ -52,11 +52,11 @@ export function restoredCount(views: readonly StructureView[]): { done: number; 
 
 export type MentorMoment = keyof typeof townMentor.lines
 
-/** Where the student is, for Engineer Ama: start at the shipyard, then the bridge, then well done. */
+/** Where the student is, for Engineer Ama: the first unsolved playable place in the town's order, or allSolved. */
 export function mentorMoment(views: readonly StructureView[]): MentorMoment {
-  const { done, total } = restoredCount(views)
-  if (total > 0 && done === total) return 'allSolved'
-  return views.some((v) => v.structure.id === 'shipyard' && v.status === 'solved') ? 'shipyardSolved' : 'start'
+  const next = views.find((v) => v.structure.availability === 'playable' && v.status !== 'solved')
+  if (next) return next.structure.id
+  return restoredCount(views).total > 0 ? 'allSolved' : 'shipyard'
 }
 
 /** Engineer Ama's line over the town. */
