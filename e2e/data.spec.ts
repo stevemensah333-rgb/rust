@@ -80,8 +80,10 @@ test("when the browser won't keep storage, nothing alarms and backup stays easy 
         }
       }),
   )
+  // Your data is one step away on every screen: the top bar's menu.
   for (const hash of ['#/', '#/student', '#/teacher']) {
     await page.goto('/' + hash)
+    await page.getByRole('button', { name: 'Menu' }).click()
     await expect(page.getByRole('link', { name: 'Your data' })).toBeVisible()
     await expect(page.getByRole('alert')).toHaveCount(0)
   }

@@ -160,7 +160,7 @@ async function dragBy(page: Page, from: { x: number; y: number }, dx: number, dy
   await page.mouse.up()
 }
 
-/** A point in the viewport's top-left corner, away from every structure and Look button. */
+/** A point in the viewport's top-left corner, away from every structure and edge arrow. */
 async function emptyPoint(page: Page) {
   const box = (await region(page).boundingBox())!
   return { x: box.x + 30, y: box.y + 30 }
@@ -185,6 +185,12 @@ async function tap(page: Page, target: Locator) {
   await target.scrollIntoViewIfNeeded()
   const b = (await target.boundingBox())!
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+}
+
+/** Presses an edge arrow from the keyboard (they only show near their edge, on focus, or on touch screens). */
+async function pressArrow(page: Page, name: string) {
+  await page.getByRole('button', { name }).focus()
+  await page.keyboard.press('Enter')
 }
 
 /** True when the focused element shows a ring: a CSS outline or box shadow, or a hotspot's drawn SVG ring. */
@@ -304,8 +310,11 @@ test.describe('the town at 1366×768', () => {
     await pier.focus()
     await page.keyboard.press('Space')
     await expect(status(page)).toHaveText('The pier is coming soon.')
-    // The Places list's buttons say the same.
-    await tap(page, page.getByRole('list', { name: 'Places' }).getByRole('button', { name: 'Market. Coming soon' }))
+    // The Places list's buttons say the same (the list is for screen readers; it shows while it has focus).
+    const listed = page.getByRole('list', { name: 'Places' }).getByRole('button', { name: 'Market. Coming soon' })
+    await listed.focus()
+    await expect(listed).toBeVisible()
+    await page.keyboard.press('Enter')
     await expect(status(page)).toHaveText('The market is coming soon.')
     expect(new URL(page.url()).hash).toBe('#/')
   })
@@ -330,32 +339,32 @@ test.describe('the town at 1366×768', () => {
     await page.goto('#/')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     const x0 = await panX(page)
-    const moved = await region(page).evaluate((el) => {
+    const moved = await region(page).evaluate(async (el) => {
       const r = el.getBoundingClientRect()
       const x = r.x + r.width / 2
       const y = r.y + 40
       const ev = (type: string, id: number, primary: boolean, dx: number) =>
         new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: id, pointerType: 'touch', isPrimary: primary, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x + dx, clientY: y })
       const pan = () => Number(el.querySelector('[data-pan-x]')!.getAttribute('data-pan-x'))
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+      const start = pan()
       el.dispatchEvent(ev('pointerdown', 11, true, 0))
       for (const dx of [-10, -20, -30]) el.dispatchEvent(ev('pointermove', 11, true, dx))
-      return new Promise<{ afterOne: number; afterTwo: number }>((resolve) =>
-        requestAnimationFrame(() => {
-          const afterOne = pan()
-          el.dispatchEvent(ev('pointerdown', 12, false, 200)) // a second finger
-          // A pinch: the fingers move apart.
-          for (const dx of [60, 90, 120]) {
-            el.dispatchEvent(ev('pointermove', 11, true, -dx))
-            el.dispatchEvent(ev('pointermove', 12, false, 200 + dx))
-          }
-          requestAnimationFrame(() => {
-            const afterTwo = pan()
-            el.dispatchEvent(ev('pointerup', 12, false, 200))
-            el.dispatchEvent(ev('pointerup', 11, true, -120))
-            resolve({ afterOne, afterTwo })
-          })
-        }),
-      )
+      // React renders a pointermove's update soon, but on a busy page not always by the next frame: wait for it.
+      for (let i = 0; i < 30 && pan() === start; i++) await frame()
+      const afterOne = pan()
+      el.dispatchEvent(ev('pointerdown', 12, false, 200)) // a second finger
+      // A pinch: the fingers move apart.
+      for (const dx of [60, 90, 120]) {
+        el.dispatchEvent(ev('pointermove', 11, true, -dx))
+        el.dispatchEvent(ev('pointermove', 12, false, 200 + dx))
+      }
+      // Give any (wrong) pan the same chance to show.
+      for (let i = 0; i < 10; i++) await frame()
+      const afterTwo = pan()
+      el.dispatchEvent(ev('pointerup', 12, false, 200))
+      el.dispatchEvent(ev('pointerup', 11, true, -120))
+      return { afterOne, afterTwo }
     })
     expect(moved.afterOne, 'one finger pans').toBe(x0 + 30)
     expect(moved.afterTwo, 'two fingers do not').toBe(moved.afterOne)
@@ -437,7 +446,7 @@ test.describe('the town at 1366×768', () => {
     await expect(page).toHaveURL(/#\/mission\/shipyard$/)
   })
 
-  test('arrow keys and the Look buttons pan; Tab to an off-screen place pans to show it', async ({ page }) => {
+  test('arrow keys and the edge arrows pan; Tab to an off-screen place pans to show it', async ({ page }) => {
     await page.goto('#/')
     await region(page).focus()
     const x0 = await panX(page)
@@ -449,21 +458,20 @@ test.describe('the town at 1366×768', () => {
     await page.keyboard.press('Alt+ArrowLeft')
     await page.waitForTimeout(100)
     expect(await panX(page)).toBe(x0)
-    const right = page.getByRole('button', { name: 'Look right' })
-    await right.click()
-    await expect.poll(() => panX(page)).toBeGreaterThan(x0)
+    await pressArrow(page, 'Look right')
+    await expect.poll(() => panX(page)).toBe(x0 + 80)
     // Look down must really move the view, so start where there is room below.
     const yMax = await region(page).evaluate((el) => 900 - el.clientHeight)
     if ((await panY(page)) >= yMax) {
-      await page.getByRole('button', { name: 'Look up' }).click()
+      await pressArrow(page, 'Look up')
       await expect.poll(() => panY(page)).toBeLessThan(yMax)
     }
     const y0 = await panY(page)
-    await page.getByRole('button', { name: 'Look down' }).click()
+    await pressArrow(page, 'Look down')
     await expect.poll(() => panY(page)).toBeGreaterThan(y0)
     // Back to the top-left corner, where the pipeline is out of sight.
-    for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Look left' }).click()
-    for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Look up' }).click()
+    for (let i = 0; i < 6; i++) await pressArrow(page, 'Look left')
+    for (let i = 0; i < 6; i++) await pressArrow(page, 'Look up')
     await expect.poll(() => panX(page)).toBe(0)
     await expect.poll(() => panY(page)).toBe(0)
     const view = (await region(page).boundingBox())!
@@ -556,7 +564,7 @@ test.describe('the town at 1366×768', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.waitForTimeout(500)
     expect((await recorded(page)).levels.slice(levelsSoFar), 'the rust does not come back').toEqual([])
-    await page.getByRole('button', { name: 'Look right' }).click()
+    await pressArrow(page, 'Look right')
     await expect.poll(() => panX(page)).toBeGreaterThan(to.x)
     const looked = await panX(page)
     await page.setViewportSize({ width: 844, height: 390 })
@@ -622,12 +630,16 @@ test.describe('the town at 1366×768', () => {
       expect(await focusRingShows(page), `the ${id} shows a focus ring`).toBe(true)
     }
     for (const name of ['Look left', 'Look right', 'Look up', 'Look down']) {
-      await tabTo(page, page.getByRole('button', { name }))
+      const arrow = page.getByRole('button', { name })
+      await tabTo(page, arrow)
+      await expect(arrow, `${name} shows when it has focus`).toHaveCSS('opacity', '1')
       expect(await focusRingShows(page), `${name} shows a focus ring`).toBe(true)
     }
     const places = page.getByRole('list', { name: 'Places' })
     for (const item of await places.locator('a, button').all()) {
       await tabTo(page, item)
+      await expect(item, 'the Places list shows while it has focus').toBeInViewport()
+      expect(await item.evaluate((el) => el.getBoundingClientRect().width), 'not squeezed to 1 px').toBeGreaterThan(20)
       expect(await focusRingShows(page), 'a place in the list shows a focus ring').toBe(true)
     }
   })
@@ -648,6 +660,11 @@ test.describe('the town at 1366×768', () => {
     await page.keyboard.press('Enter')
     await expect(status(page)).toHaveText('The pier is coming soon.')
     await expectNoAxeViolations(page, 'the coming-soon message')
+    // The Places list, showing while it has focus, and an edge arrow with focus.
+    await page.getByRole('list', { name: 'Places' }).getByRole('link').first().focus()
+    await expectNoAxeViolations(page, 'the Places list with focus')
+    await page.getByRole('button', { name: 'Look left' }).focus()
+    await expectNoAxeViolations(page, 'an edge arrow with focus')
   })
 })
 
@@ -725,8 +742,240 @@ test.describe('the town on a phone', () => {
     await expect.poll(() => panX(page)).toBe(wideMax)
     expect(await page.evaluate(() => document.activeElement !== null && document.activeElement !== document.body), 'focus stays on the page').toBe(true)
     // Still works: a pan button pans.
-    await page.getByRole('button', { name: 'Look left' }).click()
+    await pressArrow(page, 'Look left')
     await expect.poll(() => panX(page)).toBeLessThan(wideMax)
     expect(errors).toEqual([])
+  })
+})
+
+// ---- The game shell: top bar, mentor, edge arrows, sound (town redesign, 16 December 2026) ----
+
+const SIZES = [[1366, 768], [1024, 768], [844, 390], [390, 844]] as const
+const bar = (page: Page) => page.locator('header.app-bar')
+const count = (page: Page) => bar(page).locator('.app-bar-count')
+const mentorLine = (page: Page) => page.locator('.town-mentor-line')
+const solved = (missionId: string) => ({ ...SOLVED_SHIPYARD, id: `explore:${missionId}`, missionId })
+
+test.describe('the top bar', () => {
+  test.use({ viewport: { width: 1366, height: 768 } })
+
+  test('shows "0 of 3 restored" with no progress and "1 of 3 restored" with a solved shipyard', async ({ page }) => {
+    await page.goto('#/')
+    await expect(count(page)).toHaveText('0 of 3 restored')
+    await expect(count(page).locator('.app-bar-pip-done')).toHaveCount(0)
+    await expect(bar(page).getByRole('link', { name: 'Rust Coast' })).toHaveAttribute('href', '#/')
+    await seedProgress(page, SOLVED_SHIPYARD)
+    await page.reload()
+    await expect(count(page)).toHaveText('1 of 3 restored')
+    await expect(count(page).locator('.app-bar-pip-done')).toHaveCount(1)
+    // Done pips are zinc spark: the one bright colour means protection.
+    await expect(count(page).locator('.app-bar-pip-done')).toHaveCSS('background-color', 'rgb(63, 224, 197)')
+  })
+
+  test('the menu opens with Student, Teacher and Your data; Escape closes it and focus goes back to the button', async ({ page }) => {
+    await page.goto('#/')
+    const button = bar(page).getByRole('button', { name: 'Menu' })
+    await expect(button).toHaveAttribute('aria-expanded', 'false')
+    const menu = bar(page).getByRole('navigation', { name: 'Menu' })
+    await expect(menu.getByRole('link')).toHaveCount(0)
+    await button.click()
+    await expect(button).toHaveAttribute('aria-expanded', 'true')
+    await expect(menu.getByRole('link')).toHaveText(['Student', 'Teacher', 'Your data'])
+    await menu.getByRole('link', { name: 'Teacher' }).focus()
+    await page.keyboard.press('Escape')
+    await expect(menu.getByRole('link')).toHaveCount(0)
+    await expect(button).toBeFocused()
+    await expect(button).toHaveAttribute('aria-expanded', 'false')
+    // A choice goes there and closes the menu; a press outside closes it too.
+    await button.click()
+    await menu.getByRole('link', { name: 'Your data' }).click()
+    await expect(page).toHaveURL(/#\/data$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Your data' })).toBeVisible()
+    await expect(menu.getByRole('link')).toHaveCount(0)
+    await button.click()
+    await page.mouse.click(600, 400)
+    await expect(menu.getByRole('link')).toHaveCount(0)
+  })
+
+  test('mute toggles, says so with its pressed state, and is remembered after a reload', async ({ page }) => {
+    await page.goto('#/')
+    const mute = bar(page).getByRole('button', { name: 'Mute sound' })
+    await expect(mute).toHaveAttribute('aria-pressed', 'false')
+    await mute.click()
+    await expect(mute).toHaveAttribute('aria-pressed', 'true')
+    expect(await page.evaluate(() => localStorage.getItem('rust-coast:muted'))).toBe('1')
+    await page.reload()
+    await expect(bar(page).getByRole('button', { name: 'Mute sound' })).toHaveAttribute('aria-pressed', 'true')
+    await bar(page).getByRole('button', { name: 'Mute sound' }).press('Enter')
+    await expect(bar(page).getByRole('button', { name: 'Mute sound' })).toHaveAttribute('aria-pressed', 'false')
+    await page.reload()
+    await expect(bar(page).getByRole('button', { name: 'Mute sound' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('no sound starts before a gesture: the AudioContext is made on the first press, once', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { AudioContext: typeof AudioContext; audioMade: number }
+      w.audioMade = 0
+      const Real = w.AudioContext
+      w.AudioContext = class extends Real {
+        constructor(o?: AudioContextOptions) {
+          super(o)
+          w.audioMade++
+        }
+      }
+    })
+    await page.goto('#/')
+    await expect(hotspot(page, 'shipyard')).toBeVisible()
+    // Hovering a place (it would knock) is not a gesture.
+    const p = await pointOn(page, 'pier')
+    await page.mouse.move(p.x, p.y)
+    await page.waitForTimeout(300)
+    expect(await page.evaluate(() => (window as unknown as { audioMade: number }).audioMade)).toBe(0)
+    await page.mouse.click(p.x, p.y)
+    await expect.poll(() => page.evaluate(() => (window as unknown as { audioMade: number }).audioMade)).toBe(1)
+    await page.mouse.click(p.x, p.y)
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => (window as unknown as { audioMade: number }).audioMade)).toBe(1)
+  })
+
+  test('the old nav list is gone; the bar shows on Student, Teacher, Your data and the being-built page; inside a mission only a link back', async ({ page }) => {
+    for (const [hash, heading] of [['#/', 'Explore the town'], ['#/student', 'Student'], ['#/teacher', 'Teacher'], ['#/data', 'Your data'], ['#/mission/bridge', 'The bridge']]) {
+      await page.goto('about:blank')
+      await page.goto(hash)
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+      await expect(bar(page)).toBeVisible()
+      await expect(count(page)).toHaveText('0 of 3 restored')
+      await expect(page.getByRole('navigation', { name: 'Rust Coast' })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: 'Explore', exact: true })).toHaveCount(0)
+    }
+    await page.goto('#/mission/shipyard')
+    await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
+    await expect(bar(page)).toHaveCount(0)
+    // With no bar, the mission still has a way out at every step.
+    await page.getByRole('link', { name: 'Back to the town' }).click()
+    await expect(page).toHaveURL(/#\/$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeFocused()
+    await expect(bar(page)).toBeVisible()
+  })
+
+  test('no axe violations with the menu open, at every size', async ({ page }) => {
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height })
+      await page.goto('about:blank')
+      await page.goto('#/')
+      await expect(count(page)).toBeVisible()
+      await bar(page).getByRole('button', { name: 'Menu' }).click()
+      await expect(bar(page).getByRole('link', { name: 'Student' })).toBeVisible()
+      await expectNoAxeViolations(page, `menu open at ${width}×${height}`)
+    }
+    for (const hash of ['#/student', '#/teacher', '#/data']) {
+      await page.goto(hash)
+      await expect(count(page)).toBeVisible()
+      await expectNoAxeViolations(page, hash)
+    }
+  })
+})
+
+test.describe('the town as a game screen', () => {
+  test.use({ viewport: { width: 1366, height: 768 } })
+
+  test('no page scrollbars at 1366×768, 1024×768, 844×390 and 390×844; the town fills everything under the bar', async ({ page }) => {
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height })
+      await page.goto('about:blank')
+      await page.goto('#/')
+      await expect(page.getByRole('link', { name: /^Shipyard\. / }).first()).toBeVisible()
+      await expect(mentorLine(page)).toBeVisible()
+      const size = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight }))
+      expect(size, `${width}×${height}`).toEqual({ w: width, h: height })
+      if (Math.min(width, height) >= 500) {
+        const b = (await bar(page).boundingBox())!
+        const view = (await region(page).boundingBox())!
+        expect({ x: view.x, y: view.y, w: view.width, h: view.height }, `${width}×${height}`).toEqual({ x: 0, y: b.height, w: width, h: height - b.height })
+      }
+    }
+  })
+
+  test("Engineer Ama's line follows progress: the shipyard first, then the bridge, then well done", async ({ page }) => {
+    await page.goto('#/')
+    await expect(mentorLine(page)).toHaveText("The shipyard's boat is rusting through. Start there.")
+    await expect(page.locator('.town-mentor').getByRole('img', { name: 'Engineer Ama' })).toBeVisible()
+    await seedProgress(page, SOLVED_SHIPYARD)
+    await page.reload()
+    await expect(mentorLine(page)).toHaveText('The boat is safe. The bridge is next, when its mission is ready.')
+    await seedProgress(page, solved('bridge'))
+    await seedProgress(page, solved('pipeline'))
+    await page.reload()
+    await expect(mentorLine(page)).toHaveText('Every place is restored. Well done.')
+    await expect(count(page)).toHaveText('3 of 3 restored')
+    // On a phone it sits above the cards.
+    await page.setViewportSize({ width: 844, height: 390 })
+    await expect(page.locator('[data-card]')).toHaveCount(5)
+    const line = (await mentorLine(page).boundingBox())!
+    const card = (await page.locator('[data-card]').first().boundingBox())!
+    expect(line.y + line.height).toBeLessThanOrEqual(card.y)
+  })
+
+  test('the edge arrows stay out of the way with a mouse, show near their edge and on focus, and pan by one step', async ({ page }) => {
+    await page.goto('#/')
+    await expect(hotspot(page, 'shipyard')).toBeVisible()
+    const right = page.getByRole('button', { name: 'Look right' })
+    await expect(right).toHaveCSS('opacity', '0')
+    const box = (await region(page).boundingBox())!
+    await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2 + 120)
+    await expect(right).toHaveCSS('opacity', '1')
+    await expect(page.getByRole('button', { name: 'Look left' })).toHaveCSS('opacity', '0')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(right).toHaveCSS('opacity', '0')
+    // Keyboard: focus shows it, and Enter pans one arrow-key step.
+    const x0 = await panX(page)
+    await right.focus()
+    await expect(right).toHaveCSS('opacity', '1')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => panX(page)).toBe(x0 + 80)
+    // At the world's edge it does nothing and says so.
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Enter')
+    const max = WORLD_W - (await viewportWidth(page))
+    await expect.poll(() => panX(page)).toBe(max)
+    await expect(right).toHaveAttribute('aria-disabled', 'true')
+    await expect(right).toBeFocused()
+    await page.getByRole('button', { name: 'Look left' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(right).not.toHaveAttribute('aria-disabled')
+  })
+
+  test('hovering a place lifts it and swings its sign; with reduced motion the lift is instant and nothing swings', async ({ page }) => {
+    await page.goto('#/')
+    const lift = hotspot(page, 'shipyard').locator('.town-lift')
+    await expect(lift).toHaveCSS('transform', 'none')
+    const p = await pointOn(page, 'shipyard')
+    await page.mouse.move(p.x, p.y)
+    await expect(lift).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -4)')
+    expect(await hotspot(page, 'shipyard').locator('[data-sign]').evaluate((el) => getComputedStyle(el).animationName)).toBe('town-sign-swing')
+    await page.mouse.move(5, 5)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.reload()
+    const q = await pointOn(page, 'bridge')
+    await page.mouse.move(q.x, q.y)
+    const bridge = hotspot(page, 'bridge')
+    expect(await bridge.locator('.town-lift').evaluate((el) => getComputedStyle(el).transform)).toBe('matrix(1, 0, 0, 1, 0, -4)')
+    expect(await bridge.locator('[data-sign]').evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
+    const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
+    expect(running, 'nothing moves under reduced motion').toBe(0)
+  })
+})
+
+test.describe('the town on a touch screen', () => {
+  test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true })
+
+  test('the edge arrows are always there, so a tap does what a drag does', async ({ page }) => {
+    await page.goto('#/')
+    await expect(hotspot(page, 'shipyard')).toBeVisible()
+    const right = page.getByRole('button', { name: 'Look right' })
+    await expect(right).toHaveCSS('opacity', '1')
+    const x0 = await panX(page)
+    await right.tap()
+    await expect.poll(() => panX(page)).toBe(x0 + 80)
   })
 })
