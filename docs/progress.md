@@ -224,5 +224,31 @@ Explore (`#/`) now opens an isometric coastline town instead of a list.
 ### Open questions
 - **Ghanaian coast details:** a reviewer who knows the coast should check the town's details (§5): the canoes, the market street, the harbour, the river mouth.
 - **Palm colours:** §9 has no green, so the palms use palette tones. Owner to confirm.
-- **Top navigation:** the app's top nav is still the unstyled list from milestone 1. It wasn't changed here.
+- **Top navigation:** replaced by the top bar in the town redesign (below).
 - **Phones:** the five cards serve as the Places list. Owner to confirm that is enough.
+
+## Town redesign, part 1: the game shell (done 16 December 2026)
+
+Direction: `.superpowers/sdd/2026-12-16-town/redesign-direction.md`. Part 2 (the visual pass: sky band, paint colours, heavy rust and gleam, signboards on posts, canoe and gull play) is next.
+
+### What's done
+- **Top bar** on every screen except inside a mission: the "Rust Coast" wordmark (back to the town), "N of 3 restored" with three pips (zinc spark when restored), one mute button, and a menu with Student, Teacher and Your data. The old unstyled nav list is gone. On narrow screens the count reads "1 of 3" (still read out as "1 of 3 restored").
+- **Full-screen town:** the town fills everything under the bar, edge to edge, with no page scrollbars at 1366×768, 1024×768, 844×390 and 390×844. The heading "Explore the town" and the Places list stay for screen readers (the list shows itself while it has keyboard focus). The Look buttons are replaced by four edge arrows: they show near their edge or on keyboard focus, and always on touch screens; each pans one arrow-key step and does nothing at the world's edge.
+- **Engineer Ama** sits bottom-left over the town (above the cards on phones) with one line about what's next, chosen by progress. The lines are in `src/content/dialogue.ts` (`townMentor`).
+- **Hover and focus:** a place lifts 4 px and its sign swings once. Reduced motion: the lift is instant and nothing swings.
+- **Sound** (`src/audio/`): synthesised with Web Audio, no files. A quiet knock on hover or keyboard focus (at most every 250 ms), a soft click when a place opens, a muted double knock for coming soon, and a bright two-note chime when a place is restored. Canoe slosh and gull call cues are ready for part 2. Sound starts only after the first press or key; the mute choice is saved in localStorage.
+- **Missions:** with no bar inside a mission, a plain "Back to the town" link sits where the nav list was, so a student can leave at any step.
+- Icons from Phosphor (MIT), `@phosphor-icons/react` 2.1.10, credited in `CREDITS.md`.
+
+### Evidence (16 December 2026)
+- `npm run typecheck` clean. `npm test`: 503 passing in 43 files.
+- `npm run build`: `dist/` 812.3 KB, `rust-coast.html` 823.9 KB, first-screen JS 150.2 KB gzipped (was 142.8 KB; budget 500 KB).
+- e2e (Chromium, PWA and single file): 117 passing. The town spec passed three runs in a row (39 tests each). axe: 0 violations at the four sizes, with the menu open, with the Places list and an edge arrow focused, and on Student, Teacher and Your data.
+
+### What's next
+- Part 2, the visual pass.
+- The town's ambient sound bed (§9) is still not in.
+
+### Open questions
+- **Mission exit link:** the owner's decision assumed missions have their own back link, but only the payoff had one. A plain "Back to the town" link was added above every mission step as a stopgap. Owner to confirm or design a proper one.
+- **Mute button:** its name stays "Mute sound" and `aria-pressed` says whether sound is off (a toggle should not change its name too).
