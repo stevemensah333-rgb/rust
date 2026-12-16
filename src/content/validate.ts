@@ -73,6 +73,10 @@ function townProblems(t: TownSpec): string[] {
     if (s.availability === 'playable' && s.missionId.trim() === '') {
       problems.push(`Town structure "${s.id}" is playable but has no mission id`)
     }
+    // The route (#/mission/<id>), saved progress and the restore link (?restored=<id>) all assume one id.
+    if (s.missionId.trim() !== '' && s.missionId !== s.id) {
+      problems.push(`Town structure "${s.id}" has mission id "${s.missionId}", and the two must be the same`)
+    }
   }
   for (const kind of ['canoes', 'walkers', 'gulls'] as const) {
     if (t.ambientTiles[kind].length !== t.ambient[kind]) {

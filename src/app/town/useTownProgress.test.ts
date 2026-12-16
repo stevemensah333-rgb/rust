@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { town } from '../../content/town'
 import { db, type RustCoastDb } from '../../data/db'
 import type { MissionProgress } from '../../data/schema'
 import { structureViews } from '../../town/townState'
-import { finiteElapsed, loadTownProgress, restoreTarget } from './useTownProgress'
+import { TOWN_LOAD_TIMEOUT_MS, finiteElapsed, loadTownProgress, restoreTarget } from './useTownProgress'
 
 beforeEach(async () => {
   await db.delete()
@@ -29,6 +29,23 @@ describe('loadTownProgress', () => {
       progress: { where: () => ({ equals: () => ({ toArray: () => Promise.reject(new Error('nope')) }) }) },
     } as unknown as RustCoastDb
     expect(await loadTownProgress(rejecting)).toEqual([])
+  })
+
+  it('gives [] after the time limit when the database never answers', async () => {
+    vi.useFakeTimers()
+    try {
+      const hanging = {
+        progress: { where: () => ({ equals: () => ({ toArray: () => new Promise<never>(() => {}) }) }) },
+      } as unknown as RustCoastDb
+      let got: MissionProgress[] | undefined
+      void loadTownProgress(hanging).then((p) => (got = p))
+      await vi.advanceTimersByTimeAsync(TOWN_LOAD_TIMEOUT_MS - 1)
+      expect(got).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(got).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

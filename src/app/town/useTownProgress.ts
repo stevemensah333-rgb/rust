@@ -5,12 +5,26 @@ import type { MissionProgress } from '../../data/schema'
 import { parseRestored } from '../router'
 import type { StructureView } from '../../town/townState'
 
-/** The explore profile's saved progress. Never throws: any failure gives []. */
-export async function loadTownProgress(database: RustCoastDb = db): Promise<MissionProgress[]> {
+/** Game value: if saved progress hasn't arrived after this long (a stuck IndexedDB), draw the town unsolved. */
+export const TOWN_LOAD_TIMEOUT_MS = 2000
+
+/** The explore profile's saved progress. Never throws or hangs: any failure, or no answer in time, gives []. */
+export async function loadTownProgress(database: RustCoastDb = db, timeoutMs = TOWN_LOAD_TIMEOUT_MS): Promise<MissionProgress[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<MissionProgress[]>((resolve) => {
+    timer = setTimeout(() => resolve([]), timeoutMs)
+  })
+  const load = (async () => {
+    try {
+      return await database.progress.where('profileId').equals(EXPLORE_PROFILE_ID).toArray()
+    } catch {
+      return []
+    }
+  })()
   try {
-    return await database.progress.where('profileId').equals(EXPLORE_PROFILE_ID).toArray()
-  } catch {
-    return []
+    return await Promise.race([load, late])
+  } finally {
+    clearTimeout(timer)
   }
 }
 

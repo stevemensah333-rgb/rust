@@ -77,7 +77,17 @@ describe('validateContent', () => {
       structures: [{ ...shipyard, missionId: '' }, { ...bridge, id: 'shipyard' }, { ...pipeline, unsolvedLevel: 1.5 }, ...rest],
     }
     const problems = validateContent({ ...shipped, town: bad })
-    expect(problems).toHaveLength(3)
+    // The renamed bridge also no longer matches its mission id.
+    expect(problems).toHaveLength(4)
+  })
+
+  it("rejects a town structure whose id is not its mission id (routes, saved progress and the restore link all use one id)", () => {
+    const [shipyard, ...rest] = structuredClone(town).structures
+    if (!shipyard) throw new Error('town structures missing')
+    const bad: TownSpec = { ...town, structures: [{ ...shipyard, missionId: 'harbour' }, ...rest] }
+    expect(validateContent({ ...shipped, town: bad })).toEqual([
+      'Town structure "shipyard" has mission id "harbour", and the two must be the same',
+    ])
   })
 
   it('rejects a town whose ambient spots do not match its counts', () => {
