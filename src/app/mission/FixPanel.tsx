@@ -45,7 +45,8 @@ export function FixPanel({ mission, fix, reducedMotion, onChange, onRun }: Props
     const start = performance.now()
     let raf = 0
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / FAST_FORWARD_MS)
+      // Firefox gives the frame's start time, which can be before `start`: never go below 0.
+      const t = Math.min(1, Math.max(0, (now - start) / FAST_FORWARD_MS))
       if (t >= 1) {
         run.current()
         return

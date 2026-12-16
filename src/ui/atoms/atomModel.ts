@@ -105,7 +105,8 @@ const cloneAll = (ps: Particle[]) => ps.map((p) => ({ ...p }))
 
 /** Advance by dtMs. Returns a new model; the input is not changed. */
 export function stepAtomModel(prev: AtomModel, dtMs: number): AtomModel {
-  const dt = Math.min(dtMs, 100) / 1000
+  // Clamped: never backwards (Firefox's frame time can precede the last one), never a huge jump.
+  const dt = Math.min(Math.max(0, dtMs), 100) / 1000
   const m: AtomModel = {
     ...prev,
     ions: cloneAll(prev.ions),

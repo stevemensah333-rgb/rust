@@ -9,6 +9,11 @@ function run(anode: MetalId, cathode: MetalId | null, seed: number, seconds: num
 }
 
 describe('atom model', () => {
+  it('a frame time earlier than the last one (as Firefox can give) never runs time backwards', () => {
+    const m = run('Fe', 'Cu', 1, 20)
+    expect(stepAtomModel(m, -40)).toEqual(stepAtomModel(m, 0))
+  })
+
   it('releases two electrons for every iron ion (Fe → Fe²⁺ + 2e⁻)', () => {
     const m = run('Fe', 'Cu', 1, 20)
     expect(m.counters.ionsReleased).toBeGreaterThan(3)

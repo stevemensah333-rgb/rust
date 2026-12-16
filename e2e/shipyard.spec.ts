@@ -658,6 +658,20 @@ test('with normal motion the fast-forward animates and then finishes', async ({ 
   await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
 })
 
+// Firefox gives requestAnimationFrame the frame's start time, which can be earlier than the
+// performance.now() read when the animation began. Imitate that here in every browser.
+test('the fast-forward copes with a frame time earlier than its start (as Firefox gives)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (cb) => raf((t) => cb(t - 40))
+  })
+  await openFix(page)
+  await chooseAnodes(page, 'Aluminium', 2)
+  await fastForward(page).click()
+  await expect(page.getByRole('radio', { name: /^Zinc/ })).toBeDisabled()
+  await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
+})
+
 // ---- Payoff ----
 
 /** From the fix step: two aluminium anodes, fast-forward, and Next on the result card. */
