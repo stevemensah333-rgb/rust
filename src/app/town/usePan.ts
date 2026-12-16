@@ -1,0 +1,143 @@
+// Gentle panning for the town (design §5, §10): drag, arrow keys, buttons and
+// focus-pan. The offset is the world point at the viewport's top-left.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, PointerEvent, RefObject } from 'react'
+import { GLIDE_MS, PAN_STEP, type Point, type Size, centerOn, clampPan, glideOffset, panBy as panByMaths } from '../../town/pan'
+
+/** Game value: a pointer gesture that moves this many px or more is a drag, not a tap. */
+const DRAG_PX = 6
+
+export function isDrag(dx: number, dy: number): boolean {
+  return Math.hypot(dx, dy) >= DRAG_PX
+}
+
+export function keyDelta(key: string): Point | null {
+  switch (key) {
+    case 'ArrowLeft': return { x: -PAN_STEP, y: 0 }
+    case 'ArrowRight': return { x: PAN_STEP, y: 0 }
+    case 'ArrowUp': return { x: 0, y: -PAN_STEP }
+    case 'ArrowDown': return { x: 0, y: PAN_STEP }
+    default: return null
+  }
+}
+
+/** The next offset if it is finite, otherwise the previous one (clampPan passes NaN through). */
+export function safeOffset(next: Point, prev: Point): Point {
+  return Number.isFinite(next.x) && Number.isFinite(next.y) ? next : prev
+}
+
+export interface PanApi {
+  offset: Point
+  viewportRef: RefObject<HTMLDivElement | null>
+  bind: {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => void
+    onPointerMove: (e: PointerEvent<HTMLElement>) => void
+    onPointerUp: (e: PointerEvent<HTMLElement>) => void
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => void
+    onKeyDown: (e: KeyboardEvent<HTMLElement>) => void
+  }
+  panBy: (dx: number, dy: number) => void
+  glideTo: (worldPoint: Point) => void
+  draggedRef: RefObject<boolean>
+}
+
+export function usePan(opts: { world: Size; reducedMotion: boolean }): PanApi {
+  const { world, reducedMotion } = opts
+  const [offset, setOffset] = useState<Point>({ x: 0, y: 0 })
+  const offsetRef = useRef(offset)
+  const viewRef = useRef<Size>({ w: 0, h: 0 })
+  const viewportRef = useRef<HTMLDivElement | null>(null)
+  const draggedRef = useRef(false)
+  const rafRef = useRef<number | null>(null)
+  const dragRef = useRef<{ id: number; sx: number; sy: number; from: Point } | null>(null)
+
+  const apply = useCallback((next: Point) => {
+    const safe = safeOffset(next, offsetRef.current)
+    offsetRef.current = safe
+    setOffset(safe)
+  }, [])
+
+  const cancelGlide = useCallback(() => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    rafRef.current = null
+  }, [])
+
+  // Measure the viewport and re-clamp on every resize or rotation.
+  useEffect(() => {
+    const el = viewportRef.current
+    if (!el) return
+    const measure = () => {
+      viewRef.current = { w: el.clientWidth, h: el.clientHeight }
+      apply(clampPan(offsetRef.current, world, viewRef.current))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [world, apply])
+
+  useEffect(() => cancelGlide, [cancelGlide])
+
+  const panBy = useCallback((dx: number, dy: number) => {
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
+    cancelGlide()
+    apply(panByMaths(offsetRef.current, dx, dy, world, viewRef.current))
+  }, [world, apply, cancelGlide])
+
+  const glideTo = useCallback((worldPoint: Point) => {
+    if (!Number.isFinite(worldPoint.x) || !Number.isFinite(worldPoint.y)) return
+    cancelGlide()
+    const to = centerOn(worldPoint, world, viewRef.current)
+    if (reducedMotion) { apply(to); return }
+    const from = offsetRef.current
+    const start = performance.now()
+    const step = (now: number) => {
+      // glideOffset clamps elapsed time at 0 (Firefox can pass a time before start).
+      const elapsed = now - start
+      apply(glideOffset(from, to, elapsed))
+      rafRef.current = elapsed >= GLIDE_MS ? null : requestAnimationFrame(step)
+    }
+    rafRef.current = requestAnimationFrame(step)
+  }, [world, reducedMotion, apply, cancelGlide])
+
+  const bind: PanApi['bind'] = {
+    onPointerDown: (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      cancelGlide()
+      draggedRef.current = false
+      dragRef.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, from: offsetRef.current }
+    },
+    onPointerMove: (e) => {
+      const d = dragRef.current
+      if (!d || d.id !== e.pointerId) return
+      const dx = e.clientX - d.sx
+      const dy = e.clientY - d.sy
+      if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
+      if (!draggedRef.current) {
+        if (!isDrag(dx, dy)) return
+        draggedRef.current = true
+        // Capture only once it is a real drag, so a tap still reaches the hotspot.
+        try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ }
+      }
+      apply(clampPan({ x: d.from.x - dx, y: d.from.y - dy }, world, viewRef.current))
+    },
+    onPointerUp: (e) => {
+      if (dragRef.current?.id === e.pointerId) {
+        dragRef.current = null
+        try { e.currentTarget.releasePointerCapture(e.pointerId) } catch { /* not captured */ }
+      }
+    },
+    onPointerCancel: (e) => {
+      if (dragRef.current?.id === e.pointerId) dragRef.current = null
+    },
+    onKeyDown: (e) => {
+      const d = keyDelta(e.key)
+      if (!d) return
+      e.preventDefault()
+      panBy(d.x, d.y)
+    },
+  }
+
+  return { offset, viewportRef, bind, panBy, glideTo, draggedRef }
+}
