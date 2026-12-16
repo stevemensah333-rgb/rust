@@ -70,11 +70,25 @@
   stroke-width: 14px;
 }
 
-.town-sign-post {
-  stroke: var(--steel-right);
-  stroke-width: 3;
+/* Signboards: wooden posts and crossbar (sand tones, lit from the upper left), a paper plank with the
+   chunky ink border (it belongs to something you can touch), the name in Bricolage. */
+.town-post-left { fill: var(--sand-left); }
+.town-post-right { fill: var(--sand-right); }
+
+.town-sign-bar {
+  fill: var(--sand-left);
+  stroke: var(--sand-right);
+  stroke-width: 1;
+}
+
+.town-sign-rope {
+  stroke: var(--ink);
+  stroke-width: 2;
   stroke-linecap: round;
 }
+
+.town-plank-top { fill: var(--sand-top); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.town-plank-side { fill: var(--sand-right); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
 
 .town-sign-plaque {
   fill: var(--paper);
@@ -95,8 +109,9 @@
   font-family: var(--font-body);
 }
 
-.town-sign-name {
-  font-size: 18px;
+.town-sign .town-sign-name {
+  font-family: var(--font-display);
+  font-size: 20px;
   font-weight: 700;
 }
 
@@ -115,14 +130,24 @@
   fill: var(--ink);
 }
 
-/* Ambient life (Task 8): transform and opacity only, slow and small. */
+/* Ambient life (Task 8; town redesign part 2): transform and opacity only, slow and small. */
 .town-ambient g[class^='town-'] {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.town-canoe {
-  animation: town-bob 7s ease-in-out infinite alternate;
+.town-canoe-bob {
+  animation: town-bob 4.5s ease-in-out infinite alternate;
+}
+
+/* Canoes are play: a tap rocks one. No outline (they are not places), but the pointer says it reacts. */
+.town-canoe-hit {
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.town-canoe-rocking {
+  animation: town-rock 0.7s ease-in-out 2;
 }
 
 .town-walker {
@@ -133,19 +158,38 @@
   animation: town-glide 16s ease-in-out infinite alternate;
 }
 
+.town-gull-scatter-left {
+  animation: town-scatter-left 2.6s ease-out 1;
+}
+
+.town-gull-scatter-right {
+  animation: town-scatter-right 2.6s ease-out 1;
+}
+
 .town-gull-wings {
   transform-box: fill-box;
   transform-origin: center bottom;
   animation: town-flap 1.2s ease-in-out infinite alternate;
 }
 
+.town-gull-scatter .town-gull-wings {
+  animation-duration: 0.25s;
+}
+
+/* Crest lines drift along the shore (the iso x axis) and fade in and out. */
 .town-wave {
-  animation: town-swell 5s ease-in-out infinite alternate;
+  animation: town-drift 6s ease-in-out infinite alternate;
 }
 
 @keyframes town-bob {
-  from { transform: translate(-6px, 0); }
-  to { transform: translate(6px, 2px); }
+  from { transform: translate(-3px, 0) rotate(-2deg); }
+  to { transform: translate(3px, 2px) rotate(2deg); }
+}
+
+@keyframes town-rock {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(9deg) translateY(-1px); }
+  75% { transform: rotate(-9deg) translateY(1px); }
 }
 
 @keyframes town-stroll {
@@ -158,14 +202,29 @@
   to { transform: translate(60px, -10px); }
 }
 
+@keyframes town-scatter-left {
+  0% { transform: translate(0, 0); }
+  30% { transform: translate(-90px, -70px); }
+  60% { transform: translate(-60px, -40px); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes town-scatter-right {
+  0% { transform: translate(0, 0); }
+  30% { transform: translate(90px, -60px); }
+  60% { transform: translate(55px, -35px); }
+  100% { transform: translate(0, 0); }
+}
+
 @keyframes town-flap {
   from { transform: scaleY(1); }
   to { transform: scaleY(0.5); }
 }
 
-@keyframes town-swell {
-  from { opacity: 0.3; transform: translateX(-4px); }
-  to { opacity: 0.9; transform: translateX(4px); }
+@keyframes town-drift {
+  from { opacity: 0.15; transform: translate(-14px, -8px); }
+  50% { opacity: 0.9; }
+  to { opacity: 0.15; transform: translate(14px, 8px); }
 }
 
 .town-ambient-still *,
@@ -224,8 +283,7 @@
 }
 
 /* Hover or keyboard focus on a place: the art lifts and the sign swings once. The hit area
-   (.town-hit, outside the lift) stays put. Part 2 sets the sign's transform-origin on [data-sign]
-   when the signs become boards on posts. */
+   (.town-hit, outside the lift) stays put. */
 .town-hit polygon {
   fill: transparent;
   stroke: transparent;
@@ -242,6 +300,7 @@
   transform: translateY(-4px);
 }
 
+/* The hanging planks swing from the crossbar at the top of the posts: the top of the [data-sign] box. */
 [data-sign] {
   transform-box: fill-box;
   transform-origin: 50% 0;
@@ -306,7 +365,7 @@
   pointer-events: auto;
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .town-edge:not([aria-disabled='true']) {
     opacity: 1;
     pointer-events: auto;
@@ -519,4 +578,22 @@
 
 .town-card-status {
   display: block;
+}
+
+/* The zinc gleam: one bright band across a place the first time it is restored. Never under reduced motion. */
+.town-gleam-band {
+  fill: var(--zinc-spark);
+  opacity: 0.85;
+  animation: town-gleam 600ms ease-in-out 1 both;
+}
+
+@keyframes town-gleam {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--gleam-x)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .town-gleam {
+    display: none;
+  }
 }

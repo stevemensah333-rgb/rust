@@ -3,8 +3,8 @@
 // bridge spans it along y. The plate girder under the road and both trusses
 // are steel, so they rust. The abutments are concrete. Local origin is the
 // bridge's tile. All sizes are Game values.
-import { type Bar, type Face, type StructureArtProps, type StructureShape, PALE, barPoints, box, boxOutline, facePoints, maskFor, strut } from './geometry'
-import { PlainBox, SteelFace } from './parts'
+import { type Bar, type Face, type StructureArtProps, type V3, type StructureShape, PALE, barPoints, box, boxOutline, facePoints, maskFor, strut } from './geometry'
+import { PlainBox, SteelFace, WARN_LEVEL, WarningSign } from './parts'
 
 const MASK = maskFor(1)
 
@@ -39,6 +39,9 @@ const TRUSS_BARS: readonly Bar[] = (() => {
 const FAR = trussFace(X0 + 0.03)
 const NEAR = trussFace(X1 - 0.03)
 
+/** A leaning warning sign on the near bank, while the bridge is unfixed. */
+const WARN: V3 = [X1 + 0.25, 0.85, 0]
+
 export function Bridge({ level }: StructureArtProps) {
   return (
     <g className="town-structure">
@@ -54,6 +57,7 @@ export function Bridge({ level }: StructureArtProps) {
         {/* The road: plain concrete on top of the girder. */}
         <polygon points={facePoints(GIRDER.top)} fill={PALE.top} />
       </g>
+      {level >= WARN_LEVEL && <WarningSign at={WARN} lean={-10} />}
       <g data-part="truss">
         <SteelFace face={NEAR} tone="right" level={level} mask={MASK} bars={TRUSS_BARS} />
       </g>
@@ -64,5 +68,5 @@ export function Bridge({ level }: StructureArtProps) {
 export const bridgeShape: StructureShape = {
   outline: [...boxOutline(GIRDER), ...TRUSS_BARS.map((b) => barPoints(FAR, b)), ...TRUSS_BARS.map((b) => barPoints(NEAR, b))],
   sign: [X1 - 0.03, 0, DECK_Z + TRUSS_H],
-  post: 16,
+  post: 44,
 }

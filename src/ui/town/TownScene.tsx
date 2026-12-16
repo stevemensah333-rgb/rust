@@ -1,5 +1,5 @@
 // The town's world: one SVG at world size, moved by a translate (design §5).
-// Panning changes only the group's transform: the world inside is memoised,
+// Panning changes only the SVG's CSS transform (a composited layer): the world inside is memoised,
 // so the art never re-renders while the view moves (Task 9 measures this).
 import { memo } from 'react'
 import type { JSX, ReactNode } from 'react'
@@ -27,10 +27,13 @@ interface WorldProps {
   onFocusPlace: (p: Point) => void
   /** Ambient life, drawn over the scenery and under the structures. Pass a memoised element. */
   ambient?: ReactNode
+  /** The place the zinc gleam is sweeping across, just restored (null: none). */
+  gleamId?: TownStructureId | null
+  onGleamDone?: () => void
 }
 
 /** Everything in the world. Memoised: keep the props stable and panning never re-renders it. */
-const World = memo(function World({ views, restoring, onComingSoon, onFocusPlace, ambient }: WorldProps) {
+const World = memo(function World({ views, restoring, onComingSoon, onFocusPlace, ambient, gleamId = null, onGleamDone }: WorldProps) {
   return (
     <>
       <StaticTerrain />
@@ -42,6 +45,8 @@ const World = memo(function World({ views, restoring, onComingSoon, onFocusPlace
           view={restoring && restoring.id === v.structure.id ? { ...v, level: restoring.level } : v}
           onComingSoon={onComingSoon}
           onFocusPlace={onFocusPlace}
+          gleam={gleamId === v.structure.id}
+          onGleamDone={onGleamDone}
         />
       ))}
     </>
@@ -57,9 +62,10 @@ export function TownScene({ offset, ...world }: WorldProps & { offset: Point }):
       height={town.world.h}
       viewBox={`0 0 ${town.world.w} ${town.world.h}`}
       role="group"
-      style={{ display: 'block' }}
+      // The pan moves the whole drawing as one composited layer (will-change), so a drag never repaints the art.
+      style={{ display: 'block', transform: `translate(${-x}px, ${-y}px)`, willChange: 'transform' }}
     >
-      <g transform={`translate(${-x} ${-y})`} data-pan-x={x} data-pan-y={y}>
+      <g data-pan-x={x} data-pan-y={y}>
         <World {...world} />
       </g>
     </svg>

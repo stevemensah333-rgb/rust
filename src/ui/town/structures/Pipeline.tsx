@@ -5,7 +5,7 @@
 // rust colours mean corrosion only, so no yellow-orange here. Local origin is
 // the pipeline's tile. All sizes are Game values.
 import { type StructureArtProps, type StructureShape, type V3, PALE, box, boxOutline, iso, maskFor } from './geometry'
-import { PlainBox, SteelBox } from './parts'
+import { PlainBox, SteelBox, WARN_LEVEL, WarningSign } from './parts'
 
 const MASK = maskFor(3)
 
@@ -29,19 +29,6 @@ const SIGNS: readonly V3[] = [
   [0.45, 0.32, 0],
 ]
 
-function WarningSign({ at }: { at: V3 }) {
-  const [x, y] = iso(at)
-  const top = y - 34
-  return (
-    <g data-part="warning-sign">
-      <line x1={x} y1={y} x2={x} y2={top + 10} stroke="var(--steel-right)" strokeWidth={2.5} strokeLinecap="round" />
-      <path d={`M${x} ${top - 9} L${x + 11} ${top + 10} L${x - 11} ${top + 10} Z`} fill="var(--paper)" stroke="var(--ink)" strokeWidth={1.5} strokeLinejoin="round" />
-      <rect x={x - 1.3} y={top - 2} width={2.6} height={7} rx={1.2} fill="var(--ink)" />
-      <circle cx={x} cy={top + 7.2} r={1.5} fill="var(--ink)" />
-    </g>
-  )
-}
-
 export function Pipeline({ level }: StructureArtProps) {
   return (
     <g className="town-structure">
@@ -58,9 +45,7 @@ export function Pipeline({ level }: StructureArtProps) {
         <circle cx={VALVE[0]} cy={VALVE[1]} r={7} fill="none" stroke="var(--steel-right)" strokeWidth={2.5} />
         <path d={`M${VALVE[0] - 7} ${VALVE[1]} H${VALVE[0] + 7} M${VALVE[0]} ${VALVE[1] - 7} V${VALVE[1] + 7}`} stroke="var(--steel-right)" strokeWidth={1.5} />
       </g>
-      {SIGNS.map((s, i) => (
-        <WarningSign key={i} at={s} />
-      ))}
+      {level >= WARN_LEVEL && SIGNS.map((s, i) => <WarningSign key={i} at={s} lean={i ? 7 : -9} />)}
     </g>
   )
 }

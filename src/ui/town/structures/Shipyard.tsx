@@ -1,10 +1,10 @@
 // The shipyard (design §5): a steel boat hull up on a concrete slipway that
 // runs down into the harbour basin, with a harbour-blue gantry crane beside
-// it. Only the hull is bare steel, so only the hull rusts; the crane is
+// it. Only the hull (sides, bow and deck) is bare steel, so only the hull rusts; the crane is
 // painted and the slipway is concrete. Local origin is the shipyard's tile;
 // the basin shore is at local y 1.5. All sizes are Game values.
 import { type StructureArtProps, type StructureShape, type V3, PAINT, PALE, SAND, box, boxOutline, facePoints, iso, maskFor, poly } from './geometry'
-import { PlainBox, SteelFace } from './parts'
+import { PlainBox, SteelFace, SteelPoly, WARN_LEVEL, WarningSign } from './parts'
 
 const MASK = maskFor(0)
 
@@ -48,6 +48,9 @@ const JIB = box(-0.85, 0.25, CRANE_H, 1.55, 0.09, 8)
 const HOOK_TOP = iso([0.45, 0.3, CRANE_H])
 const HOOK_BOTTOM = iso([0.45, 0.3, HZ + HH + 26])
 
+/** A leaning warning sign on the yard beside the slip, while the hull is unfixed. */
+const WARN: V3 = [1.25, 0.55, 0]
+
 export function Shipyard({ level }: StructureArtProps) {
   return (
     <g className="town-structure">
@@ -66,11 +69,12 @@ export function Shipyard({ level }: StructureArtProps) {
       <g data-part="hull">
         <SteelFace face={HULL.left} tone="left" level={level} mask={MASK} />
         <SteelFace face={HULL.right} tone="right" level={level} mask={MASK} offset={60} />
-        <polygon points={BOW_SIDE} fill="var(--steel-right)" />
-        <polygon points={DECK} fill="var(--steel-top)" />
+        <SteelPoly points={BOW_SIDE} tone="right" level={level} mask={MASK} offset={30} />
+        <SteelPoly points={DECK} tone="top" level={level} mask={MASK} offset={120} />
         <PlainBox b={WHEELHOUSE} tones={PALE} />
         <polygon points={WINDOW} fill="var(--ink)" opacity={0.6} />
       </g>
+      {level >= WARN_LEVEL && <WarningSign at={WARN} lean={10} />}
       <g data-part="crane">
         <PlainBox b={BEAM} tones={PAINT} />
         <PlainBox b={LEG_FRONT} tones={PAINT} />
@@ -96,5 +100,5 @@ export const shipyardShape: StructureShape = {
     ...boxOutline(JIB),
   ],
   sign: [-0.8, 0.3, CRANE_H + 8],
-  post: 14,
+  post: 24,
 }

@@ -6,14 +6,27 @@
 // base steel tone shaded by the face's angle keeps the rust in the same light
 // as the metal: steel-top under 25% ink is about steel-left, under 50% about
 // steel-right. Every SteelFace carries data-steel, so rust colours only ever
-// sit inside steel.
+// sit inside steel. Vertical (and down-sloping) faces also weep rust streaks
+// that run off their bottom edge onto what is below; the streaks belong to the
+// steel, so they sit inside its data-steel group too.
 import { useId } from 'react'
 import type { RustMask } from '../../rust/rustStage'
 import { RustPlate } from '../../rust/RustPlate'
-import { type Bar, type Box, type Face, type Tones, facePoints, faceFrame } from './geometry'
+import { type Bar, type Box, type Face, type Tones, type V3, facePoints, faceFrame, iso } from './geometry'
+import { streakPath, streakSpots, visibleStreaks } from './streaks'
 
-/** Game value: screen px per mask unit, so pits and flakes read at town scale. */
-const PLATE_SCALE = 0.5
+/** Game value: screen px per mask unit, so pits and flakes read at town scale and a face shows many patches. */
+const PLATE_SCALE = 0.4
+
+/** Game values: past WASH_FROM, a rust stain spreads under the patches, up to WASH_MAX opacity at level 1. */
+const WASH_FROM = 0.5
+const WASH_MAX = 0.65
+
+/** How strong the general rust stain is at a level (0 below WASH_FROM). */
+export function washOpacity(level: number): number {
+  if (!Number.isFinite(level) || level <= WASH_FROM) return 0
+  return Math.min(1, (level - WASH_FROM) / (1 - WASH_FROM)) * WASH_MAX
+}
 /** Game value: the plate starts this far outside the face, so its rounded corners never show. */
 const PAD = 10
 
@@ -45,6 +58,10 @@ export function SteelFace({ face, tone, level, mask, bars, offset = 0 }: SteelFa
   const start = -PAD - (offset % pw)
   const cols = Math.ceil((w - start + PAD) / pw)
   const rows = Math.ceil((h + 2 * PAD) / ph)
+  // Streaks only run down a face whose height points downhill (sides, roof slopes), never across a top.
+  const downhill = face.b[2] < face.o[2]
+  const anchors = bars ? postAnchors(bars, h) : undefined
+  const streaks = downhill && (!bars || (anchors && anchors.length > 0)) ? visibleStreaks(streakSpots(w, h, offset + w + h, anchors), level) : []
   const rects = (fill: string, opacity?: number) =>
     shapes.map((b, i) => (
       <rect key={i} x={b.x.toFixed(2)} y={b.y.toFixed(2)} width={b.w.toFixed(2)} height={b.h.toFixed(2)} transform={barTransform(matrix, b)} fill={fill} opacity={opacity} />
@@ -56,6 +73,7 @@ export function SteelFace({ face, tone, level, mask, bars, offset = 0 }: SteelFa
         <>
           <clipPath id={clip}>{rects('#000')}</clipPath>
           <g clipPath={`url(#${clip})`}>
+            {washOpacity(level) > 0 && <g>{rects('var(--rust-2)', washOpacity(level))}</g>}
             <g transform={matrix}>
               {Array.from({ length: cols * rows }, (_, i) => {
                 const c = i % cols
@@ -71,8 +89,62 @@ export function SteelFace({ face, tone, level, mask, bars, offset = 0 }: SteelFa
         </>
       )}
       {SHADE[tone] > 0 && rects('var(--ink)', SHADE[tone])}
+      {streaks.length > 0 && (
+        <g transform={matrix} data-part="streaks">
+          {streaks.map((st, i) => (
+            <path key={i} d={streakPath(st)} fill="var(--rust-2)" opacity={0.8} />
+          ))}
+          {streaks.map((st, i) => (
+            <path key={`c${i}`} d={streakPath({ ...st, w: st.w * 0.45 })} fill="var(--rust-3)" opacity={0.85} />
+          ))}
+        </g>
+      )}
     </g>
   )
+}
+
+/**
+ * A rusting steel polygon of any shape (a pointed deck, a bow side), textured in screen px rather than along a
+ * face. Same layers as SteelFace: clean steel, rust clipped to it, then the tone's ink shade.
+ */
+export function SteelPoly({ points, tone, level, mask, offset = 0 }: { points: string; tone: Tone; level: number; mask: RustMask; offset?: number }) {
+  const clip = useId()
+  const xy = points.trim().split(/\s+/).map((p) => p.split(',').map(Number) as [number, number])
+  const x0 = Math.min(...xy.map((p) => p[0])) - PAD
+  const y0 = Math.min(...xy.map((p) => p[1])) - PAD
+  const x1 = Math.max(...xy.map((p) => p[0])) + PAD
+  const y1 = Math.max(...xy.map((p) => p[1])) + PAD
+  const pw = mask.width * PLATE_SCALE
+  const ph = mask.height * PLATE_SCALE
+  const sx = x0 - (offset % pw)
+  const cols = Math.ceil((x1 - sx) / pw)
+  const rows = Math.ceil((y1 - y0) / ph)
+  return (
+    <g data-steel="">
+      <polygon points={points} fill="var(--steel-top)" />
+      {level > 0 && (
+        <>
+          <clipPath id={clip}>
+            <polygon points={points} />
+          </clipPath>
+          <g clipPath={`url(#${clip})`}>
+            {washOpacity(level) > 0 && <polygon points={points} fill="var(--rust-2)" opacity={washOpacity(level)} />}
+            {Array.from({ length: cols * rows }, (_, i) => (
+              <g key={i} transform={`translate(${(sx + (i % cols) * pw).toFixed(1)} ${(y0 + Math.floor(i / cols) * ph).toFixed(1)})`}>
+                <RustPlate mask={mask} level={level} title="" width={pw} height={ph} bare />
+              </g>
+            ))}
+          </g>
+        </>
+      )}
+      {SHADE[tone] > 0 && <polygon points={points} fill="var(--ink)" opacity={SHADE[tone]} />}
+    </g>
+  )
+}
+
+/** The streak anchors of a face drawn as bars: the bottoms of its upright posts (railings). None for struts. */
+function postAnchors(bars: readonly Bar[], h: number): number[] {
+  return bars.filter((b) => !b.rot && b.w <= 6 && b.y + b.h >= h - 0.5 && b.h >= h * 0.6).map((b) => b.x + b.w / 2)
 }
 
 /** A rusting steel box: its left and right faces and its top. */
@@ -96,3 +168,23 @@ export function PlainBox({ b, tones }: { b: Box; tones: Tones }) {
     </g>
   )
 }
+
+/**
+ * A small warning sign on a post, leaning as old signs do: paper and ink with a "!" mark, never yellow
+ * (rust colours mean corrosion only). Shown only while the place is unfixed.
+ */
+export function WarningSign({ at, lean = -8 }: { at: V3; lean?: number }) {
+  const [x, y] = iso(at)
+  const top = y - 34
+  return (
+    <g data-part="warning-sign" transform={`rotate(${lean} ${x.toFixed(1)} ${y.toFixed(1)})`}>
+      <line x1={x} y1={y} x2={x} y2={top + 10} stroke="var(--steel-right)" strokeWidth={2.5} strokeLinecap="round" />
+      <path d={`M${x} ${top - 9} L${x + 11} ${top + 10} L${x - 11} ${top + 10} Z`} fill="var(--paper)" stroke="var(--ink)" strokeWidth={1.5} strokeLinejoin="round" />
+      <rect x={x - 1.3} y={top - 2} width={2.6} height={7} rx={1.2} fill="var(--ink)" />
+      <circle cx={x} cy={top + 7.2} r={1.5} fill="var(--ink)" />
+    </g>
+  )
+}
+
+/** Game value: below this corrosion level a place counts as fixed, and its warning signs come down. */
+export const WARN_LEVEL = 0.3

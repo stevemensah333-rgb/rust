@@ -145,3 +145,21 @@ export interface StructureShape {
   /** Game value: the post's length in px, from the structure up to the sign. */
   post: number
 }
+
+/** The box round a structure's outline shapes (local px), plus the top of its sign post. */
+export function outlineBounds(shape: StructureShape): { x: number; y: number; w: number; h: number } {
+  const xs: number[] = []
+  const ys: number[] = []
+  for (const pts of shape.outline) {
+    for (const pair of pts.trim().split(/\s+/)) {
+      const [x, y] = pair.split(',').map(Number)
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        xs.push(x!)
+        ys.push(y!)
+      }
+    }
+  }
+  const x0 = Math.min(...xs)
+  const y0 = Math.min(...ys)
+  return { x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 }
+}

@@ -75,5 +75,5 @@ export const pierShape: StructureShape = {
     ...END_BARS.map((b) => barPoints(END_FACE, b)),
   ],
   sign: [X1 - INSET, 1.2, TOP + RAIL_H],
-  post: 30,
+  post: 44,
 }

@@ -34,6 +34,29 @@ describe('the five structures', () => {
     expect(draw(Pier, 0.5)).toContain('data-part="railing"')
   })
 
+  it('unfixed playable places show leaning warning signs; restored ones take them down', () => {
+    for (const Art of [Shipyard, Bridge, Pipeline]) {
+      expect(draw(Art, 0.9)).toMatch(/data-part="warning-sign" transform="rotate\(-?\d/)
+      expect(draw(Art, 0)).not.toContain('data-part="warning-sign"')
+    }
+  })
+
+  it('heavy rust weeps streaks that sit inside the steel; clean steel has none', () => {
+    for (const Art of [Shipyard, Bridge, Pipeline, Pier, Market]) {
+      const svg = draw(Art, 0.95)
+      expect(svg).toContain('data-part="streaks"')
+      // Every streak group is inside a data-steel group (the "rust only on steel" rule).
+      const steel = svg.split('<g data-steel="">').slice(1)
+      expect(steel.some((g) => g.includes('data-part="streaks"'))).toBe(true)
+      expect(draw(Art, 0)).not.toContain('data-part="streaks"')
+    }
+  })
+
+  it("the shipyard's deck and bow rust with the hull", () => {
+    const hull = draw(Shipyard, 0.9).split('data-part="hull"')[1]!.split('data-part="crane"')[0]!
+    expect(hull.split('data-steel=""').length - 1).toBe(4)
+  })
+
   it('the pipeline warning signs use no rust colours', () => {
     const signs = draw(Pipeline, 0.8).match(/<g data-part="warning-sign".*?<\/g>/g) ?? []
     expect(signs.length).toBeGreaterThan(0)
@@ -55,7 +78,7 @@ describe('StructureHotspot', () => {
     expect(ship).toContain('href="#/mission/shipyard"')
     expect(ship).toContain(`aria-label="${view('shipyard').label}"`)
     expect(ship).toContain('data-structure="shipyard"')
-    expect(ship).toContain('data-level="0.65"')
+    expect(ship).toContain('data-level="0.90"')
 
     const pier = render('pier')
     expect(pier).toContain('role="button"')
@@ -63,6 +86,26 @@ describe('StructureHotspot', () => {
     expect(pier).toContain('tabindex="0"')
     expect(pier).toContain(`aria-label="${view('pier').label}"`)
     expect(pier).not.toContain('href')
+  })
+
+  it('the signboard shows earned stars filled and the rest open, and hangs a Coming soon plank on locked places', () => {
+    const seeded = structureViews(town, [{ id: 'explore:shipyard', profileId: 'explore', missionId: 'shipyard', status: 'solved', stars: 2, checkpoint: null, predictions: [], updatedAt: 0, schemaVersion: 1 }])
+    const ship = renderToStaticMarkup(
+      createElement('svg', null, createElement(StructureHotspot, { view: seeded.find((v) => v.structure.id === 'shipyard')!, onComingSoon: () => {}, onFocusPlace: () => {} })),
+    )
+    expect(ship.match(/data-star="earned"/g)).toHaveLength(2)
+    expect(ship.match(/data-star="open"/g)).toHaveLength(1)
+    expect(render('pier')).toContain('town-sign-hang')
+    expect(render('pier')).not.toContain('data-star')
+    expect(render('bridge')).not.toContain('town-sign-hang')
+  })
+
+  it('draws the zinc gleam only when asked', () => {
+    const v = view('shipyard')
+    const html = (gleam: boolean) =>
+      renderToStaticMarkup(createElement('svg', null, createElement(StructureHotspot, { view: v, onComingSoon: () => {}, onFocusPlace: () => {}, gleam })))
+    expect(html(false)).not.toContain('data-gleam')
+    expect(html(true)).toContain('data-gleam')
   })
 
   it('the name sign shows the name, and Coming soon on a locked structure', () => {

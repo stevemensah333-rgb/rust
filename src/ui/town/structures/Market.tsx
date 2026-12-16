@@ -64,5 +64,5 @@ export function Market({ level }: StructureArtProps) {
 export const marketShape: StructureShape = {
   outline: [...boxOutline(FLOOR), facePoints(BACK), facePoints(FRONT), ...POSTS.flatMap(boxOutline)],
   sign: [0, 0, RIDGE],
-  post: 16,
+  post: 30,
 }

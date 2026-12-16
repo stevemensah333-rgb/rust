@@ -12,6 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { MouseEvent, RefObject } from 'react'
 import { strings } from '../../content/strings'
 import { town } from '../../content/town'
+import type { TownStructureId } from '../../content/types'
 import { CaretDownIcon } from '@phosphor-icons/react/dist/csr/CaretDown'
 import { CaretLeftIcon } from '@phosphor-icons/react/dist/csr/CaretLeft'
 import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight'
@@ -153,13 +154,18 @@ export function TownScreen() {
     if (loaded && parseRestored(window.location.hash) !== null) history.replaceState(null, '', '#/')
   }, [loaded])
 
+  // The zinc gleam sweeps once across the place just restored; under reduced motion there is no sweep.
+  const [gleamId, setGleamId] = useState<TownStructureId | null>(null)
+  const onGleamDone = useCallback(() => setGleamId(null), [])
   const targetName = target?.name
+  const targetId = target?.structure.id
   const onDone = useCallback(() => {
     if (targetName === undefined) return
     setPlayed(true)
     say(strings.town.restored(targetName))
     sound.play('chime')
-  }, [targetName, say])
+    if (!reducedMotion && targetId !== undefined) setGleamId(targetId)
+  }, [targetName, targetId, say, reducedMotion])
   const restoring = useRestore({ target, reducedMotion, onDone })
 
   // Glide to the place being restored: when it first appears, or when the scene comes back mid-restore.
@@ -232,7 +238,16 @@ export function TownScreen() {
               }}
             >
               {progress !== null && (
-                <TownScene views={views} offset={offset} restoring={restoring} onComingSoon={onComingSoon} onFocusPlace={onFocusPlace} ambient={ambient} />
+                <TownScene
+                  views={views}
+                  offset={offset}
+                  restoring={restoring}
+                  onComingSoon={onComingSoon}
+                  onFocusPlace={onFocusPlace}
+                  ambient={ambient}
+                  gleamId={gleamId}
+                  onGleamDone={onGleamDone}
+                />
               )}
             </div>
             {mentor}
