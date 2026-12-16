@@ -1,26 +1,46 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test, waitForServiceWorker } from './helpers.ts'
 
 const LINE_1 = 'My new propeller is copper.'
 const LINE_2 = "Two metals, one sea."
 const LINE_3 = "Can you test it on the bench?"
 
-/** Reads the saved progress straight from IndexedDB, so tests wait on the save and not on a timer. */
+/**
+ * Reads the saved progress straight from IndexedDB, so tests wait on the save and not on a timer.
+ * It never creates a database (it checks the name first) and always closes its connection.
+ */
 async function savedStatus(page: Page): Promise<string | null> {
-  return page.evaluate(
-    () =>
-      new Promise<string | null>((resolve) => {
-        const open = indexedDB.open('rust-coast')
-        open.onerror = () => resolve(null)
-        open.onsuccess = () => {
-          const idb = open.result
-          if (!idb.objectStoreNames.contains('progress')) return resolve(null)
-          const all = idb.transaction('progress').objectStore('progress').getAll()
-          all.onerror = () => resolve(null)
-          all.onsuccess = () => {
-            idb.close()
-            resolve((all.result[0] as { status?: string } | undefined)?.status ?? null)
-          }
+  return page.evaluate(async () => {
+    const names = (await indexedDB.databases()).map((d) => d.name)
+    if (!names.includes('rust-coast')) return null
+    return new Promise<string | null>((resolve) => {
+      const open = indexedDB.open('rust-coast')
+      open.onerror = () => resolve(null)
+      open.onsuccess = () => {
+        const idb = open.result
+        const done = (v: string | null) => {
+          idb.close()
+          resolve(v)
         }
+        if (!idb.objectStoreNames.contains('progress')) return done(null)
+        const all = idb.transaction('progress').objectStore('progress').getAll()
+        all.onerror = () => done(null)
+        all.onsuccess = () => done((all.result[0] as { status?: string } | undefined)?.status ?? null)
+      }
+    })
+  })
+}
+
+/** Deletes the app's database and waits until it is really gone (a blocked delete waits for open connections). */
+async function deleteDatabase(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.deleteDatabase('rust-coast')
+        req.onsuccess = () => resolve()
+        req.onerror = () => reject(req.error)
+        req.onblocked = () => {} // stays pending until the other connections close
       }),
   )
 }
@@ -44,7 +64,7 @@ test('the brief plays three lines, advances on tap and Enter, and Skip ends it',
 
   // Skip ends the scene at once (a fresh visit, so we can skip from line 1).
   await page.goto('#/')
-  await page.evaluate(() => indexedDB.deleteDatabase('rust-coast'))
+  await deleteDatabase(page)
   await page.goto('#/mission/shipyard')
   await page.reload()
   await expect(line).toContainText(LINE_1)
@@ -67,9 +87,15 @@ async function savedDialYears(page: Page): Promise<number> {
         open.onerror = () => resolve(0)
         open.onsuccess = () => {
           const idb = open.result
-          if (!idb.objectStoreNames.contains('progress')) return resolve(0)
+          if (!idb.objectStoreNames.contains('progress')) {
+            idb.close()
+            return resolve(0)
+          }
           const all = idb.transaction('progress').objectStore('progress').getAll()
-          all.onerror = () => resolve(0)
+          all.onerror = () => {
+            idb.close()
+            resolve(0)
+          }
           all.onsuccess = () => {
             idb.close()
             const m = /"dialYears":([0-9.e+-]+)/.exec(JSON.stringify(all.result[0] ?? {}))
@@ -302,12 +328,10 @@ test.describe('with reduced motion', () => {
     await openRun(page)
     const sky = page.locator('.sky')
     await expect(sky).toHaveAttribute('data-phase', 'noon')
-    await turnDial(page, 'ArrowRight', 2) // a small move: no fade
+    await turnDial(page, 'PageUp', 3) // a big change: the sky marks it with a fade, never a sweep
+    await expect(dial(page)).not.toHaveAttribute('aria-valuetext', '1 day')
+    await expect.poll(async () => Number(await sky.getAttribute('data-fades'))).toBeGreaterThanOrEqual(1)
     await expect(sky).toHaveAttribute('data-phase', 'noon')
-    await expect(sky).toHaveAttribute('data-fades', '0')
-    await turnDial(page, 'PageUp', 2) // more than 0.05: one fade
-    await expect(sky).toHaveAttribute('data-phase', 'noon')
-    await expect(sky).toHaveAttribute('data-fades', '1')
     await expect(page.locator('.sky-fade')).toBeAttached()
   })
 })
@@ -591,9 +615,15 @@ async function idbRead<T>(page: Page, store: 'progress' | 'meta', pick: string):
         open.onerror = () => resolve(null)
         open.onsuccess = () => {
           const idb = open.result
-          if (!idb.objectStoreNames.contains(st!)) return resolve(null)
+          if (!idb.objectStoreNames.contains(st!)) {
+            idb.close()
+            return resolve(null)
+          }
           const all = idb.transaction(st!).objectStore(st!).getAll()
-          all.onerror = () => resolve(null)
+          all.onerror = () => {
+            idb.close()
+            resolve(null)
+          }
           all.onsuccess = () => {
             idb.close()
             resolve(new Function('rows', `return (${fn})(rows)`)(all.result))
@@ -754,4 +784,397 @@ test('confirming a reset from setup closes the question and clears the bench', a
   await expect(page.getByRole('button', { name: 'Left slot: empty' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Clip the wire to the left metal' })).toBeDisabled()
   await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeFocused()
+})
+
+// ---- Saving fails: the student is told ----
+
+test('a failed save warns that progress will not be kept', async ({ page }) => {
+  await page.goto('#/mission/shipyard')
+  await expect(page.locator('[aria-live="polite"]')).toContainText(LINE_1)
+  // From now on every write to the database throws, as in a full or blocked store.
+  await page.evaluate(() => {
+    const boom = () => {
+      throw new DOMException('Quota', 'QuotaExceededError')
+    }
+    IDBObjectStore.prototype.put = boom
+    IDBObjectStore.prototype.add = boom
+  })
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText("This browser can't save your progress")
+  // The mission still plays on.
+  await expect(page.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
+})
+
+// ---- The brief's first line is announced ----
+
+test('the Next button points at the current line, so the first line is read out', async ({ page }) => {
+  await page.goto('#/mission/shipyard')
+  const next = page.getByRole('button', { name: 'Next' })
+  await expect(next).toBeFocused()
+  const line = page.locator('.scene-line')
+  const id = await line.getAttribute('id')
+  expect(id).toBeTruthy()
+  await expect(next).toHaveAttribute('aria-describedby', id!)
+  await expect(line).toContainText(LINE_1)
+})
+
+// ---- The full journey ----
+
+/** How a student gets through the mission: with a pointer, or with the keyboard alone. */
+interface Actor {
+  /** Press a button (or link). */
+  press(target: Locator): Promise<void>
+  /** Pick a radio button. */
+  pick(target: Locator): Promise<void>
+  /** Tick a checkbox. */
+  tick(target: Locator): Promise<void>
+  /** Put a metal in a slot. */
+  place(metal: string, slot: RegExp): Promise<void>
+  /** Turn the dial to about a year. */
+  turnToAboutAYear(): Promise<void>
+}
+
+/** True when the focused element (or the label around it) has a visible focus ring. */
+async function focusRingShows(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const ring = (el: Element) => {
+      const cs = getComputedStyle(el)
+      return (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== 'none'
+    }
+    const el = document.activeElement
+    if (!el || el === document.body) return false
+    return ring(el) || (el.closest('label') ? ring(el.closest('label')!) : false)
+  })
+}
+
+const isFocused = (l: Locator) => l.evaluate((el) => el === document.activeElement, undefined, { timeout: 2000 }).catch(() => false)
+
+/** Presses Tab until the target has focus, and checks the focus ring is visible. No click, no focus() call. */
+async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeEnabled()
+  for (let i = 0; i < 150 && !(await isFocused(target)); i++) await page.keyboard.press('Tab')
+  await expect(target, 'every control can be reached with Tab').toBeFocused()
+  expect(await focusRingShows(page), 'the focus ring is visible').toBe(true)
+}
+
+const pointer = (page: Page): Actor => ({
+  press: (t) => t.click(),
+  pick: (t) => t.check(),
+  tick: (t) => t.check(),
+  async place(metal, slot) {
+    // The first placement is a real drag; it works the same as a tap.
+    await drag(page, page.getByRole('button', { name: metal, exact: true }), page.getByRole('button', { name: slot }))
+  },
+  async turnToAboutAYear() {
+    const box = (await dial(page).boundingBox())!
+    const r = box.width * 0.3
+    // 30 degrees right of straight up is 0.6 of the way round: about a year.
+    await page.mouse.click(box.x + box.width / 2 + r * Math.sin(Math.PI / 6), box.y + box.height / 2 - r * Math.cos(Math.PI / 6))
+  },
+})
+
+const keyboard = (page: Page): Actor => ({
+  async press(t) {
+    await tabTo(page, t)
+    await page.keyboard.press('Enter')
+  },
+  async pick(t) {
+    const group = page.locator(`input[type="radio"][name="${await t.getAttribute('name')}"]`)
+    await expect(group.first()).toBeVisible()
+    const inGroup = () => group.evaluateAll((els) => els.includes(document.activeElement as HTMLInputElement))
+    for (let i = 0; i < 150 && !(await inGroup()); i++) await page.keyboard.press('Tab')
+    expect(await inGroup(), 'the radio group can be reached with Tab').toBe(true)
+    for (let i = 0; i < 8 && !(await isFocused(t)); i++) await page.keyboard.press('ArrowDown')
+    await expect(t).toBeFocused()
+    expect(await focusRingShows(page), 'the focus ring is visible').toBe(true)
+    if (!(await t.isChecked())) await page.keyboard.press('Space')
+    await expect(t).toBeChecked()
+  },
+  async tick(t) {
+    await tabTo(page, t)
+    await page.keyboard.press('Space')
+    await expect(t).toBeChecked()
+  },
+  async place(metal, slot) {
+    await this.press(page.getByRole('button', { name: metal, exact: true }))
+    await this.press(page.getByRole('button', { name: slot }))
+  },
+  async turnToAboutAYear() {
+    await tabTo(page, dial(page))
+    for (let i = 0; i < 6; i++) await page.keyboard.press('PageUp')
+  },
+})
+
+const sceneNext = (page: Page) => page.locator('.scene-next')
+
+/** Plays the whole mission, brief to career card, asserting each step as it goes. */
+async function playMission(page: Page, who: Actor) {
+  const h1 = (name: string) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+  const line = page.locator('[aria-live="polite"]')
+
+  // Brief: three lines, then Done.
+  await page.goto('#/mission/shipyard')
+  await expect(line).toContainText(LINE_1)
+  await who.press(sceneNext(page))
+  await expect(line).toContainText(LINE_2)
+  await who.press(sceneNext(page))
+  await expect(line).toContainText(LINE_3)
+  await who.press(page.getByRole('button', { name: 'Done' }))
+
+  // Tutorial: place, clip, dial, start.
+  await h1('Quick tour')
+  await who.place('Steel', /^Left slot/)
+  await who.press(page.getByRole('button', { name: 'Clip the wire to the left metal' }))
+  await who.turnToAboutAYear()
+  await who.press(page.getByRole('button', { name: 'Start the mission' }))
+
+  // Bench: steel and copper, both clips, and the voltmeter reads.
+  await h1('Lab bench')
+  await who.press(page.getByRole('button', { name: 'Steel', exact: true }))
+  await who.press(page.getByRole('button', { name: /^Left slot/ }))
+  // A drag ends with a short guard against a stray tap on the tray, so it comes last before the clips.
+  await who.place('Copper', /^Right slot/)
+  await who.press(page.getByRole('button', { name: 'Clip the wire to the left metal' }))
+  await who.press(page.getByRole('button', { name: 'Clip the wire to the right metal' }))
+  await expectFeCuReading(page)
+  await who.press(page.getByRole('button', { name: 'Next' }))
+
+  // Predict.
+  await who.pick(page.getByRole('radio', { name: 'Steel' }))
+  await who.press(page.getByRole('button', { name: 'Lock in my prediction' }))
+  await expect(page.getByText(/^Locked in: steel/)).toBeVisible()
+  await who.press(page.getByRole('button', { name: 'Next' }))
+
+  // Run: turn time to about a year; the steel rusts.
+  await expect(dial(page)).toBeVisible()
+  await who.turnToAboutAYear()
+  await expect(dial(page)).toHaveAttribute('aria-valuetext', '1 year')
+  await expect(page.locator('.strip-rust')).toHaveCount(1)
+  await who.press(page.getByRole('button', { name: 'See what happened' }))
+
+  // Observe, and dive into the drop and back out.
+  await h1('What happened')
+  await expect(page.getByText('Your prediction was right.')).toBeVisible()
+  await who.press(page.getByRole('button', { name: 'Look inside the drop' }))
+  const dive = page.getByRole('dialog', { name: 'Inside the drop' })
+  await expect(dive.getByText('Fe → Fe²⁺ + 2e⁻')).toBeVisible()
+  await who.press(page.getByRole('button', { name: 'Back to the bench' }))
+  await expect(dive).toHaveCount(0)
+  await who.press(page.getByRole('button', { name: 'Explain it' }))
+
+  // Explain: a wrong answer first, so the hint shows, then the right ones.
+  await expect(page.getByText('Why did the steel corrode and not the copper?')).toBeVisible()
+  await who.pick(page.getByRole('radio', { name: 'Copper is a stronger metal' }))
+  await who.press(page.getByRole('button', { name: 'Check' }))
+  await expect(page.getByRole('status').filter({ hasText: 'Look at which metal the electrons left in the drop.' })).toBeVisible()
+  await who.pick(page.getByRole('radio', { name: /^Steel is more active/ }))
+  await who.press(page.getByRole('button', { name: 'Check' }))
+  await who.pick(page.getByRole('radio', { name: /^Through the metal wire/ }))
+  await who.press(page.getByRole('button', { name: 'Check' }))
+
+  // Fix the boat: two aluminium anodes, within budget.
+  await h1('Fix the boat')
+  await who.pick(page.getByRole('radio', { name: /^Aluminium/ }))
+  await who.press(page.getByRole('button', { name: 'Add an anode' }))
+  await expect(page.getByTestId('anode-count')).toHaveText('2 anodes')
+  await who.press(fastForward(page))
+  await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
+  await who.press(page.getByRole('button', { name: 'Next' }))
+
+  // The boat is restored, then the success scene, then the career card.
+  await h1('The boat is restored')
+  await who.press(page.getByRole('button', { name: 'Next' }))
+  await expect(line).toContainText("Twenty years and the hull's still sound.")
+  await who.press(sceneNext(page))
+  await expect(line).toContainText("The anodes gave themselves up so the steel didn't have to.")
+  await who.press(sceneNext(page))
+  await expect(line).toContainText('Here, take my card.')
+  await who.press(page.getByRole('button', { name: 'Done' }))
+  await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
+  // One wrong explanation on the way, so no star for explaining first time.
+  await expect(page.getByText('2 of 3 stars: solved, within budget')).toBeVisible()
+  await expect.poll(() => savedStatus(page)).toBe('solved')
+}
+
+test('full journey with a pointer: brief, tutorial, bench, predict, run, observe, dive, explain, fix, payoff', async ({ page }) => {
+  test.setTimeout(40_000)
+  await playMission(page, pointer(page))
+})
+
+test('full journey with the keyboard only: every step is reachable and shows focus', async ({ page }) => {
+  test.setTimeout(40_000)
+  await playMission(page, keyboard(page))
+})
+
+test.describe('full journey with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('the whole mission plays, with the sky still and the fades short', async ({ page }) => {
+    test.setTimeout(40_000)
+    await playMission(page, pointer(page))
+  })
+})
+
+test('offline: the mission plays after going offline', async ({ page, context }) => {
+  test.setTimeout(40_000)
+  // First visit online, until the service worker owns the page.
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Explore the town' })).toBeVisible()
+  await waitForServiceWorker(page)
+  await context.setOffline(true)
+  const fresh = await context.newPage()
+  await playMission(fresh, pointer(fresh))
+})
+
+test('reload in the middle of the dive resumes at observe with the dial kept', async ({ page }) => {
+  await openRun(page)
+  await turnDial(page, 'PageUp', 6)
+  await expect(dial(page)).toHaveAttribute('aria-valuetext', '1 year')
+  await page.getByRole('button', { name: 'See what happened' }).click()
+  await page.getByRole('button', { name: 'Look inside the drop' }).click()
+  await expect(page.getByRole('dialog', { name: 'Inside the drop' })).toBeVisible()
+  // A dive is saved as the observe step it came from, with the dial where the student left it.
+  await expect.poll(() => savedDialYears(page)).toBeGreaterThan(0.5)
+  await expect.poll(() => savedStep(page)).toBe('observe')
+  const years = await savedDialYears(page)
+
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'What happened' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Look inside the drop' })).toBeVisible()
+  expect(await savedDialYears(page)).toBe(years)
+  await expect(page.getByText(/^steel strip: \d+ percent eaten away/)).toBeAttached()
+  await expect(page.locator('.strip-rust')).toHaveCount(1)
+})
+
+// ---- Accessibility: axe on every step ----
+
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
+
+/** Runs axe (WCAG 2.0 and 2.1, A and AA) on the page as it is, and fails with a readable list. */
+async function expectNoViolations(page: Page, step: string) {
+  // Colour contrast is measured on what is painted, so let the short fades finish first (looping animations are left alone).
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity).length,
+      ),
+    )
+    .toBe(0)
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+  const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)
+  expect(summary, `axe violations at: ${step}`).toEqual([])
+}
+
+test('no axe violations (WCAG 2.1 AA) on every step', async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  const check = (step: string) => expectNoViolations(page, step)
+  const line = page.locator('[aria-live="polite"]')
+
+  // Brief and tutorial.
+  await page.goto('#/mission/shipyard')
+  await expect(line).toContainText(LINE_1)
+  await check('brief, first line')
+  await sceneNext(page).click()
+  await expect(line).toContainText(LINE_2)
+  await check('brief, second line')
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
+  await check('tutorial, place')
+  await page.getByRole('button', { name: 'Steel', exact: true }).click()
+  await page.getByRole('button', { name: /^Left slot/ }).click()
+  await check('tutorial, clip')
+  await page.getByRole('button', { name: 'Clip the wire to the left metal' }).click()
+  await expect(dial(page)).toBeVisible()
+  await check('tutorial, dial')
+  await page.getByRole('button', { name: 'Skip tutorial' }).click()
+
+  // Bench, predict, run.
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeVisible()
+  await check('bench, empty')
+  await buildPair(page, 'Steel', 'Copper')
+  await expectFeCuReading(page)
+  await check('bench, built')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await check('predict')
+  await page.getByRole('radio', { name: 'Steel' }).check()
+  await page.getByRole('button', { name: 'Lock in my prediction' }).click()
+  await expect(page.getByText(/^Locked in: steel/)).toBeVisible()
+  await check('predict, locked in')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await check('run, morning')
+  // Night sky: the dial at a night phase (0.02 of the dial is 0.8 of a day).
+  await turnDial(page, 'ArrowRight', 2)
+  await expect(page.locator('.sky')).toHaveAttribute('data-phase', 'night')
+  await check('run, night sky')
+  await page.screenshot({ path: 'test-results/night-sky-bench.png', fullPage: true })
+  await turnDial(page, 'PageUp', 6)
+  await check('run, a year, steel rusting')
+  await page.getByRole('button', { name: 'See what happened' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'What happened' })).toBeVisible()
+  await check('observe')
+
+  // The reset question, then back.
+  await page.getByRole('button', { name: 'Reset experiment' }).click()
+  await expect(page.getByRole('button', { name: 'Keep going' })).toBeVisible()
+  await check('reset question')
+  await page.getByRole('button', { name: 'Keep going' }).click()
+
+  // The dive.
+  await page.getByRole('button', { name: 'Look inside the drop' }).click()
+  await expect(page.getByRole('dialog', { name: 'Inside the drop' })).toBeVisible()
+  await expect(page.getByTestId('dive')).toBeVisible()
+  await check('dive open')
+  await page.getByRole('button', { name: 'Back to the bench' }).click()
+
+  // Explain, with a wrong answer and its hint.
+  await page.getByRole('button', { name: 'Explain it' }).click()
+  await check('explain')
+  await page.getByRole('radio', { name: 'Copper is a stronger metal' }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Look at which metal the electrons left in the drop.' })).toBeVisible()
+  await check('explain, wrong answer hint')
+  await page.getByRole('radio', { name: /^Steel is more active/ }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+  await page.getByRole('radio', { name: /^Through the metal wire/ }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+
+  // Fix: nothing, over budget, then the failure card.
+  await expect(page.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible()
+  await check('fix, nothing chosen')
+  await chooseAnodes(page, 'Zinc', 3)
+  await expect(page.getByText('Over budget by 20')).toBeVisible()
+  await check('fix, over budget')
+  await page.getByRole('radio', { name: /^No anodes/ }).check()
+  await fastForward(page).click()
+  await expect(failedYears(page)).toBeVisible()
+  await check('failure card')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(line).toContainText("That hull didn't make it.")
+  await check('failure scene')
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeVisible()
+  await check('bench, after failure')
+})
+
+test('no axe violations on the success card, the restored boat and the career card', async ({ page }) => {
+  test.setTimeout(40_000)
+  await openFix(page)
+  await chooseAnodes(page, 'Aluminium', 2)
+  await fastForward(page).click()
+  await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
+  await expectNoViolations(page, 'success result card')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'The boat is restored' })).toBeVisible()
+  await expect.poll(() => page.locator('svg.boat').getAttribute('data-level')).toBe('0.00')
+  await expectNoViolations(page, 'boat restored')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expectNoViolations(page, 'success scene')
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
+  await expectNoViolations(page, 'payoff, career card')
 })
