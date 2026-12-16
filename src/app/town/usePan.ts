@@ -1,8 +1,8 @@
-// Gentle panning for the town (design §5, §10): drag, arrow keys, buttons and
+// Gentle panning for the town (design §5, §10): drag, arrow keys, edge arrows and
 // focus-pan. The offset is the world point at the viewport's top-left.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent, RefCallback, RefObject } from 'react'
-import { GLIDE_MS, PAN_STEP, type Point, type Size, centerOn, clampPan, glideOffset, panBy as panByMaths } from '../../town/pan'
+import { GLIDE_MS, PAN_STEP, type PanRoom, type Point, type Size, centerOn, clampPan, glideOffset, panBy as panByMaths, panRoom } from '../../town/pan'
 
 /** Game value: a pointer gesture that moves this many px or more is a drag, not a tap. */
 const DRAG_PX = 6
@@ -51,6 +51,8 @@ export interface PanApi {
   panBy: (dx: number, dy: number) => void
   glideTo: (worldPoint: Point) => void
   draggedRef: RefObject<boolean>
+  /** Which ways the view can still move (for the edge arrows). */
+  room: PanRoom
 }
 
 export function usePan(opts: { world: Size; reducedMotion: boolean; start?: Point }): PanApi {
@@ -58,6 +60,7 @@ export function usePan(opts: { world: Size; reducedMotion: boolean; start?: Poin
   const [offset, setOffset] = useState<Point>({ x: 0, y: 0 })
   const offsetRef = useRef(offset)
   const viewRef = useRef<Size>({ w: 0, h: 0 })
+  const [view, setView] = useState<Size>({ w: 0, h: 0 })
   const [viewport, viewportRef] = useState<HTMLDivElement | null>(null)
   // The first measurement centres the view on `start`; later ones only re-clamp.
   const startRef = useRef(start)
@@ -99,6 +102,7 @@ export function usePan(opts: { world: Size; reducedMotion: boolean; start?: Poin
     if (!el) return
     const measure = () => {
       viewRef.current = { w: el.clientWidth, h: el.clientHeight }
+      setView(viewRef.current)
       const first = startRef.current
       startRef.current = undefined
       apply(first ? centerOn(first, world, viewRef.current) : clampPan(offsetRef.current, world, viewRef.current))
@@ -201,5 +205,5 @@ export function usePan(opts: { world: Size; reducedMotion: boolean; start?: Poin
     },
   }
 
-  return { offset, viewportRef, bind, panBy, glideTo, draggedRef }
+  return { offset, viewportRef, bind, panBy, glideTo, draggedRef, room: panRoom(offset, world, view) }
 }

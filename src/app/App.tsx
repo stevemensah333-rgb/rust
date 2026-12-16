@@ -2,7 +2,9 @@ import { Suspense, lazy, useEffect, useRef } from 'react'
 import { missions } from '../content/missions'
 import { strings } from '../content/strings'
 import { town } from '../content/town'
+import { unlockOnGesture } from '../audio/sound'
 import { routeHref, type Route } from './router'
+import { TopBar } from './TopBar'
 import { UpdatePrompt } from './UpdatePrompt'
 import { StorageWarning } from './StorageWarning'
 import { useStorageState } from './useStorageState'
@@ -22,8 +24,6 @@ const SCREENS: Record<Exclude<Route, 'data'>, () => React.JSX.Element> = {
   teacher: TeacherScreen,
 }
 
-const NAV: Route[] = ['explore', 'student', 'teacher', 'data']
-
 export default function App() {
   const route = useRoute()
   const missionId = useMissionId()
@@ -31,6 +31,11 @@ export default function App() {
   const unbuilt = missionId === null || missions.some((m) => m.id === missionId) ? undefined : town.structures.find((st) => st.id === missionId)
   const rootRef = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
+  // Inside a mission the screen is the mission's own (with its own way back); everywhere else, the bar.
+  const inMission = missionId !== null && unbuilt === undefined
+
+  // Sound can start only after a gesture; the first press anywhere unlocks it.
+  useEffect(() => unlockOnGesture(), [])
 
   // Move focus to the new screen's heading on navigation, but not on first load.
   useEffect(() => {
@@ -45,17 +50,14 @@ export default function App() {
     <div ref={rootRef} data-storage={storage}>
       <UpdatePrompt />
       {storage === 'unavailable' && <StorageWarning />}
-      <nav aria-label={strings.appName}>
-        <ul>
-          {NAV.map((r) => (
-            <li key={r}>
-              <a href={routeHref(r)} aria-current={r === route ? 'page' : undefined}>
-                {strings.nav[r]}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {inMission ? (
+        // Missions keep their own layout; this is the one way out at every step (the payoff also links back).
+        <p className="mission-exit">
+          <a href={routeHref('explore')}>{strings.mission.leave}</a>
+        </p>
+      ) : (
+        <TopBar route={missionId === null ? route : null} refreshKey={`${route}:${missionId ?? ''}`} />
+      )}
       {unbuilt ? (
         <BeingBuiltScreen structure={unbuilt} />
       ) : missionId !== null ? (

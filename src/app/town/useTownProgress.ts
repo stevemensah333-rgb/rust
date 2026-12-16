@@ -28,8 +28,11 @@ export async function loadTownProgress(database: RustCoastDb = db, timeoutMs = T
   }
 }
 
-/** Null while loading, then the saved records (possibly empty). */
-export function useTownProgress(): MissionProgress[] | null {
+/**
+ * Null while loading, then the saved records (possibly empty). A new `refreshKey` (e.g. the route)
+ * loads again, keeping the last records on show until the new ones arrive.
+ */
+export function useTownProgress(refreshKey?: unknown): MissionProgress[] | null {
   const [progress, setProgress] = useState<MissionProgress[] | null>(null)
   useEffect(() => {
     let live = true
@@ -39,7 +42,7 @@ export function useTownProgress(): MissionProgress[] | null {
     return () => {
       live = false
     }
-  }, [])
+  }, [refreshKey])
   return progress
 }
 

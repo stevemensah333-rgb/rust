@@ -8,8 +8,14 @@
 // plaque with the name in ink, plus "Coming soon" or the stars earned. The
 // sign is hidden from screen readers because the hotspot's label already
 // says all of it.
+//
+// Hover or keyboard focus answers: the structure lifts a little, its sign
+// swings once (on the [data-sign] wrapper, whose transform-origin a later
+// signboard can set) and a quiet knock plays. The hit area stays put while
+// the art lifts, so the pointer never flickers on and off the bottom edge.
 import { useRef } from 'react'
-import type { FocusEvent, JSX, KeyboardEvent } from 'react'
+import type { FocusEvent, JSX, KeyboardEvent, PointerEvent } from 'react'
+import { sound } from '../../audio/sound'
 import { strings } from '../../content/strings'
 import type { TownStructureId } from '../../content/types'
 import type { StructureView } from '../../town/townState'
@@ -54,7 +60,7 @@ function NameSign({ view, shape }: { view: StructureView; shape: StructureShape 
   const w = Math.round(textW + 2 * SIGN.padX)
   const top = bottom - SIGN.height
   return (
-    <g className="town-sign" aria-hidden="true">
+    <g className="town-sign" data-sign="" aria-hidden="true">
       <line x1={px} y1={py} x2={px} y2={bottom} className="town-sign-post" />
       <rect x={px - w / 2} y={top} width={w} height={SIGN.height} rx={10} className="town-sign-plaque" />
       <text x={px} y={top + 22} textAnchor="middle" className="town-sign-name">
@@ -117,11 +123,15 @@ export function StructureHotspot({
   )
   const body = (
     <g transform={`translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`}>
-      {ring('town-ring-ink')}
-      {ring('town-ring-paper')}
-      {ring('town-outline')}
-      <Art level={level} />
-      <NameSign view={view} shape={shape} />
+      {ring('town-hit')}
+      {/* No transform attribute here: the CSS lift sets this group's transform. */}
+      <g className="town-lift">
+        {ring('town-ring-ink')}
+        {ring('town-ring-paper')}
+        {ring('town-outline')}
+        <Art level={level} />
+        <NameSign view={view} shape={shape} />
+      </g>
     </g>
   )
   const common = {
@@ -129,13 +139,19 @@ export function StructureHotspot({
     'data-structure': structure.id,
     'data-level': level.toFixed(2),
     onFocus: (e: FocusEvent<Element>) => {
-      if (focusFromKeyboard(e.currentTarget)) onFocusPlace(centre)
+      if (!focusFromKeyboard(e.currentTarget)) return
+      onFocusPlace(centre)
+      sound.play('knock')
+    },
+    // A mouse coming to rest on the place knocks; not a drag passing over, and not a touch (a tap clicks).
+    onPointerEnter: (e: PointerEvent<Element>) => {
+      if (e.pointerType === 'mouse' && e.buttons === 0) sound.play('knock')
     },
   }
 
   if (view.status !== 'coming-soon' && view.href !== null) {
     return (
-      <a href={view.href} className="town-hotspot" draggable={false} {...common}>
+      <a href={view.href} className="town-hotspot" draggable={false} onClick={() => sound.play('click')} {...common}>
         {body}
       </a>
     )

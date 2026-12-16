@@ -4,10 +4,17 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export const strings = {
   appName: 'Rust Coast',
-  nav: { explore: 'Explore', student: 'Student', teacher: 'Teacher', data: 'Your data' },
+  nav: { student: 'Student', teacher: 'Teacher', data: 'Your data' },
+  bar: {
+    home: 'Rust Coast',
+    /** "1 of 3"; the bar adds "restored" after it (hidden visually on narrow screens, still read out). */
+    count: (done: number, total: number) => `${done} of ${total}`,
+    restored: 'restored',
+    mute: 'Mute sound',
+    menu: 'Menu',
+  },
   town: {
     title: 'Explore the town',
-    intro: 'Tap a place to start. Fix a mission and its place gets restored.',
     names: { shipyard: 'Shipyard', bridge: 'Bridge', pipeline: 'Pipeline', pier: 'Pier', market: 'Market' },
     comingSoon: 'Coming soon',
     comingSoonSaid: (name: string) => `The ${name.toLowerCase()} is coming soon.`,
@@ -31,6 +38,8 @@ export const strings = {
   mission: {
     notFound: "We couldn't find that mission.",
     backToExplore: 'Back to Explore',
+    /** The way out of a mission at any step (the top bar is hidden inside missions). */
+    leave: 'Back to the town',
     damaged: "Your saved progress couldn't be read, so this mission starts again from the beginning.",
     loading: 'Loading the mission',
     next: 'Next',

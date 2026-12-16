@@ -4,6 +4,7 @@
 // portrait it asks to turn sideways but stays usable, so the app never locks
 // orientation (WCAG 1.3.4). The cards are the phone's Places list.
 import type { JSX } from 'react'
+import { sound } from '../../audio/sound'
 import { strings } from '../../content/strings'
 import type { StructureView } from '../../town/townState'
 import type { ViewportKind } from '../../town/viewport'
@@ -60,7 +61,7 @@ function Card({ view, onComingSoon }: { view: StructureView; onComingSoon: (v: S
           {inside}
         </button>
       ) : (
-        <a href={view.href ?? undefined} aria-label={view.label}>
+        <a href={view.href ?? undefined} aria-label={view.label} onClick={() => sound.play('click')}>
           {inside}
         </a>
       )}

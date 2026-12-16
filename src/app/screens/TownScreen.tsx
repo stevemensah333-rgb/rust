@@ -2,22 +2,30 @@
 // progress map: each structure's rust comes from saved progress, and coming
 // back from a solved mission glides to it and peels the rust away, once.
 //
-// Full screens get the panning scene; phones (shorter side under 500 px) get
-// the simplified cards. Both share one status line for "coming soon" and
-// "restored". Tab order: heading, the scene, its places, the Look buttons,
-// then the Places list.
+// Full screens get the panning scene, edge to edge under the top bar; phones
+// (shorter side under 500 px) get the simplified cards. Both share one status
+// line for "coming soon" and "restored", and Engineer Ama's line about what's
+// next. The heading and the Places list are for screen readers (the list shows
+// itself when it has keyboard focus). Tab order: the scene, its places, the
+// edge arrows, then the Places list.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, RefObject } from 'react'
 import { strings } from '../../content/strings'
 import { town } from '../../content/town'
-import { PAN_STEP } from '../../town/pan'
-import { structureViews, type StructureView } from '../../town/townState'
+import { CaretDownIcon } from '@phosphor-icons/react/dist/csr/CaretDown'
+import { CaretLeftIcon } from '@phosphor-icons/react/dist/csr/CaretLeft'
+import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight'
+import { CaretUpIcon } from '@phosphor-icons/react/dist/csr/CaretUp'
+import { sound } from '../../audio/sound'
+import { PAN_STEP, type PanRoom } from '../../town/pan'
+import { mentorMoment, structureViews, type StructureView } from '../../town/townState'
 import { viewportKind, type ViewportKind } from '../../town/viewport'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
 import { Ambient } from '../../ui/town/Ambient'
 import { TownScene } from '../../ui/town/TownScene'
 import { tileToWorld } from '../../ui/town/project'
 import { PhoneTown } from '../town/PhoneTown'
+import { TownMentor } from '../town/TownMentor'
 import { usePan } from '../town/usePan'
 import { useRestore } from '../town/useRestore'
 import { restoreTarget, useTownProgress } from '../town/useTownProgress'
@@ -43,15 +51,32 @@ function useViewportKind(): ViewportKind {
 /** Game value: where the first view is centred, in town tiles (the shipyard, pier and market all show at 1366×768). */
 const START = tileToWorld(5.5, 6)
 
-/** Game value: one press of a Look button moves two arrow-key steps. */
-const LOOK = 2 * PAN_STEP
+/** Game value: the pointer within this many px of the town's edge shows that edge's arrow. */
+const EDGE_PX = 96
+
+type Edge = keyof PanRoom
+
+/** The edge arrows: which way each pans, its icon and its name. */
+const EDGES: { edge: Edge; dx: number; dy: number; Icon: typeof CaretLeftIcon }[] = [
+  { edge: 'left', dx: -PAN_STEP, dy: 0, Icon: CaretLeftIcon },
+  { edge: 'right', dx: PAN_STEP, dy: 0, Icon: CaretRightIcon },
+  { edge: 'up', dx: 0, dy: -PAN_STEP, Icon: CaretUpIcon },
+  { edge: 'down', dx: 0, dy: PAN_STEP, Icon: CaretDownIcon },
+]
+
+/** The edge a point is near (the nearest, within EDGE_PX), or null. */
+function nearEdge(x: number, y: number, r: DOMRect): Edge | null {
+  const d: [Edge, number][] = [['left', x - r.left], ['right', r.right - x], ['up', y - r.top], ['down', r.bottom - y]]
+  d.sort((a, b) => a[1] - b[1])
+  return d[0]![1] <= EDGE_PX ? d[0]![0] : null
+}
 
 /** The restore target's world centre, where the view glides. */
 const centreOf = (v: StructureView) => tileToWorld(v.structure.tile.x, v.structure.tile.y)
 
 /**
- * Fills the space left under the screen's top edge, so the town fits the window with no page scrollbar.
- * Returns the height for <main>, or undefined on phones (they scroll normally).
+ * Fills the space left under the top bar (and any warning above), so the town fits the window with no page
+ * scrollbar. Returns the height for <main>, or undefined on phones (they scroll normally).
  */
 function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): number | undefined {
   const [height, setHeight] = useState<number | undefined>(undefined)
@@ -69,7 +94,7 @@ function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): num
     }
     measure()
     window.addEventListener('resize', measure)
-    // Whatever sits above (the nav, a storage warning, an update prompt) can change height or appear later,
+    // Whatever sits above (the top bar, a storage warning, an update prompt) can change height or appear later,
     // e.g. when fonts load: watching the parent catches both, and the result settles after one pass.
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     if (ref.current?.parentElement) ro?.observe(ref.current.parentElement)
@@ -110,7 +135,8 @@ export function TownScreen() {
   const full = kind === 'full'
   const height = useFillHeight(mainRef, full)
 
-  const { offset, viewportRef, bind, panBy, glideTo, draggedRef } = usePan({ world: town.world, reducedMotion, start: START })
+  const { offset, viewportRef, bind, panBy, glideTo, draggedRef, room } = usePan({ world: town.world, reducedMotion, start: START })
+  const [near, setNear] = useState<Edge | null>(null)
 
   // The hash is read once, when saved progress arrives: only a solved, playable place restores.
   const [hash] = useState(() => window.location.hash)
@@ -132,6 +158,7 @@ export function TownScreen() {
     if (targetName === undefined) return
     setPlayed(true)
     say(strings.town.restored(targetName))
+    sound.play('chime')
   }, [targetName, say])
   const restoring = useRestore({ target, reducedMotion, onDone })
 
@@ -143,7 +170,13 @@ export function TownScreen() {
     if (glideX !== undefined && glideY !== undefined) glideTo({ x: glideX, y: glideY })
   }, [glideX, glideY, glideTo])
 
-  const onComingSoon = useCallback((v: StructureView) => say(strings.town.comingSoonSaid(v.name)), [say])
+  const onComingSoon = useCallback(
+    (v: StructureView) => {
+      sound.play('comingSoon')
+      say(strings.town.comingSoonSaid(v.name))
+    },
+    [say],
+  )
   const onFocusPlace = useCallback((p: { x: number; y: number }) => glideTo(p), [glideTo])
 
   // A switch between the scene and the cards unmounts whatever had focus; keep focus on the page.
@@ -164,15 +197,25 @@ export function TownScreen() {
 
   const ambient = useMemo(() => <Ambient counts={town.ambient} reducedMotion={reducedMotion} />, [reducedMotion])
 
+  const mentor = progress === null ? null : <TownMentor which={mentorMoment(views)} size={full ? 80 : 56} />
+
   return (
-    <main ref={mainRef} className="town-screen" style={full && height !== undefined ? { height } : undefined}>
-      <h1 ref={h1Ref} tabIndex={-1}>
+    <main ref={mainRef} className={full ? 'town-screen town-full' : 'town-screen town-phone'} style={full && height !== undefined ? { height } : undefined}>
+      <h1 ref={h1Ref} tabIndex={-1} className="sr-only">
         {strings.town.title}
       </h1>
-      <p className="town-intro">{strings.town.intro}</p>
       {full ? (
         <>
-          <div className="town-frame">
+          <div
+            className="town-frame"
+            data-near={near ?? undefined}
+            onPointerMove={(e) => {
+              if (e.pointerType !== 'mouse') return
+              const edge = nearEdge(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect())
+              if (edge !== near) setNear(edge)
+            }}
+            onPointerLeave={() => setNear(null)}
+          >
             <div
               ref={viewportRef}
               className="town-viewport"
@@ -192,23 +235,30 @@ export function TownScreen() {
                 <TownScene views={views} offset={offset} restoring={restoring} onComingSoon={onComingSoon} onFocusPlace={onFocusPlace} ambient={ambient} />
               )}
             </div>
-            <button type="button" className="town-look town-look-left" onClick={() => panBy(-LOOK, 0)}>
-              {strings.town.pan.left}
-            </button>
-            <button type="button" className="town-look town-look-right" onClick={() => panBy(LOOK, 0)}>
-              {strings.town.pan.right}
-            </button>
-            <button type="button" className="town-look town-look-up" onClick={() => panBy(0, -LOOK)}>
-              {strings.town.pan.up}
-            </button>
-            <button type="button" className="town-look town-look-down" onClick={() => panBy(0, LOOK)}>
-              {strings.town.pan.down}
-            </button>
+            {mentor}
+            {EDGES.map(({ edge, dx, dy, Icon }) => (
+              <button
+                key={edge}
+                type="button"
+                className={`town-edge town-edge-${edge}`}
+                aria-label={strings.town.pan[edge]}
+                // At the world's edge the arrow stays focusable (focus is never dropped) but does nothing.
+                aria-disabled={room[edge] ? undefined : 'true'}
+                onClick={() => {
+                  if (room[edge]) panBy(dx, dy)
+                }}
+              >
+                <Icon aria-hidden="true" size={24} weight="bold" />
+              </button>
+            ))}
           </div>
           <Places views={views} onComingSoon={onComingSoon} />
         </>
       ) : (
-        <PhoneTown views={views} kind={kind} onComingSoon={onComingSoon} />
+        <>
+          {mentor}
+          <PhoneTown views={views} kind={kind} onComingSoon={onComingSoon} />
+        </>
       )}
       <p role="status" className="town-status">
         {message}
@@ -217,7 +267,7 @@ export function TownScreen() {
   )
 }
 
-/** Every place as a plain link or button, for keyboard and screen-reader users. */
+/** Every place as a plain link or button, for screen-reader users; it shows itself while it has keyboard focus. */
 function Places({ views, onComingSoon }: { views: StructureView[]; onComingSoon: (v: StructureView) => void }) {
   return (
     <div className="town-places">
@@ -232,7 +282,9 @@ function Places({ views, onComingSoon }: { views: StructureView[]; onComingSoon:
             </li>
           ) : (
             <li key={v.structure.id}>
-              <a href={v.href}>{v.label}</a>
+              <a href={v.href} onClick={() => sound.play('click')}>
+                {v.label}
+              </a>
             </li>
           ),
         )}

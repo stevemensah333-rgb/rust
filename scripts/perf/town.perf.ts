@@ -140,7 +140,7 @@ test('town: frame rates, screenshots and axe at four viewports', async ({ page }
   await expect(town(page)).toBeVisible()
   await screenshot(page, 'town')
   const box = (await town(page).boundingBox())!
-  // Start away from the Look buttons (top middle) and the structures.
+  // Start away from the edge arrows (they show near the edges) and the structures.
   const cx = box.x + 160
   const cy = box.y + 30
   const x0 = await panX(page)
@@ -158,9 +158,11 @@ test('town: frame rates, screenshots and axe at four viewports', async ({ page }
   await stopFrames(page, 'Drag pan (3 s)')
   console.log(`DRAG PAN: pan-x went from ${x0} to ${await panX(page)}, pointer swing up to ${maxMove.toFixed(0)} px`)
 
-  // 2. Keyboard glide to the pipeline: Look up/left to the corner, then Tab to it.
-  for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Look left' }).click()
-  for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Look up' }).click()
+  // 2. Keyboard glide to the pipeline: the edge arrows to the top-left corner, then Tab to it.
+  for (const name of ['Look left', 'Look up']) {
+    await page.getByRole('button', { name }).focus()
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Enter')
+  }
   await panSettled(page)
   const pipe = page.locator('[data-structure="pipeline"]')
   await town(page).focus()
