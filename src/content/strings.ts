@@ -3,7 +3,20 @@
 export const strings = {
   appName: 'Rust Coast',
   nav: { explore: 'Explore', student: 'Student', teacher: 'Teacher', data: 'Your data' },
-  explore: { title: 'Explore the town', body: 'The town is being built. Check back soon.' },
+  explore: {
+    title: 'Explore the town',
+    body: 'The town is being built. Check back soon.',
+    shipyard: 'Go to the shipyard',
+  },
+  mission: {
+    notFound: "We couldn't find that mission.",
+    backToExplore: 'Back to Explore',
+    damaged: "Your saved progress couldn't be read, so this mission starts again from the beginning.",
+    loading: 'Loading the mission',
+    next: 'Next',
+    status: { 'not-started': 'Not started', 'in-progress': 'In progress', solved: 'Solved' },
+    stars: (n: number) => `${n} of 3 stars`,
+  },
   student: { title: 'Student', body: 'Load a class pack from your teacher to start.' },
   teacher: { title: 'Teacher', body: 'Teacher tools are coming soon.' },
   storage: {

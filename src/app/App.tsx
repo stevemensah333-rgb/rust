@@ -8,7 +8,8 @@ import { DataScreen } from './screens/DataScreen'
 import { ExploreScreen } from './screens/ExploreScreen'
 import { StudentScreen } from './screens/StudentScreen'
 import { TeacherScreen } from './screens/TeacherScreen'
-import { useRoute } from './useRoute'
+import { MissionScreen } from './mission/MissionScreen'
+import { useMissionId, useRoute } from './useRoute'
 
 const SCREENS: Record<Exclude<Route, 'data'>, () => React.JSX.Element> = {
   explore: ExploreScreen,
@@ -20,6 +21,7 @@ const NAV: Route[] = ['explore', 'student', 'teacher', 'data']
 
 export default function App() {
   const route = useRoute()
+  const missionId = useMissionId()
   const storage = useStorageState()
   const rootRef = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
@@ -31,7 +33,7 @@ export default function App() {
       return
     }
     rootRef.current?.querySelector<HTMLElement>('h1')?.focus()
-  }, [route])
+  }, [route, missionId])
 
   return (
     <div ref={rootRef} data-storage={storage}>
@@ -48,7 +50,13 @@ export default function App() {
           ))}
         </ul>
       </nav>
-      {route === 'data' ? <DataScreen storage={storage} /> : <ScreenFor route={route} />}
+      {missionId !== null ? (
+        <MissionScreen missionId={missionId} />
+      ) : route === 'data' ? (
+        <DataScreen storage={storage} />
+      ) : (
+        <ScreenFor route={route} />
+      )}
     </div>
   )
 }

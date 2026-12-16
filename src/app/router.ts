@@ -18,3 +18,10 @@ export function parseRoute(hash: string): Route {
 export function routeHref(route: Route): string {
   return route === 'explore' ? '#/' : `#/${route}`
 }
+
+/** '#/mission/shipyard' → 'shipyard'. Null when the hash is not a mission route or the id is empty. */
+export function parseMissionId(hash: string): string | null {
+  const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '')
+  const m = /^mission\/([^/]+)$/i.exec(path)
+  return m ? m[1]!.toLowerCase() : null
+}
