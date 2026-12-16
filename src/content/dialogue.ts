@@ -15,7 +15,7 @@ export const dialogue: DialogueScene[] = [
     characterId: 'marine-engineer',
     lines: [
       { text: "Twenty years and the hull's still sound.", expression: 'happy' },
-      { text: "The zinc gave itself up so the steel didn't have to.", expression: 'happy' },
+      { text: "The anodes gave themselves up so the steel didn't have to.", expression: 'happy' },
       { text: 'Here, take my card. Engineers like you keep boats like mine afloat.', expression: 'neutral' },
     ],
   },

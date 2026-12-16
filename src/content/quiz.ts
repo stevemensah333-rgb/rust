@@ -6,7 +6,7 @@ export const quiz: QuizQuestion[] = [
     missionId: 'shipyard',
     prompt: 'Why did the steel corrode and not the copper?',
     choices: [
-      { id: 'active', text: 'Steel is more active, so it became the anode and lost electrons.' },
+      { id: 'active', text: 'Steel is more active, so it became the anode and lost electrons' },
       { id: 'strong', text: 'Copper is a stronger metal' },
       { id: 'salt', text: 'Salt water only attacks steel' },
       { id: 'clean', text: 'The copper was cleaner' },
@@ -20,7 +20,7 @@ export const quiz: QuizQuestion[] = [
     missionId: 'shipyard',
     prompt: 'How do the electrons get from the steel to the copper?',
     choices: [
-      { id: 'wire', text: 'Through the metal wire that joins them.' },
+      { id: 'wire', text: 'Through the metal wire that joins them' },
       { id: 'water', text: 'Through the salt water' },
       { id: 'air', text: 'Through the air' },
     ],

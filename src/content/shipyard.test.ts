@@ -125,3 +125,17 @@ describe('shipyard content', () => {
     expect(new Set(characters.map((c) => c.skin)).size).toBe(characters.length)
   })
 })
+
+describe('copy rulings (Task 11)', () => {
+  it('the success line credits the anodes, not zinc', () => {
+    const lines = dialogue.find((d) => d.id === 'shipyard-success')?.lines.map((l) => l.text) ?? []
+    expect(lines).toContain("The anodes gave themselves up so the steel didn't have to.")
+    expect(lines.join(' ')).not.toMatch(/zinc/i)
+  })
+
+  it('no explain answer ends with a full stop, so the correct one is not given away', () => {
+    const texts = quiz.filter((q) => q.missionId === 'shipyard').flatMap((q) => q.choices.map((c) => c.text))
+    expect(texts.length).toBeGreaterThan(0)
+    expect(texts.filter((t) => /[.!?]$/.test(t))).toEqual([])
+  })
+})
