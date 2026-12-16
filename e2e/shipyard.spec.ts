@@ -492,3 +492,90 @@ test('with normal motion the fast-forward animates and then finishes', async ({ 
   await expect(page.getByRole('button', { name: 'Add an anode' })).toBeDisabled()
   await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
 })
+
+// ---- Payoff ----
+
+/** From the fix step: two aluminium anodes, fast-forward, and Next on the result card. */
+async function solveWithinBudget(page: Page) {
+  await chooseAnodes(page, 'Aluminium', 2)
+  await fastForward(page).click()
+  await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+}
+
+const restoredHull = (page: Page) => page.getByRole('img', { name: /0 percent eaten away/ })
+
+test('success restores the boat, shows the career card and three stars, and Explore shows the shipyard solved', async ({ page }) => {
+  await openFix(page)
+  await solveWithinBudget(page)
+
+  // 1. The boat restores. Next is there at once; the animation never blocks.
+  await expect(page.getByRole('heading', { level: 1, name: 'The boat is restored' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
+  await expect.poll(() => page.locator('svg.boat').getAttribute('data-level')).toBe('0.00')
+  await expect(restoredHull(page)).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+
+  // 2. The success scene, with the anodes credited.
+  await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
+  await expect(page.locator('[aria-live="polite"]')).toContainText("Twenty years and the hull's still sound.")
+  await page.locator('.scene-panel').click({ position: { x: 20, y: 20 } })
+  await expect(page.locator('[aria-live="polite"]')).toContainText("The anodes gave themselves up so the steel didn't have to.")
+  await page.getByRole('button', { name: 'Skip' }).click()
+
+  // 3. The career card, the stars and the record.
+  const card = page.getByRole('region', { name: 'Career card: Marine engineer' })
+  await expect(card).toBeVisible()
+  await expect(card.getByText('What they do')).toBeVisible()
+  await expect(card.getByText('What they studied')).toBeVisible()
+  await expect(card.getByText('Did you know?')).toBeVisible()
+  await expect(card.getByText('Corrosion costs the world more than $2.5 trillion every year.')).toBeVisible()
+  await expect(card.getByRole('link')).toHaveCount(3)
+  await expect(card.getByRole('link').first()).toHaveAttribute('href', /^https:\/\/www\.bls\.gov\//)
+  await expect(page.getByText('3 of 3 stars: solved, within budget, explained first time')).toBeVisible()
+  await expect(page.getByText('Predictions right: 1 of 1')).toBeVisible()
+  await expect.poll(() => savedStatus(page)).toBe('solved')
+
+  // Explore shows it.
+  await page.getByRole('link', { name: 'Back to Explore' }).click()
+  await expect(page.getByRole('link', { name: 'Go to the shipyard' })).toBeVisible()
+  const status = page.locator('main p', { hasText: 'Go to the shipyard' })
+  await expect(status).toContainText('Solved')
+  await expect(status).toContainText('3 of 3 stars')
+})
+
+test('a second success in the same session plays the success scene again', async ({ page }) => {
+  await openFix(page)
+  await solveWithinBudget(page)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to Explore' }).click()
+  // Back in the mission (no reload): the payoff plays from the top, scene included.
+  await page.getByRole('link', { name: /shipyard/i }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'The boat is restored' })).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.locator('[aria-live="polite"]')).toContainText("Twenty years and the hull's still sound.")
+})
+
+test('failure plays the failure scene and returns to the bench', async ({ page }) => {
+  await openFix(page)
+  await fastForward(page).click()
+  await expect(failedYears(page)).toBeVisible()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
+  await expect(page.locator('[aria-live="polite"]')).toContainText("That hull didn't make it.")
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lab bench' })).toBeVisible()
+})
+
+test.describe('payoff with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('the restored boat appears with a short fade, not an animated level', async ({ page }) => {
+    await openFix(page)
+    await solveWithinBudget(page)
+    await expect(page.locator('svg.boat')).toHaveAttribute('data-level', '0.00')
+    await expect(page.getByTestId('restore-stage')).toHaveAttribute('data-motion', 'fade')
+  })
+})

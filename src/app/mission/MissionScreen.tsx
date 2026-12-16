@@ -14,6 +14,7 @@ import { ExplainPanel } from './ExplainPanel'
 import { FixPanel } from './FixPanel'
 import { ResultCard } from './ResultCard'
 import { ObservePanel } from './ObservePanel'
+import { Payoff } from './Payoff'
 import { PredictPanel } from './PredictPanel'
 import { quiz } from '../../content/quiz'
 import { galvanicCouple } from '../../sim'
@@ -99,7 +100,6 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
   }, [state])
 
   const reducedMotion = useReducedMotion()
-  const [payoffSceneDone, setPayoffSceneDone] = useState(false)
   // A failed run shows its result card first; Continue then plays the failure scene.
   const [failureCardDone, setFailureCardDone] = useState(false)
   useEffect(() => {
@@ -121,12 +121,24 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
   const fromScene =
     state.step === 'brief'
       ? scene(mission.briefSceneId, mission.crewId, next)
-      : state.step === 'payoff' && !payoffSceneDone
-        ? scene(mission.successSceneId, mission.crewId, () => setPayoffSceneDone(true))
-        : state.step === 'outcome' && state.outcome && !state.outcome.survives && failureCardDone
+      : state.step === 'outcome' && state.outcome && !state.outcome.survives && failureCardDone
           ? scene(mission.failureSceneId, mission.crewId, next)
           : null
   if (fromScene) return fromScene
+
+  if (state.step === 'payoff' && state.outcome) {
+    return (
+      <Payoff
+        mission={mission}
+        outcome={state.outcome}
+        fix={state.fix}
+        explainedFirstTry={state.explainFirstTry.every(Boolean)}
+        predictions={state.predictions}
+        reducedMotion={reducedMotion}
+        damaged={damaged}
+      />
+    )
+  }
 
   if (state.step === 'fix') {
     return (

@@ -7,6 +7,7 @@ import type { AnodeMetal, MetalId } from '../../content/types'
 import { RustPlate } from '../rust/RustPlate'
 import type { RustMask } from '../rust/rustStage'
 import type { IsoTones } from '../iso/IsoBlock'
+import { SCRATCH, bandPolygon, scratchBleed, toPoints } from './scratch'
 
 const MASK = (masks.masks as RustMask[])[2 % masks.masks.length]!
 
@@ -73,7 +74,7 @@ export function Boat({ level, propellerMetal, anodes = null, paint = false, titl
         </clipPath>
         {/* Under intact paint, rust only gathers at the scratch: a thin band along it. */}
         <clipPath id={scratchClip}>
-          <polygon points="60,14 140,32 140,52 60,34" />
+          <polygon points={toPoints(bandPolygon())} />
         </clipPath>
       </defs>
       <polygon points={water} fill="var(--spray)" stroke="var(--harbour)" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
@@ -86,8 +87,32 @@ export function Boat({ level, propellerMetal, anodes = null, paint = false, titl
           {/* Rust is drawn on the steel plating only; the plate texture is stretched over the whole stern face. */}
           <g clipPath={paint ? `url(#${scratchClip})` : undefined}>
             <RustPlate mask={MASK} level={level} title="" width={W} height={H} bare />
+            {/* Under paint the plate's own patches are sparse, so rust also bleeds out of the scratch itself. */}
+            {paint && level > 0 && (
+              <g data-testid="scratch-rust">
+                <path
+                  d={`M ${SCRATCH.from[0]} ${SCRATCH.from[1]} L ${SCRATCH.to[0]} ${SCRATCH.to[1]}`}
+                  stroke="var(--rust-3)"
+                  strokeWidth={4 + 12 * level}
+                  strokeLinecap="round"
+                  fill="none"
+                  opacity="0.9"
+                />
+                {scratchBleed(level).map((b, i) => (
+                  <ellipse key={i} cx={b.cx} cy={b.cy} rx={b.rx} ry={b.ry} fill={i % 2 ? 'var(--rust-2)' : 'var(--rust-4)'} />
+                ))}
+              </g>
+            )}
           </g>
-          {paint && <path d="M 66 24 L 136 42" stroke="var(--steel-top)" strokeWidth="2.5" strokeLinecap="round" fill="none" />}
+          {paint && (
+            <path
+              d={`M ${SCRATCH.from[0]} ${SCRATCH.from[1]} L ${SCRATCH.to[0]} ${SCRATCH.to[1]}`}
+              stroke="var(--steel-top)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              fill="none"
+            />
+          )}
         </g>
       </g>
       <polygon

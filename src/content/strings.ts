@@ -153,6 +153,23 @@ export const strings = {
     continue: 'Continue',
     boatCopper: 'Copper propeller',
   },
+  payoff: {
+    title: 'The boat is restored',
+    restoreNote: 'The rust is gone and the steel is bright again.',
+    cardLabel: (role: string) => `Career card: ${role}`,
+    dayToDay: 'What they do',
+    studied: 'What they studied',
+    fact: 'Did you know?',
+    sources: 'Where this comes from',
+    solvedTitle: 'Mission solved',
+    starsHeading: 'Your stars',
+    starsSummary: (n: number, earned: string[]) =>
+      earned.length > 0 ? `${n} of 3 stars: ${earned.join(', ')}` : `${n} of 3 stars`,
+    reasons: { solved: 'solved', budget: 'within budget', explained: 'explained first time' },
+    earned: 'earned',
+    notEarned: 'not earned',
+    recordNote: 'Engineers test because they can be wrong. Your record counts the guesses you made before you tested.',
+  },
   dive: {
     back: "Back to the bench",
     title: "Inside the drop",
