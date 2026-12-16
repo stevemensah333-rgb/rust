@@ -52,7 +52,9 @@ export function Pipeline({ level }: StructureArtProps) {
 
 export const pipelineShape: StructureShape = {
   outline: [...boxOutline(SHORE_RUN), ...boxOutline(TURN), ...boxOutline(JETTY_RUN), ...boxOutline(RISER)],
-  // The signboard stands on the ground on the land behind the pipe, nearest its own place and clear of all art (checked in e2e).
-  sign: [-0.9, -0.9, 0],
+  // The whole pipe is steel.
+  steel: [...boxOutline(SHORE_RUN), ...boxOutline(TURN), ...boxOutline(JETTY_RUN), ...boxOutline(RISER)],
+  // The signboard stands on the land just behind the pipe, away from the bridge, nearest its own place and clear of all art (checked in e2e).
+  sign: [0.5, -0.8, 0],
   post: 8,
 }

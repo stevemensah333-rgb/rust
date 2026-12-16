@@ -1,8 +1,8 @@
 // Small life in the town (design §5): brightly painted fishing canoes, a few
 // walkers, gulls and waves along the shore, kept sparse so the structures read
-// clearly. Canoes are painted in the paint tones (green, violet) with paper,
-// ink and harbour blue: painted wood, never rust colours (orange only ever
-// means damage, §9).
+// clearly. Canoes are painted in paint violet (the one paint tone) with harbour
+// blue, paper and ink: painted wood, never rust colours (orange only ever means
+// damage) and never cyan or teal (zinc spark only means protection, §9).
 // Canoes and gulls are play, not navigation: a tap on a canoe rocks it twice,
 // sloshes, and scatters the gulls (they arc away and drift back). They have no
 // outline, take no focus and are hidden from screen readers; a drag that starts
@@ -10,7 +10,7 @@
 // Motion is CSS keyframes on transform and opacity only; under reduced motion
 // (the media query or the hook) nothing moves, though a tap still sounds.
 // Sizes and timings are drawing values (Game values), never science.
-import { memo, useCallback, useState } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
 import type { AnimationEvent, CSSProperties, JSX } from 'react'
 import { sound } from '../../audio/sound'
 import { characters } from '../../content/characters'
@@ -33,11 +33,11 @@ const at = (p: { x: number; y: number }, lift = 0) => {
 /** Spread the start of each loop, so nothing moves in step. */
 const delay = (i: number, period: number): CSSProperties => ({ animationDelay: `${(-(i * 0.37) % 1) * period}s` })
 
-/** Each canoe's paint: its hull, the band along it and the bow pattern, from the paint tones, paper, ink and harbour blue. */
+/** Each canoe's paint: its hull, the band along it and the bow pattern, from paint violet, harbour blue, paper and ink. */
 const CANOE_PAINT = [
-  { hull: 'var(--paint-green-left)', top: 'var(--paint-green-top)', band: 'var(--paint-violet-left)', bow: 'var(--paper)' },
-  { hull: 'var(--paint-violet-left)', top: 'var(--paint-violet-top)', band: 'var(--paint-green-left)', bow: 'var(--paper)' },
-  { hull: 'var(--harbour-left)', top: 'var(--harbour-top)', band: 'var(--paint-green-left)', bow: 'var(--paint-violet-left)' },
+  { hull: 'var(--paint-violet-left)', top: 'var(--paint-violet-top)', band: 'var(--harbour-left)', bow: 'var(--paper)' },
+  { hull: 'var(--harbour-left)', top: 'var(--harbour-top)', band: 'var(--paint-violet-left)', bow: 'var(--paper)' },
+  { hull: 'var(--paper)', top: 'var(--spray)', band: 'var(--paint-violet-left)', bow: 'var(--harbour-left)' },
 ] as const
 
 function Canoe({ i, beached, rocking, onRocked }: { i: number; beached: boolean; rocking: boolean; onRocked: (i: number) => void }) {
@@ -123,6 +123,9 @@ const CANOE_BEACHED = '1.8 3'
 /** Game value: a tap on a canoe sounds the gulls this long after the slosh, in ms. */
 const GULL_DELAY_MS = 160
 
+/** How long one rock lasts (two 0.7 s swings, town.css): a canoe takes no new tap until then, moving or still. */
+const ROCK_MS = 1400
+
 function AmbientLayer({ counts, reducedMotion }: { counts: TownSpec['ambient']; reducedMotion: boolean }): JSX.Element {
   const spots = town.ambientTiles
   const [rocking, setRocking] = useState<ReadonlySet<number>>(() => new Set())
@@ -135,9 +138,15 @@ function AmbientLayer({ counts, reducedMotion }: { counts: TownSpec['ambient']; 
     })
   }, [])
   const onLanded = useCallback(() => setScatter(false), [])
+  // When each canoe last took a tap. Under reduced motion nothing rocks, so this is what stops fast taps
+  // piling up sounds there, at the same pace as a rock.
+  const lastTap = useRef(new Map<number, number>())
   const tapCanoe = (i: number) => {
     // A canoe already rocking ignores more taps, so fast taps don't pile up sounds.
     if (rocking.has(i)) return
+    const now = performance.now()
+    if (reducedMotion && now - (lastTap.current.get(i) ?? -Infinity) < ROCK_MS) return
+    lastTap.current.set(i, now)
     sound.play('canoe')
     window.setTimeout(() => sound.play('gulls'), GULL_DELAY_MS)
     if (reducedMotion) return

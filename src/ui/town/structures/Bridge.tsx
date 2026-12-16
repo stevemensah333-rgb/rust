@@ -67,6 +67,7 @@ export function Bridge({ level }: StructureArtProps) {
 
 export const bridgeShape: StructureShape = {
   outline: [...boxOutline(GIRDER), ...TRUSS_BARS.map((b) => barPoints(FAR, b)), ...TRUSS_BARS.map((b) => barPoints(NEAR, b))],
+  steel: [facePoints(GIRDER.left), facePoints(GIRDER.right), ...TRUSS_BARS.map((b) => barPoints(FAR, b)), ...TRUSS_BARS.map((b) => barPoints(NEAR, b))],
   // The signboard stands on the ground on the far bank at the end of the bridge, nearest its own place and clear of all art (checked in e2e).
   sign: [-0.1, -1.8, 0],
   post: 8,

@@ -163,7 +163,7 @@ The simulation is what the judges will scrutinise most, so it is designed to be 
 - Galvanized `#8FA3B0`: clean metal
 - Rust ramp `#E8A15B` → `#C8632A` → `#8A3A1C` → `#4A2312`: used **only** for corrosion, so orange always means damage
 - Zinc spark `#3FE0C5`: protection and electrons, the one bright accent
-- Paint green `#21907A` / Paint violet `#6A4FA3` (each with top/left/right tones; added with the owner's approval in the town redesign, 16 December 2026): painted wood and fabric only (canoes, umbrellas, walls); never steel, never interface. Tuned so every tone stays at least 15 CIEDE2000 from each rust step and zinc spark in normal, protan, deutan and tritan vision
+- Paint violet `#6A4FA3` (top `#8A71C4`, right `#4A347A`), the one paint tone, added with the owner's approval: the owner approved the violet and chose to drop paint green on 16 December 2026. Painted wood and fabric only (canoes, umbrellas, walls, shutters), always with stripes or patterns in paper and ink; never steel, never interface. Every tone stays at least 15 CIEDE2000 from each rust step and zinc spark in normal, protan, deutan and tritan vision, and at least 30 degrees of CIELAB hue from zinc spark in normal vision (src/styles/cvd.test.ts). Zinc spark stays the only cyan or teal in the town.
 
 Orange-brown rust and cyan protection stay distinguishable for common colour-vision deficiencies, and rust always has texture (pitting, flakes), so meaning never depends on colour alone.
 

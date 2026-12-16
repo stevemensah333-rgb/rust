@@ -1,8 +1,9 @@
 // The game's sounds (design §9): synthesised with Web Audio, no files. Soft and low by default; one
 // mute for everything, saved as a preference in localStorage (not progress). The AudioContext is made
 // only after a user gesture (browsers block sound before one), just after it rather than inside it so the
-// gesture's own frame stays quick, and nothing here is ever needed to
-// understand the game, so every failure is silent.
+// gesture's own frame stays quick; a context that already exists is resumed inside the gesture. A cue
+// asked for between the gesture and the context starting is held and played once it runs, so the first
+// tap is heard. Nothing here is ever needed to understand the game, so every failure is silent.
 import { synthCue } from './cues'
 
 /** Every sound the game makes. canoe and gulls are for the town's play (they are wired in later). */
@@ -12,6 +13,12 @@ export const MUTE_KEY = 'rust-coast:muted'
 
 /** Game value: the hover knock plays at most once in this many ms, so sweeping the mouse never rattles. */
 export const KNOCK_GAP_MS = 250
+
+/** Game value: a cue held while the context starts is played only if it is younger than this, in ms. */
+export const HOLD_MS = 2500
+
+/** Game value: the most cues held while the context starts (a tap's slosh and its gulls, say). */
+const HOLD_MAX = 3
 
 type StorageGetter = () => Storage | null
 
@@ -34,9 +41,9 @@ export function writeMuted(storage: StorageGetter, muted: boolean): void {
 }
 
 export interface SoundEngine {
-  /** Plays a cue, if a gesture has unlocked sound and it isn't muted. */
+  /** Plays a cue, if a gesture has unlocked sound and it isn't muted; held briefly while the context starts. */
   play(cue: Cue): void
-  /** Call from a user gesture: makes (or resumes) the AudioContext. */
+  /** Call from a user gesture: resumes the AudioContext at once, or makes it just after the gesture. */
   unlock(): void
   /** True once the AudioContext is running (or there is none to make). */
   ready(): boolean
@@ -56,6 +63,8 @@ export interface SoundDeps {
    * low-end machines). Sticky user activation still lets a context made a moment later start.
    */
   defer: (fn: () => void) => void
+  /** Runs work after a delay, in ms (spacing out held cues). */
+  later: (fn: () => void, ms: number) => void
 }
 
 export function createSoundEngine(deps: SoundDeps): SoundEngine {
@@ -65,7 +74,39 @@ export function createSoundEngine(deps: SoundDeps): SoundEngine {
   let noAudio = false
   let lastKnock = -Infinity
   let pending = false
+  let held: { cue: Cue; at: number }[] = []
   const listeners = new Set<() => void>()
+
+  const synth = (cue: Cue) => {
+    if (!ctx || muted) return
+    try {
+      deps.synth(ctx, cue)
+    } catch {
+      /* sound is never needed */
+    }
+  }
+
+  /** Plays the held cues once the context runs, keeping their spacing; stale ones are dropped. */
+  const playHeld = () => {
+    const due = held.filter((h) => deps.now() - h.at < HOLD_MS)
+    held = []
+    const first = due[0]
+    if (!first) return
+    for (const h of due) {
+      if (h.at === first.at) synth(h.cue)
+      else deps.later(() => synth(h.cue), h.at - first.at)
+    }
+  }
+
+  /** Resumes a context that exists, at once: inside a gesture, this is what lets it start. */
+  const resume = () => {
+    if (!ctx || ctx.state === 'running') return
+    try {
+      void ctx.resume().then(playHeld, () => {})
+    } catch {
+      /* sound is never needed */
+    }
+  }
 
   const ensureContext = () => {
     if (!gestured || muted || noAudio) return
@@ -74,13 +115,22 @@ export function createSoundEngine(deps: SoundDeps): SoundEngine {
         ctx = deps.makeContext()
         if (!ctx) {
           noAudio = true
+          held = []
           return
         }
       }
-      if (ctx.state !== 'running') void ctx.resume().catch(() => {})
+      if (ctx.state === 'running') playHeld()
+      else resume()
     } catch {
       noAudio = true
+      held = []
     }
+  }
+
+  /** In a gesture: resume the context now if it exists, or make it just after. */
+  const wake = () => {
+    if (ctx) resume()
+    else ensureSoon()
   }
 
   /** Makes or resumes the context just after the gesture, once however many gestures ask. */
@@ -95,21 +145,22 @@ export function createSoundEngine(deps: SoundDeps): SoundEngine {
 
   return {
     play(cue) {
-      if (muted || !ctx) return
+      if (muted || noAudio) return
       if (cue === 'knock') {
         const t = deps.now()
         if (t - lastKnock < KNOCK_GAP_MS) return
         lastKnock = t
       }
-      try {
-        deps.synth(ctx, cue)
-      } catch {
-        /* sound is never needed */
-      }
+      if (ctx && ctx.state === 'running') return synth(cue)
+      // Before any gesture, nothing is held. After one, a cue waits for the context to start (a knock never
+      // does: a late hover sound would only confuse).
+      if (!gestured || cue === 'knock') return
+      if (held.length < HOLD_MAX) held.push({ cue, at: deps.now() })
+      if (ctx) resume()
     },
     unlock() {
       gestured = true
-      ensureSoon()
+      wake()
     },
     ready: () => noAudio || ctx?.state === 'running',
     isMuted: () => muted,
@@ -117,7 +168,8 @@ export function createSoundEngine(deps: SoundDeps): SoundEngine {
       if (next === muted) return
       muted = next
       writeMuted(deps.storage, muted)
-      ensureSoon()
+      if (muted) held = []
+      else if (gestured) wake()
       for (const l of listeners) l()
     },
     subscribe(listener) {
@@ -173,6 +225,7 @@ export const sound: SoundEngine = createSoundEngine({
   synth: synthCue,
   now: () => performance.now(),
   defer: afterGesture,
+  later: (fn, ms) => void window.setTimeout(fn, ms),
 })
 
 /** Events that count as a user gesture for audio in current browsers. */

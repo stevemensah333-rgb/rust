@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { KNOCK_GAP_MS, MUTE_KEY, type Cue, createSoundEngine, readMuted, writeMuted } from './sound'
+import { HOLD_MS, KNOCK_GAP_MS, MUTE_KEY, type Cue, createSoundEngine, readMuted, writeMuted } from './sound'
 
 /** A storage that keeps values in memory, like localStorage. */
 function memoryStorage(): Storage {
@@ -21,10 +21,22 @@ const throwingStorage = new Proxy({} as Storage, {
   },
 })
 
-/** A fake AudioContext: enough for the engine to resume it and hand it to a cue. */
+/** A fake AudioContext: enough for the engine to resume it (it then runs) and hand it to a cue. */
 function fakeContext() {
-  return { state: 'suspended' as AudioContextState, currentTime: 0, resume: vi.fn(() => Promise.resolve()), destination: {} }
+  const ctx = {
+    state: 'suspended' as AudioContextState,
+    currentTime: 0,
+    destination: {},
+    resume: vi.fn(() => {
+      ctx.state = 'running'
+      return Promise.resolve()
+    }),
+  }
+  return ctx
 }
+
+/** Lets resolved promises (a context's resume) run their callbacks. */
+const settle = () => new Promise<void>((r) => setTimeout(r, 0))
 
 function setup(opts: { storage?: () => Storage | null; now?: () => number; defer?: (fn: () => void) => void } = {}) {
   const ctx = fakeContext()
@@ -34,6 +46,7 @@ function setup(opts: { storage?: () => Storage | null; now?: () => number; defer
     played.push(cue)
   })
   let t = 0
+  const later: { ms: number; fn: () => void }[] = []
   const engine = createSoundEngine({
     storage: opts.storage ?? (() => memoryStorage()),
     makeContext,
@@ -41,8 +54,9 @@ function setup(opts: { storage?: () => Storage | null; now?: () => number; defer
     now: opts.now ?? (() => t),
     // Run deferred work at once, unless a test holds it to look inside the gesture.
     defer: opts.defer ?? ((fn) => fn()),
+    later: (fn, ms) => void later.push({ fn, ms }),
   })
-  return { engine, ctx, makeContext, played, advance: (ms: number) => (t += ms) }
+  return { engine, ctx, makeContext, played, later, advance: (ms: number) => (t += ms) }
 }
 
 describe('mute preference', () => {
@@ -97,20 +111,79 @@ describe('the audio context', () => {
     expect(played).toEqual([])
   })
 
-  it('is not created inside the gesture itself, but just after it; a cue before then is dropped silently', () => {
+  it('is not created inside the gesture itself, but just after it', async () => {
     const queue: (() => void)[] = []
     const { engine, makeContext, played } = setup({ defer: (fn) => void queue.push(fn) })
     engine.unlock()
     engine.unlock()
     expect(makeContext).not.toHaveBeenCalled()
-    engine.play('click')
-    expect(played).toEqual([])
     // Repeated gestures before the deferred work runs schedule it once.
     expect(queue).toHaveLength(1)
     queue.shift()!()
     expect(makeContext).toHaveBeenCalledTimes(1)
+    await settle()
     engine.play('click')
     expect(played).toEqual(['click'])
+  })
+
+  it('holds the cue that woke the sound and plays it once the context runs, keeping the spacing of the next', async () => {
+    const queue: (() => void)[] = []
+    const { engine, played, later, advance } = setup({ defer: (fn) => void queue.push(fn) })
+    // The first tap on a canoe: the gesture unlocks, then the slosh and, a moment later, the gulls.
+    engine.unlock()
+    engine.play('canoe')
+    advance(160)
+    engine.play('gulls')
+    expect(played).toEqual([])
+    queue.shift()!()
+    await settle()
+    expect(played).toEqual(['canoe'])
+    expect(later.map((l) => l.ms)).toEqual([160])
+    later.shift()!.fn()
+    expect(played).toEqual(['canoe', 'gulls'])
+  })
+
+  it('plays the click on unmute, though the context is made only after it', async () => {
+    const s = memoryStorage()
+    s.setItem(MUTE_KEY, '1')
+    const queue: (() => void)[] = []
+    const { engine, makeContext, played } = setup({ storage: () => s, defer: (fn) => void queue.push(fn) })
+    engine.unlock()
+    queue.splice(0).forEach((fn) => fn())
+    // Muted: no context is made.
+    expect(makeContext).not.toHaveBeenCalled()
+    engine.setMuted(false)
+    engine.play('click')
+    queue.splice(0).forEach((fn) => fn())
+    await settle()
+    expect(played).toEqual(['click'])
+  })
+
+  it('holds nothing before a gesture, never holds a knock, and drops a held cue that has gone stale', async () => {
+    const queue: (() => void)[] = []
+    const { engine, played, advance } = setup({ defer: (fn) => void queue.push(fn) })
+    engine.play('chime')
+    engine.unlock()
+    engine.play('knock')
+    engine.play('click')
+    advance(HOLD_MS)
+    queue.shift()!()
+    await settle()
+    expect(played).toEqual([])
+  })
+
+  it('resumes a context that already exists inside the gesture itself, not later', () => {
+    const queue: (() => void)[] = []
+    const { engine, ctx, played } = setup({ defer: (fn) => void queue.push(fn) })
+    engine.unlock()
+    queue.shift()!()
+    // The browser suspends it (a phone call, say); the next gesture must resume it there and then.
+    ctx.state = 'suspended'
+    ctx.resume.mockClear()
+    engine.unlock()
+    expect(ctx.resume).toHaveBeenCalledTimes(1)
+    expect(queue).toHaveLength(0)
+    expect(played).toEqual([])
   })
 
   it('is created once on the first gesture, resumed, and then cues play', () => {
@@ -135,7 +208,7 @@ describe('the audio context', () => {
   })
 
   it('a browser without Web Audio stays silent and never throws', () => {
-    const engine = createSoundEngine({ storage: () => null, makeContext: () => null, synth: vi.fn(), now: () => 0, defer: (fn) => fn() })
+    const engine = createSoundEngine({ storage: () => null, makeContext: () => null, synth: vi.fn(), now: () => 0, defer: (fn) => fn(), later: (fn) => fn() })
     expect(() => {
       engine.unlock()
       engine.play('click')
@@ -147,6 +220,7 @@ describe('the audio context', () => {
       storage: () => null,
       makeContext: () => fakeContext() as unknown as AudioContext,
       defer: (fn) => fn(),
+      later: (fn) => fn(),
       synth: () => {
         throw new Error('bad node')
       },

@@ -253,31 +253,58 @@ Direction: `.superpowers/sdd/2026-12-16-town/redesign-direction.md`. Part 2 (the
 - **Mission exit link:** the owner's decision assumed missions have their own back link, but only the payoff had one. A plain "Back to the town" link was added above every mission step as a stopgap. Owner to confirm or design a proper one.
 - **Mute button:** its name stays "Mute sound" and `aria-pressed` says whether sound is off (a toggle should not change its name too).
 
-## Town redesign, part 2: the visual pass (done 16 December 2026)
+## Town redesign, part 2: the visual pass (done 16 December 2026, with two review fix rounds)
 
 ### What's done
-- **Decay vs restoration is the progress map.** Unsolved story levels raised (pier 0.95, pipeline 0.92, shipyard 0.90, bridge 0.86, market 0.82; same order as before). Rusting steel now shows denser mask patches, a rust stain wash that grows with level, and rust streaks that run off the bottom of steel faces onto what's below (drawn inside the steel's `data-steel` group). The shipyard's deck and bow rust with its hull. The shipyard, bridge and pipeline show leaning paper-and-ink warning signs while unfixed. A restored place is clean galvanized steel, and a zinc-spark gleam sweeps across it once (600 ms) when the restore finishes. Under reduced motion there is no gleam.
-- **Paint tones** (owner approved): paint green `#21907A` and paint violet `#6A4FA3`, each with top, left and right tones, in `tokens.css`, `palette.ts`, the style guide (swatches and a ΔE table) and design §9. They are used on the fishing canoes, the market umbrellas, one green and one violet house, and shutters on three houses. `src/styles/cvd.ts` (Machado 2009 simulation, CIEDE2000) checks every paint tone stays at least 15 ΔE00 from each rust step and zinc spark in normal, protan, deutan and tritan vision. The first green proposed (`#2F8F5B`) failed (10.2 against rust 2 under protanopia), so it was moved towards sea green.
-- **Sky band:** spray at the top fades to sand at the horizon, with a low paper sun upper left, far hills and a warm haze over the land. The water tower moved forward on the hill so it stands against the sky in the first view. All five places still show at 1366×768 without panning.
-- **Signboards:** the name plank (Bricolage, 20 px) hangs from a crossbar on two wooden posts, with stars below (ink when earned, outlined when not). Coming-soon places also hang a smaller "Coming soon" plank (16 px) and keep the dashed outline. The planks swing from the crossbar. No sign covers a place's outline or another sign at 1366×768 or 1024×768.
-- **Play:** waves are crest lines that drift along the shore, one canoe bobs, and the gulls glide. Tapping a canoe rocks it twice, plays the slosh, and scatters the gulls (they arc away and drift back, with the gull call). Canoes and gulls are aria-hidden, have no outline and take no focus. A drag that starts on a canoe still pans. Under reduced motion nothing moves, but the tap still makes the sound.
+- **Decay vs restoration is the progress map.** Unsolved story levels raised (pier 0.95, pipeline 0.92, shipyard 0.90, bridge 0.86, market 0.82; same order as before). Rusting steel shows denser mask patches, a rust stain wash that grows with level, and rust streaks that run off the bottom of steel faces (inside the steel's `data-steel` group). The shipyard, bridge and pipeline show leaning paper-and-ink warning signs while unfixed. A restored place is clean galvanized steel, and a zinc-spark gleam sweeps across its steel faces once (600 ms) when the restore finishes. The gleam is masked to the steel (the shipyard's hull, not the slipway, wheelhouse or crane). Under reduced motion there is no gleam.
+- **One paint tone, paint violet** `#6A4FA3` (top `#8A71C4`, right `#4A347A`), added with the owner's approval. The owner approved the violet and chose to drop paint green on 16 December 2026, because green's hue sat within 3 to 7 degrees of zinc spark. Violet is in `tokens.css`, `palette.ts`, the style guide (swatches, ΔE table and hue-gap column) and design §9, for painted wood and fabric only.
+  - Canoes, umbrellas, walls and shutters use violet, harbour blue, paper, ink and sand. Every painted surface has stripes or patterns: canoe bands and bow diamonds, alternating umbrella wedges, and a paper band on painted walls.
+  - `src/styles/cvd.ts` (Machado 2009 simulation, CIEDE2000) checks that every paint tone stays at least 15 ΔE00 from each rust step and zinc spark in normal, protan, deutan and tritan vision. It also checks at least 30° of CIELAB hue from zinc spark in normal vision.
+  - Tests keep the evidence: the first leaf green failed ΔE, and the sea green failed the hue gap.
+  - e2e checks the computed fill, stroke and gradient-stop colour of every element in the town: nothing is cyan or teal except the gleam while it sweeps.
+- **Sky band:** spray at the top fades to sand at the horizon, with a low paper sun upper left, far hills and a warm haze. The water tower stands against the sky in the first view. All five places show at 1366×768 without panning.
+- **Signboards:** one plank per place on two wooden posts standing on the ground beside it. The name is in Bricolage at 18 px. Playable places show stars (ink when earned). Coming-soon places show the name and "Coming soon" (16 px) on one dashed plank. The plank swings from the crossbar.
+  - Where each sign stands:
+    - shipyard: on the sand at the head of the slipway
+    - bridge: on the far bank
+    - pipeline: on the land behind the pipe, away from the bridge
+    - pier: on the beach at the pier's shore end
+    - market: tight to its front
+  - The pier and market signs neither share a height nor stand side by side.
+  - e2e checks, at 1366×768:
+    - no sign covers a place's outline or another sign
+    - every sign is within 24 px of its own place's outline (nearest point on any edge)
+    - every other place is at least twice as far
+    - no sign is taller than 80 px
+- **Play:** waves drift along the shore. Two big painted canoes are pulled up on the beach right of the pier and one bobs at sea. The gulls glide. Tapping a canoe rocks it twice, plays the slosh and scatters the gulls. Under reduced motion nothing moves, the tap still sounds, and taps on one canoe are rate-limited to one per rock (1.4 s).
+- **Sound on the first gesture:** making an AudioContext costs about 156 ms at 4× CPU throttle.
+  - It is now made just after the gesture: once the press is let go, at the next idle moment, falling back to `setTimeout`.
+  - A context that already exists is resumed inside the gesture itself.
+  - Cues asked for while the context starts are held (up to 3, for 2.5 s at most) and played once it runs, keeping their spacing. So the first canoe tap and the click on unmute are heard.
+  - Still nothing before a gesture, and a knock is never held.
+- **Restore rendering:** rust plate grids are memoised on the exact visible stage (`stageKey`: shown shapes plus patch shades), so no rust detail is cut.
+- **Phone cards:** each card's view box covers the outline plus the warning signs and streak run-off at its rust level, so nothing is clipped.
 - **Fixes carried over from part 1:**
-  - The menu now closes when Tab leaves it.
+  - The menu closes when Tab leaves it.
   - The menu's landmark is named "Pages".
   - The edge arrows use `any-pointer: coarse`.
-  - Engineer Ama now names the first unsolved playable place, so with the shipyard and bridge solved she points at the pipeline.
-  - The mission's "Back to the town" link sits inside a `<nav aria-label="Leave the mission">`.
-- **Pan:** the town's SVG now moves by a composited CSS transform (`will-change: transform`). The `data-pan-x/y` hooks are unchanged.
+  - Engineer Ama names the first unsolved playable place.
+  - The mission's back link sits inside `<nav aria-label="Leave the mission">`.
+- **Pan:** the town's SVG moves by a composited CSS transform (`will-change: transform`).
 
-### Evidence (16 December 2026)
-- `npm test`: 523 passing in 45 files.
-- e2e (Chromium, PWA and single file): 126 passing. The town spec passed three runs in a row (48 each).
+### Evidence (16 December 2026, fix round 2)
+- `npm run typecheck`: clean.
+- `npm test`: 535 passing in 45 files.
+- e2e (Chromium, PWA and single file): 128 passing. The town spec passed three runs in a row (50 each).
 - axe: 0 violations, including on a mission step.
-- `npm run build`: `dist/` 824.3 KB, `rust-coast.html` 835.9 KB, first-screen JS 153.1 KB gzipped.
-- `npm run perf:town` (4×): the keyboard glide holds 60 fps and the drag holds about 57 fps. The drag has one 150 to 167 ms frame at the first press. That frame is the AudioContext being created on the first gesture (from part 1): with sound muted the press costs 17 ms. The restore after the first paint runs at 54 to 56 fps, with one 50 to 67 ms frame (it re-renders the heavier rust each frame).
+- `npm run build`: `dist/` 827.2 KB, `rust-coast.html` 838.8 KB, first-screen JS 154.3 KB gzipped.
+- `npm run perf:town` (4× CPU, three runs):
+  - drag pan: 59.7 fps, slowest frame 33 ms, 0 frames over 50 ms (before the audio change: about 57 fps with a 150 to 167 ms frame)
+  - keyboard glide: 60 fps
+  - restore after the first paint: 53.7 to 54.9 fps, slowest frame 50 to 67 ms, 0 to 2 frames over 50 ms
+  - restore including the first paint: 49 to 50 fps
 
 ### Open questions
-- **Palette addition:** paint green and violet are now in §9. Owner to confirm the tuned green (sea green rather than leaf green).
-- **Mission exit:** the stopgap link is now a landmark. A designed exit is still owner's call.
-- **First-press frame:** creating the AudioContext on the first press costs one long frame on slow machines. It could be created on pointerup or click instead, so the frame doesn't land at the start of a drag. This was not changed (part 1's sound engine).
-- **Restore frames:** one frame over 50 ms during the rust peel. This could be fixed by memoising the plates per visible-shape set. It was not done, because the brief said not to rasterise and not to cut detail.
+- **Restore frame:** one 50 to 67 ms frame can remain early in the restore, even with the plate memo. A trace showed no main-thread task over 45 ms, so it is likely raster or compositor work as the glide starts. Worth checking on a real low-end device before acting.
+- **`window.event`:** the audio deferral reads it to tell whether a press is in progress. It is deprecated but supported in all current engines. Without it, the context is still made at the next idle moment.
+- **Mission exit:** the stopgap back link is a landmark. A designed exit is still the owner's call.

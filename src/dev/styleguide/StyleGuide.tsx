@@ -3,8 +3,8 @@
 import { useRef, useState } from 'react'
 import masks from '../../assets/rust/masks.json'
 import { contrastRatio, wcag } from '../../styles/contrast'
-import { PAINT_MIN_DE, PAINT_MUST_DIFFER, PAINT_TONES, PALETTE, TEXT_PAIRS } from '../../styles/palette'
-import { VISIONS, cvdDistance } from '../../styles/cvd'
+import { PAINT_MIN_DE, PAINT_MIN_HUE, PAINT_MUST_DIFFER, PAINT_TONES, PALETTE, TEXT_PAIRS } from '../../styles/palette'
+import { VISIONS, cvdDistance, hueGap } from '../../styles/cvd'
 import { Bust, type Expression } from '../../ui/characters/Bust'
 import { AtomView } from '../../ui/atoms/AtomView'
 import { Dive } from '../../ui/dive/Dive'
@@ -31,6 +31,7 @@ const MENTOR_SKIN = '#6a4532'
 
 const CORE = PALETTE.filter((c) => !c.token.startsWith('rust') && !c.token.startsWith('paint'))
 const RAMP = PALETTE.filter((c) => c.token.startsWith('rust'))
+const ZINC_SPARK = PALETTE.find((c) => c.token === 'zinc-spark')!.hex
 
 const PAIRS = PALETTE.flatMap((a, i) => PALETTE.slice(i + 1).map((b) => ({ a, b, ratio: contrastRatio(a.hex, b.hex) }))).sort(
   (x, y) => y.ratio - x.ratio,
@@ -95,10 +96,12 @@ export function StyleGuide() {
               </div>
             ))}
           </div>
-          <h3>Paint: painted wood and fabric only</h3>
+          <h3>Paint violet: painted wood and fabric only</h3>
           <p>
-            Canoes, market umbrellas, a few walls and shutters. Never steel, never interface. Paint always comes in stripes
-            and patterns with paper and ink, so it never reads as a rust patch.
+            The one paint tone. Canoes, market umbrellas, a few walls and shutters, with harbour blue, paper and ink. Never
+            steel, never interface. Paint always comes in stripes and patterns with paper and ink, so it never reads as a
+            rust patch. Paint green was dropped: its hue sat too close to zinc spark, which must stay the only cyan or teal
+            in the town.
           </p>
           <ul className="swatches">
             {PAINT_TONES.map((c) => (
@@ -111,7 +114,8 @@ export function StyleGuide() {
           </ul>
           <p>
             Smallest CIEDE2000 difference from each rust step and zinc spark, over normal vision and simulated protanopia,
-            deuteranopia and tritanopia (Machado 2009, severity 1). Every value must be at least {PAINT_MIN_DE}.
+            deuteranopia and tritanopia (Machado 2009, severity 1). Every value must be at least {PAINT_MIN_DE}. The last
+            column is the CIELAB hue gap from zinc spark in normal vision, which must be at least {PAINT_MIN_HUE} degrees.
           </p>
           <div className="table-wrap">
             <table className="contrast">
@@ -123,6 +127,7 @@ export function StyleGuide() {
                       {c.name}
                     </th>
                   ))}
+                  <th scope="col">Hue gap from zinc spark</th>
                 </tr>
               </thead>
               <tbody>
@@ -137,6 +142,9 @@ export function StyleGuide() {
                         </td>
                       )
                     })}
+                    <td>
+                      {hueGap(p.hex, ZINC_SPARK).toFixed(0)}° <Verdict ok={hueGap(p.hex, ZINC_SPARK) >= PAINT_MIN_HUE} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

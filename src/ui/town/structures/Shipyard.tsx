@@ -99,6 +99,9 @@ export const shipyardShape: StructureShape = {
     ...boxOutline(BEAM),
     ...boxOutline(JIB),
   ],
+  // Only the hull is steel; the wheelhouse and the crane in front of it are not.
+  steel: [facePoints(HULL.left), facePoints(HULL.right), BOW_SIDE, DECK],
+  front: [...boxOutline(WHEELHOUSE), ...boxOutline(BEAM), ...boxOutline(LEG_FRONT), ...boxOutline(JIB)],
   // The signboard stands on the ground on the yard at the head of the slipway, nearest its own place and clear of all art (checked in e2e).
   sign: [-0.2, -1.8, 0],
   post: 8,

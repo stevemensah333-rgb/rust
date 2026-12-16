@@ -146,12 +146,16 @@ function Gleam({ shape, onDone }: { shape: StructureShape; onDone: () => void })
   }, [])
   const style = { '--gleam-x': `${f1(b.w + band + 2 * slant)}px` } as CSSProperties
   return (
-    <g className="town-gleam" data-gleam="" clipPath={`url(#${clip})`}>
-      <clipPath id={clip}>
-        {shape.outline.map((p, i) => (
-          <polygon key={i} points={p} />
+    <g className="town-gleam" data-gleam="" mask={`url(#${clip})`}>
+      {/* Only the steel shines: white over the steel faces, black over anything drawn in front of them. */}
+      <mask id={clip} maskUnits="userSpaceOnUse" x={f1(b.x - 4)} y={f1(b.y - 4)} width={f1(b.w + 8)} height={f1(b.h + 8)}>
+        {shape.steel.map((p, i) => (
+          <polygon key={i} points={p} fill="#fff" />
         ))}
-      </clipPath>
+        {shape.front?.map((p, i) => (
+          <polygon key={`f${i}`} points={p} fill="#000" />
+        ))}
+      </mask>
       <polygon
         className="town-gleam-band"
         style={style}

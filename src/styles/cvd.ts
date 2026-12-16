@@ -96,6 +96,18 @@ export function deltaE2000([L1, a1, b1]: Lab, [L2, a2, b2]: Lab): number {
   return Math.sqrt((dLp / Sl) ** 2 + (dCp / Sc) ** 2 + (dHp / Sh) ** 2 + Rt * (dCp / Sc) * (dHp / Sh))
 }
 
+/** CIELAB hue angle in degrees (0..360), normal vision. */
+export function labHue(hex: string): number {
+  const [, a, b] = linearToLab(hexToLinear(hex))
+  return (deg(Math.atan2(b, a)) + 360) % 360
+}
+
+/** The shortest gap between two colours' CIELAB hues, in degrees (0..180). */
+export function hueGap(a: string, b: string): number {
+  const d = Math.abs(labHue(a) - labHue(b)) % 360
+  return d > 180 ? 360 - d : d
+}
+
 /** How different two colours look (CIEDE2000) to someone with this vision. */
 export function cvdDistance(a: string, b: string, vision: Vision): number {
   return deltaE2000(linearToLab(simulate(hexToLinear(a), vision)), linearToLab(simulate(hexToLinear(b), vision)))

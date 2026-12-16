@@ -63,7 +63,9 @@ export function Market({ level }: StructureArtProps) {
 
 export const marketShape: StructureShape = {
   outline: [...boxOutline(FLOOR), facePoints(BACK), facePoints(FRONT), ...POSTS.flatMap(boxOutline)],
-  // The signboard stands on the ground on the market street in front, nearest its own place and clear of all art (checked in e2e).
-  sign: [1.3, 2, 0],
+  // The tin roof is the steel.
+  steel: [facePoints(BACK), facePoints(FRONT)],
+  // The signboard stands on the market street tight to its front, nearest its own place and clear of all art (checked in e2e).
+  sign: [1.6, 1.6, 0],
   post: 8,
 }

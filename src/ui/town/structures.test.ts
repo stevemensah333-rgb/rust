@@ -117,6 +117,20 @@ describe('StructureHotspot', () => {
     expect(html(true)).toContain('data-gleam')
   })
 
+  it('the gleam shines on the steel only: the hull, not the slipway or the crane', () => {
+    const { shape } = ART_BY_ID.shipyard
+    const v = view('shipyard')
+    const html = renderToStaticMarkup(createElement('svg', null, createElement(StructureHotspot, { view: v, onComingSoon: () => {}, onFocusPlace: () => {}, gleam: true })))
+    const mask = html.slice(html.indexOf('<mask'), html.indexOf('</mask>'))
+    // The hull's four steel faces show the gleam; the wheelhouse and the crane in front are masked off.
+    expect(shape.steel).toHaveLength(4)
+    expect(mask.match(/fill="#fff"/g)).toHaveLength(4)
+    expect(mask.match(/fill="#000"/g)!.length).toBe(shape.front!.length)
+    // The slipway (the first three outline shapes) is not steel.
+    for (const slip of shape.outline.slice(0, 3)) expect(mask).not.toContain(`points="${slip}"`)
+    for (const [id, art] of Object.entries(ART_BY_ID)) expect(art.shape.steel.length, id).toBeGreaterThan(0)
+  })
+
   it('the name sign shows the name, and Coming soon on a locked structure', () => {
     expect(render('bridge')).toContain('>Bridge<')
     const market = render('market')

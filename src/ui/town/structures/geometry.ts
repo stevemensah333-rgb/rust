@@ -140,13 +140,17 @@ export function maskFor(index: number): RustMask {
 export interface StructureShape {
   /** Shapes traced by the outline and the focus ring (SVG points strings, local px). */
   outline: readonly string[]
+  /** The bare steel faces (SVG points strings, local px): the only place a restore gleam may show. */
+  steel: readonly string[]
+  /** Parts drawn in front of the steel that are not steel (a wheelhouse, a crane): the gleam is masked off them. */
+  front?: readonly string[]
   /** Where the signboard's posts stand: a ground point (z 0) beside the structure. */
   sign: V3
   /** Game value: how far above the ground the plank's bottom hangs, px. */
   post: number
 }
 
-/** The box round a structure's outline shapes (local px), plus the top of its sign post. */
+/** The box round a structure's outline shapes (local px). The signboard is not included. */
 export function outlineBounds(shape: StructureShape): { x: number; y: number; w: number; h: number } {
   const xs: number[] = []
   const ys: number[] = []

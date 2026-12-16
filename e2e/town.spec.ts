@@ -951,6 +951,25 @@ test.describe('the town as a game screen', () => {
     expect(line.y + line.height).toBeLessThanOrEqual(card.y)
   })
 
+  test('phone cards show the whole drawing: warning signs and rust run-off are never clipped', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.goto('#/')
+    await expect(page.locator('[data-card]')).toHaveCount(5)
+    await expect(page.locator('[data-card="shipyard"] [data-part="warning-sign"]').first()).toBeAttached()
+    const clipped = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-card] svg')].flatMap((svg) => {
+        // Every part that stands outside the outline, as drawn on screen, lies inside the card's drawing.
+        const box = svg.getBoundingClientRect()
+        const id = svg.closest('[data-card]')!.getAttribute('data-card')
+        return [...svg.querySelectorAll('[data-part="warning-sign"], [data-part="streaks"]')].flatMap((el) => {
+          const r = el.getBoundingClientRect()
+          return r.width > 0 && (r.left < box.left - 0.5 || r.top < box.top - 0.5 || r.right > box.right + 0.5 || r.bottom > box.bottom + 0.5) ? [`${id} ${el.getAttribute('data-part')}`] : []
+        })
+      }),
+    )
+    expect(clipped).toEqual([])
+  })
+
   test('the edge arrows stay out of the way with a mouse, show near their edge and on focus, and pan by one step', async ({ page }) => {
     await page.goto('#/')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
@@ -1041,6 +1060,43 @@ async function countGleams(page: Page) {
 }
 const gleams = (page: Page) => page.evaluate(() => (window as unknown as { gleams: number }).gleams)
 
+/**
+ * Every painted colour in the town (computed fill, stroke and gradient stop colour of every element, so CSS classes and variables count)
+ * that is zinc spark or another cyan or teal: within 30 degrees of zinc spark's CIELAB hue, with chroma over 15.
+ * Elements inside `allow` are skipped.
+ */
+const zincLike = (page: Page, allow = '') =>
+  page.evaluate((allow) => {
+    const lab = (css: string) => {
+      const m = css.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/)
+      if (!m || (m[4] !== undefined && Number(m[4]) === 0)) return null
+      const lin = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)
+      const [r, g, b] = [lin(+m[1]!), lin(+m[2]!), lin(+m[3]!)]
+      const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116)
+      const fx = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047)
+      const fy = f(0.2126 * r + 0.7152 * g + 0.0722 * b)
+      const fz = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883)
+      const A = 500 * (fx - fy)
+      const B = 200 * (fy - fz)
+      return { c: Math.hypot(A, B), h: ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360 }
+    }
+    const zinc = lab('rgb(63, 224, 197)')!
+    const out: string[] = []
+    for (const el of document.querySelectorAll('[data-town-world] *, [data-town-world]')) {
+      if (allow && el.closest(allow)) continue
+      const cs = getComputedStyle(el)
+      for (const prop of ['fill', 'stroke', 'stopColor'] as const) {
+        const v = cs[prop]
+        if (!v || v === 'none') continue
+        const c = lab(v)
+        if (!c || c.c <= 15) continue
+        const d = Math.abs(c.h - zinc.h) % 360
+        if (Math.min(d, 360 - d) < 30) out.push(`${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''} ${prop} ${v}`)
+      }
+    }
+    return [...new Set(out)]
+  }, allow)
+
 test.describe('the town tells its story', () => {
   test.use({ viewport: { width: 1366, height: 768 } })
 
@@ -1058,6 +1114,8 @@ test.describe('the town tells its story', () => {
     await expect(ship).toHaveAttribute('data-level', '0.00')
     // The gleam is zinc spark and sweeps once, then goes.
     await expect(ship.locator('.town-gleam-band')).toHaveCSS('fill', 'rgb(63, 224, 197)')
+    // While it sweeps, the gleam is the only cyan or teal anywhere in the town.
+    expect(await zincLike(page, '[data-gleam]')).toEqual([])
     await expect(ship.locator('[data-gleam]')).toHaveCount(0, { timeout: 3000 })
     await page.waitForTimeout(800)
     expect(await gleams(page)).toBe(1)
@@ -1065,8 +1123,8 @@ test.describe('the town tells its story', () => {
     expect(await ship.locator('[fill^="var(--rust-"]').count()).toBe(0)
     await expect(ship.locator('[data-part="streaks"]')).toHaveCount(0)
     await expect(ship.locator('[data-part="warning-sign"]')).toHaveCount(0)
-    // Zinc spark appears nowhere else in the scene now.
-    expect(await page.locator('main [fill="var(--zinc-spark)"]').count()).toBe(0)
+    // Zinc spark, or any cyan or teal, appears nowhere in the scene now (computed colours, not attributes).
+    expect(await zincLike(page)).toEqual([])
     // A reload shows it clean with no gleam.
     await page.reload()
     await expect(ship).toHaveAttribute('data-level', '0.00')
@@ -1125,26 +1183,36 @@ test.describe('the town tells its story', () => {
       return [...new Set(out)]
     })
     expect(clash).toEqual([])
-    // Each signboard is nearer its own place than any other, and no taller than 80 px (it must not outshout the rust).
+    // Each signboard stands beside its own place: measured from the whole signboard to the nearest point on each
+    // place's outline (edges, not only corners), its own place is close and every other place is at least twice as far.
     const near = await page.evaluate(() => {
       const els = [...document.querySelectorAll('[data-structure]')]
-      const verts = (el: Element) =>
+      const edges = (el: Element) =>
         [...el.querySelectorAll<SVGPolygonElement>('.town-hit polygon')].flatMap((poly) => {
           const m = poly.getScreenCTM()!
-          return [...poly.points].map((pt) => new DOMPoint(pt.x, pt.y).matrixTransform(m))
+          const ps = [...poly.points].map((pt) => new DOMPoint(pt.x, pt.y).matrixTransform(m))
+          return ps.map((p, i) => [p, ps[(i + 1) % ps.length]!] as const)
         })
-      const gap = (r: DOMRect, vs: DOMPoint[]) => Math.min(...vs.map((p) => Math.hypot(Math.max(r.left - p.x, 0, p.x - r.right), Math.max(r.top - p.y, 0, p.y - r.bottom))))
+      const toRect = (r: DOMRect, x: number, y: number) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))
+      const gap = (r: DOMRect, es: (readonly [DOMPoint, DOMPoint])[]) =>
+        Math.min(...es.flatMap(([p, q]) => Array.from({ length: 21 }, (_, k) => toRect(r, p.x + ((q.x - p.x) * k) / 20, p.y + ((q.y - p.y) * k) / 20))))
       return els.map((el) => {
         const r = el.querySelector('.town-sign')!.getBoundingClientRect()
-        const own = gap(r, verts(el))
-        const other = Math.min(...els.filter((o) => o !== el).map((o) => gap(r, verts(o))))
-        return { id: el.getAttribute('data-structure'), ok: own < other, h: Math.round(r.height) }
+        const own = gap(r, edges(el))
+        const other = Math.min(...els.filter((o) => o !== el).map((o) => gap(r, edges(o))))
+        return { id: el.getAttribute('data-structure')!, own: Math.round(own), other: Math.round(other), h: Math.round(r.height), top: r.top, left: r.left, right: r.right }
       })
     })
     for (const n of near) {
-      expect(n.ok, `${n.id} sign is nearest its own place`).toBe(true)
+      expect(n.own, `${n.id} sign is close to its own place`).toBeLessThanOrEqual(24)
+      expect(n.other, `${n.id} sign is at least twice as far from any other place`).toBeGreaterThanOrEqual(2 * Math.max(n.own, 10))
       expect(n.h, `${n.id} sign height`).toBeLessThanOrEqual(80)
     }
+    // The pier and market signs are not a pair: they neither share a height nor stand side by side.
+    const pierSign = near.find((n) => n.id === 'pier')!
+    const marketSign = near.find((n) => n.id === 'market')!
+    expect(Math.abs(pierSign.top - marketSign.top)).toBeGreaterThanOrEqual(40)
+    expect(pierSign.right < marketSign.left || marketSign.right < pierSign.left).toBe(true)
   })
 
   test('the sign swings from the top of its posts', async ({ page }) => {
@@ -1203,9 +1271,11 @@ test.describe('the town tells its story', () => {
     }
   })
 
-  test('painted canoes, umbrellas and walls use the paint tones, never rust', async ({ page }) => {
+  test('painted canoes, umbrellas and walls use paint violet, never rust, and nothing in the town is cyan or teal', async ({ page }) => {
     await page.goto('#/')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
+    expect(await zincLike(page)).toEqual([])
+    expect(await page.locator('main [fill^="var(--paint-green"]').count()).toBe(0)
     expect(await page.locator('[data-ambient="canoe"] [fill^="var(--paint-"]').count()).toBeGreaterThan(0)
     expect(await page.locator('.town-decor [fill^="var(--paint-"]').count()).toBeGreaterThan(0)
     // Paint never touches steel.

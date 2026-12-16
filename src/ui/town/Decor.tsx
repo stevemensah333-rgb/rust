@@ -10,8 +10,9 @@ import type { JSX } from 'react'
 import { HILL_TOP_Z } from './Terrain'
 import { boxFaces, tilePoints, tileToWorld } from './project'
 
-type Walls = 'sand' | 'pale' | 'green' | 'violet'
-type Paint = 'green' | 'violet'
+type Walls = 'sand' | 'pale' | 'harbour' | 'violet'
+/** Painted wood and fabric: paint violet (the one paint tone) or harbour blue, always with paper and ink. */
+type Paint = 'harbour' | 'violet'
 type Roof = 'tin' | 'flat'
 
 interface House {
@@ -31,17 +32,22 @@ const WALL_TONES: Record<Walls, { top: string; left: string; right: string }> = 
   sand: { top: 'var(--sand-top)', left: 'var(--sand-left)', right: 'var(--sand-right)' },
   // Painted concrete, pale blue-white.
   pale: { top: 'var(--paper)', left: 'var(--spray)', right: 'var(--steel-top)' },
-  // Painted walls: the paint tones, for painted wood and plaster only (never steel).
-  green: { top: 'var(--paint-green-top)', left: 'var(--paint-green-left)', right: 'var(--paint-green-right)' },
+  // Painted walls: paint violet or harbour blue, for painted wood and plaster only (never steel).
+  harbour: { top: 'var(--harbour-top)', left: 'var(--harbour-left)', right: 'var(--harbour-right)' },
   violet: { top: 'var(--paint-violet-top)', left: 'var(--paint-violet-left)', right: 'var(--paint-violet-right)' },
+}
+
+const PAINT: Record<Paint, { left: string; right: string }> = {
+  harbour: { left: 'var(--harbour-left)', right: 'var(--harbour-right)' },
+  violet: { left: 'var(--paint-violet-left)', right: 'var(--paint-violet-right)' },
 }
 
 const HOUSES: readonly House[] = [
   // North side of the market street (the market itself stands at 5,5).
-  { tx: 2.3, ty: 5.2, w: 0.8, d: 0.8, h: 24, walls: 'sand', roof: 'tin', shutters: 'green' },
+  { tx: 2.3, ty: 5.2, w: 0.8, d: 0.8, h: 24, walls: 'sand', roof: 'tin', shutters: 'harbour' },
   { tx: 3.3, ty: 5.35, w: 0.7, d: 0.65, h: 20, walls: 'pale', roof: 'flat' },
   // South side.
-  { tx: 4.2, ty: 7.2, w: 0.8, d: 0.7, h: 22, walls: 'green', roof: 'tin' },
+  { tx: 4.2, ty: 7.2, w: 0.8, d: 0.7, h: 22, walls: 'harbour', roof: 'tin', shutters: 'violet' },
   { tx: 5.3, ty: 7.3, w: 0.7, d: 0.7, h: 24, walls: 'sand', roof: 'flat' },
   // Inland, below the hill and across the river.
   { tx: 4.5, ty: 2.4, w: 0.8, d: 0.7, h: 22, walls: 'sand', roof: 'tin' },
@@ -68,19 +74,28 @@ function HouseArt({ tx, ty, w, d, h, walls, roof, shutters }: House) {
   const shutter = (a: number, b: number) => tilePoints([[tx + w * a, y1], [tx + w * b, y1]], h * 0.72) + ' ' + tilePoints([[tx + w * b, y1], [tx + w * a, y1]], h * 0.38)
   const panels = shutters ? (
     <g>
-      <polygon points={shutter(0.47, 0.55)} fill={`var(--paint-${shutters}-left)`} stroke="var(--ink)" strokeWidth={0.75} />
-      <polygon points={shutter(0.8, 0.88)} fill={`var(--paint-${shutters}-left)`} stroke="var(--ink)" strokeWidth={0.75} />
+      <polygon points={shutter(0.47, 0.55)} fill={PAINT[shutters].left} stroke="var(--ink)" strokeWidth={0.75} />
+      <polygon points={shutter(0.8, 0.88)} fill={PAINT[shutters].left} stroke="var(--ink)" strokeWidth={0.75} />
+    </g>
+  ) : null
+  // A painted house wears a paper band low on both walls, so paint always comes with a pattern.
+  const painted = walls === 'harbour' || walls === 'violet'
+  const band = painted ? (
+    <g>
+      <polygon points={tilePoints([[tx, y1], [x1, y1]], h * 0.24) + ' ' + tilePoints([[x1, y1], [tx, y1]], h * 0.14)} fill="var(--paper)" />
+      <polygon points={tilePoints([[x1, y1], [x1, ty]], h * 0.24) + ' ' + tilePoints([[x1, ty], [x1, y1]], h * 0.14)} fill="var(--spray)" />
     </g>
   ) : null
 
   if (roof === 'flat') {
     // A flat roof is concrete, even on a painted house.
-    const roofTop = walls === 'green' || walls === 'violet' ? 'var(--paper)' : t.top
+    const roofTop = painted ? 'var(--paper)' : t.top
     return (
       <g>
         <polygon points={box.left} fill={t.left} />
         <polygon points={box.right} fill={t.right} />
         <polygon points={box.top} fill={roofTop} />
+        {band}
         <polygon points={door} fill="var(--harbour-right)" />
         <polygon points={win} fill="var(--ink)" opacity={0.35} />
         {panels}
@@ -103,7 +118,8 @@ function HouseArt({ tx, ty, w, d, h, walls, roof, shutters }: House) {
     <g>
       <polygon points={box.left} fill={t.left} />
       <polygon points={right} fill={t.right} />
-      <polygon points={door} fill="var(--harbour-right)" />
+      {band}
+      <polygon points={door} fill={walls === 'harbour' ? 'var(--ink)' : 'var(--harbour-right)'} />
       <polygon points={win} fill="var(--ink)" opacity={0.35} />
       {panels}
       <polygon points={slope} fill="var(--steel-top)" />
@@ -213,19 +229,21 @@ interface Umbrella {
   tx: number
   ty: number
   paint: Paint
+  /** A second paint for every other coloured wedge. */
+  alt?: Paint
 }
 
 /** Market umbrellas over little stalls along the market street (Game values: clear of the five places). */
 const UMBRELLAS: readonly Umbrella[] = [
-  { tx: 3.75, ty: 6.45, paint: 'green' },
+  { tx: 3.75, ty: 6.45, paint: 'harbour', alt: 'violet' },
   { tx: 6.25, ty: 6.5, paint: 'violet' },
-  { tx: 7.6, ty: 6.75, paint: 'green' },
+  { tx: 7.6, ty: 6.75, paint: 'violet', alt: 'harbour' },
 ]
 
 /** Game value: how many wedges a canopy has (alternating paint and paper). */
 const WEDGES = 8
 
-function UmbrellaArt({ tx, ty, paint }: Umbrella) {
+function UmbrellaArt({ tx, ty, paint, alt = paint }: Umbrella) {
   const b = tileToWorld(tx, ty)
   const stall = boxFaces(tx - 0.12, ty - 0.08, 0.24, 0.16, 9)
   const apex = { x: b.x, y: b.y - 36 }
@@ -236,8 +254,11 @@ function UmbrellaArt({ tx, ty, paint }: Umbrella) {
   }
   // Back wedges (the far half of the rim) first and in shade, then the near half in the light.
   const wedges = Array.from({ length: WEDGES }, (_, k) => ({ k, far: Math.sin(((k + 0.5) / WEDGES) * Math.PI * 2) < 0 }))
-  const fill = (k: number, far: boolean) =>
-    k % 2 ? (far ? 'var(--spray)' : 'var(--paper)') : far ? `var(--paint-${paint}-right)` : `var(--paint-${paint}-left)`
+  const fill = (k: number, far: boolean) => {
+    if (k % 2) return far ? 'var(--spray)' : 'var(--paper)'
+    const tone = PAINT[k % 4 ? alt : paint]
+    return far ? tone.right : tone.left
+  }
   return (
     <g>
       <ellipse cx={b.x + 4} cy={b.y + 1} rx={20} ry={7} fill="var(--sand-left)" opacity={0.5} />

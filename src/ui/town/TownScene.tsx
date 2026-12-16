@@ -62,6 +62,7 @@ export function TownScene({ offset, ...world }: WorldProps & { offset: Point }):
       height={town.world.h}
       viewBox={`0 0 ${town.world.w} ${town.world.h}`}
       role="group"
+      data-town-world=""
       // The pan moves the whole drawing as one composited layer (will-change), so a drag never repaints the art.
       style={{ display: 'block', transform: `translate(${-x}px, ${-y}px)`, willChange: 'transform' }}
     >

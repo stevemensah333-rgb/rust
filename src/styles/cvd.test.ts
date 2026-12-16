@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { VISIONS, cvdDistance, deltaE2000, hexToLinear, linearToLab, simulate, worstDistance } from './cvd'
-import { PAINT_MIN_DE, PAINT_MUST_DIFFER, PAINT_TONES } from './palette'
+import { VISIONS, cvdDistance, deltaE2000, hexToLinear, hueGap, labHue, linearToLab, simulate, worstDistance } from './cvd'
+import { PAINT_MIN_DE, PAINT_MIN_HUE, PAINT_MUST_DIFFER, PAINT_TONES, PALETTE } from './palette'
+
+const ZINC = PALETTE.find((c) => c.token === 'zinc-spark')!.hex
 
 describe('CIEDE2000', () => {
   // Sharma, Wu & Dalal (2005), test data pairs 1, 7 and 17.
@@ -39,6 +41,20 @@ describe('colour-vision simulation', () => {
   })
 })
 
+describe('CIELAB hue', () => {
+  it('measures hue angle and the shortest gap round the circle', () => {
+    expect(labHue('#FF0000')).toBeCloseTo(40, 0)
+    expect(hueGap('#FF0000', '#FF0000')).toBe(0)
+    expect(hueGap('#3FE0C5', '#6A4FA3')).toBeGreaterThan(100)
+  })
+
+  it('shows why paint green was dropped: the sea green sits within 30 degrees of hue from zinc spark', () => {
+    // Paint green (#21907A, with top #48A088 and right #007860) passed the 15 CIEDE2000 check,
+    // but its hue is 3 to 7 degrees from zinc spark, so a teal hull read as a protected one.
+    for (const green of ['#48A088', '#21907A', '#007860']) expect(hueGap(green, ZINC)).toBeLessThan(30)
+  })
+})
+
 describe('paint never reads as rust or zinc spark', () => {
   it(`keeps every paint tone at least ${PAINT_MIN_DE} CIEDE2000 from each rust step and zinc spark, in all four visions`, () => {
     const failures: string[] = []
@@ -51,6 +67,16 @@ describe('paint never reads as rust or zinc spark', () => {
       }
     }
     expect(failures).toEqual([])
+  })
+
+  it(`keeps every paint tone at least ${PAINT_MIN_HUE} degrees of CIELAB hue from zinc spark, in normal vision`, () => {
+    const close = PAINT_TONES.filter((p) => hueGap(p.hex, ZINC) < PAINT_MIN_HUE).map((p) => `${p.token}: ${hueGap(p.hex, ZINC).toFixed(1)}`)
+    expect(close).toEqual([])
+  })
+
+  it('has one paint tone family, violet: zinc spark stays the only cyan or teal in the town', () => {
+    expect(new Set(PAINT_TONES.map((p) => p.token.replace(/-(top|left|right)$/, '')))).toEqual(new Set(['paint-violet']))
+    expect(PALETTE.some((c) => c.token === 'paint-green')).toBe(false)
   })
 
   it('uses the same paint values as tokens.css', () => {

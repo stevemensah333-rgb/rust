@@ -74,7 +74,9 @@ export const pierShape: StructureShape = {
     ...SIDE_BARS.map((b) => barPoints(NEAR, b)),
     ...END_BARS.map((b) => barPoints(END_FACE, b)),
   ],
-  // The signboard stands on the ground on the beach, to the left of the pier, nearest its own place and clear of all art (checked in e2e).
-  sign: [-1.3, 0.9, 0],
+  // The iron railings are the steel.
+  steel: [...SIDE_BARS.map((b) => barPoints(FAR, b)), ...SIDE_BARS.map((b) => barPoints(NEAR, b)), ...END_BARS.map((b) => barPoints(END_FACE, b))],
+  // The signboard stands on the beach at the pier's shore end, nearest its own place and clear of all art (checked in e2e).
+  sign: [-1.2, 1.3, 0],
   post: 8,
 }
