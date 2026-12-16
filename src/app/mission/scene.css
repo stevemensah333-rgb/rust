@@ -1,0 +1,187 @@
+/* Character scene (design §7, §9): the bust stands on the shore beside a
+   speech panel. The panel stacks under the bust on a phone. */
+.scene {
+  box-sizing: border-box;
+  min-height: min(560px, calc(100dvh - 9rem));
+  border-radius: var(--radius);
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 560px);
+  grid-template-areas: 'stage panel' 'skip skip';
+  align-content: center;
+  justify-content: center;
+  align-items: end;
+  column-gap: 2.5rem;
+  row-gap: 1.5rem;
+  padding: 2rem 1.5rem;
+  background: linear-gradient(var(--spray) 0 70%, var(--sand) 70% 100%);
+  color: var(--ink);
+}
+
+.scene-stage {
+  grid-area: stage;
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+.scene-bust {
+  position: relative;
+  z-index: 1;
+  transform-origin: 50% 100%;
+  animation: scene-bob 320ms ease-out;
+}
+.scene-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -10px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--sand-right);
+}
+
+.scene-panel {
+  grid-area: panel;
+  position: relative;
+  background: var(--paper);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem 1.25rem;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1rem;
+  align-items: center;
+}
+/* Speech tail, pointing at the bust. */
+.scene-panel::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  bottom: 2.25rem;
+  width: 20px;
+  height: 20px;
+  background: var(--paper);
+  border-left: var(--outline) solid var(--ink);
+  border-bottom: var(--outline) solid var(--ink);
+  transform: rotate(45deg);
+}
+.scene-name {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--step-2);
+  font-weight: 700;
+  line-height: var(--leading-display);
+  letter-spacing: -0.01em;
+}
+.scene-role {
+  grid-column: 1 / -1;
+  margin: 0.15rem 0 0.75rem;
+  font-size: var(--step-0);
+}
+.scene-line {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--step-1);
+  line-height: var(--leading-body);
+  min-height: 4.6em;
+  max-width: 44ch;
+}
+.scene-line span {
+  display: inline-block;
+  animation: scene-fade 220ms ease-out;
+}
+.scene-dots {
+  display: flex;
+  gap: 0.4rem;
+}
+.scene-dots span {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: transparent;
+}
+.scene-dots .on {
+  background: var(--ink);
+}
+.scene-dots .past {
+  background: var(--galvanized);
+}
+
+.scene-next,
+.scene-skip {
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.5rem 1.4rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.scene-next {
+  background: var(--harbour);
+  color: var(--paper);
+  font-size: var(--step-1);
+  margin-top: 1rem;
+  grid-column: 2;
+  justify-self: end;
+}
+.scene-dots {
+  grid-column: 1;
+  margin-top: 1rem;
+}
+.scene-skip {
+  grid-area: skip;
+  justify-self: end;
+  background: var(--paper);
+  color: var(--ink);
+}
+.scene-next:focus-visible,
+.scene-skip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@keyframes scene-bob {
+  0% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-10px) scale(0.98, 1.03); }
+  70% { transform: translateY(0) scale(1.03, 0.97); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes scene-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 700px) {
+  .scene {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'stage' 'panel' 'skip';
+    row-gap: 1.75rem;
+    padding: 1.25rem 1rem;
+    background: linear-gradient(var(--spray) 0 35%, var(--sand) 35% 100%);
+  }
+  .scene-bust svg {
+    width: 150px;
+    height: auto;
+  }
+  .scene-panel::before {
+    left: calc(50% - 10px);
+    bottom: auto;
+    top: -13px;
+    border: 0;
+    border-top: var(--outline) solid var(--ink);
+    border-left: var(--outline) solid var(--ink);
+  }
+  .scene-line {
+    min-height: 6.2em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-bust {
+    animation: scene-fade 220ms ease-out;
+  }
+}

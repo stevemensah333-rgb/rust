@@ -17,6 +17,7 @@ export const strings = {
     status: { 'not-started': 'Not started', 'in-progress': 'In progress', solved: 'Solved' },
     stars: (n: number) => `${n} of 3 stars`,
   },
+  scene: { next: 'Next', skip: 'Skip', done: 'Done' },
   student: { title: 'Student', body: 'Load a class pack from your teacher to start.' },
   teacher: { title: 'Teacher', body: 'Teacher tools are coming soon.' },
   storage: {
