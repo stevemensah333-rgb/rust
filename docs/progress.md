@@ -113,3 +113,55 @@ The app now uses the tokens and bundled fonts (branch `app-tokens`): Atkinson Hy
 
 ### What's next
 - The shipyard mission (spec §13 item 3).
+
+## Milestone 4: Shipyard mission (done 16 December 2026)
+
+Branch `m4-shipyard`. Plan: `docs/superpowers/plans/2026-12-16-m4-shipyard.md`.
+
+### What's done
+The whole shipyard mission works end to end at `#/mission/shipyard` (the screen loads on demand):
+- the brief scene with Kojo, then a 60-second tutorial (place, clip, turn the dial)
+- the lab bench: drag, tap or keyboard to build a pair; clips, voltmeter, wires
+- predict, then the time dial (one day to fifty years) with a sky that follows the dial
+- observe, with the drop dive (the atom view of the anode and cathode reactions)
+- explain (two questions, hints on a wrong answer), then fix the boat (anodes, paint, budget)
+- fast-forward 20 years, the result card, the failure scene or the restored boat
+- the payoff: career card, three stars, the prediction record
+- reset experiment and play again; progress saved and restored; Explore shows the shipyard solved
+- Done in this last task: journey, keyboard, reduced-motion, offline and dive-reload tests; axe on every step; the first scene line is now read out (the Next button describes it); a failed save now warns the student.
+
+### Evidence (16 December 2026)
+- Unit tests: 379 passing in 33 files (`npm test`). `npm run typecheck` clean.
+- `npm run build`: PWA `dist/` 737 KB and `dist-single/rust-coast.html` 749 KB, both under the 5 MB budget. First-screen JS 103.7 KB gzipped (budget 500 KB).
+- axe (WCAG 2.0 and 2.1, A and AA, via `@axe-core/playwright`, a test-only dev dependency): 0 violations on every step, including the dive open, a wrong-explanation hint, over budget, the failure card, the reset question, the night sky, the restored boat and the career card. Four real problems were fixed along the way; nothing is excluded.
+- e2e (Chromium; Firefox and Edge aren't available on this machine): 65 passing. The whole suite ran three times in a row with 65 of 65 passing each time, so no flakes seen.
+- Journey tests: pointer, keyboard only (Tab, Enter, Space, arrows, Page keys; focus ring checked on each stop), reduced motion, offline after a first online visit, and reload in the middle of the dive.
+- The night sky was checked at 1366 px wide: ink outlines and labels stay readable on the night tint, and axe passes there.
+
+### Placeholders (no source yet)
+New in this milestone:
+- Sea temperature 25 °C (the model's reference; no cited Gulf of Guinea figure).
+- Hull corrosion allowance 1000 µm (no source in `science-sources.md`).
+
+Still open from milestone 2: dry-air rates for Mg, Al, Sn, Pb and Cu (set to steel's); voltmeter jitter ±0.01 V; area-ratio cap 100:1; protection current density in soil and fresh water (0.1 A/m²). Prices and the budget size in the fix step are game values, not measurements.
+
+### Known small issues (deferred from review)
+- A few unit tests are thin: the "doing nothing fails" check, paint and anode wiring (tested only indirectly), the boundaries where loss equals the allowance or cost equals the budget, and a few invalid-action paths.
+- An open steel strip rusts more slowly than a clipped one, so the rust level can drop a little when the student unclips a wire. It is what the model says, but a student may notice.
+- The clips are not saved across a reload; the pair is, so the student clips again.
+- Focus ring: after a mouse click on the scene panel the ring isn't shown; Enter held down can skip lines quickly.
+- A few details to tidy: some words live outside `strings.ts` (the Kojo bust label, capital letters in the predict panel, unused strings); the voltmeter can flash "—" for one frame when the pair changes; the tutorial heading doesn't take focus when it opens.
+- Touch: `touch-action: none` on the tray might block scrolling on a real phone (needs a real-device check); drag listeners aren't removed if the screen closes mid-drag.
+- The reduced-motion dive and the second-success tests check the end state, not each frame. Some new e2e tests were never seen failing first.
+- The atom view recalculates a few things on each frame; fine today, worth tuning if it slows on old devices.
+- The budget has no currency unit.
+
+### What's next
+1. The bridge mission (milestone 5), then the pipeline mission (milestone 6): both reuse the bench, the dial, the explain and fix panels, and the payoff.
+2. Anodes that wear out during a run, other metals' corrosion products, and read aloud (see `docs/simulation-model.md`, "What the model leaves out").
+3. Send the placeholder list to AMPP's experts when the kit arrives.
+
+### Open questions
+- **Edge and iPad:** the Edge (Windows) and iPad Safari checks are still to do on real devices. Only Chromium ran here; Firefox and Edge weren't available on this machine.
+- **Budget currency:** what unit is the 100-point boat budget (dollars, cedis, or plain points)?
+- **Real cKit voltages:** the kit's cell voltages in its own electrolyte are still unreported; the voltmeter shows the library series for now.

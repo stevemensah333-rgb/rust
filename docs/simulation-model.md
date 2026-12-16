@@ -62,6 +62,10 @@ Seawater current densities now come from DNV-RP-B401. The soil value matters mos
 - **Scratch geometry:** scratch width and scratch area share are separate inputs and aren't checked against each other.
 - **Galvanic pairs, any area ratio:** the cathode in a galvanic pair is fully protected (at full strength) whatever the area ratio. In reality a small anode can't protect a very large cathode. Its current runs out and protection falls off with distance.
 - **Tin scratches are illustrative:** the tin-scratch result uses the area formula far beyond NPL's measured range (up to 4:1). A 1% scratch is a 99:1 ratio, so the "about 11× faster" figure shows the direction of the effect, not a measured rate.
+- **Anodes during a run:** the shipyard mission doesn't replace anodes while the 20 years run. Once an anode is used up, it stays used up.
+- **One propeller area:** the mission uses a single propeller area. The student can't change the size of the copper propeller.
+- **Rust only on steel:** the bench draws rust on steel only. The other metals' corrosion products (white zinc and aluminium oxide, for example) aren't drawn, because their own corrosion rates are still placeholders.
+- **No read aloud yet:** nothing in the mission is spoken. Screen readers read the text, but there is no built-in read-aloud button.
 
 ## Open questions for experts (from science-sources.md)
 
