@@ -75,12 +75,12 @@ export function ScenePlayer({ scene, character, onDone }: Props) {
             <span key={i} className={i === index ? 'on' : i < index ? 'past' : ''} />
           ))}
         </div>
-        <button type="button" className="scene-next" ref={nextRef}>
+        <button type="button" className="mission-btn scene-next" ref={nextRef}>
           {last ? strings.scene.done : strings.scene.next}
         </button>
       </div>
       {!last && (
-        <button type="button" className="scene-skip" onClick={finish}>
+        <button type="button" className="mission-btn mission-btn--quiet scene-skip" onClick={finish}>
           {strings.scene.skip}
         </button>
       )}

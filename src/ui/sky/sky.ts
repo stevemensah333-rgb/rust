@@ -1,6 +1,7 @@
 // The sky behind the bench (design §5): it turns through four phases forty times across the dial,
 // so fast-forwarding feels like days passing. Tints are palette tokens only; rust colours mean damage.
 import { strings } from '../../content/strings'
+import { DAYS_PER_MONTH, DAYS_PER_YEAR } from '../../sim'
 
 export type SkyPhase = 'morning' | 'noon' | 'dusk' | 'night'
 
@@ -23,8 +24,6 @@ export function skyAt(dial: number): { phase: SkyPhase; tint: string } {
 
 export const NOON = PHASES[1]!
 
-const DAYS_PER_MONTH = 30.4375
-const DAYS_PER_YEAR = 365.25
 
 const unit = (n: number, u: { one: string; other: string }) => `${n} ${n === 1 ? u.one : u.other}`
 

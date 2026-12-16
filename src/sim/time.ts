@@ -3,6 +3,7 @@
 
 /** Julian year, by definition. */
 export const DAYS_PER_YEAR = 365.25
+export const DAYS_PER_MONTH = 30.4375
 export const MIN_DAYS = 1
 export const MAX_YEARS = 50
 const MAX_DAYS = MAX_YEARS * DAYS_PER_YEAR
