@@ -1,0 +1,388 @@
+/* Style guide page. Uses only tokens from src/styles/tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: var(--leading-body);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+code {
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+}
+
+h1,
+h2,
+h3,
+.display {
+  font-family: var(--font-display);
+  line-height: var(--leading-display);
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(var(--step-4), 6vw, var(--step-6));
+  font-weight: 760;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: var(--step-4);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: var(--step-2);
+  font-weight: 650;
+  margin-top: 2rem;
+}
+
+p {
+  max-width: 66ch;
+  margin: 0.75rem 0 0;
+}
+
+/* Hero: the sky (spray) over the shore (sand), with the drop as the one bold thing. */
+.sg-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem 3rem;
+  padding: 3.5rem max(1rem, 6vw) 4rem;
+  background: linear-gradient(var(--spray) 0 82%, var(--sand) 82%);
+}
+
+.sg-hero__text {
+  flex: 1 1 22rem;
+  max-width: 40rem;
+}
+
+.sg-lede {
+  font-size: var(--step-1);
+}
+
+.sg-note {
+  font-weight: 700;
+}
+
+main {
+  padding: 0 max(1rem, 6vw) 5rem;
+}
+
+section {
+  padding-top: 4rem;
+  max-width: 72rem;
+}
+
+/* Palette */
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 1.5rem 1.25rem;
+  padding: 0;
+  margin: 1.5rem 0 0;
+  list-style: none;
+}
+
+.swatch {
+  display: grid;
+  align-content: start;
+  gap: 0.1rem;
+}
+
+.swatch__chip {
+  display: block;
+  height: 4.5rem;
+  margin-bottom: 0.5rem;
+  border-radius: var(--radius) var(--radius) var(--radius) 2px;
+  box-shadow: inset 0 0 0 1px rgb(16 42 60 / 0.18);
+}
+
+.swatch__role {
+  color: var(--ink);
+}
+
+.ramp {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 1rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.ramp__step {
+  display: grid;
+  padding: 2.5rem 1rem 0.9rem;
+}
+
+/* Contrast table */
+.table-wrap {
+  margin-top: 1.5rem;
+  overflow-x: auto;
+}
+
+.contrast {
+  border-collapse: collapse;
+  min-width: 40rem;
+  width: 100%;
+}
+
+.contrast th,
+.contrast td {
+  padding: 0.45rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--spray);
+  vertical-align: middle;
+}
+
+.contrast thead th {
+  font-weight: 700;
+  border-bottom: 2px solid var(--ink);
+}
+
+.contrast tbody th {
+  font-weight: 400;
+}
+
+.contrast__used th {
+  font-weight: 700;
+}
+
+.contrast__tag {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--spray);
+  white-space: nowrap;
+}
+
+.contrast__sample {
+  display: inline-block;
+  min-width: 3rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-align: center;
+  box-shadow: inset 0 0 0 1px rgb(16 42 60 / 0.15);
+}
+
+.contrast__ratio {
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict {
+  white-space: nowrap;
+}
+
+.verdict--pass {
+  font-weight: 700;
+}
+
+.verdict--fail {
+  color: var(--ink);
+  opacity: 0.75;
+}
+
+/* Type */
+.type-scale > * {
+  margin: 1.25rem 0 0;
+}
+
+.t-6 {
+  font-size: var(--step-6);
+  font-weight: 780;
+}
+.t-5 {
+  font-size: var(--step-5);
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+.t-4 {
+  font-size: var(--step-4);
+  font-weight: 680;
+}
+.t-3 {
+  font-size: var(--step-3);
+  font-weight: 620;
+}
+.t-2 {
+  font-size: var(--step-2);
+}
+.t-1 {
+  font-size: var(--step-1);
+}
+.t-0 {
+  font-size: var(--step-0);
+}
+
+/* Shapes */
+.blocks,
+.plates,
+.busts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.5rem 2.5rem;
+  margin-top: 2rem;
+}
+
+figure {
+  margin: 0;
+}
+
+figcaption {
+  margin-top: 0.5rem;
+}
+
+.block-button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* Buttons: everything touchable has a thick ink outline */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.buttons--on-blue {
+  padding: 1.5rem;
+  border-radius: var(--radius);
+  background: var(--harbour);
+}
+
+.btn {
+  min-height: 3rem;
+  padding: 0.6rem 1.4rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  font-family: var(--font-body);
+  font-size: var(--step-1);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--ink);
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.btn:focus-visible {
+  box-shadow: 0 4px 0 var(--ink), var(--focus-ring);
+}
+
+.btn--primary {
+  background: var(--harbour);
+  color: var(--paper);
+}
+
+.btn--secondary {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
+  box-shadow: none;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Rust: the six stages read left to right in one row */
+.plates {
+  gap: 1.5rem 1.25rem;
+}
+
+.plates figcaption {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.scrub {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+  max-width: 22rem;
+}
+
+.scrub label {
+  font-weight: 700;
+}
+
+.scrub input[type='range'] {
+  width: 100%;
+  accent-color: var(--harbour);
+  height: 2rem;
+}
+
+/* Characters */
+.busts figcaption {
+  text-align: center;
+}
+
+/* Drop */
+.drop-lab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2rem 3rem;
+  margin-top: 2rem;
+}
+
+fieldset {
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+}
+
+legend {
+  font-weight: 700;
+  padding: 0 0.4rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--harbour);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}

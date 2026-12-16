@@ -8,13 +8,16 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && vite build --mode single && node scripts/finish-single.mjs && node scripts/check-budgets.mjs",
+    "build": "node scripts/generate-rust-masks.mjs --check && tsc -b && vite build && vite build --mode single && node scripts/finish-single.mjs && node scripts/check-budgets.mjs",
     "preview": "vite preview --port 4173 --strictPort",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "gen:rust-masks": "node scripts/generate-rust-masks.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "dexie": "^4.4.7",
     "motion": "^15.0.3",
     "react": "^19.3.1",

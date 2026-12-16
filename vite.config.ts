@@ -1,7 +1,21 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { type Plugin, defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { viteSingleFile } from 'vite-plugin-singlefile'
+
+/** Serves the style guide at /styleguide on the dev server only; it is never built. */
+function styleGuideDevOnly(): Plugin {
+  return {
+    name: 'rust-coast-styleguide-dev-only',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (req.url === '/styleguide' || req.url === '/styleguide/') req.url = '/styleguide.html'
+        next()
+      })
+    },
+  }
+}
 
 // Two outputs from one config:
 //   default mode → installable PWA in dist/
@@ -17,6 +31,7 @@ export default defineConfig(({ mode }) => {
     build: single ? { outDir: 'dist-single', emptyOutDir: true } : {},
     plugins: [
       react(),
+      styleGuideDevOnly(),
       VitePWA({
         // Service workers can't run from file://, so the single file gets none.
         disable: single,
