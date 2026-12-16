@@ -1,11 +1,12 @@
 // The lab bench (design §5, §9): a tray of kit metals, a beaker of salt water with two slots, a clip
 // on each metal, and a voltmeter. Three ways to build the same circuit: drag, tap-tap, or keyboard.
-import { type Dispatch, type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type Dispatch, type ReactNode, type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import masks from '../../assets/rust/masks.json'
 import { strings } from '../../content/strings'
 import type { MetalId, Mission } from '../../content/types'
 import { type BenchAction, type BenchState, benchPair, circuitClosed } from '../../mission/bench'
-import { corrosionLevel, coupledRates, voltmeterReading } from '../../sim'
+import { stripLevels } from '../../mission/rust'
+import { voltmeterReading } from '../../sim'
 import { IsoBlock } from '../../ui/iso/IsoBlock'
 import { RustPlate } from '../../ui/rust/RustPlate'
 import type { RustMask } from '../../ui/rust/rustStage'
@@ -49,11 +50,13 @@ interface Props {
   mission: Mission
   bench: BenchState
   dispatch: Dispatch<BenchAction>
-  /** How long the strips have been in the water. Task 7's dial moves it. */
+  /** How long the strips have been in the water. The time dial moves it. */
   years: number
+  /** The sky behind the bench, when the mission is running. */
+  sky?: ReactNode
 }
 
-export function Bench({ mission, bench, dispatch, years }: Props) {
+export function Bench({ mission, bench, dispatch, years, sky }: Props) {
   const closed = circuitClosed(bench)
   const pair = benchPair(bench)
   const [a, b] = pair ?? [null, null]
@@ -72,15 +75,8 @@ export function Bench({ mission, bench, dispatch, years }: Props) {
   }, [closed, a, b])
   const reading = closed ? live : null
 
-  // ---- Rust on each strip (the live circuit only), from the mission's own water ----
-  const levels: [number, number] = [0, 0]
-  if (closed && a !== null && b !== null) {
-    const env = { kind: mission.fix.environment.kind, temperatureC: mission.fix.environment.temperatureC.value }
-    // Both strips are one unit of area (game value).
-    const { rateA, rateB } = coupledRates({ a, b, areaA: 1, areaB: 1 }, env) // game value: areas 1 and 1
-    levels[0] = corrosionLevel(rateA * years, mission.bench.stripAllowanceUm)
-    levels[1] = corrosionLevel(rateB * years, mission.bench.stripAllowanceUm)
-  }
+  // ---- Rust on each strip: rate × years, so removing a clip never makes it disappear ----
+  const levels = stripLevels({ mission, slots: bench.slots, closed, years })
 
   // ---- Escape puts down what you are holding ----
   const held = bench.held
@@ -208,6 +204,7 @@ export function Bench({ mission, bench, dispatch, years }: Props) {
       </div>
 
       <div className="bench-stage" ref={stageRef}>
+        {sky}
         <Voltmeter reading={reading} ref={meterRef} jackRefs={[(el) => void (jackRefs.current[0] = el), (el) => void (jackRefs.current[1] = el)]} />
 
         <div className="bench-water">

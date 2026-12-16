@@ -10,7 +10,10 @@ import { computeStars, initialState, missionReducer, type MissionAction, type Mi
 import { loadMission, markTutorialDone, saveMission } from '../../mission/progress'
 import { routeHref } from '../router'
 import { Bench } from './Bench'
+import { Sky, useReducedMotion } from '../../ui/sky/SkyLayer'
+import { dialForDays, DAYS_PER_YEAR, yearsAtDial } from '../../sim'
 import { ScenePlayer } from './ScenePlayer'
+import { TimeDial } from './TimeDial'
 
 export function MissionScreen({ missionId }: { missionId: string }) {
   const mission = missions.find((m) => m.id === missionId)
@@ -84,6 +87,7 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
     if (state.tutorialDone) void markTutorialDone(EXPLORE_PROFILE_ID).catch(() => {})
   }, [state])
 
+  const reducedMotion = useReducedMotion()
   const [payoffSceneDone, setPayoffSceneDone] = useState(false)
 
   const scene = (sceneId: string, characterId: string, onDone: () => void) => {
@@ -122,6 +126,53 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
             {strings.mission.next}
           </button>
         </p>
+      </main>
+    )
+  }
+
+  if (state.step === 'predict') {
+    // Placeholder until Task 9 builds the real predict panel: one button per metal on the bench.
+    return (
+      <main>
+        {damaged && <p role="status">{strings.mission.damaged}</p>}
+        <h1 tabIndex={-1}>{strings.predictPlaceholder.prompt}</h1>
+        <p>
+          {(pair ?? []).map((m) => (
+            <button key={m} type="button" aria-pressed={state.prediction === m} onClick={() => dispatch({ type: 'predict', metal: m })}>
+              {strings.predictPlaceholder.pick(strings.bench.metals[m])}
+            </button>
+          ))}
+        </p>
+        <button type="button" disabled={state.prediction === null} onClick={() => dispatch({ type: 'next' })}>
+          {strings.mission.next}
+        </button>
+      </main>
+    )
+  }
+
+  if (state.step === 'run' || state.step === 'observe') {
+    const dialPos = dialForDays(state.dialYears * DAYS_PER_YEAR)
+    return (
+      <main>
+        {damaged && <p role="status">{strings.mission.damaged}</p>}
+        <h1 tabIndex={-1}>{strings.bench.title}</h1>
+        <Bench
+          mission={mission}
+          bench={bench}
+          dispatch={dispatchBench}
+          years={state.dialYears}
+          sky={<Sky dial={dialPos} reducedMotion={reducedMotion} />}
+        />
+        {state.step === 'run' && (
+          <>
+            <TimeDial value={dialPos} onChange={(p) => dispatch({ type: 'setDial', years: yearsAtDial(p) })} />
+            <p className="run-actions">
+              <button type="button" onClick={() => dispatch({ type: 'next' })}>
+                {strings.dial.seeWhatHappened}
+              </button>
+            </p>
+          </>
+        )}
       </main>
     )
   }

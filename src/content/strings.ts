@@ -40,6 +40,21 @@ export const strings = {
     announceReading: (v: string) => `The voltmeter reads ${v} volts.`,
     rustNote: (metal: string, percent: number) => `${metal} strip: ${percent} percent eaten away`,
   },
+  time: {
+    day: { one: 'day', other: 'days' },
+    month: { one: 'month', other: 'months' },
+    year: { one: 'year', other: 'years' },
+  },
+  dial: {
+    label: 'Time in the water',
+    hint: 'Turn the dial, or use the arrow keys. Page Up and Page Down jump further.',
+    seeWhatHappened: 'See what happened',
+    shown: (words: string) => `Strips in the water for ${words}`,
+  },
+  predictPlaceholder: {
+    prompt: 'Which metal will rust?',
+    pick: (metal: string) => `The ${metal} will rust`,
+  },
   scene: { next: 'Next', skip: 'Skip', done: 'Done' },
   student: { title: 'Student', body: 'Load a class pack from your teacher to start.' },
   teacher: { title: 'Teacher', body: 'Teacher tools are coming soon.' },
