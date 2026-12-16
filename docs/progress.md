@@ -154,7 +154,6 @@ Still open from milestone 2: dry-air rates for Mg, Al, Sn, Pb and Cu (set to ste
 - Touch: the tray now uses `touch-action: pan-y` so a tablet can scroll past it, which means a drag that starts with an upward swipe is taken by the page; tap-tap and the keyboard still work (needs a real-device check); drag listeners aren't removed if the screen closes mid-drag.
 - The reduced-motion dive and the second-success tests check the end state, not each frame. Some new e2e tests were never seen failing first.
 - The atom view recalculates a few things on each frame; fine today, worth tuning if it slows on old devices.
-- A content update that changes the number of explain questions makes every saved checkpoint for that mission read as damaged, solved ones included. Worth a gentler notice before content changes after release.
 
 ### Final-review fixes (milestone 4)
 - The shipyard offers anodes only: paint with anodes always did worse than anodes alone (see `docs/simulation-model.md`).
@@ -171,6 +170,7 @@ Still open from milestone 2: dry-air rates for Mg, Al, Sn, Pb and Cu (set to ste
 - Budget shown in credits with a coin (a game unit, not real money).
 - The success scene says real ships use paint as well as anodes, and that paint comes at the bridge.
 - Picking magnesium shows one line: it's mostly used in soil and fresh water, and ship hulls in seawater usually get zinc or aluminium (content data with its source, `docs/science-sources.md` §4).
+- Saved progress survives content updates to the explain questions: checkpoint version 2 saves the question ids with the explain record, and loading matches them by id (kept questions keep their result, new ones start fresh, removed ones drop out; mid-explain resumes at the first question not yet answered). Version-1 saves are upgraded using the question ids frozen in `src/mission/progress.ts`.
 - See what happened asks for a dial turn first; saves to one record run in order; anode count capped; payoff checkpoints must hold a fix that survived; failure years round down; the payoff says "Stars this run".
 
 ### What's next

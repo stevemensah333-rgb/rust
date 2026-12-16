@@ -1,16 +1,35 @@
 // Save and resume for a mission. Plain TypeScript; only talks to the data layer.
+import { missions } from '../content/missions'
 import type { Mission } from '../content/types'
 import { db, type RustCoastDb } from '../data/db'
 import { putRecord } from '../data/records'
 import { SCHEMA_VERSION } from '../data/schema'
 import { initialState, type MissionState, type Step } from './flow'
 
-export const CHECKPOINT_VERSION = 1
+/**
+ * Checkpoint versions:
+ * 1 (milestone 4): the explain record is by position, with no question ids.
+ * 2: the question ids the explain record refers to are saved with it, so a later content
+ *    update that adds, removes or reorders questions can be matched up by id on load.
+ */
+export const CHECKPOINT_VERSION = 2
 
 export interface MissionCheckpoint {
-  version: 1
+  version: 2
+  /** The explain questions, in order, that explainIndex and explainFirstTry refer to. */
+  explainQuestionIds: string[]
   state: MissionState
 }
+
+/**
+ * Frozen: each mission's explain question ids when version 1 was written. Version 1 saves don't
+ * record them, so this is how they are upgraded. Never edit these when content changes.
+ */
+const V1_EXPLAIN_QUESTION_IDS: Readonly<Record<string, readonly string[]>> = {
+  shipyard: ['shipyard-why-steel', 'shipyard-electrons'],
+}
+
+const questionIdsFor = (missionId: string) => missions.find((m) => m.id === missionId)?.explainQuestionIds ?? []
 
 const STEPS: readonly Step[] = [
   'brief', 'tutorial', 'setup', 'predict', 'run', 'observe', 'dive', 'explain', 'fix', 'outcome', 'payoff',
@@ -21,8 +40,47 @@ const METALS: readonly string[] = ['Mg', 'Al', 'Zn', 'Sn', 'Pb', 'Cu', 'Fe']
 const ANODE_METALS: readonly string[] = ['Mg', 'Zn', 'Al']
 
 /** Animation steps are not saved: a dive resumes as the observe step it came from. */
-export function toCheckpoint(s: MissionState): MissionCheckpoint {
-  return { version: CHECKPOINT_VERSION, state: { ...s, step: s.step === 'dive' ? 'observe' : s.step } }
+export function toCheckpoint(s: MissionState, explainQuestionIds: string[] = questionIdsFor(s.missionId)): MissionCheckpoint {
+  return {
+    version: CHECKPOINT_VERSION,
+    explainQuestionIds: [...explainQuestionIds],
+    state: { ...s, step: s.step === 'dive' ? 'observe' : s.step },
+  }
+}
+
+/** Upgrades an older checkpoint to the current version, or null if it can't be. */
+function migrate(raw: unknown): { explainQuestionIds: string[]; state: Obj } | null {
+  if (!isObj(raw) || !isObj(raw.state)) return null
+  if (raw.version === 2) {
+    const ids = raw.explainQuestionIds
+    if (!Array.isArray(ids) || !ids.every((x) => typeof x === 'string')) return null
+    return { explainQuestionIds: ids, state: raw.state }
+  }
+  if (raw.version === 1) {
+    const ids = typeof raw.state.missionId === 'string' ? V1_EXPLAIN_QUESTION_IDS[raw.state.missionId] : undefined
+    return ids ? { explainQuestionIds: [...ids], state: raw.state } : null
+  }
+  return null
+}
+
+/**
+ * Matches a saved explain record to the mission's current questions by id. Kept questions keep
+ * their first-try result; new ones start fresh; removed ones drop out. On the explain step the
+ * student resumes at the first question they haven't answered right yet, so none is skipped.
+ */
+function matchQuestions(state: MissionState, savedIds: string[], mission: Mission): MissionState {
+  const ids = mission.explainQuestionIds
+  if (savedIds.length === ids.length && savedIds.every((id, i) => id === ids[i])) return state
+  const firstTry = ids.map((id) => {
+    const i = savedIds.indexOf(id)
+    return i >= 0 ? state.explainFirstTry[i]! : true
+  })
+  if (state.step !== 'explain') return { ...state, explainFirstTry: firstTry, explainIndex: 0, hint: null }
+  const answered = new Set(savedIds.slice(0, state.explainIndex))
+  const next = ids.findIndex((id) => !answered.has(id))
+  if (next < 0) return { ...state, step: 'fix', explainDone: true, explainFirstTry: firstTry, explainIndex: 0, hint: null }
+  const sameQuestion = ids[next] === savedIds[state.explainIndex]
+  return { ...state, explainFirstTry: firstTry, explainIndex: next, hint: sameQuestion ? state.hint : null }
 }
 
 type Obj = Record<string, unknown>
@@ -49,8 +107,10 @@ function validFix(f: unknown): boolean {
 
 /** Returns the saved state, or null when the checkpoint is missing, from another version or malformed. */
 export function fromCheckpoint(raw: unknown, mission: Mission): MissionState | null {
-  if (!isObj(raw) || raw.version !== CHECKPOINT_VERSION || !isObj(raw.state)) return null
-  const s = raw.state
+  const migrated = migrate(raw)
+  if (!migrated) return null
+  const savedIds = migrated.explainQuestionIds
+  const s = migrated.state
   const ok =
     s.missionId === mission.id &&
     typeof s.step === 'string' && (STEPS as readonly string[]).includes(s.step) &&
@@ -70,17 +130,19 @@ export function fromCheckpoint(raw: unknown, mission: Mission): MissionState | n
   if (!ok) return null
   // Every field was checked above, so the shape is a MissionState. Now check that the fields agree.
   const state = s as unknown as MissionState
-  const questions = mission.explainQuestionIds.length
+  // Checked against the questions the record was saved with; matched to today's questions below.
+  const questions = savedIds.length
   if (state.explainFirstTry.length !== questions) return null
   if (!Number.isInteger(state.explainIndex) || state.explainIndex < 0 || state.explainIndex >= Math.max(1, questions)) return null
   if ((state.step === 'outcome' || state.step === 'payoff') && state.outcome === null) return null
   // The payoff is only reached by a fix that held.
   if (state.step === 'payoff' && !state.outcome?.survives) return null
   if (NEEDS_PAIR.includes(state.step) && state.pair === null) return null
-  if (state.outcome && state.outcome.anodesRanOutAtYears === undefined) {
-    return { ...state, outcome: { ...state.outcome, anodesRanOutAtYears: null } }
-  }
-  return state
+  const withOutcome =
+    state.outcome && state.outcome.anodesRanOutAtYears === undefined
+      ? { ...state, outcome: { ...state.outcome, anodesRanOutAtYears: null } }
+      : state
+  return matchQuestions(withOutcome, savedIds, mission)
 }
 
 const progressId = (profileId: string, missionId: string) => `${profileId}:${missionId}`
