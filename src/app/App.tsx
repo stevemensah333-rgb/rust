@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, lazy, useEffect, useRef } from 'react'
 import { strings } from '../content/strings'
 import { routeHref, type Route } from './router'
 import { UpdatePrompt } from './UpdatePrompt'
@@ -8,8 +8,10 @@ import { DataScreen } from './screens/DataScreen'
 import { ExploreScreen } from './screens/ExploreScreen'
 import { StudentScreen } from './screens/StudentScreen'
 import { TeacherScreen } from './screens/TeacherScreen'
-import { MissionScreen } from './mission/MissionScreen'
 import { useMissionId, useRoute } from './useRoute'
+
+// The mission screen carries the dive, the atom view and Motion, so it loads only when a mission opens.
+const MissionScreen = lazy(() => import('./mission/MissionScreen').then((m) => ({ default: m.MissionScreen })))
 
 const SCREENS: Record<Exclude<Route, 'data'>, () => React.JSX.Element> = {
   explore: ExploreScreen,
@@ -51,7 +53,15 @@ export default function App() {
         </ul>
       </nav>
       {missionId !== null ? (
-        <MissionScreen missionId={missionId} />
+        <Suspense
+          fallback={
+            <main>
+              <p role="status">{strings.mission.loading}</p>
+            </main>
+          }
+        >
+          <MissionScreen missionId={missionId} />
+        </Suspense>
       ) : route === 'data' ? (
         <DataScreen storage={storage} />
       ) : (

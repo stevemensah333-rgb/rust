@@ -2,7 +2,7 @@
 // arrow keys, Page Up and Down, Home and End all work, and it says the time in words.
 import { type KeyboardEvent, type PointerEvent, useRef } from 'react'
 import { strings } from '../../content/strings'
-import { DAYS_PER_MONTH, DAYS_PER_YEAR, MAX_YEARS, daysAtDial } from '../../sim'
+import { DAYS_PER_MONTH, DAYS_PER_YEAR, MAX_DAYS, daysAtDial } from '../../sim'
 import { describeTime } from '../../ui/sky/sky'
 import './timeDial.css'
 
@@ -11,7 +11,7 @@ const SWEEP_DEG = 150
 const clamp01 = (p: number) => Math.min(1, Math.max(0, p))
 
 /** Marks around the rim, as dial positions: one week, one month, one year and ten years. */
-const TICKS = [7, DAYS_PER_MONTH, DAYS_PER_YEAR, 10 * DAYS_PER_YEAR].map((d) => Math.log(d) / Math.log(MAX_YEARS * DAYS_PER_YEAR))
+const TICKS = [7, DAYS_PER_MONTH, DAYS_PER_YEAR, 10 * DAYS_PER_YEAR].map((d) => Math.log(d) / Math.log(MAX_DAYS))
 
 /** The stretch of rim already turned, from the start stop to the knob. */
 function arc(p: number) {
