@@ -152,3 +152,62 @@ describe('corrosion level (spec §9: each structure has a level from 0 to 1)', (
     expect(() => corrosionLevel(10, allowance)).toThrow(RangeError)
   })
 })
+
+describe('a noble partner on the structure (a copper propeller on a steel hull)', () => {
+  const propeller = { metal: 'Cu', areaM2: 1 } as const
+  const hull = (over: Partial<Scenario>) => scenario({ steelAreaM2: 4, galvanicPartner: propeller, ...over })
+
+  it('a copper propeller speeds up bare hull steel in seawater by the area factor', () => {
+    // hull 4 m², Cu 1 m²: 42.5 × (1 + (1/4)^0.5) = 63.75 µm/year
+    expect(simulateSteel(hull({}), 10).lossUm).toBeCloseTo(637.5, 8)
+  })
+
+  it('the same propeller next to a paint scratch attacks the scratch much harder', () => {
+    // scratch 0.001 of 4 m² = 0.004 m²; ratio 250 → capped at 100 → 42.5 × 11
+    const coating = { kind: 'paint', scratch: { widthMm: 1, areaFraction: 0.001 } } as const
+    expect(simulateSteel(hull({ coating }), 10).lossUm).toBeCloseTo(42.5 * 11 * 10, 8)
+  })
+
+  it('an unscratched coating exposes no steel, so the partner has nothing to attack', () => {
+    expect(simulateSteel(hull({ coating: { kind: 'paint', scratch: null } }), 10).lossUm).toBe(0)
+  })
+
+  it('after a zinc coating is used up, the partner attacks all of the steel', () => {
+    const coating = { kind: 'zinc', scratch: null } as const
+    const life = zincCoatingLifeYears(coating, sea)
+    const out = simulateSteel(hull({ coating }), life + 10)
+    expect(out.lossUm).toBeCloseTo(63.75 * 10, 8)
+  })
+
+  it('a zinc partner does nothing to the steel (steel is not the anode)', () => {
+    const zn = { metal: 'Zn', areaM2: 1 } as const
+    expect(simulateSteel(hull({ galvanicPartner: zn }), 10).lossUm).toBeCloseTo(425, 8)
+  })
+
+  it('dry air: no partner effect', () => {
+    const dry = { kind: 'dryAir', temperatureC: 25 } as const
+    const without = simulateSteel(scenario({ environment: dry, steelAreaM2: 4 }), 10).lossUm
+    expect(simulateSteel(hull({ environment: dry }), 10).lossUm).toBeCloseTo(without, 10)
+  })
+
+  it('anodes protecting the hull also stop the propeller attack while they last', () => {
+    const anodes = { kind: 'sacrificial', metal: 'Zn', count: 4, massKg: 20 } as const
+    const s = hull({ protection: anodes })
+    const out = simulateSteel(s, 30)
+    expect(out.anodesUsedUpAtYears).not.toBeNull()
+    const gone = out.anodesUsedUpAtYears!
+    expect(simulateSteel(s, gone * 0.99).lossUm).toBe(0)
+    expect(out.lossUm).toBeCloseTo(63.75 * (30 - gone), 8)
+  })
+
+  it('the propeller draws protection current too, so the anodes are used up sooner', () => {
+    const anodes = { kind: 'sacrificial', metal: 'Zn', count: 4, massKg: 20 } as const
+    const withProp = simulateSteel(hull({ protection: anodes }), 60).anodesUsedUpAtYears!
+    const without = simulateSteel(hull({ protection: anodes, galvanicPartner: undefined }), 60).anodesUsedUpAtYears!
+    expect(withProp).toBeCloseTo(without * (4 / 5), 8)
+  })
+
+  it.each([0, -1, NaN])('rejects a partner area of %s', (areaM2) => {
+    expect(() => simulateSteel(hull({ galvanicPartner: { metal: 'Cu', areaM2 } }), 1)).toThrow(RangeError)
+  })
+})
