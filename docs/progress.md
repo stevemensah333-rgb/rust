@@ -207,12 +207,12 @@ Explore (`#/`) now opens an isometric coastline town instead of a list.
 
 | What | fps | Slowest frame |
 |---|---|---|
-| Drag pan, 3 s | 59.4 to 59.7 | 33 to 50 ms |
+| Drag pan, 3 s | 58.4 to 59.7 | 33 to 50 ms (one run, 1 of 6, had a single 83 ms frame) |
 | Keyboard glide to the pipeline | 60 | 17 ms |
 | Restore, after the first paint | 60 | 17 ms |
 | Restore, every frame (includes the town's first paint) | 57.3 to 58.3 | 50 to 67 ms |
 
-  No frame went over 50 ms while panning or gliding. The restore starts as the town first paints, and that paint takes a few long frames (about 70 to 130 ms under throttle) on any page load of the town, with or without a restore. I checked a plain `#/` load: it shows the same. After that first paint the restore runs at 60 fps. No performance changes were needed. Reduce the first-paint cost if it matters on slow Chromebooks.
+  Apart from that one 83 ms drag frame in a single run, no frame went over 50 ms while panning or gliding. The restore starts as the town first paints, and that paint takes a few long frames (about 70 to 130 ms under throttle) on any page load of the town, with or without a restore. I checked a plain `#/` load: it shows the same. After that first paint the restore runs at 60 fps. No performance changes were needed. Reduce the first-paint cost if it matters on slow Chromebooks.
 - Screenshots from the run are in `scripts/perf/out/` (not committed).
 
 ### What's next

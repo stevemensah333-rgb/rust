@@ -41,7 +41,7 @@ Results go to `scripts/perf/out/` (`town-results.json` and the screenshots). It 
 
 Environment variables, for both scripts:
 
-- `PERF_PORT`: the port for the preview server the script starts. Default `4173`. It always starts its own server, so it never measures a different one that's already running. Use another port if 4173 is taken.
+- `PERF_PORT`: the port for the preview server the script starts. Default `4173`. It always starts its own server, so it never measures a different one that's already running. Use another port if 4173 is taken. The script passes `--bypass-lock` so it can run beside another preview on a different port; `--strictPort` and not reusing a server keep it from measuring the wrong one.
 - `PERF_CPU_THROTTLE`: how much to slow the CPU. Default `4`, which imitates a slow laptop on a fast computer. Use `1` on a real Chromebook.
 - `PERF_OUT`: where to write screenshots and results.
 

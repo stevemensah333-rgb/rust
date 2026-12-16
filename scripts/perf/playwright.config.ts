@@ -14,6 +14,8 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   timeout: 240_000,
+  // --bypass-lock lets this preview run beside another preview on a different port; --strictPort and
+  // reuseExistingServer: false stop it measuring the wrong server.
   webServer: { command: `npm run preview -- --port ${PORT} --strictPort --bypass-lock`, url: URL, reuseExistingServer: false, cwd: '../..' },
   use: { ...devices['Desktop Chrome'], baseURL: URL, viewport: { width: 1366, height: 768 } },
 })
