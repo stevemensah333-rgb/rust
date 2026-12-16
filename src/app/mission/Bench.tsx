@@ -14,7 +14,6 @@ import { Voltmeter } from './Voltmeter'
 import './bench.css'
 
 type Slot = 0 | 1
-const SIDES = ['Left', 'Right'] as const
 const MASKS = masks.masks as RustMask[]
 
 /** The strip standing in the water, in iso px before projection. */
@@ -66,7 +65,10 @@ export function Bench({ mission, bench, dispatch, years }: Props) {
     const tick = () => setLive(voltmeterReading(a, b, Math.random))
     tick()
     const id = setInterval(tick, 600)
-    return () => clearInterval(id)
+    return () => {
+      clearInterval(id)
+      setLive(null) // so an old value never shows when the circuit closes again
+    }
   }, [closed, a, b])
   const reading = closed ? live : null
 
@@ -212,7 +214,7 @@ export function Bench({ mission, bench, dispatch, years }: Props) {
           <div className="beaker" aria-hidden="true" />
           {([0, 1] as const).map((i) => {
             const metal = bench.slots[i]
-            const side = SIDES[i]
+            const side = strings.bench.sides[i]
             const level = levels[i]
             const mask = MASKS[i % MASKS.length]!
             return (
@@ -239,8 +241,14 @@ export function Bench({ mission, bench, dispatch, years }: Props) {
                 >
                   <span className="strip" aria-hidden="true">
                     {metal ? (
-                      <>
+                      <span className="strip-iso">
                         <IsoBlock {...STRIP} tones={METAL_TONES[metal]} outlined title={name(metal)} />
+                        {metal === 'Cu' && (
+                          <span
+                            className="strip-brushed"
+                            style={{ left: FACE.x, top: FACE.y, width: FACE.width, height: FACE.height, clipPath: FACE.polygon }}
+                          />
+                        )}
                         {level > 0 && (
                           <span
                             className="strip-rust"
@@ -254,7 +262,7 @@ export function Bench({ mission, bench, dispatch, years }: Props) {
                             </span>
                           </span>
                         )}
-                      </>
+                      </span>
                     ) : (
                       <span className="strip-ghost" />
                     )}

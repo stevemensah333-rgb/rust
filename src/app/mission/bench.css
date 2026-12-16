@@ -173,11 +173,15 @@
   width: 100%;
   margin-bottom: 8px;
 }
-.strip > svg {
+.strip-iso {
   position: absolute;
   left: 50%;
   bottom: 14px;
   transform: translateX(-50%);
+  display: block;
+  line-height: 0;
+}
+.strip-iso > svg {
   display: block;
 }
 .strip-ghost {
@@ -191,14 +195,14 @@
   border-radius: 10px;
   opacity: 0.7;
 }
+.strip-brushed,
 .strip-rust {
   position: absolute;
-  left: 50%;
-  bottom: 14px;
-  width: 48px;
-  height: 151px;
-  transform: translateX(-50%);
   pointer-events: none;
+}
+.strip-brushed {
+  /* Fine horizontal lines on copper: a texture cue so copper is not told apart by colour alone. */
+  background: repeating-linear-gradient(0deg, rgb(16 42 60 / 0.35) 0 1px, transparent 1px 4px);
 }
 .strip-rust > .strip-rust-fit {
   position: absolute;

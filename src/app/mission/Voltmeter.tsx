@@ -34,7 +34,7 @@ export const Voltmeter = forwardRef<HTMLDivElement, Props & { jackRefs?: [React.
         <p className="voltmeter-label">{strings.bench.voltmeter}</p>
         <p className="voltmeter-screen">
           <span className="voltmeter-value" data-testid="voltage">
-            {reading === null ? '—' : reading.toFixed(2)}
+            {reading === null ? strings.bench.noValue : reading.toFixed(2)}
           </span>
           <span className="voltmeter-unit" aria-hidden="true">
             {strings.bench.volts}
