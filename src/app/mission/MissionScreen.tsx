@@ -63,7 +63,28 @@ function LoadedMission({ mission }: { mission: Mission }) {
   return <MissionShell mission={mission} initial={loaded.state} damaged={loaded.damaged} />
 }
 
-function MissionShell({ mission, initial, damaged }: { mission: Mission; initial: MissionState; damaged: boolean }) {
+/** Wraps the mission so a failed save can warn the student that progress won't be kept (spec section 11). */
+function MissionShell(props: { mission: Mission; initial: MissionState; damaged: boolean }) {
+  const [saveFailed, setSaveFailed] = useState(false)
+  return (
+    <>
+      {saveFailed && <p role="alert" className="mission-save-warning">{strings.storage.unavailable}</p>}
+      <MissionBody {...props} onSaveError={() => setSaveFailed(true)} />
+    </>
+  )
+}
+
+function MissionBody({
+  mission,
+  initial,
+  damaged,
+  onSaveError,
+}: {
+  mission: Mission
+  initial: MissionState
+  damaged: boolean
+  onSaveError: () => void
+}) {
   const [state, dispatch] = useReducer(
     (s: MissionState, a: MissionAction) => missionReducer(s, a, mission),
     initial,
@@ -98,8 +119,8 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
           explainedFirstTry: state.explainFirstTry.every(Boolean),
         })
       : 0
-    void saveMission(EXPLORE_PROFILE_ID, state, stars).catch(() => {})
-    if (state.tutorialDone) void markTutorialDone(EXPLORE_PROFILE_ID).catch(() => {})
+    void saveMission(EXPLORE_PROFILE_ID, state, stars).catch(onSaveError)
+    if (state.tutorialDone) void markTutorialDone(EXPLORE_PROFILE_ID).catch(onSaveError)
   }, [state])
 
   const reducedMotion = useReducedMotion()
@@ -113,7 +134,7 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
   const endTutorial = (type: 'next' | 'skipTutorial') => {
     dispatchBench({ type: 'reset' })
     dispatch({ type })
-    void markTutorialDone(EXPLORE_PROFILE_ID).catch(() => {})
+    void markTutorialDone(EXPLORE_PROFILE_ID).catch(onSaveError)
   }
   // Start the experiment again: a clean bench, and the reducer keeps the prediction record.
   const resetExperiment = () => {
