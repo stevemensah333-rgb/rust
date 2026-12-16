@@ -17,18 +17,28 @@ export function Dive({ from, open, onClose, children }: Props) {
   const reduce = useReducedMotion()
   const back = useRef<HTMLButtonElement>(null)
 
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  })
+
+  // Keyed on `open` only, so a parent re-render never moves focus again.
   useEffect(() => {
     if (!open) return
     back.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
-        onClose()
+        onCloseRef.current()
+      } else if (e.key === 'Tab') {
+        // The dive is modal and has one control: keep focus on it.
+        e.preventDefault()
+        back.current?.focus()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  }, [open])
 
   const vw = typeof window === 'undefined' ? 1366 : window.innerWidth
   const vh = typeof window === 'undefined' ? 768 : window.innerHeight

@@ -33,6 +33,7 @@ export function StyleGuide() {
   const [level, setLevel] = useState(0.5)
   const [layers, setLayers] = useState({ rim: true, highlight: true, softEdge: true })
   const [dive, setDive] = useState<{ open: boolean; from: DOMRect | null }>({ open: false, from: null })
+  const [openCircuit, setOpenCircuit] = useState(false)
   const diveDrop = useRef<HTMLButtonElement>(null)
   const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const closeDive = () => {
@@ -251,12 +252,27 @@ export function StyleGuide() {
             ref={diveDrop}
             className="drop-button"
             aria-label="Look inside the drop of salt water"
-            onClick={(e) => setDive({ open: true, from: e.currentTarget.getBoundingClientRect() })}
+            onClick={(e) => {
+              setOpenCircuit(false)
+              setDive({ open: true, from: e.currentTarget.getBoundingClientRect() })
+            }}
           >
             <Drop size={160} label="A drop of salt water on the metal." />
           </button>
+          <p>
+            <button
+              type="button"
+              className="drop-link"
+              onClick={(e) => {
+                setOpenCircuit(true)
+                setDive({ open: true, from: e.currentTarget.getBoundingClientRect() })
+              }}
+            >
+              Show an open circuit
+            </button>
+          </p>
           <Dive from={dive.from} open={dive.open} onClose={closeDive}>
-            <AtomView anode="Fe" cathode="Cu" reducedMotion={reduceMotion} label="Inside the drop: iron dissolves at the anode, electrons run through the wire to the copper cathode." />
+            <AtomView key={String(openCircuit)} anode="Fe" cathode={openCircuit ? null : 'Cu'} reducedMotion={reduceMotion} label="Inside the drop: iron dissolves at the anode, electrons run through the wire to the copper cathode." />
           </Dive>
         </section>
       </main>

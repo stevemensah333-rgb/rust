@@ -57,21 +57,30 @@ function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, m: AtomM
     }
   }
   block(SCENE.anodeX[0], SCENE.anodeX[1], c('--steel-right'))
-  block(SCENE.cathodeX[0], SCENE.cathodeX[1], c('--steel-right'))
+  if (m.cathode !== null) block(SCENE.cathodeX[0], SCENE.cathodeX[1], c('--steel-right'))
 
   // Wire
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   ctx.strokeStyle = c('--ink')
   ctx.lineWidth = Math.max(5, u * 0.012)
-  ctx.beginPath()
-  ctx.moveTo(X(0.21), Y(SCENE.surfaceY))
-  ctx.lineTo(X(0.21), Y(SCENE.wireY))
-  ctx.lineTo(X(0.79), Y(SCENE.wireY))
-  ctx.lineTo(X(0.79), Y(SCENE.surfaceY))
+  const wirePath = () => {
+    ctx.beginPath()
+    ctx.moveTo(X(0.21), Y(SCENE.surfaceY))
+    ctx.lineTo(X(0.21), Y(SCENE.wireY))
+    if (m.cathode === null) {
+      // Open circuit: the wire stops short, leaving a visible gap.
+      ctx.lineTo(X(0.42), Y(SCENE.wireY))
+    } else {
+      ctx.lineTo(X(0.79), Y(SCENE.wireY))
+      ctx.lineTo(X(0.79), Y(SCENE.surfaceY))
+    }
+  }
+  wirePath()
   ctx.stroke()
   ctx.strokeStyle = c('--steel-top')
   ctx.lineWidth = Math.max(2, u * 0.005)
+  wirePath()
   ctx.stroke()
 
   // Oxygen molecules (two joined dots), drifting in the water
@@ -96,7 +105,8 @@ function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, m: AtomM
   // Hydroxide forming at the cathode
   each(m.hydroxide, 3.5, (p, a) => {
     ctx.globalAlpha = a
-    disc(p.x, p.y, u * 0.013, c('--paper'), c('--harbour'))
+    // OH⁻: one small dark-blue disc with a white ring, unlike the white O₂ pairs
+    disc(p.x, p.y, u * 0.012, c('--harbour-right'), c('--paper'))
   })
   ctx.globalAlpha = 1
 

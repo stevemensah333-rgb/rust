@@ -28,7 +28,8 @@ export interface AtomModel {
   releaseClock: number
 }
 
-/** Charge on the ion each metal forms when it dissolves (M → Mⁿ⁺ + ne⁻). Textbook valences. */
+/** Charge on the ion each metal forms when it dissolves (M → Mⁿ⁺ + ne⁻). */
+// Valences from the E° couples table in docs/science-sources.md §1 (Mg²⁺, Al³⁺, Zn²⁺, Fe²⁺, Sn²⁺, Pb²⁺, Cu²⁺)
 const CHARGE: Record<MetalId, number> = { Mg: 2, Al: 3, Zn: 2, Fe: 2, Sn: 2, Pb: 2, Cu: 2 }
 export const ionCharge = (m: MetalId): number => CHARGE[m]
 
@@ -45,6 +46,7 @@ const PATH: { x: number; y: number }[] = [ANODE_TOP, { x: ANODE_TOP.x, y: SCENE.
 const SEGS = PATH.slice(1).map((p, i) => Math.hypot(p.x - PATH[i]!.x, p.y - PATH[i]!.y))
 export const WIRE_LENGTH = SEGS.reduce((a, b) => a + b, 0)
 
+// Illustrative animation timings and counts, not measured values.
 const WIRE_SPEED = 0.28 // scene units per second
 const RELEASE_EVERY_S = 0.9
 const ION_LIFE_S = 4
