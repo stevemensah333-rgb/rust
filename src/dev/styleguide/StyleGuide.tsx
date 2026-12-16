@@ -1,10 +1,12 @@
 // The Rust Coast style guide (design §9). A developer tool, so its words live
 // here rather than in src/content/strings.ts, which is for student-facing text.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import masks from '../../assets/rust/masks.json'
 import { contrastRatio, wcag } from '../../styles/contrast'
 import { PALETTE, TEXT_PAIRS } from '../../styles/palette'
 import { Bust, type Expression } from '../../ui/characters/Bust'
+import { AtomView } from '../../ui/atoms/AtomView'
+import { Dive } from '../../ui/dive/Dive'
 import { Drop } from '../../ui/drop/Drop'
 import { IsoBlock } from '../../ui/iso/IsoBlock'
 import { RustPlate } from '../../ui/rust/RustPlate'
@@ -30,6 +32,13 @@ function Verdict({ ok }: { ok: boolean }) {
 export function StyleGuide() {
   const [level, setLevel] = useState(0.5)
   const [layers, setLayers] = useState({ rim: true, highlight: true, softEdge: true })
+  const [dive, setDive] = useState<{ open: boolean; from: DOMRect | null }>({ open: false, from: null })
+  const diveDrop = useRef<HTMLButtonElement>(null)
+  const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const closeDive = () => {
+    setDive((d) => ({ ...d, open: false }))
+    diveDrop.current?.focus()
+  }
   const passCount = PAIRS.filter((p) => wcag(p.ratio).normalText).length
 
   return (
@@ -233,6 +242,22 @@ export function StyleGuide() {
               ))}
             </fieldset>
           </div>
+        </section>
+        <section aria-labelledby="dive-demo">
+          <h2 id="dive-demo">Atom view and dive</h2>
+          <p>Tap the drop to dive in. The demo shows iron corroding next to copper. Escape or the back button returns here.</p>
+          <button
+            type="button"
+            ref={diveDrop}
+            className="drop-button"
+            aria-label="Look inside the drop of salt water"
+            onClick={(e) => setDive({ open: true, from: e.currentTarget.getBoundingClientRect() })}
+          >
+            <Drop size={160} label="A drop of salt water on the metal." />
+          </button>
+          <Dive from={dive.from} open={dive.open} onClose={closeDive}>
+            <AtomView anode="Fe" cathode="Cu" reducedMotion={reduceMotion} label="Inside the drop: iron dissolves at the anode, electrons run through the wire to the copper cathode." />
+          </Dive>
         </section>
       </main>
     </div>

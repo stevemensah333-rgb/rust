@@ -67,4 +67,21 @@ export const strings = {
     version: 'Version',
     persistHint: 'Your browser may clear saved data if the device runs low on space. Back up now and then to keep it safe.',
   },
+  atomView: {
+    anode: "Anode",
+    cathode: "Cathode",
+    cathodeReaction: "O₂ + 2H₂O + 4e⁻ → 4OH⁻",
+    anodeReaction: (symbol: string, charge: number) => `${symbol} → ${symbol}${charge === 1 ? "" : "⁰¹²³⁴"[charge]}⁺ + ${charge}e⁻`,
+    metals: { Mg: "magnesium", Al: "aluminium", Zn: "zinc", Fe: "iron", Sn: "tin", Pb: "lead", Cu: "copper" },
+    live: {
+      running: (metal: string) =>
+        `Atoms of ${metal} at the anode give up electrons and drift into the water as ions. The electrons run through the wire to the cathode. There they join oxygen and water to make hydroxide.`,
+      open: (metal: string) => `The circuit is open, so the ${metal} stays as solid metal and nothing dissolves.`,
+      still: (metal: string) => `A still picture: ${metal} ions leave the anode, electrons move through the wire, and hydroxide forms at the cathode.`,
+    },
+  },
+  dive: {
+    back: "Back to the bench",
+    title: "Inside the drop",
+  },
 } as const

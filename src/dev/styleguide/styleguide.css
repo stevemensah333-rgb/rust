@@ -386,3 +386,15 @@ legend {
     transition: none;
   }
 }
+
+.drop-button {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.drop-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
