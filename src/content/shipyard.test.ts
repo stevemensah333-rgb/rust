@@ -127,6 +127,19 @@ describe('shipyard content', () => {
     expect(demandA).toBeCloseTo((fix.hullAreaM2 + fix.partner.areaM2) * 0.07, 9)
   })
 
+  it('magnesium carries a one-line hint, sourced from science-sources.md, that it belongs in soil and fresh water', () => {
+    const mg = fix.options.find((o) => o.kind === 'anodes' && o.metal === 'Mg')
+    const note = mg?.kind === 'anodes' ? mg.note : undefined
+    expect(note?.text).toMatch(/soil and fresh water/)
+    expect(note?.text).toMatch(/zinc or aluminium/)
+    expect(note?.text.split(/(?<=\.)\s/).length).toBe(1) // one line
+    expect(note?.source).toMatch(/science-sources\.md §4/)
+    expect(doc).toContain('Where each anode belongs')
+    expect(doc).toMatch(/seldom used in seawater/)
+    // Only magnesium has one.
+    expect(fix.options.filter((o) => o.kind === 'anodes' && o.note)).toHaveLength(1)
+  })
+
   it('every surviving anode fix keeps its anodes working for the whole design life', () => {
     for (const c of choices().filter((x) => !fails(x.scenario))) {
       expect(simulateSteel(c.scenario, fix.designLifeYears).anodesUsedUpAtYears, c.label).toBeNull()

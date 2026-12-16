@@ -45,7 +45,19 @@ export const missions: Mission[] = [
       options: [
         { id: 'zinc', kind: 'anodes', metal: 'Zn', massKg: 36, costEach: 40, maxCount: 4 },
         { id: 'aluminium', kind: 'anodes', metal: 'Al', massKg: 20, costEach: 40, maxCount: 4 },
-        { id: 'magnesium', kind: 'anodes', metal: 'Mg', massKg: 36, costEach: 50, maxCount: 4 },
+        {
+          id: 'magnesium',
+          kind: 'anodes',
+          metal: 'Mg',
+          massKg: 36,
+          costEach: 50,
+          maxCount: 4,
+          note: {
+            text: 'Magnesium is mostly used in soil and fresh water; ship hulls in seawater usually get zinc or aluminium.',
+            source:
+              'docs/science-sources.md §4, "Where each anode belongs": Mg suits soil and fresh water, "seldom used in seawater" (Wikipedia: Galvanic anode; open-exam-prep); Zn for ship hulls and seawater, Al for seawater (ECS Table II)',
+          },
+        },
       ],
     },
     careerCardId: 'marine-engineer',

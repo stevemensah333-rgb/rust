@@ -658,6 +658,16 @@ test('with normal motion the fast-forward animates and then finishes', async ({ 
   await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
 })
 
+test('picking magnesium shows a one-line hint that it is mostly used in soil and fresh water', async ({ page }) => {
+  await openFix(page)
+  const hint = page.getByRole('status').filter({ hasText: /soil and fresh water/ })
+  await expect(hint).toHaveCount(0)
+  await page.getByRole('radio', { name: /^Magnesium/ }).check()
+  await expect(hint).toBeVisible()
+  await page.getByRole('radio', { name: /^Aluminium/ }).check()
+  await expect(hint).toHaveCount(0)
+})
+
 // Firefox gives requestAnimationFrame the frame's start time, which can be earlier than the
 // performance.now() read when the animation began. Imitate that here in every browser.
 test('the fast-forward copes with a frame time earlier than its start (as Firefox gives)', async ({ page }) => {

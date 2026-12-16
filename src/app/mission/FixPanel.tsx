@@ -126,6 +126,10 @@ export function FixPanel({ mission, fix, reducedMotion, onChange, onRun }: Props
             </label>
           )}
 
+          {/* Always in the page, so the hint is read out when it appears. */}
+          <p className="fix-note" role="status">
+            {selected?.kind === 'anodes' && selected.note ? selected.note.text : ''}
+          </p>
           <BudgetMeter spent={spent} budget={spec.budget} over={over} />
 
           <button type="button" className="mission-btn fix-go" disabled={running} onClick={start}>

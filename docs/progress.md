@@ -155,7 +155,6 @@ Still open from milestone 2: dry-air rates for Mg, Al, Sn, Pb and Cu (set to ste
 - The reduced-motion dive and the second-success tests check the end state, not each frame. Some new e2e tests were never seen failing first.
 - The atom view recalculates a few things on each frame; fine today, worth tuning if it slows on old devices.
 - A content update that changes the number of explain questions makes every saved checkpoint for that mission read as damaged, solved ones included. Worth a gentler notice before content changes after release.
-- Magnesium is offered as a good seawater anode. In practice it is usually avoided in seawater (used up fast, can over-protect). The engine follows its sources; a mentor line needs a cited source first.
 
 ### Final-review fixes (milestone 4)
 - The shipyard offers anodes only: paint with anodes always did worse than anodes alone (see `docs/simulation-model.md`).
@@ -171,6 +170,7 @@ Still open from milestone 2: dry-air rates for Mg, Al, Sn, Pb and Cu (set to ste
 - A fix only counts if its anodes last the structure's design life, which DNV-RP-B401 requires. DNV doesn't set the length: the shipyard's 20 years is a story parameter in `src/content/missions.ts`. Before, every winning fix ran out of anodes in 5 to 7 years and passed only by staying under the placeholder allowance. Anode sizes are retuned (game values: Zn 36 kg, Al 20 kg, Mg 36 kg); the result card says when anodes ran out; the fix intro says anodes wear away.
 - Budget shown in credits with a coin (a game unit, not real money).
 - The success scene says real ships use paint as well as anodes, and that paint comes at the bridge.
+- Picking magnesium shows one line: it's mostly used in soil and fresh water, and ship hulls in seawater usually get zinc or aluminium (content data with its source, `docs/science-sources.md` §4).
 - See what happened asks for a dial turn first; saves to one record run in order; anode count capped; payoff checkpoints must hold a fix that survived; failure years round down; the payoff says "Stars this run".
 
 ### What's next

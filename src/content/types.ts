@@ -67,7 +67,16 @@ export interface CareerCard {
 }
 
 export type FixOption =
-  | { id: string; kind: 'anodes'; metal: AnodeMetal; massKg: number; costEach: number; maxCount: number }
+  | {
+      id: string
+      kind: 'anodes'
+      metal: AnodeMetal
+      massKg: number
+      costEach: number
+      maxCount: number
+      /** One line shown when this anode is picked, with where the claim comes from. */
+      note?: { text: string; source: string }
+    }
   | { id: string; kind: 'paint'; cost: number; scratch: { widthMm: number; areaFraction: number } }
 
 export interface FixSpec {
