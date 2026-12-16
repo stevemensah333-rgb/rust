@@ -9,8 +9,8 @@
 // sit inside steel. Vertical (and down-sloping) faces also weep rust streaks
 // that run off their bottom edge onto what is below; the streaks belong to the
 // steel, so they sit inside its data-steel group too.
-import { useId } from 'react'
-import type { RustMask } from '../../rust/rustStage'
+import { memo, useId } from 'react'
+import { type RustMask, stageKey } from '../../rust/rustStage'
 import { RustPlate } from '../../rust/RustPlate'
 import { type Bar, type Box, type Face, type Tones, type V3, facePoints, faceFrame, iso } from './geometry'
 import { streakPath, streakSpots, visibleStreaks } from './streaks'
@@ -31,6 +31,38 @@ export function washOpacity(level: number): number {
 const PAD = 10
 
 export type Tone = keyof Tones
+
+interface GridProps {
+  mask: RustMask
+  level: number
+  cols: number
+  rows: number
+  x0: number
+  y0: number
+  pw: number
+  ph: number
+}
+
+/**
+ * A grid of rust plates. Memoised on the plate's visible stage (stageKey), so while the level changes every frame
+ * (the restore) it re-renders only when a shape appears or goes, or a patch changes shade. Nothing is quantised away.
+ */
+const PlateGrid = memo(
+  function PlateGrid({ mask, level, cols, rows, x0, y0, pw, ph }: GridProps) {
+    return (
+      <>
+        {Array.from({ length: cols * rows }, (_, i) => (
+          <g key={i} transform={`translate(${(x0 + (i % cols) * pw).toFixed(1)} ${(y0 + Math.floor(i / cols) * ph).toFixed(1)})`}>
+            <RustPlate mask={mask} level={level} title="" width={pw} height={ph} bare />
+          </g>
+        ))}
+      </>
+    )
+  },
+  (a, b) =>
+    a.mask === b.mask && a.cols === b.cols && a.rows === b.rows && a.x0 === b.x0 && a.y0 === b.y0 && a.pw === b.pw && a.ph === b.ph &&
+    stageKey(a.mask, a.level) === stageKey(b.mask, b.level),
+)
 
 /** Game values: ink over steel-top that gives each face its tone. */
 const SHADE: Record<Tone, number> = { top: 0, left: 0.25, right: 0.5 }
@@ -75,15 +107,7 @@ export function SteelFace({ face, tone, level, mask, bars, offset = 0 }: SteelFa
           <g clipPath={`url(#${clip})`}>
             {washOpacity(level) > 0 && <g>{rects('var(--rust-2)', washOpacity(level))}</g>}
             <g transform={matrix}>
-              {Array.from({ length: cols * rows }, (_, i) => {
-                const c = i % cols
-                const r = Math.floor(i / cols)
-                return (
-                  <g key={i} transform={`translate(${(start + c * pw).toFixed(1)} ${(-PAD + r * ph).toFixed(1)})`}>
-                    <RustPlate mask={mask} level={level} title="" width={pw} height={ph} bare />
-                  </g>
-                )
-              })}
+              <PlateGrid mask={mask} level={level} cols={cols} rows={rows} x0={start} y0={-PAD} pw={pw} ph={ph} />
             </g>
           </g>
         </>
@@ -129,11 +153,7 @@ export function SteelPoly({ points, tone, level, mask, offset = 0 }: { points: s
           </clipPath>
           <g clipPath={`url(#${clip})`}>
             {washOpacity(level) > 0 && <polygon points={points} fill="var(--rust-2)" opacity={washOpacity(level)} />}
-            {Array.from({ length: cols * rows }, (_, i) => (
-              <g key={i} transform={`translate(${(sx + (i % cols) * pw).toFixed(1)} ${(y0 + Math.floor(i / cols) * ph).toFixed(1)})`}>
-                <RustPlate mask={mask} level={level} title="" width={pw} height={ph} bare />
-              </g>
-            ))}
+            <PlateGrid mask={mask} level={level} cols={cols} rows={rows} x0={sx} y0={y0} pw={pw} ph={ph} />
           </g>
         </>
       )}

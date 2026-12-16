@@ -40,11 +40,11 @@ const CANOE_PAINT = [
   { hull: 'var(--harbour-left)', top: 'var(--harbour-top)', band: 'var(--paint-green-left)', bow: 'var(--paint-violet-left)' },
 ] as const
 
-function Canoe({ i, rocking, onRocked }: { i: number; rocking: boolean; onRocked: (i: number) => void }) {
+function Canoe({ i, beached, rocking, onRocked }: { i: number; beached: boolean; rocking: boolean; onRocked: (i: number) => void }) {
   const p = CANOE_PAINT[i % CANOE_PAINT.length]!
   return (
-    // Only the first canoe bobs on its own; the others ride still until tapped.
-    <g className={i === 0 ? 'town-canoe town-canoe-bob' : 'town-canoe'} style={delay(i, 7)}>
+    // A canoe afloat bobs on its own; beached ones rest on the sand until tapped.
+    <g className={beached ? 'town-canoe' : 'town-canoe town-canoe-bob'} style={delay(i, 7)}>
       <g
         className={rocking ? 'town-canoe-rock town-canoe-rocking' : 'town-canoe-rock'}
         onAnimationEnd={(e: AnimationEvent) => {
@@ -52,15 +52,21 @@ function Canoe({ i, rocking, onRocked }: { i: number; rocking: boolean; onRocked
         }}
       >
         {/* A generous, invisible hit area: a canoe is small and a tap should land. */}
-        <ellipse className="town-canoe-hit" cx="0" cy="0" rx="40" ry="22" fill="transparent" />
+        <ellipse className="town-canoe-hit" cx="0" cy="0" rx={beached ? 56 : 44} ry={beached ? 30 : 24} fill="transparent" />
+        {beached && <ellipse cx="4" cy="6" rx="46" ry="12" transform="rotate(30)" fill="var(--sand-left)" opacity={0.6} />}
         {/* Along the iso x axis, 30 degrees down to the right. */}
-        <g transform="rotate(30) scale(1.25)">
+        <g transform={`rotate(30) scale(${beached ? CANOE_BEACHED : CANOE_AFLOAT})`}>
           <polygon points="-24,-6 24,-6 28,-3 -28,-3" fill="var(--sand-top)" />
           <polygon points="-30,-3 30,-3 23,5 -23,5" fill={p.hull} />
           <polygon points="-29,-3 29,-3 28,-1.5 -28,-1.5" fill={p.top} />
-          {/* A paper stripe and a painted band along the side. */}
-          <polygon points="-27,0 27,0 25.5,1.6 -25.5,1.6" fill="var(--paper)" />
-          <polygon points="-25.5,1.6 25.5,1.6 24.5,3.2 -24.5,3.2" fill={p.band} />
+          {/* Bold stripes along the side: paper, a painted band, ink. */}
+          <polygon points="-28,-1 28,-1 27,0.6 -27,0.6" fill="var(--paper)" />
+          <polygon points="-27,0.6 27,0.6 25.6,2.6 -25.6,2.6" fill={p.band} />
+          <polygon points="-25.6,2.6 25.6,2.6 24.8,3.6 -24.8,3.6" fill="var(--ink)" />
+          {/* A painted pattern mid-hull: paper diamonds on the band. */}
+          {[-8, 0, 8].map((x) => (
+            <polygon key={x} points={`${x - 2.5},1.6 ${x},0.4 ${x + 2.5},1.6 ${x},2.8`} fill="var(--paper)" />
+          ))}
           {/* Painted bows: ink tips with a chevron and a paper band. */}
           <polygon points="30,-3 23,5 19,5 25,-3" fill="var(--ink)" />
           <polygon points="-30,-3 -23,5 -19,5 -25,-3" fill="var(--ink)" />
@@ -110,6 +116,10 @@ function Wave({ i }: { i: number }) {
   )
 }
 
+/** Game values: canoe drawing scale (length, depth), afloat and pulled up on the sand; deep sides let the paint read. */
+const CANOE_AFLOAT = '1.35 2'
+const CANOE_BEACHED = '1.8 3'
+
 /** Game value: a tap on a canoe sounds the gulls this long after the slosh, in ms. */
 const GULL_DELAY_MS = 160
 
@@ -143,7 +153,7 @@ function AmbientLayer({ counts, reducedMotion }: { counts: TownSpec['ambient']; 
       ))}
       {spots.canoes.slice(0, counts.canoes).map((p, i) => (
         <g key={`canoe${i}`} transform={at(p)} data-ambient="canoe" data-rocking={rocking.has(i) ? '' : undefined} onClick={() => tapCanoe(i)}>
-          <Canoe i={i} rocking={rocking.has(i)} onRocked={onRocked} />
+          <Canoe i={i} beached={p.beached === true} rocking={rocking.has(i)} onRocked={onRocked} />
         </g>
       ))}
       {spots.walkers.slice(0, counts.walkers).map((p, i) => (

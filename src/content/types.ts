@@ -218,7 +218,8 @@ export interface TownSpec {
   ambient: { canoes: number; walkers: number; gulls: number }
   /** Game values: where ambient life rests, in town tiles. One spot per canoe, walker and gull; waves are scenery. */
   ambientTiles: {
-    canoes: { x: number; y: number }[]
+    /** A beached canoe rests on the sand; one afloat bobs at sea. */
+    canoes: { x: number; y: number; beached?: boolean }[]
     walkers: { x: number; y: number }[]
     gulls: { x: number; y: number }[]
     waves: { x: number; y: number }[]

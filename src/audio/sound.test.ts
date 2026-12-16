@@ -26,7 +26,7 @@ function fakeContext() {
   return { state: 'suspended' as AudioContextState, currentTime: 0, resume: vi.fn(() => Promise.resolve()), destination: {} }
 }
 
-function setup(opts: { storage?: () => Storage | null; now?: () => number } = {}) {
+function setup(opts: { storage?: () => Storage | null; now?: () => number; defer?: (fn: () => void) => void } = {}) {
   const ctx = fakeContext()
   const makeContext = vi.fn(() => ctx as unknown as AudioContext)
   const played: Cue[] = []
@@ -39,6 +39,8 @@ function setup(opts: { storage?: () => Storage | null; now?: () => number } = {}
     makeContext,
     synth,
     now: opts.now ?? (() => t),
+    // Run deferred work at once, unless a test holds it to look inside the gesture.
+    defer: opts.defer ?? ((fn) => fn()),
   })
   return { engine, ctx, makeContext, played, advance: (ms: number) => (t += ms) }
 }
@@ -95,6 +97,22 @@ describe('the audio context', () => {
     expect(played).toEqual([])
   })
 
+  it('is not created inside the gesture itself, but just after it; a cue before then is dropped silently', () => {
+    const queue: (() => void)[] = []
+    const { engine, makeContext, played } = setup({ defer: (fn) => void queue.push(fn) })
+    engine.unlock()
+    engine.unlock()
+    expect(makeContext).not.toHaveBeenCalled()
+    engine.play('click')
+    expect(played).toEqual([])
+    // Repeated gestures before the deferred work runs schedule it once.
+    expect(queue).toHaveLength(1)
+    queue.shift()!()
+    expect(makeContext).toHaveBeenCalledTimes(1)
+    engine.play('click')
+    expect(played).toEqual(['click'])
+  })
+
   it('is created once on the first gesture, resumed, and then cues play', () => {
     const { engine, makeContext, ctx, played } = setup()
     engine.unlock()
@@ -117,7 +135,7 @@ describe('the audio context', () => {
   })
 
   it('a browser without Web Audio stays silent and never throws', () => {
-    const engine = createSoundEngine({ storage: () => null, makeContext: () => null, synth: vi.fn(), now: () => 0 })
+    const engine = createSoundEngine({ storage: () => null, makeContext: () => null, synth: vi.fn(), now: () => 0, defer: (fn) => fn() })
     expect(() => {
       engine.unlock()
       engine.play('click')
@@ -128,6 +146,7 @@ describe('the audio context', () => {
     const engine = createSoundEngine({
       storage: () => null,
       makeContext: () => fakeContext() as unknown as AudioContext,
+      defer: (fn) => fn(),
       synth: () => {
         throw new Error('bad node')
       },

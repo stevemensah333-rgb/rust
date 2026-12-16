@@ -1,6 +1,7 @@
 // The game's sounds (design §9): synthesised with Web Audio, no files. Soft and low by default; one
 // mute for everything, saved as a preference in localStorage (not progress). The AudioContext is made
-// only after a user gesture (browsers block sound before one), and nothing here is ever needed to
+// only after a user gesture (browsers block sound before one), just after it rather than inside it so the
+// gesture's own frame stays quick, and nothing here is ever needed to
 // understand the game, so every failure is silent.
 import { synthCue } from './cues'
 
@@ -50,6 +51,11 @@ export interface SoundDeps {
   makeContext: () => AudioContext | null
   synth: (ctx: AudioContext, cue: Cue) => void
   now: () => number
+  /**
+   * Runs work just after the current input event, off the gesture's frame (making an AudioContext is slow on
+   * low-end machines). Sticky user activation still lets a context made a moment later start.
+   */
+  defer: (fn: () => void) => void
 }
 
 export function createSoundEngine(deps: SoundDeps): SoundEngine {
@@ -58,6 +64,7 @@ export function createSoundEngine(deps: SoundDeps): SoundEngine {
   let ctx: AudioContext | null = null
   let noAudio = false
   let lastKnock = -Infinity
+  let pending = false
   const listeners = new Set<() => void>()
 
   const ensureContext = () => {
@@ -76,6 +83,16 @@ export function createSoundEngine(deps: SoundDeps): SoundEngine {
     }
   }
 
+  /** Makes or resumes the context just after the gesture, once however many gestures ask. */
+  const ensureSoon = () => {
+    if (pending) return
+    pending = true
+    deps.defer(() => {
+      pending = false
+      ensureContext()
+    })
+  }
+
   return {
     play(cue) {
       if (muted || !ctx) return
@@ -92,7 +109,7 @@ export function createSoundEngine(deps: SoundDeps): SoundEngine {
     },
     unlock() {
       gestured = true
-      ensureContext()
+      ensureSoon()
     },
     ready: () => noAudio || ctx?.state === 'running',
     isMuted: () => muted,
@@ -100,7 +117,7 @@ export function createSoundEngine(deps: SoundDeps): SoundEngine {
       if (next === muted) return
       muted = next
       writeMuted(deps.storage, muted)
-      ensureContext()
+      ensureSoon()
       for (const l of listeners) l()
     },
     subscribe(listener) {
@@ -116,12 +133,46 @@ function browserContext(): AudioContext | null {
   return Ctor ? new Ctor() : null
 }
 
+/**
+ * Game value: the longest wait for an idle moment before making the context anyway, in ms. Long enough that a
+ * drag started by the first press finishes first (making the context costs one long frame on slow machines);
+ * sticky user activation still lets the context start this late.
+ */
+const IDLE_TIMEOUT_MS = 2000
+
+/** Events that start a press: the press may become a drag, so the context waits until it is let go. */
+const PRESS_STARTS = new Set(['pointerdown', 'mousedown', 'touchstart'])
+
+/**
+ * After the gesture: once any press in progress is let go, at the next idle moment (bounded), or on the next
+ * task where there is no idle callback. Making the context is one long frame on slow machines; this keeps it out
+ * of the input frame and out of a drag.
+ */
+function afterGesture(fn: () => void): void {
+  const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }
+  const idle = () => {
+    if (typeof w.requestIdleCallback === 'function') w.requestIdleCallback(fn, { timeout: IDLE_TIMEOUT_MS })
+    else window.setTimeout(fn, 0)
+  }
+  const now = window.event
+  if (now && PRESS_STARTS.has(now.type)) {
+    const released = () => {
+      window.removeEventListener('pointerup', released, true)
+      window.removeEventListener('pointercancel', released, true)
+      idle()
+    }
+    window.addEventListener('pointerup', released, true)
+    window.addEventListener('pointercancel', released, true)
+  } else idle()
+}
+
 /** The app's one sound engine. */
 export const sound: SoundEngine = createSoundEngine({
   storage: () => window.localStorage,
   makeContext: browserContext,
   synth: synthCue,
   now: () => performance.now(),
+  defer: afterGesture,
 })
 
 /** Events that count as a user gesture for audio in current browsers. */

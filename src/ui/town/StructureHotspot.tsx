@@ -21,6 +21,7 @@ import { strings } from '../../content/strings'
 import type { TownStructureId } from '../../content/types'
 import type { StructureView } from '../../town/townState'
 import { tileToWorld } from './project'
+import { SIGN, signLayout } from './signboard'
 import { Bridge, bridgeShape } from './structures/Bridge'
 import { type StructureArtProps, type StructureShape, iso, outlineBounds } from './structures/geometry'
 import { Market, marketShape } from './structures/Market'
@@ -41,25 +42,6 @@ export const ART: Record<TownStructureId, { Art: (p: StructureArtProps) => JSX.E
   pier: { Art: Pier, shape: pierShape },
   market: { Art: Market, shape: marketShape },
 }
-
-/** Game values: the signboard, in px at world scale (one world px is one CSS px at 1366×768). */
-const SIGN = {
-  name: 20, // the name's size, px (Bricolage, bold)
-  line: 16, // "Coming soon", px
-  charW: 0.58, // average glyph width, in ems, for sizing the plank
-  lineCharW: 0.52,
-  padX: 14,
-  plank: 54, // a playable plank: name and stars
-  namePlank: 34, // a coming-soon plank: the name only
-  hang: 26, // the small "Coming soon" plank hanging under it
-  hangGap: 6,
-  rope: 10, // from the crossbar down to the plank
-  bar: 5, // the crossbar's thickness
-  post: 6, // each post's width
-  depth: 5, // the plank's iso thickness
-  starR: 7.5,
-  starGap: 20,
-} as const
 
 /** A five-point star, centred, for the sign. */
 function starPoints(cx: number, cy: number, r: number): string {
@@ -98,52 +80,40 @@ function Ropes({ cx, from, to, spread }: { cx: number; from: number; to: number;
 }
 
 /**
- * The signboard: a crossbar on two wooden posts standing on the structure, with the name plank hanging from it
- * (stars underneath for playable places; a smaller "Coming soon" plank hanging below for locked ones). Only the
- * hanging part is [data-sign], so it swings from the top of the posts while the posts stay put.
+ * The signboard: a crossbar on two wooden posts standing on the ground beside the place, with one plank hanging
+ * from it: the name and the stars earned, or the name and "Coming soon" (dashed) on a locked place. Only the
+ * hanging plank is [data-sign], so it swings from the top of the posts while the posts stay put.
  */
 function Signboard({ view, shape }: { view: StructureView; shape: StructureShape }) {
   const locked = view.status === 'coming-soon'
-  const [px, py] = iso(shape.sign)
-  const bottom = py - shape.post
-  const nameW = view.name.length * SIGN.name * SIGN.charW
-  const hangW = Math.round(strings.town.comingSoon.length * SIGN.line * SIGN.lineCharW + 2 * 10)
-  const w = Math.round(Math.max(nameW, locked ? hangW + 12 : SIGN.starGap * 3) + 2 * SIGN.padX)
-  const hangTop = bottom - SIGN.hang
-  const top = locked ? hangTop - SIGN.hangGap - SIGN.namePlank : bottom - SIGN.plank
-  const plankH = locked ? SIGN.namePlank : SIGN.plank
-  const barY = top - SIGN.rope - SIGN.bar
-  const postX = [px - w / 2 - SIGN.post, px + w / 2]
+  const [gx, gy] = iso(shape.sign)
+  const L = signLayout(view.name, locked, gx, gy, shape.post, strings.town.comingSoon)
   const half = SIGN.post / 2
   return (
     <g className="town-sign" aria-hidden="true">
-      {postX.map((x, i) => (
+      {L.postX.map((x, i) => (
         <g key={i} className="town-sign-post">
-          <rect x={f1(x)} y={f1(barY - 4)} width={half} height={f1(py - barY + 4)} className="town-post-left" />
-          <rect x={f1(x + half)} y={f1(barY - 4)} width={half} height={f1(py - barY + 4)} className="town-post-right" />
+          <rect x={f1(x)} y={f1(L.barY - 3)} width={half} height={f1(gy - L.barY + 3)} className="town-post-left" />
+          <rect x={f1(x + half)} y={f1(L.barY - 3)} width={half} height={f1(gy - L.barY + 3)} className="town-post-right" />
         </g>
       ))}
-      <rect x={f1(postX[0]! - 2)} y={f1(barY)} width={f1(w + 2 * SIGN.post + 4)} height={SIGN.bar} className="town-sign-bar" />
+      <rect x={f1(L.postX[0] - 2)} y={f1(L.barY)} width={f1(L.postX[1] + SIGN.post + 2 - (L.postX[0] - 2))} height={SIGN.bar} className="town-sign-bar" />
       <g data-sign="">
-        <Ropes cx={px} from={barY + SIGN.bar} to={top} spread={w * 0.32} />
-        <Plank x={px - w / 2} y={top} w={w} h={plankH} className="town-sign-plaque" />
-        <text x={px} y={top + 24} textAnchor="middle" className="town-sign-name">
+        <Ropes cx={gx} from={L.barY + SIGN.bar} to={L.top} spread={L.w * 0.32} />
+        <Plank x={L.x} y={L.top} w={L.w} h={L.h} className="town-sign-plaque" />
+        <text x={gx} y={L.top + 19} textAnchor="middle" className="town-sign-name">
           {view.name}
         </text>
         {locked ? (
-          <>
-            <Ropes cx={px} from={top + plankH} to={hangTop} spread={hangW * 0.3} />
-            <Plank x={px - hangW / 2} y={hangTop} w={hangW} h={SIGN.hang} className="town-sign-plaque town-sign-hang" />
-            <text x={px} y={hangTop + 18.5} textAnchor="middle" className="town-sign-line">
-              {/* The space keeps the name and this line apart when read as text ("Pier Coming soon"), matching the label. */}
-              {` ${strings.town.comingSoon}`}
-            </text>
-          </>
+          <text x={gx} y={L.top + 37} textAnchor="middle" className="town-sign-line">
+            {/* The space keeps the name and this line apart when read as text ("Pier Coming soon"), matching the label. */}
+            {` ${strings.town.comingSoon}`}
+          </text>
         ) : (
           [0, 1, 2].map((i) => (
             <polygon
               key={i}
-              points={starPoints(px + (i - 1) * SIGN.starGap, top + 40, SIGN.starR)}
+              points={starPoints(gx + (i - 1) * SIGN.starGap, L.top + 31, SIGN.starR)}
               className={i < view.stars ? 'town-star town-star-earned' : 'town-star'}
               data-star={i < view.stars ? 'earned' : 'open'}
             />
@@ -224,9 +194,9 @@ export function StructureHotspot({
   // Space acts on keyup only if it went down here (as on a real button).
   const spaceDown = useRef(false)
   const at = tileToWorld(structure.tile.x, structure.tile.y)
-  // The structure's world centre: halfway from its tile up to the top of its sign post.
-  const [sx, sy] = iso(shape.sign)
-  const centre = { x: at.x + sx / 2, y: at.y + (sy - shape.post) / 2 }
+  // The structure's world centre: the middle of its outline.
+  const ob = outlineBounds(shape)
+  const centre = { x: at.x + ob.x + ob.w / 2, y: at.y + ob.y + ob.h / 2 }
   const ring = (cls: string) => (
     <g className={cls}>
       {shape.outline.map((p, i) => (

@@ -140,9 +140,9 @@ export function maskFor(index: number): RustMask {
 export interface StructureShape {
   /** Shapes traced by the outline and the focus ring (SVG points strings, local px). */
   outline: readonly string[]
-  /** Where the name sign's post starts: the top of the structure. */
+  /** Where the signboard's posts stand: a ground point (z 0) beside the structure. */
   sign: V3
-  /** Game value: the post's length in px, from the structure up to the sign. */
+  /** Game value: how far above the ground the plank's bottom hangs, px. */
   post: number
 }
 

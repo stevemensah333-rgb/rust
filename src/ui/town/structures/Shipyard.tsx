@@ -99,6 +99,7 @@ export const shipyardShape: StructureShape = {
     ...boxOutline(BEAM),
     ...boxOutline(JIB),
   ],
-  sign: [-0.8, 0.3, CRANE_H + 8],
-  post: 24,
+  // The signboard stands on the ground on the yard at the head of the slipway, nearest its own place and clear of all art (checked in e2e).
+  sign: [-0.2, -1.8, 0],
+  post: 8,
 }

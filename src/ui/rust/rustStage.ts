@@ -29,3 +29,14 @@ export function patchShade(level: number, threshold: number): 1 | 2 | 3 | 4 {
   if (age < 0.6) return 3
   return 4
 }
+
+/**
+ * What a plate looks like at a level, as a short key: which shapes show and how dark each patch is. Two levels
+ * with the same key draw exactly the same plate, so a drawing can skip re-rendering between them.
+ */
+export function stageKey(mask: RustMask, level: number): string {
+  const shown = visibleShapes(mask, level)
+  let shades = ''
+  for (const s of shown) if (s.kind === 'patch') shades += patchShade(level, s.threshold)
+  return `${shown.length}:${shades}`
+}

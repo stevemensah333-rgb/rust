@@ -9,30 +9,15 @@ import { strings } from '../../content/strings'
 import type { StructureView } from '../../town/townState'
 import type { ViewportKind } from '../../town/viewport'
 import { ART } from '../../ui/town/StructureHotspot'
-import { iso } from '../../ui/town/structures/geometry'
+import { outlineBounds } from '../../ui/town/structures/geometry'
 
 /** Game value: room round the drawing inside its card, in px. */
 const PAD = 8
 
-/** The art's box in its own px: every outline point, plus the top of the sign post. */
+/** The art's box in its own px: every outline point (the cards draw no signboard). */
 function viewBoxFor(view: StructureView): string {
-  const { shape } = ART[view.structure.id]
-  const xs: number[] = []
-  const ys: number[] = []
-  for (const pts of shape.outline) {
-    for (const pair of pts.trim().split(/\s+/)) {
-      const [x, y] = pair.split(',').map(Number)
-      if (Number.isFinite(x) && Number.isFinite(y)) {
-        xs.push(x!)
-        ys.push(y!)
-      }
-    }
-  }
-  const [, sy] = iso(shape.sign)
-  ys.push(sy)
-  const x0 = Math.min(...xs) - PAD
-  const y0 = Math.min(...ys) - PAD
-  return `${x0.toFixed(0)} ${y0.toFixed(0)} ${(Math.max(...xs) - x0 + PAD).toFixed(0)} ${(Math.max(...ys) - y0 + PAD).toFixed(0)}`
+  const b = outlineBounds(ART[view.structure.id].shape)
+  return `${(b.x - PAD).toFixed(0)} ${(b.y - PAD).toFixed(0)} ${(b.w + 2 * PAD).toFixed(0)} ${(b.h + 2 * PAD).toFixed(0)}`
 }
 
 function Card({ view, onComingSoon }: { view: StructureView; onComingSoon: (v: StructureView) => void }) {

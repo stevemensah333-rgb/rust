@@ -843,10 +843,14 @@ test.describe('the top bar', () => {
       const w = window as unknown as { AudioContext: typeof AudioContext; audioMade: number }
       w.audioMade = 0
       const Real = w.AudioContext
+      ;(w as unknown as { madeInEvent: number }).madeInEvent = 0
       w.AudioContext = class extends Real {
         constructor(o?: AudioContextOptions) {
           super(o)
           w.audioMade++
+          // window.event is set only while an event is being dispatched: making the context inside the
+          // gesture's handler would hold up that input frame.
+          if (window.event !== undefined) (w as unknown as { madeInEvent: number }).madeInEvent++
         }
       }
     })
@@ -862,6 +866,7 @@ test.describe('the top bar', () => {
     await page.mouse.click(p.x, p.y)
     await page.keyboard.press('Tab')
     expect(await page.evaluate(() => (window as unknown as { audioMade: number }).audioMade)).toBe(1)
+    expect(await page.evaluate(() => (window as unknown as { madeInEvent: number }).madeInEvent), 'not made inside the gesture handler').toBe(0)
   })
 
   test('the old nav list is gone; the bar shows on Student, Teacher, Your data and the being-built page; inside a mission only a link back', async ({ page }) => {
@@ -1082,7 +1087,7 @@ test.describe('the town tells its story', () => {
     await expect(page.locator('.town-terrain [fill^="var(--rust-"], .town-decor [fill^="var(--rust-"]')).toHaveCount(0)
   })
 
-  test('signboards show the stars earned and hang Coming soon planks, in big enough type, clear of every place', async ({ page }) => {
+  test('signboards show the stars earned and say Coming soon, in big enough type, smaller than before, clear of every place and nearest their own', async ({ page }) => {
     await seedProgress(page, SOLVED_SHIPYARD)
     await page.reload()
     const ship = hotspot(page, 'shipyard')
@@ -1090,7 +1095,8 @@ test.describe('the town tells its story', () => {
     await expect(ship.locator('[data-star="open"]')).toHaveCount(1)
     await expect(ship.locator('[data-star="earned"]').first()).toHaveCSS('fill', 'rgb(16, 42, 60)')
     for (const id of ['pier', 'market']) {
-      await expect(hotspot(page, id).locator('.town-sign-hang')).toBeVisible()
+      // One plank holds the name and "Coming soon".
+      await expect(hotspot(page, id).locator('.town-sign-plaque')).toHaveCount(1)
       await expect(hotspot(page, id).locator('.town-sign-line')).toHaveText(/Coming soon/)
       await expect(hotspot(page, id).locator('.town-outline polygon').first()).toHaveCSS('stroke-dasharray', /8/)
     }
@@ -1103,7 +1109,8 @@ test.describe('the town tells its story', () => {
     }
     // No signboard covers a place's outline, nor another signboard.
     const clash = await page.evaluate(() => {
-      const signs = [...document.querySelectorAll('[data-structure]')].map((el) => ({ id: el.getAttribute('data-structure'), r: el.querySelector('[data-sign]')!.getBoundingClientRect() }))
+      // The whole signboard, posts included.
+      const signs = [...document.querySelectorAll('[data-structure]')].map((el) => ({ id: el.getAttribute('data-structure'), r: el.querySelector('.town-sign')!.getBoundingClientRect() }))
       const out: string[] = []
       for (const el of document.querySelectorAll('[data-structure]')) {
         for (const poly of el.querySelectorAll<SVGPolygonElement>('.town-hit polygon')) {
@@ -1118,6 +1125,26 @@ test.describe('the town tells its story', () => {
       return [...new Set(out)]
     })
     expect(clash).toEqual([])
+    // Each signboard is nearer its own place than any other, and no taller than 80 px (it must not outshout the rust).
+    const near = await page.evaluate(() => {
+      const els = [...document.querySelectorAll('[data-structure]')]
+      const verts = (el: Element) =>
+        [...el.querySelectorAll<SVGPolygonElement>('.town-hit polygon')].flatMap((poly) => {
+          const m = poly.getScreenCTM()!
+          return [...poly.points].map((pt) => new DOMPoint(pt.x, pt.y).matrixTransform(m))
+        })
+      const gap = (r: DOMRect, vs: DOMPoint[]) => Math.min(...vs.map((p) => Math.hypot(Math.max(r.left - p.x, 0, p.x - r.right), Math.max(r.top - p.y, 0, p.y - r.bottom))))
+      return els.map((el) => {
+        const r = el.querySelector('.town-sign')!.getBoundingClientRect()
+        const own = gap(r, verts(el))
+        const other = Math.min(...els.filter((o) => o !== el).map((o) => gap(r, verts(o))))
+        return { id: el.getAttribute('data-structure'), ok: own < other, h: Math.round(r.height) }
+      })
+    })
+    for (const n of near) {
+      expect(n.ok, `${n.id} sign is nearest its own place`).toBe(true)
+      expect(n.h, `${n.id} sign height`).toBeLessThanOrEqual(80)
+    }
   })
 
   test('the sign swings from the top of its posts', async ({ page }) => {
@@ -1161,6 +1188,19 @@ test.describe('the town tells its story', () => {
     await expect.poll(() => panX(page)).toBeLessThan(x0)
     await expect(canoe).not.toHaveAttribute('data-rocking', '')
     await expect(page.locator('[data-ambient="gull"][data-scatter]')).toHaveCount(0)
+  })
+
+  test('two big painted canoes are pulled up on the beach and one bobs at sea', async ({ page }) => {
+    await page.goto('#/')
+    await expect(hotspot(page, 'shipyard')).toBeVisible()
+    const canoes = page.locator('[data-ambient="canoe"]')
+    await expect(canoes.locator('.town-canoe-bob')).toHaveCount(1)
+    expect(await canoes.locator('.town-canoe:not(.town-canoe-bob)').count()).toBe(2)
+    for (const c of await canoes.all()) {
+      if ((await c.locator('.town-canoe-bob').count()) > 0) continue
+      const b = (await c.locator('.town-canoe-hit').boundingBox())!
+      expect(b.width, 'a beached canoe is big enough to read and to tap').toBeGreaterThanOrEqual(100)
+    }
   })
 
   test('painted canoes, umbrellas and walls use the paint tones, never rust', async ({ page }) => {

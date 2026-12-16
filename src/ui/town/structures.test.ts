@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { town } from '../../content/town'
 import { structureViews } from '../../town/townState'
-import { StructureHotspot } from './StructureHotspot'
+import { ART as ART_BY_ID, StructureHotspot } from './StructureHotspot'
 import { Bridge } from './structures/Bridge'
 import { Market } from './structures/Market'
 import { Pier } from './structures/Pier'
@@ -95,9 +95,18 @@ describe('StructureHotspot', () => {
     )
     expect(ship.match(/data-star="earned"/g)).toHaveLength(2)
     expect(ship.match(/data-star="open"/g)).toHaveLength(1)
-    expect(render('pier')).toContain('town-sign-hang')
+    // A coming-soon place has one plank with the name and "Coming soon", and no stars.
+    expect(render('pier').match(/town-sign-plaque/g)).toHaveLength(1)
+    expect(render('pier')).toMatch(/class="town-sign-line"> ?Coming soon</)
     expect(render('pier')).not.toContain('data-star')
-    expect(render('bridge')).not.toContain('town-sign-hang')
+    expect(render('bridge')).not.toContain('town-sign-line')
+  })
+
+  it('every signboard stands on the ground beside its place, its plank a short way up', () => {
+    for (const [id, { shape }] of Object.entries(ART_BY_ID)) {
+      expect(shape.sign[2], id).toBe(0)
+      expect(shape.post, id).toBeLessThanOrEqual(12)
+    }
   })
 
   it('draws the zinc gleam only when asked', () => {
