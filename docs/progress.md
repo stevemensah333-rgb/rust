@@ -191,28 +191,29 @@ Explore (`#/`) now opens an isometric coastline town instead of a list.
 ### What's done
 - Five places: the shipyard, bridge and pipeline look and behave as playable (outlined, tappable, linking to their missions). The pier and market are locked: dashed outline, and tapping says "coming soon".
 - The bridge and pipeline missions open a short "This mission is being built" screen with a way back, until the missions exist.
-- Gentle panning at 1366×768: drag, arrow keys, the Look buttons, and focus (Tab to a place that's out of sight and the view moves to it). A drag under 6 px is a tap; a longer drag never opens a mission on release.
-- Each place's rust comes from saved progress and only appears on steel. A solved mission shows clean metal.
+- Gentle panning at 1366×768: drag, arrow keys, the Look buttons, and focus (Tab to a place that's out of sight and the view moves to it; a tap or click doesn't move the view). A drag under 6 px is a tap; a longer drag never opens a mission on release. Two fingers are left to the browser, so a tablet can still pinch-zoom over the town.
+- Each place's rust comes from saved progress and only appears on steel. A solved mission shows clean metal. If saved progress hasn't loaded after 2 s, the town draws every place unsolved.
+- Saying the same thing twice (tapping a coming-soon place again) is announced again. The coming-soon places act like buttons: Enter once per press, Space on release.
 - Ambient life is sparse: three canoes, four walkers, two gulls, and waves. It stops with reduced motion.
-- Back from a solved shipyard (`#/?restored=shipyard`) the view glides to the shipyard and the rust peels away, once. The hash is then cleaned to `#/`. An unsolved or unknown id does nothing. Reduced motion skips the animation.
+- Back from a solved shipyard (`#/?restored=shipyard`) the view glides to the shipyard and the rust peels away, once. The hash is cleaned to `#/` as the restore starts, so Back or a reload never replays it, and it plays only once per visit (not again on a resize, a phone switch or a reduced-motion change). An unsolved or unknown id does nothing, and its hash is cleaned straight away. Reduced motion skips the animation.
 - Phones (shorter side under 500 px): five cards in a row in landscape, and the same cards under "Turn your phone sideways to see the town" in portrait. No orientation lock. Resizing across the line works.
 - Town values live in `src/content/town.ts`; the words are in `strings.ts`.
 
 ### Evidence (16 December 2026)
-- Unit tests: 483 passing in 42 files. `npm run typecheck` clean.
-- `npm run build`: PWA `dist/` 785.1 KB and `dist-single/rust-coast.html` 796.6 KB, both under the 5 MB budget. First-screen JS 142.5 KB gzipped (budget 500 KB; the town added about 39 KB).
-- e2e (Chromium): 104 passing, including the town spec, the offline checks (the town works offline after a first visit) and the single file opened from `file://`. The e2e suite was run on port 4174 because another preview server held 4173.
+- Unit tests: 486 passing in 42 files. `npm run typecheck` clean.
+- `npm run build`: PWA `dist/` 786.3 KB and `dist-single/rust-coast.html` 797.9 KB, both under the 5 MB budget. First-screen JS 142.8 KB gzipped (budget 500 KB; the town added about 39 KB).
+- e2e (Chromium): 106 passing in the PWA and single-file projects, including the town spec, the offline checks (the town works offline after a first visit) and the single file opened from `file://`. The e2e suite was run on port 4174 because another preview server held 4173.
 - axe (WCAG 2.0 and 2.1, A and AA): 0 violations on the town at 1366×768, 1024×768, 844×390 and 390×844, and with a coming-soon message showing.
 - Throttled run (`npm run perf:town`, 1366×768, CPU throttled 4×; the busy-loop check read 2.9 to 3.7×):
 
 | What | fps | Slowest frame |
 |---|---|---|
-| Drag pan, 3 s | 58.4 to 59.7 | 33 to 50 ms (one run, 1 of 6, had a single 83 ms frame) |
+| Drag pan, 3 s | 58.4 to 59.7 | 33 to 50 ms (one run had a single 83 ms frame) |
 | Keyboard glide to the pipeline | 60 | 17 ms |
 | Restore, after the first paint | 60 | 17 ms |
-| Restore, every frame (includes the town's first paint) | 57.3 to 58.3 | 50 to 67 ms |
+| Restore, every frame (includes the town's first paint) | 57.2 to 58.3 | 50 to 67 ms |
 
-  Apart from that one 83 ms drag frame in a single run, no frame went over 50 ms while panning or gliding. The restore starts as the town first paints, and that paint takes a few long frames (about 70 to 130 ms under throttle) on any page load of the town, with or without a restore. I checked a plain `#/` load: it shows the same. After that first paint the restore runs at 60 fps. No performance changes were needed. Reduce the first-paint cost if it matters on slow Chromebooks.
+  Apart from that one 83 ms drag frame in a single run, no frame went over 50 ms while panning or gliding. The restore starts as the town first paints. The 50 to 67 ms frames in the restore row are that first paint (frames 3 to 5 after the heading appears). A separate check of a plain `#/` load, with no restore, showed one 83 ms frame at the same point, so the long frames come from drawing the town, not from the restore. After that first paint the restore runs at 60 fps. No performance changes were needed. Reduce the first-paint cost if it matters on slow Chromebooks.
 - Screenshots from the run are in `scripts/perf/out/` (not committed).
 
 ### What's next
