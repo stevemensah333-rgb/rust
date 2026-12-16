@@ -83,6 +83,46 @@ const panY = async (page: Page) => Number(await page.locator('[data-pan-y]').get
 const viewportWidth = (page: Page) => region(page).evaluate((el) => el.clientWidth)
 const status = (page: Page) => page.locator('main p[role="status"]')
 
+// Mirrors the town's projection (src/ui/town/project.ts): where the first view is centred and the shipyard's tile.
+const COS30 = Math.cos(Math.PI / 6)
+const tileToWorld = (tx: number, ty: number) => ({ x: 800 + (tx - ty) * 64 * COS30, y: 60 + (tx + ty) * 64 * 0.5 })
+const START = tileToWorld(5.5, 6)
+const SHIPYARD_TILE = tileToWorld(2, 8)
+
+/** The pan that centres a world point in the current viewport, clamped to the world (src/town/pan.ts centerOn). */
+async function centredOn(page: Page, p: { x: number; y: number }) {
+  const { w, h } = await region(page).evaluate((el) => ({ w: el.clientWidth, h: el.clientHeight }))
+  const clamp = (v: number, world: number, view: number) => (view >= world ? (world - view) / 2 : Math.min(world - view, Math.max(0, v)))
+  return { x: clamp(p.x - w / 2, WORLD_W, w), y: clamp(p.y - h / 2, 900, h) }
+}
+
+/**
+ * Records, from the first paint, every pan and shipyard rust level the page shows (with the address at that
+ * moment), and every text the status line shows. Read them with `recorded(page)`.
+ */
+async function recordTown(page: Page) {
+  await page.addInitScript(() => {
+    const rec = { pans: [] as { x: number; y: number }[], levels: [] as { level: number; hash: string }[], said: [] as string[] }
+    ;(window as unknown as { townRec: typeof rec }).townRec = rec
+    const record = () => {
+      const pan = document.querySelector('[data-pan-x]')
+      if (pan) {
+        const p = { x: Number(pan.getAttribute('data-pan-x')), y: Number(pan.getAttribute('data-pan-y')) }
+        const last = rec.pans[rec.pans.length - 1]
+        if (!last || last.x !== p.x || last.y !== p.y) rec.pans.push(p)
+      }
+      const v = document.querySelector('[data-structure="shipyard"]')?.getAttribute('data-level')
+      if (v && rec.levels[rec.levels.length - 1]?.level !== Number(v)) rec.levels.push({ level: Number(v), hash: location.hash })
+      const st = document.querySelector('main p[role="status"]')
+      if (st && (rec.said.length === 0 || rec.said[rec.said.length - 1] !== st.textContent)) rec.said.push(st.textContent ?? '')
+    }
+    new MutationObserver(record).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-pan-x', 'data-pan-y', 'data-level'] })
+  })
+}
+
+type Recorded = { pans: { x: number; y: number }[]; levels: { level: number; hash: string }[]; said: string[] }
+const recorded = (page: Page) => page.evaluate(() => (window as unknown as { townRec: Recorded }).townRec)
+
 /** Opens a hash as a fresh page load (a hash-only goto would not reload the app). */
 async function openAt(page: Page, hash: string) {
   await page.goto('about:blank')
@@ -206,9 +246,52 @@ test.describe('the town at 1366×768', () => {
     await page.goto('#/')
     await expect(status(page)).toHaveText('')
     const p = await pointOn(page, 'pier')
+    const before = { x: await panX(page), y: await panY(page) }
     await page.mouse.click(p.x, p.y)
     await expect(status(page)).toHaveText('The pier is coming soon.')
     expect(new URL(page.url()).hash).toBe('#/')
+    // The pier is already on screen: a tap must not glide the view (only keyboard focus does).
+    await page.waitForTimeout(800)
+    expect({ x: await panX(page), y: await panY(page) }).toEqual(before)
+  })
+
+  test('tapping the same coming-soon place twice says it twice', async ({ page }) => {
+    await recordTown(page)
+    await page.goto('#/')
+    const p = await pointOn(page, 'pier')
+    await page.mouse.click(p.x, p.y)
+    await expect(status(page)).toHaveText('The pier is coming soon.')
+    await page.mouse.click(p.x, p.y)
+    // The line is cleared and filled again, so a screen reader hears it again.
+    await expect.poll(async () => (await recorded(page)).said.filter((t) => t !== '')).toHaveLength(2)
+    expect((await recorded(page)).said).toEqual(['', 'The pier is coming soon.', '', 'The pier is coming soon.'])
+  })
+
+  test('a held Enter on a coming-soon place acts once; Space acts when it is let go', async ({ page }) => {
+    await recordTown(page)
+    await page.goto('#/')
+    const market = region(page).getByRole('button', { name: 'Market. Coming soon' })
+    await market.focus()
+    await page.keyboard.down('Enter')
+    // The key repeats while held (a frame or two apart, so each repeat could speak again).
+    for (let i = 0; i < 2; i++) {
+      await page.waitForTimeout(100)
+      await page.keyboard.down('Enter')
+    }
+    await page.keyboard.up('Enter')
+    await expect(status(page)).toHaveText('The market is coming soon.')
+    await page.waitForTimeout(300)
+    expect((await recorded(page)).said.filter((t) => t !== ''), 'a held Enter speaks once').toHaveLength(1)
+
+    const pier = region(page).getByRole('button', { name: 'Pier. Coming soon' })
+    await pier.focus()
+    const scrollBefore = await page.evaluate(() => window.scrollY)
+    await page.keyboard.down(' ')
+    await page.waitForTimeout(300)
+    await expect(status(page)).toHaveText('The market is coming soon.')
+    await page.keyboard.up(' ')
+    await expect(status(page)).toHaveText('The pier is coming soon.')
+    expect(await page.evaluate(() => window.scrollY), 'Space does not scroll the page').toBe(scrollBefore)
   })
 
   test('coming soon answers Enter and Space and never navigates', async ({ page }) => {
@@ -229,7 +312,8 @@ test.describe('the town at 1366×768', () => {
 
   test('drag pans gently and stops at the edge', async ({ page }) => {
     await page.goto('#/')
-    await expect(region(page)).toHaveCSS('touch-action', 'none')
+    // One finger pans the town; two fingers are left to the browser to zoom.
+    await expect(region(page)).toHaveCSS('touch-action', 'pinch-zoom')
     const start = await panX(page)
     await dragLeftFar(page, 200)
     await expect.poll(() => panX(page)).toBeGreaterThan(start)
@@ -240,6 +324,44 @@ test.describe('the town at 1366×768', () => {
     await dragBy(page, await emptyPoint(page), box.width - 80, 0)
     await dragBy(page, await emptyPoint(page), box.width - 80, 0)
     await expect.poll(() => panX(page)).toBe(0)
+  })
+
+  test('a second finger stops the drag, so a pinch zooms the page instead of panning the town', async ({ page }) => {
+    await page.goto('#/')
+    await expect(hotspot(page, 'shipyard')).toBeVisible()
+    const x0 = await panX(page)
+    const moved = await region(page).evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const x = r.x + r.width / 2
+      const y = r.y + 40
+      const ev = (type: string, id: number, primary: boolean, dx: number) =>
+        new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: id, pointerType: 'touch', isPrimary: primary, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x + dx, clientY: y })
+      const pan = () => Number(el.querySelector('[data-pan-x]')!.getAttribute('data-pan-x'))
+      el.dispatchEvent(ev('pointerdown', 11, true, 0))
+      for (const dx of [-10, -20, -30]) el.dispatchEvent(ev('pointermove', 11, true, dx))
+      return new Promise<{ afterOne: number; afterTwo: number }>((resolve) =>
+        requestAnimationFrame(() => {
+          const afterOne = pan()
+          el.dispatchEvent(ev('pointerdown', 12, false, 200)) // a second finger
+          // A pinch: the fingers move apart.
+          for (const dx of [60, 90, 120]) {
+            el.dispatchEvent(ev('pointermove', 11, true, -dx))
+            el.dispatchEvent(ev('pointermove', 12, false, 200 + dx))
+          }
+          requestAnimationFrame(() => {
+            const afterTwo = pan()
+            el.dispatchEvent(ev('pointerup', 12, false, 200))
+            el.dispatchEvent(ev('pointerup', 11, true, -120))
+            resolve({ afterOne, afterTwo })
+          })
+        }),
+      )
+    })
+    expect(moved.afterOne, 'one finger pans').toBe(x0 + 30)
+    expect(moved.afterTwo, 'two fingers do not').toBe(moved.afterOne)
+    // A one-finger drag still pans afterwards.
+    await dragBy(page, await emptyPoint(page), 40, 0)
+    await expect.poll(() => panX(page)).toBe(moved.afterOne - 40)
   })
 
   test('a short drag that ends on the shipyard still opens it; a long drag does not', async ({ page }) => {
@@ -290,6 +412,28 @@ test.describe('the town at 1366×768', () => {
     await dragBy(page, { x: box.x + box.width - 30, y: box.y + box.height - 30 }, -300, -100)
     await region(page).getByRole('link', { name: /^Shipyard\. / }).focus()
     await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/#\/mission\/shipyard$/)
+
+    // The hard case: Enter arrives while the drag flag is still set (a busy page can delay the timer
+    // that clears it), in a browser whose keyboard click says detail 1. All in one task, so the timer
+    // can't help: only the keydown that ends the drag lets the click through.
+    await page.goto('about:blank')
+    await page.goto('#/')
+    await expect(hotspot(page, 'shipyard')).toBeVisible()
+    const opened = await page.evaluate(() => {
+      const link = document.querySelector('[data-structure="shipyard"]')!
+      const r = link.getBoundingClientRect()
+      const x = r.x + r.width / 2
+      const y = r.y + r.height / 2
+      const ev = (type: string, dx: number) =>
+        new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x + dx, clientY: y })
+      link.dispatchEvent(ev('pointerdown', 0))
+      for (const dx of [10, 20, 30, 40]) link.dispatchEvent(ev('pointermove', dx))
+      link.dispatchEvent(ev('pointerup', 40))
+      link.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, composed: true, key: 'Enter', code: 'Enter' }))
+      return link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 }))
+    })
+    expect(opened, 'the click after Enter is not cancelled').toBe(true)
     await expect(page).toHaveURL(/#\/mission\/shipyard$/)
   })
 
@@ -376,6 +520,7 @@ test.describe('the town at 1366×768', () => {
 
   test('back from a solved shipyard: the view glides to the shipyard and the rust peels away, once', async ({ page }) => {
     await seedProgress(page, SOLVED_SHIPYARD)
+    await recordTown(page)
     await page.goto('about:blank')
     await page.goto('#/?restored=shipyard')
     const ship = hotspot(page, 'shipyard')
@@ -383,6 +528,45 @@ test.describe('the town at 1366×768', () => {
     await expect(ship).toHaveAttribute('data-level', '0.00')
     await expect(status(page)).toHaveText('The shipyard is restored.')
     await expect.poll(() => new URL(page.url()).hash).toBe('#/')
+
+    // The glide: it starts on the first view and ends centred on the shipyard (as far as the world's edge allows),
+    // passing through frames in between.
+    const rec = await recorded(page)
+    const from = await centredOn(page, START)
+    const to = await centredOn(page, SHIPYARD_TILE)
+    expect(Math.hypot(to.x - from.x, to.y - from.y), 'the shipyard is away from the first view').toBeGreaterThan(40)
+    // The glide is planned before the town's height has settled after the first paint (it ends up a few px
+    // shorter), so allow a few px against the measurements taken now.
+    expect(Math.abs(rec.pans[0]!.x - from.x), 'the glide starts at the first view').toBeLessThan(10)
+    expect(Math.abs(rec.pans[0]!.y - from.y), 'the glide starts at the first view').toBeLessThan(10)
+    expect(Math.abs(rec.pans.at(-1)!.x - to.x), 'the glide ends centred on the shipyard').toBeLessThan(10)
+    expect(Math.abs(rec.pans.at(-1)!.y - to.y), 'the glide ends centred on the shipyard').toBeLessThan(10)
+    expect(rec.pans.length, 'the view glides, not jumps').toBeGreaterThan(3)
+    expect({ x: await panX(page), y: await panY(page) }).toEqual(rec.pans.at(-1))
+
+    // The address loses ?restored= as the restore starts, not when it ends, so Back can never replay it.
+    const midway = rec.levels.filter((l) => l.level > 0 && l.level < 0.6)
+    expect(midway.length, 'frames in the middle of the restore').toBeGreaterThan(0)
+    expect(midway.map((l) => l.hash)).toEqual(midway.map(() => '#/'))
+
+    // Once played, it stays played: not on a reduced-motion change, nor a trip to the phone view and back.
+    const levelsSoFar = rec.levels.length
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForTimeout(200)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.waitForTimeout(500)
+    expect((await recorded(page)).levels.slice(levelsSoFar), 'the rust does not come back').toEqual([])
+    await page.getByRole('button', { name: 'Look right' }).click()
+    await expect.poll(() => panX(page)).toBeGreaterThan(to.x)
+    const looked = await panX(page)
+    await page.setViewportSize({ width: 844, height: 390 })
+    await expect(page.locator('[data-card]')).toHaveCount(5)
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await expect(region(page)).toBeVisible()
+    await page.waitForTimeout(800)
+    expect(await panX(page), 'no second glide back to the shipyard').toBe(looked)
+    expect((await recorded(page)).levels.slice(levelsSoFar)).toEqual([])
+
     await page.reload()
     await expect(ship).toHaveAttribute('data-level', '0.00')
     await page.waitForTimeout(500)
@@ -394,6 +578,8 @@ test.describe('the town at 1366×768', () => {
     page.on('pageerror', (e) => errors.push(e.message))
     await openAt(page, '#/?restored=shipyard')
     await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', '0.65')
+    // Nothing to restore, so the address is cleaned straight away.
+    await expect.poll(() => new URL(page.url()).hash).toBe('#/')
     await page.waitForTimeout(1500)
     await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', '0.65')
     await expect(status(page)).toHaveText('')
