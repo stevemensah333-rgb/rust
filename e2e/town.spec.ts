@@ -449,7 +449,7 @@ test.describe('the town at 1366×768', () => {
     await expect(page).toHaveURL(/#\/mission\/shipyard$/)
   })
 
-  test('arrow keys and the edge arrows pan; Tab to an off-screen place pans to show it', async ({ page }) => {
+  test('arrow keys and the edge arrows pan', async ({ page }) => {
     await page.goto('#/')
     await region(page).focus()
     const x0 = await panX(page)
@@ -472,15 +472,23 @@ test.describe('the town at 1366×768', () => {
     const y0 = await panY(page)
     await pressArrow(page, 'Look down')
     await expect.poll(() => panY(page)).toBeGreaterThan(y0)
-    // Back to the top-left corner, where the pipeline is out of sight.
-    for (let i = 0; i < 6; i++) await pressArrow(page, 'Look left')
-    for (let i = 0; i < 6; i++) await pressArrow(page, 'Look up')
+  })
+
+  test('Tab to an off-screen place pans to show it', async ({ page }) => {
+    // At 1366×768 every place is at least partly in view wherever the town is panned (the world is 1600×900),
+    // so use a narrower window, where at the top-left corner the pipeline (world x 900 and right) is wholly
+    // out of sight. Wholly, so the check does not hang on how each browser measures an SVG group's box.
+    await page.setViewportSize({ width: 800, height: 600 })
+    await page.goto('#/')
+    await expect(hotspot(page, 'pipeline')).toBeAttached()
+    for (let i = 0; i < 12 && (await panX(page)) > 0; i++) await pressArrow(page, 'Look left')
+    for (let i = 0; i < 12 && (await panY(page)) > 0; i++) await pressArrow(page, 'Look up')
     await expect.poll(() => panX(page)).toBe(0)
     await expect.poll(() => panY(page)).toBe(0)
     const view = (await region(page).boundingBox())!
     const pipe = hotspot(page, 'pipeline')
     const before = (await pipe.boundingBox())!
-    expect(before.y + before.height > view.y + view.height || before.x + before.width > view.x + view.width, 'the pipeline starts off-screen').toBe(true)
+    expect(before.x >= view.x + view.width || before.y >= view.y + view.height, `the pipeline starts wholly off-screen: ${JSON.stringify({ before, view })}`).toBe(true)
     await region(page).focus()
     await tabTo(page, pipe)
     await expect

@@ -55,3 +55,25 @@ test('uses the bundled fonts, even offline', async ({ page, context }) => {
   const heading = await page.getByRole('heading', { level: 1 }).evaluate((h) => getComputedStyle(h).fontFamily)
   expect(heading).toContain('Bricolage Grotesque')
 })
+
+test('a first visit never says a new version is ready, even when the page reopens while the app is still being saved', async ({ page }) => {
+  // Firefox can show the just-installed service worker as "waiting" to a page that reopens mid-install.
+  // Nothing older is running that page, so there is nothing to update.
+  const prompt = page.getByText('A new version is ready. Reload to update.')
+  const swState = () =>
+    page.evaluate(async () => {
+      const r = await navigator.serviceWorker.getRegistration()
+      return JSON.stringify({ controlled: navigator.serviceWorker.controller !== null, installing: r?.installing?.state, waiting: r?.waiting?.state, active: r?.active?.state })
+    })
+  for (let i = 0; i < 4; i++) {
+    await page.goto('about:blank')
+    await page.goto('/#/')
+    await expect(page.getByRole('heading', { name: 'Explore the town' })).toBeAttached()
+    await page.waitForTimeout(400)
+    expect(await prompt.count(), `visit ${i + 1}: ${await swState()}`).toBe(0)
+  }
+  await waitForServiceWorker(page)
+  await page.reload()
+  await page.waitForTimeout(400)
+  expect(await prompt.count(), `after install: ${await swState()}`).toBe(0)
+})
