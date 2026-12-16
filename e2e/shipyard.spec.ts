@@ -191,19 +191,32 @@ test('reads 0 V and says the circuit is open when a clip is removed', async ({ p
 
 // ---- The time dial (run step) ----
 
-/** Builds steel–copper with both clips, predicts, and lands on the run step with the dial showing. */
-async function openRun(page: Page) {
-  await openBench(page)
-  await page.getByRole('button', { name: 'Steel', exact: true }).click()
+/** Builds a pair on the bench by tapping: both metals in, both clips on. */
+async function buildPair(page: Page, left: string, right: string) {
+  await page.getByRole('button', { name: left, exact: true }).click()
   await page.getByRole('button', { name: /^Left slot/ }).click()
-  await page.getByRole('button', { name: 'Copper', exact: true }).click()
+  await page.getByRole('button', { name: right, exact: true }).click()
   await page.getByRole('button', { name: /^Right slot/ }).click()
   await page.getByRole('button', { name: 'Clip the wire to the left metal' }).click()
   await page.getByRole('button', { name: 'Clip the wire to the right metal' }).click()
+}
+
+/** Builds steel–copper, locks in a prediction and lands on the run step with the dial showing. */
+async function openRun(page: Page, guess: 'Steel' | 'Copper' = 'Steel') {
+  await openBench(page)
+  await buildPair(page, 'Steel', 'Copper')
   await page.getByRole('button', { name: 'Next' }).click()
-  await page.getByRole('button', { name: 'The steel will rust' }).click()
+  await page.getByRole('radio', { name: guess }).check()
+  await page.getByRole('button', { name: 'Lock in my prediction' }).click()
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByRole('slider', { name: 'Time in the water' })).toBeVisible()
+}
+
+/** As openRun, then on to the observe step. */
+async function openObserve(page: Page, guess: 'Steel' | 'Copper' = 'Steel') {
+  await openRun(page, guess)
+  await page.getByRole('button', { name: 'See what happened' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'What happened' })).toBeVisible()
 }
 
 const dial = (page: Page) => page.getByRole('slider', { name: 'Time in the water' })
@@ -296,5 +309,95 @@ test.describe('with reduced motion', () => {
     await expect(sky).toHaveAttribute('data-phase', 'noon')
     await expect(sky).toHaveAttribute('data-fades', '1')
     await expect(page.locator('.sky-fade')).toBeAttached()
+  })
+})
+
+// ---- Predict, observe and explain ----
+
+test('predicting copper is marked wrong without blame, and the record shows 0 of 1', async ({ page }) => {
+  await openObserve(page, 'Copper')
+  await expect(page.getByText('Your prediction was wrong this time.')).toBeVisible()
+  await expect(page.getByText("Steel is the anode: it's more active than copper.")).toBeVisible()
+  await expect(page.getByText('Engineers test because they can be wrong.')).toBeVisible()
+  await expect(page.getByText('Predictions right: 0 of 1')).toBeVisible()
+  await expect(page.getByText(/your fault|you failed|mistake|bad guess/i)).toHaveCount(0)
+})
+
+test('predicting steel is marked right', async ({ page }) => {
+  await openObserve(page, 'Steel')
+  await expect(page.getByText('Your prediction was right.')).toBeVisible()
+  await expect(page.getByText('Engineers test because they can be wrong.')).toHaveCount(0)
+  await expect(page.getByText('Predictions right: 1 of 1')).toBeVisible()
+})
+
+test('a wrong explanation shows the hint and stays; the right one moves on', async ({ page }) => {
+  await openObserve(page)
+  await page.getByRole('button', { name: 'Explain it' }).click()
+  const q1 = page.getByText('Why did the steel corrode and not the copper?')
+  await expect(q1).toBeVisible()
+  await page.getByRole('radio', { name: 'Copper is a stronger metal' }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Look at which metal the electrons left in the drop.' })).toBeVisible()
+  await expect(q1).toBeVisible()
+  await page.getByRole('radio', { name: /^Steel is more active/ }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByText('How do the electrons get from the steel to the copper?')).toBeVisible()
+  await expect(page.getByText('Look at which metal the electrons left in the drop.')).toHaveCount(0)
+  await page.getByRole('radio', { name: /^Through the metal wire/ }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'fix' })).toBeVisible()
+})
+
+test('a Sn–Cu pair is never marked right or wrong', async ({ page }) => {
+  await openBench(page)
+  await buildPair(page, 'Tin', 'Copper')
+  // Tin and copper are not the mission pair, so Next stays off, but a prediction can still be tried.
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
+  await expect(page.getByText(/no wrong answer here|too close to call/)).toBeVisible()
+  await page.getByRole('radio', { name: 'Tin' }).check()
+  await page.getByRole('button', { name: 'Lock in my prediction' }).click()
+  await expect(page.getByText(/^Locked in: tin/)).toBeVisible()
+  await expect(page.getByText(/prediction was (right|wrong)|Predictions right/)).toHaveCount(0)
+})
+
+// ---- The drop dive (from observe) ----
+
+test('tapping the drop dives in and shows the anode reaction, Back returns focus to the drop', async ({ page }) => {
+  await openObserve(page)
+  const drop = page.getByRole('button', { name: 'Look inside the drop' })
+  await drop.click()
+  const dive = page.getByRole('dialog', { name: 'Inside the drop' })
+  await expect(dive).toBeVisible()
+  await expect(dive.getByText('Fe → Fe²⁺ + 2e⁻')).toBeVisible()
+  await expect(dive.getByText('O₂ + 2H₂O + 4e⁻ → 4OH⁻')).toBeVisible()
+  await page.getByRole('button', { name: 'Back to the bench' }).click()
+  await expect(dive).toHaveCount(0)
+  await expect(drop).toBeFocused()
+})
+
+test('the dive with an open circuit says so, and Escape closes it', async ({ page }) => {
+  await openObserve(page)
+  await page.getByRole('button', { name: 'Clip the wire to the right metal' }).click()
+  const drop = page.getByRole('button', { name: 'Look inside the drop' })
+  await drop.click()
+  const dive = page.getByRole('dialog', { name: 'Inside the drop' })
+  await expect(dive.locator('.atom-view__live')).toHaveText(
+    'The circuit is open, so no electrons flow through the wire to the other metal. The iron still corrodes slowly on its own in salt water.',
+  )
+  await page.keyboard.press('Escape')
+  await expect(dive).toHaveCount(0)
+  await expect(drop).toBeFocused()
+})
+
+test.describe('the dive with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('with reduced motion the dive fades instead of expanding', async ({ page }) => {
+    await openObserve(page)
+    await page.getByRole('button', { name: 'Look inside the drop' }).click()
+    const dive = page.getByTestId('dive')
+    await expect(dive).toBeVisible()
+    await expect.poll(() => dive.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
+    expect(await dive.evaluate((el) => getComputedStyle(el).clipPath)).toBe('none')
   })
 })

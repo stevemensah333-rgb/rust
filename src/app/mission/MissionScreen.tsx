@@ -10,6 +10,13 @@ import { computeStars, initialState, missionReducer, type MissionAction, type Mi
 import { loadMission, markTutorialDone, saveMission } from '../../mission/progress'
 import { routeHref } from '../router'
 import { Bench } from './Bench'
+import { ExplainPanel } from './ExplainPanel'
+import { ObservePanel } from './ObservePanel'
+import { PredictPanel } from './PredictPanel'
+import { quiz } from '../../content/quiz'
+import { galvanicCouple } from '../../sim'
+import { AtomView } from '../../ui/atoms/AtomView'
+import { Dive } from '../../ui/dive/Dive'
 import { Sky, useReducedMotion } from '../../ui/sky/SkyLayer'
 import { dialForDays, DAYS_PER_YEAR, yearsAtDial } from '../../sim'
 import { ScenePlayer } from './ScenePlayer'
@@ -56,6 +63,8 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
     initial,
   )
   const first = useRef(true)
+  const dropBtn = useRef<HTMLButtonElement>(null)
+  const [diveFrom, setDiveFrom] = useState<DOMRect | null>(null)
 
   // The bench starts with the saved pair in its slots (not clipped yet).
   const [bench, dispatchBench] = useReducer(
@@ -121,6 +130,9 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
         <h1 tabIndex={-1}>{strings.bench.title}</h1>
         <p>{strings.bench.instruction}</p>
         <Bench mission={mission} bench={bench} dispatch={dispatchBench} years={state.dialYears} />
+        {pair && circuitClosed(bench) && !isTarget && (
+          <PredictPanel key={pairKey} pair={pair} prediction={state.prediction} onLock={(metal) => dispatch({ type: 'predict', metal })} />
+        )}
         <p>
           <button type="button" className="mission-btn" disabled={!(circuitClosed(bench) && isTarget)} onClick={() => dispatch({ type: 'next' })}>
             {strings.mission.next}
@@ -130,32 +142,45 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
     )
   }
 
-  if (state.step === 'predict') {
-    // Placeholder until Task 9 builds the real predict panel: one button per metal on the bench.
+  if (state.step === 'predict' && pair) {
     return (
       <main>
         {damaged && <p role="status">{strings.mission.damaged}</p>}
-        <h1 tabIndex={-1}>{strings.predictPlaceholder.prompt}</h1>
-        <p className="mission-actions">
-          {(pair ?? []).map((m) => (
-            <button key={m} type="button" className="mission-btn" aria-pressed={state.prediction === m} onClick={() => dispatch({ type: 'predict', metal: m })}>
-              {strings.predictPlaceholder.pick(strings.bench.metals[m])}
-            </button>
-          ))}
+        <PredictPanel asPage pair={pair} prediction={state.prediction} onLock={(metal) => dispatch({ type: 'predict', metal })} />
+        <p>
+          <button type="button" className="mission-btn" disabled={state.prediction === null} onClick={() => dispatch({ type: 'next' })}>
+            {strings.mission.next}
+          </button>
         </p>
-        <button type="button" className="mission-btn" disabled={state.prediction === null} onClick={() => dispatch({ type: 'next' })}>
-          {strings.mission.next}
-        </button>
       </main>
     )
   }
 
-  if (state.step === 'run' || state.step === 'observe') {
+  if (state.step === 'explain') {
+    const q = quiz.find((x) => x.id === mission.explainQuestionIds[state.explainIndex])
+    if (q) {
+      return (
+        <main>
+          {damaged && <p role="status">{strings.mission.damaged}</p>}
+          <ExplainPanel
+            key={q.id}
+            question={q}
+            index={state.explainIndex}
+            total={mission.explainQuestionIds.length}
+            hint={state.hint}
+            onCheck={(choiceId) => dispatch({ type: 'answer', choiceId })}
+          />
+        </main>
+      )
+    }
+  }
+
+  if (state.step === 'run' || state.step === 'observe' || state.step === 'dive') {
     const dialPos = dialForDays(state.dialYears * DAYS_PER_YEAR)
     return (
       <main>
         {damaged && <p role="status">{strings.mission.damaged}</p>}
-        <h1 tabIndex={-1}>{strings.bench.title}</h1>
+        <h1 tabIndex={-1}>{state.step === 'run' ? strings.bench.title : strings.observe.title}</h1>
         <Bench
           mission={mission}
           bench={bench}
@@ -172,9 +197,38 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
                   </button>
                 </p>
               </>
+            ) : pair ? (
+              <ObservePanel
+                ref={dropBtn}
+                pair={pair}
+                grade={state.predictionGrade}
+                predictions={state.predictions}
+                onDive={() => {
+                  setDiveFrom(dropBtn.current?.getBoundingClientRect() ?? null)
+                  dispatch({ type: 'openDive' })
+                }}
+                onNext={() => dispatch({ type: 'next' })}
+              />
             ) : undefined
           }
         />
+        {pair && (
+          <Dive
+            from={diveFrom}
+            open={state.step === 'dive'}
+            onClose={() => {
+              dispatch({ type: 'closeDive' })
+              dropBtn.current?.focus()
+            }}
+          >
+            <AtomView
+              anode={galvanicCouple(pair[0], pair[1]).anode ?? pair[0]}
+              cathode={circuitClosed(bench) ? galvanicCouple(pair[0], pair[1]).cathode : null}
+              reducedMotion={reducedMotion}
+              label={strings.atomView.label}
+            />
+          </Dive>
+        )}
       </main>
     )
   }

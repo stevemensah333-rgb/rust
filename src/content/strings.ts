@@ -1,5 +1,7 @@
 // All interface text, in one place so it can be translated later (spec §10).
 // Plain words, active verbs, sentence case.
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
 export const strings = {
   appName: 'Rust Coast',
   nav: { explore: 'Explore', student: 'Student', teacher: 'Teacher', data: 'Your data' },
@@ -51,9 +53,33 @@ export const strings = {
     seeWhatHappened: 'See what happened',
     shown: (words: string) => `Strips in the water for ${words}`,
   },
-  predictPlaceholder: {
-    prompt: 'Which metal will rust?',
-    pick: (metal: string) => `The ${metal} will rust`,
+  predict: {
+    prompt: 'Which metal will corrode?',
+    hint: 'Pick one, then lock it in. You can test it on the next screen.',
+    lock: 'Lock in my prediction',
+    locked: (metal: string) => `Locked in: ${metal}. Now let the time run.`,
+    ungraded: {
+      unconfirmed: "Sources disagree about this pair, so there's no wrong answer here.",
+      close: 'These two are too close to call.',
+    },
+    tryOther: 'Try a prediction for this pair',
+  },
+  observe: {
+    title: 'What happened',
+    right: 'Your prediction was right.',
+    wrong: 'Your prediction was wrong this time.',
+    notGraded: 'No right or wrong for this pair.',
+    wrongNote: 'Engineers test because they can be wrong.',
+    reason: (anode: string, other: string) => `${cap(anode)} is the anode: it's more active than ${other}.`,
+    record: (right: number, total: number) => `Predictions right: ${right} of ${total}`,
+    next: 'Explain it',
+    dropHint: 'The drop shows what the atoms are doing.',
+  },
+  explain: {
+    title: 'Explain what you saw',
+    check: 'Check',
+    progress: (n: number, total: number) => `Question ${n} of ${total}`,
+    hintLabel: 'Hint',
   },
   scene: { next: 'Next', skip: 'Skip', done: 'Done' },
   student: { title: 'Student', body: 'Load a class pack from your teacher to start.' },
@@ -83,6 +109,7 @@ export const strings = {
     persistHint: 'Your browser may clear saved data if the device runs low on space. Back up now and then to keep it safe.',
   },
   atomView: {
+    label: "The corrosion cell inside a drop of salt water",
     anode: "Anode",
     cathode: "Cathode",
     cathodeReaction: "O₂ + 2H₂O + 4e⁻ → 4OH⁻",
@@ -98,5 +125,6 @@ export const strings = {
   dive: {
     back: "Back to the bench",
     title: "Inside the drop",
+    open: "Look inside the drop",
   },
 } as const
