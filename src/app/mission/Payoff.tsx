@@ -8,7 +8,7 @@ import { strings } from '../../content/strings'
 import type { Mission } from '../../content/types'
 import { computeStars, type FixOutcome, type FixSelection, type MissionState } from '../../mission/flow'
 import { Boat } from '../../ui/boat/Boat'
-import { routeHref } from '../router'
+import { exploreHref } from '../router'
 import { CareerCard } from './CareerCard'
 import { restoreLevel, starReasons } from './payoffLogic'
 import { ScenePlayer } from './ScenePlayer'
@@ -158,7 +158,7 @@ export function Payoff({ mission, outcome, fix, explainedFirstTry, predictions, 
               <button type="button" className="mission-btn mission-btn--quiet" onClick={onPlayAgain}>
                 {t.playAgain}
               </button>
-              <a className="payoff-back" href={routeHref('explore')}>
+              <a className="payoff-back" href={exploreHref(mission.id)}>
                 {strings.mission.backToExplore}
               </a>
             </p>

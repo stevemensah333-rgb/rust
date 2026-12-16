@@ -65,3 +65,30 @@ export async function loadedFonts(page: Page): Promise<string[]> {
     return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family.replace(/"/g, '')} ${f.weight}`)
   })
 }
+
+/**
+ * Writes one progress record straight into IndexedDB. Dexie owns the schema, so the app
+ * is loaded first (that creates the database); then the record goes into the `progress` store.
+ */
+export async function seedProgress(page: Page, record: Record<string, unknown>) {
+  await page.goto('#/')
+  await page.getByRole('heading', { level: 1, name: 'Explore the town' }).waitFor()
+  await page.evaluate(
+    (rec) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('rust-coast')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const idb = open.result
+          const tx = idb.transaction('progress', 'readwrite')
+          tx.objectStore('progress').put(rec)
+          tx.oncomplete = () => {
+            idb.close()
+            resolve()
+          }
+          tx.onerror = () => reject(tx.error)
+        }
+      }),
+    record,
+  )
+}

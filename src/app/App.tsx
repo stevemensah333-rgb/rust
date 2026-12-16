@@ -1,9 +1,12 @@
 import { Suspense, lazy, useEffect, useRef } from 'react'
+import { missions } from '../content/missions'
 import { strings } from '../content/strings'
+import { town } from '../content/town'
 import { routeHref, type Route } from './router'
 import { UpdatePrompt } from './UpdatePrompt'
 import { StorageWarning } from './StorageWarning'
 import { useStorageState } from './useStorageState'
+import { BeingBuiltScreen } from './screens/BeingBuiltScreen'
 import { DataScreen } from './screens/DataScreen'
 import { ExploreScreen } from './screens/ExploreScreen'
 import { StudentScreen } from './screens/StudentScreen'
@@ -25,6 +28,7 @@ export default function App() {
   const route = useRoute()
   const missionId = useMissionId()
   const storage = useStorageState()
+  const unbuilt = missionId === null || missions.some((m) => m.id === missionId) ? undefined : town.structures.find((st) => st.id === missionId)
   const rootRef = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
 
@@ -52,7 +56,9 @@ export default function App() {
           ))}
         </ul>
       </nav>
-      {missionId !== null ? (
+      {unbuilt ? (
+        <BeingBuiltScreen structure={unbuilt} />
+      ) : missionId !== null ? (
         <Suspense
           fallback={
             <main>
