@@ -25,3 +25,15 @@ export function parseMissionId(hash: string): string | null {
   const m = /^mission\/([^/]+)$/i.exec(path)
   return m ? m[1]!.toLowerCase() : null
 }
+
+/** '#/?restored=shipyard' → 'shipyard'. Null when absent, empty, or not lowercase letters only. */
+export function parseRestored(hash: string): string | null {
+  const query = hash.split('?')[1]
+  if (query === undefined) return null
+  const id = new URLSearchParams(query).get('restored')
+  return id !== null && /^[a-z]+$/.test(id) ? id : null
+}
+
+export function exploreHref(restored?: string): string {
+  return restored ? `#/?restored=${restored}` : '#/'
+}

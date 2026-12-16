@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseMissionId, parseRoute, routeHref } from './router'
+import { exploreHref, parseMissionId, parseRestored, parseRoute, routeHref } from './router'
 
 describe('parseRoute', () => {
   it.each([
@@ -35,5 +35,24 @@ describe('parseMissionId', () => {
     ['', null],
   ])('parseMissionId(%j) → %s', (hash, id) => {
     expect(parseMissionId(hash)).toBe(id)
+  })
+})
+
+describe('restored hand-off', () => {
+  it.each([
+    ['#/?restored=shipyard', 'shipyard'],
+    ['#/', null],
+    ['#/?restored=', null],
+    ['#/?restored=Ship%20yard', null],
+    ['#/?restored=Shipyard', null],
+  ])('parseRestored(%s)', (hash, id) => {
+    expect(parseRestored(hash)).toBe(id)
+  })
+  it('does not change the route', () => {
+    expect(parseRoute('#/?restored=shipyard')).toBe('explore')
+  })
+  it('exploreHref builds the link', () => {
+    expect(exploreHref('shipyard')).toBe('#/?restored=shipyard')
+    expect(exploreHref()).toBe('#/')
   })
 })
