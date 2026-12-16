@@ -3,13 +3,25 @@
 import { useRef, useState } from 'react'
 import masks from '../../assets/rust/masks.json'
 import { contrastRatio, wcag } from '../../styles/contrast'
-import { PALETTE, TEXT_PAIRS } from '../../styles/palette'
+import { PAINT_MIN_DE, PAINT_MIN_HUE, PAINT_MUST_DIFFER, PAINT_TONES, PALETTE, TEXT_PAIRS } from '../../styles/palette'
+import { VISIONS, cvdDistance, hueGap } from '../../styles/cvd'
 import { Bust, type Expression } from '../../ui/characters/Bust'
 import { AtomView } from '../../ui/atoms/AtomView'
 import { Dive } from '../../ui/dive/Dive'
 import { Drop } from '../../ui/drop/Drop'
 import { IsoBlock } from '../../ui/iso/IsoBlock'
 import { RustPlate } from '../../ui/rust/RustPlate'
+import { Decor } from '../../ui/town/Decor'
+import { Terrain } from '../../ui/town/Terrain'
+import { tileToWorld } from '../../ui/town/project'
+import { StructureHotspot } from '../../ui/town/StructureHotspot'
+import { Bridge } from '../../ui/town/structures/Bridge'
+import { Market } from '../../ui/town/structures/Market'
+import { Pier } from '../../ui/town/structures/Pier'
+import { Pipeline } from '../../ui/town/structures/Pipeline'
+import { Shipyard } from '../../ui/town/structures/Shipyard'
+import { structureViews } from '../../town/townState'
+import { town } from '../../content/town'
 import type { RustMask } from '../../ui/rust/rustStage'
 
 const MASK = masks.masks[0] as RustMask
@@ -17,8 +29,9 @@ const STAGES = [0, 0.2, 0.4, 0.6, 0.8, 1]
 const EXPRESSIONS: Expression[] = ['neutral', 'happy', 'worried', 'surprised', 'thinking']
 const MENTOR_SKIN = '#6a4532'
 
-const CORE = PALETTE.filter((c) => !c.token.startsWith('rust'))
+const CORE = PALETTE.filter((c) => !c.token.startsWith('rust') && !c.token.startsWith('paint'))
 const RAMP = PALETTE.filter((c) => c.token.startsWith('rust'))
+const ZINC_SPARK = PALETTE.find((c) => c.token === 'zinc-spark')!.hex
 
 const PAIRS = PALETTE.flatMap((a, i) => PALETTE.slice(i + 1).map((b) => ({ a, b, ratio: contrastRatio(a.hex, b.hex) }))).sort(
   (x, y) => y.ratio - x.ratio,
@@ -34,6 +47,8 @@ export function StyleGuide() {
   const [layers, setLayers] = useState({ rim: true, highlight: true, softEdge: true })
   const [dive, setDive] = useState<{ open: boolean; from: DOMRect | null }>({ open: false, from: null })
   const [openCircuit, setOpenCircuit] = useState(false)
+  const [showTiles, setShowTiles] = useState(false)
+  const [showStructures, setShowStructures] = useState(true)
   const diveDrop = useRef<HTMLButtonElement>(null)
   const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const closeDive = () => {
@@ -80,6 +95,60 @@ export function StyleGuide() {
                 <code>{c.hex}</code>
               </div>
             ))}
+          </div>
+          <h3>Paint violet: painted wood and fabric only</h3>
+          <p>
+            The one paint tone. Canoes, market umbrellas, a few walls and shutters, with harbour blue, paper and ink. Never
+            steel, never interface. Paint always comes in stripes and patterns with paper and ink, so it never reads as a
+            rust patch. Paint green was dropped: its hue sat too close to zinc spark, which must stay the only cyan or teal
+            in the town.
+          </p>
+          <ul className="swatches">
+            {PAINT_TONES.map((c) => (
+              <li key={c.token} className="swatch">
+                <span className="swatch__chip" style={{ background: `var(--${c.token})` }} />
+                <code>--{c.token}</code>
+                <code>{c.hex}</code>
+              </li>
+            ))}
+          </ul>
+          <p>
+            Smallest CIEDE2000 difference from each rust step and zinc spark, over normal vision and simulated protanopia,
+            deuteranopia and tritanopia (Machado 2009, severity 1). Every value must be at least {PAINT_MIN_DE}. The last
+            column is the CIELAB hue gap from zinc spark in normal vision, which must be at least {PAINT_MIN_HUE} degrees.
+          </p>
+          <div className="table-wrap">
+            <table className="contrast">
+              <thead>
+                <tr>
+                  <th scope="col">Paint tone</th>
+                  {PAINT_MUST_DIFFER.map((c) => (
+                    <th key={c.token} scope="col">
+                      {c.name}
+                    </th>
+                  ))}
+                  <th scope="col">Hue gap from zinc spark</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PAINT_TONES.map((p) => (
+                  <tr key={p.token}>
+                    <th scope="row">--{p.token}</th>
+                    {PAINT_MUST_DIFFER.map((c) => {
+                      const worst = Math.min(...VISIONS.map((v) => cvdDistance(p.hex, c.hex, v)))
+                      return (
+                        <td key={c.token}>
+                          {worst.toFixed(1)} <Verdict ok={worst >= PAINT_MIN_DE} />
+                        </td>
+                      )
+                    })}
+                    <td>
+                      {hueGap(p.hex, ZINC_SPARK).toFixed(0)}° <Verdict ok={hueGap(p.hex, ZINC_SPARK) >= PAINT_MIN_HUE} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
 
@@ -274,6 +343,45 @@ export function StyleGuide() {
           <Dive from={dive.from} open={dive.open} onClose={closeDive}>
             <AtomView key={String(openCircuit)} anode="Fe" cathode={openCircuit ? null : 'Cu'} reducedMotion={reduceMotion} label="Inside the drop: iron dissolves at the anode, electrons run through the wire to the copper cathode." />
           </Dive>
+        </section>
+        <section aria-labelledby="town">
+          <h2 id="town">Town</h2>
+          <p>The coastline at half size: sea along the bottom, the harbour basin, the beach with surf by the pier, the river mouth, the hill and its water tower. Nothing here has an outline, because none of it can be touched.</p>
+          <label>
+            <input type="checkbox" checked={showTiles} onChange={(e) => setShowTiles(e.target.checked)} /> Show where the five structures go
+          </label>
+          <svg className="sg-town" viewBox={`0 0 ${town.world.w} ${town.world.h}`} width={town.world.w / 2} height={town.world.h / 2} role="img" aria-label="The town's coastline, without its five structures">
+            <Terrain />
+            <Decor />
+            {showStructures &&
+              structureViews(town, []).map((v) => <StructureHotspot key={v.structure.id} view={v} onComingSoon={() => {}} onFocusPlace={() => {}} />)}
+            {showTiles &&
+              town.structures.map((s) => {
+                const p = tileToWorld(s.tile.x, s.tile.y)
+                return (
+                  <g key={s.id}>
+                    <circle cx={p.x} cy={p.y} r={10} fill="var(--ink)" />
+                    <text x={p.x + 16} y={p.y + 10} fontSize={32} fill="var(--ink)">
+                      {s.id}
+                    </text>
+                  </g>
+                )
+              })}
+          </svg>
+          <label>
+            <input type="checkbox" checked={showStructures} onChange={(e) => setShowStructures(e.target.checked)} /> Show the five structures (unsolved)
+          </label>
+          <p>The five structures at rust level 0 (top) and 0.8 (bottom). Only the steel rusts: the hull, the bridge's girder and trusses, the pipe, the pier's railings and the market roof.</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {[0, 0.8].map((lvl) =>
+              [Shipyard, Bridge, Pipeline, Pier, Market].map((Art, i) => (
+                <svg key={`${lvl}-${i}`} viewBox="-150 -170 300 300" width={240} height={240} role="img" aria-label={`Structure ${i + 1} at rust level ${lvl}`}>
+                  <rect x={-150} y={-170} width={300} height={300} fill="var(--sand-top)" />
+                  <Art level={lvl} />
+                </svg>
+              )),
+            )}
+          </div>
         </section>
       </main>
     </div>

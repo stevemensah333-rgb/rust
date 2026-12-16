@@ -7,9 +7,11 @@ import { simulation } from './simulation'
 import { careers } from './careers'
 import { characters } from './characters'
 import type { CareerCard, Character, DialogueScene, LessonPlan, MetalId, Mission, QuizQuestion } from './types'
+import { town } from './town'
+import type { TownSpec } from './types'
 import { type ContentBundle, validateContent } from './validate'
 
-const shipped: ContentBundle = { missions, dialogue, quiz, lessonPlans, simulation, characters, careers }
+const shipped: ContentBundle = { missions, dialogue, quiz, lessonPlans, simulation, characters, careers, town }
 
 const character = (id: string): Character => ({ id, name: id, role: 'Engineer', skin: '#6A4532' })
 const card: CareerCard = {
@@ -67,6 +69,34 @@ const mission = (id: string, briefSceneId = 'brief'): Mission => ({
 const scenes = [scene('brief'), scene('success'), scene('failure')]
 
 describe('validateContent', () => {
+  it('rejects a town with a duplicate id, a level outside 0..1, or a playable structure with no missionId', () => {
+    const [shipyard, bridge, pipeline, ...rest] = structuredClone(town).structures
+    if (!shipyard || !bridge || !pipeline) throw new Error('town structures missing')
+    const bad: TownSpec = {
+      ...town,
+      structures: [{ ...shipyard, missionId: '' }, { ...bridge, id: 'shipyard' }, { ...pipeline, unsolvedLevel: 1.5 }, ...rest],
+    }
+    const problems = validateContent({ ...shipped, town: bad })
+    // The renamed bridge also no longer matches its mission id.
+    expect(problems).toHaveLength(4)
+  })
+
+  it("rejects a town structure whose id is not its mission id (routes, saved progress and the restore link all use one id)", () => {
+    const [shipyard, ...rest] = structuredClone(town).structures
+    if (!shipyard) throw new Error('town structures missing')
+    const bad: TownSpec = { ...town, structures: [{ ...shipyard, missionId: 'harbour' }, ...rest] }
+    expect(validateContent({ ...shipped, town: bad })).toEqual([
+      'Town structure "shipyard" has mission id "harbour", and the two must be the same',
+    ])
+  })
+
+  it('rejects a town whose ambient spots do not match its counts', () => {
+    const bad: TownSpec = { ...town, ambientTiles: { ...town.ambientTiles, canoes: town.ambientTiles.canoes.slice(1) } }
+    expect(validateContent({ ...shipped, town: bad })).toEqual([
+      `The town has ${town.ambient.canoes} canoes but ${town.ambient.canoes - 1} spots for them`,
+    ])
+  })
+
   it('accepts the shipped content', () => {
     expect(validateContent(shipped)).toEqual([])
   })

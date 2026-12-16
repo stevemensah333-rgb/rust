@@ -8,3 +8,5 @@ Every asset shipped in Rust Coast, with its source and licence. Allowed licences
 | Bricolage Grotesque (variable, Latin subset), via `@fontsource-variable/bricolage-grotesque` 5.3.2 | The Bricolage Grotesque Project Authors, https://github.com/ateliertriay/bricolage | SIL Open Font License 1.1 |
 | Atkinson Hyperlegible (400 and 700, Latin subset), via `@fontsource/atkinson-hyperlegible` 5.3.1 | Braille Institute of America, https://www.brailleinstitute.org/freefont | SIL Open Font License 1.1 |
 | Rust masks (`src/assets/rust/masks.json`) | Generated for Rust Coast by `scripts/generate-rust-masks.mjs` | MIT (project) |
+| Phosphor Icons (List, SpeakerHigh, SpeakerSlash, CaretLeft, CaretRight, CaretUp, CaretDown; bold weight), via `@phosphor-icons/react` 2.1.10 | Phosphor Icons, https://phosphoricons.com (source: https://github.com/phosphor-icons/react) | MIT |
+| Sound cues (knock, click, coming-soon knock, chime, canoe slosh, gull call) | Synthesised in code by `src/audio/cues.ts`; no sound files | MIT (project) |

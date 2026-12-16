@@ -4,15 +4,46 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export const strings = {
   appName: 'Rust Coast',
-  nav: { explore: 'Explore', student: 'Student', teacher: 'Teacher', data: 'Your data' },
-  explore: {
+  nav: { student: 'Student', teacher: 'Teacher', data: 'Your data' },
+  bar: {
+    home: 'Rust Coast',
+    /** "1 of 3"; the bar adds "restored" after it (hidden visually on narrow screens, still read out). */
+    count: (done: number, total: number) => `${done} of ${total}`,
+    restored: 'restored',
+    mute: 'Mute sound',
+    menu: 'Menu',
+    /** The menu's landmark name (its button is "Menu"). */
+    pages: 'Pages',
+  },
+  town: {
     title: 'Explore the town',
-    body: 'The town is being built. Check back soon.',
-    shipyard: 'Go to the shipyard',
+    names: { shipyard: 'Shipyard', bridge: 'Bridge', pipeline: 'Pipeline', pier: 'Pier', market: 'Market' },
+    comingSoon: 'Coming soon',
+    comingSoonSaid: (name: string) => `The ${name.toLowerCase()} is coming soon.`,
+    label: (name: string, status: string) => `${name}. ${status}`,
+    restored: (name: string) => `The ${name.toLowerCase()} is restored.`,
+    pan: {
+      region: 'The town. Drag or use the arrow keys to look around.',
+      left: 'Look left',
+      right: 'Look right',
+      up: 'Look up',
+      down: 'Look down',
+    },
+    places: 'Places',
+    turnSideways: 'Turn your phone sideways to see the town.',
+  },
+  beingBuilt: {
+    title: (name: string) => `The ${name.toLowerCase()}`,
+    building: 'This mission is being built. Check back soon.',
+    comingSoon: 'This place opens later in the game.',
   },
   mission: {
     notFound: "We couldn't find that mission.",
     backToExplore: 'Back to Explore',
+    /** The way out of a mission at any step (the top bar is hidden inside missions). */
+    leave: 'Back to the town',
+    /** The landmark round that way out. */
+    leaveNav: 'Leave the mission',
     damaged: "Your saved progress couldn't be read, so this mission starts again from the beginning.",
     loading: 'Loading the mission',
     next: 'Next',

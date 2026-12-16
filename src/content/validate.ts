@@ -1,5 +1,5 @@
 import { isUnconfirmedPair } from '../sim/potentials'
-import type { CareerCard, Character, DialogueScene, LessonPlan, Mission, QuizQuestion, SimulationValues } from './types'
+import type { CareerCard, Character, DialogueScene, LessonPlan, Mission, QuizQuestion, SimulationValues, TownSpec } from './types'
 
 export interface ContentBundle {
   missions: Mission[]
@@ -9,6 +9,7 @@ export interface ContentBundle {
   simulation: SimulationValues
   characters: Character[]
   careers: CareerCard[]
+  town?: TownSpec
 }
 
 const MAX_SCENE_LINES = 3
@@ -60,6 +61,28 @@ function placeholderProblems(node: unknown, path: string): string[] {
     problems.push(`Mission value ${path} is a placeholder but its source doesn't start with "PLACEHOLDER"`)
   }
   for (const [key, value] of Object.entries(o)) problems.push(...placeholderProblems(value, `${path}.${key}`))
+  return problems
+}
+
+function townProblems(t: TownSpec): string[] {
+  const problems = duplicateIds('town structure', t.structures)
+  for (const s of t.structures) {
+    if (!(s.unsolvedLevel >= 0 && s.unsolvedLevel <= 1)) {
+      problems.push(`Town structure "${s.id}" has a rust level of ${s.unsolvedLevel}, and it must be from 0 to 1`)
+    }
+    if (s.availability === 'playable' && s.missionId.trim() === '') {
+      problems.push(`Town structure "${s.id}" is playable but has no mission id`)
+    }
+    // The route (#/mission/<id>), saved progress and the restore link (?restored=<id>) all assume one id.
+    if (s.missionId.trim() !== '' && s.missionId !== s.id) {
+      problems.push(`Town structure "${s.id}" has mission id "${s.missionId}", and the two must be the same`)
+    }
+  }
+  for (const kind of ['canoes', 'walkers', 'gulls'] as const) {
+    if (t.ambientTiles[kind].length !== t.ambient[kind]) {
+      problems.push(`The town has ${t.ambient[kind]} ${kind} but ${t.ambientTiles[kind].length} spots for them`)
+    }
+  }
   return problems
 }
 
@@ -138,6 +161,7 @@ export function validateContent(c: ContentBundle): string[] {
       problems.push(`Quiz question "${q.id}" uses unconfirmed pair ${pair[0]}–${pair[1]}`)
     }
   }
+  if (c.town) problems.push(...townProblems(c.town))
   problems.push(...sourceProblems(c.simulation, '', false))
   return problems
 }

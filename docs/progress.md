@@ -183,3 +183,128 @@ Still open from milestone 2: dry-air rates for Mg, Al, Sn, Pb and Cu (set to ste
 ### Open questions
 - **Edge and iPad:** the Edge (Windows) and iPad Safari checks are still to do on real devices. Only Chromium ran here; Firefox and Edge weren't available on this machine.
 - **Real cKit voltages:** the kit's cell voltages in its own electrolyte are still unreported; the voltmeter shows the library series for now.
+
+## The town (done 16 December 2026)
+
+Explore (`#/`) now opens an isometric coastline town instead of a list.
+
+### What's done
+- Five places: the shipyard, bridge and pipeline look and behave as playable (outlined, tappable, linking to their missions). The pier and market are locked: dashed outline, and tapping says "coming soon".
+- The bridge and pipeline missions open a short "This mission is being built" screen with a way back, until the missions exist.
+- Gentle panning at 1366×768: drag, arrow keys, the Look buttons, and focus (Tab to a place that's out of sight and the view moves to it; a tap or click doesn't move the view). A drag under 6 px is a tap; a longer drag never opens a mission on release. Two fingers are left to the browser, so a tablet can still pinch-zoom over the town.
+- Each place's rust comes from saved progress and only appears on steel. A solved mission shows clean metal. If saved progress hasn't loaded after 2 s, the town draws every place unsolved.
+- Saying the same thing twice (tapping a coming-soon place again) is announced again. The coming-soon places act like buttons: Enter once per press, Space on release.
+- Ambient life is sparse: three canoes, four walkers, two gulls, and waves. It stops with reduced motion.
+- Back from a solved shipyard (`#/?restored=shipyard`) the view glides to the shipyard and the rust peels away, once. The hash is cleaned to `#/` as the restore starts, so Back or a reload never replays it, and it plays only once per visit (not again on a resize, a phone switch or a reduced-motion change). An unsolved or unknown id does nothing, and its hash is cleaned straight away. Reduced motion skips the animation.
+- Phones (shorter side under 500 px): five cards in a row in landscape, and the same cards under "Turn your phone sideways to see the town" in portrait. No orientation lock. Resizing across the line works.
+- Town values live in `src/content/town.ts`; the words are in `strings.ts`.
+
+### Evidence (16 December 2026)
+- Unit tests: 486 passing in 42 files. `npm run typecheck` clean.
+- `npm run build`: PWA `dist/` 786.3 KB and `dist-single/rust-coast.html` 797.9 KB, both under the 5 MB budget. First-screen JS 142.8 KB gzipped (budget 500 KB; the town added about 39 KB).
+- e2e (Chromium): 106 passing in the PWA and single-file projects, including the town spec, the offline checks (the town works offline after a first visit) and the single file opened from `file://`. The e2e suite was run on port 4174 because another preview server held 4173.
+- axe (WCAG 2.0 and 2.1, A and AA): 0 violations on the town at 1366×768, 1024×768, 844×390 and 390×844, and with a coming-soon message showing.
+- Throttled run (`npm run perf:town`, 1366×768, CPU throttled 4×; the busy-loop check read 2.9 to 3.7×):
+
+| What | fps | Slowest frame |
+|---|---|---|
+| Drag pan, 3 s | 58.4 to 59.7 | 33 to 50 ms (one run had a single 83 ms frame) |
+| Keyboard glide to the pipeline | 60 | 17 ms |
+| Restore, after the first paint | 60 | 17 ms |
+| Restore, every frame (includes the town's first paint) | 57.2 to 58.3 | 50 to 67 ms |
+
+  Apart from that one 83 ms drag frame in a single run, no frame went over 50 ms while panning or gliding. The restore starts as the town first paints. The 50 to 67 ms frames in the restore row are that first paint (frames 3 to 5 after the heading appears). A separate check of a plain `#/` load, with no restore, showed one 83 ms frame at the same point, so the long frames come from drawing the town, not from the restore. After that first paint the restore runs at 60 fps. No performance changes were needed. Reduce the first-paint cost if it matters on slow Chromebooks.
+- Screenshots from the run are in `scripts/perf/out/` (not committed).
+
+### What's next
+- Sound: the town's ambient bed (§9) isn't in this plan.
+- The bridge and pipeline missions are still "being built" (milestones 5 and 6).
+- The first paint of the town takes a few long frames on a throttled CPU. Check on a real Chromebook (`PERF_CPU_THROTTLE=1`, see `scripts/perf/README.md`).
+
+### Open questions
+- **Ghanaian coast details:** a reviewer who knows the coast should check the town's details (§5): the canoes, the market street, the harbour, the river mouth.
+- **Palm colours:** §9 has no green, so the palms use palette tones. Owner to confirm.
+- **Top navigation:** replaced by the top bar in the town redesign (below).
+- **Phones:** the five cards serve as the Places list. Owner to confirm that is enough.
+
+## Town redesign, part 1: the game shell (done 16 December 2026)
+
+Direction: `.superpowers/sdd/2026-12-16-town/redesign-direction.md`. Part 2 (the visual pass: sky band, paint colours, heavy rust and gleam, signboards on posts, canoe and gull play) is next.
+
+### What's done
+- **Top bar** on every screen except inside a mission: the "Rust Coast" wordmark (back to the town), "N of 3 restored" with three pips (zinc spark when restored), one mute button, and a menu with Student, Teacher and Your data. The old unstyled nav list is gone. On narrow screens the count reads "1 of 3" (still read out as "1 of 3 restored").
+- **Full-screen town:** the town fills everything under the bar, edge to edge, with no page scrollbars at 1366×768, 1024×768, 844×390 and 390×844. The heading "Explore the town" and the Places list stay for screen readers (the list shows itself while it has keyboard focus). The Look buttons are replaced by four edge arrows: they show near their edge or on keyboard focus, and always on touch screens; each pans one arrow-key step and does nothing at the world's edge.
+- **Engineer Ama** sits bottom-left over the town (above the cards on phones) with one line about what's next, chosen by progress. The lines are in `src/content/dialogue.ts` (`townMentor`).
+- **Hover and focus:** a place lifts 4 px and its sign swings once. Reduced motion: the lift is instant and nothing swings.
+- **Sound** (`src/audio/`): synthesised with Web Audio, no files. A quiet knock on hover or keyboard focus (at most every 250 ms), a soft click when a place opens, a muted double knock for coming soon, and a bright two-note chime when a place is restored. Canoe slosh and gull call cues are ready for part 2. Sound starts only after the first press or key; the mute choice is saved in localStorage.
+- **Missions:** with no bar inside a mission, a plain "Back to the town" link sits where the nav list was, so a student can leave at any step.
+- Icons from Phosphor (MIT), `@phosphor-icons/react` 2.1.10, credited in `CREDITS.md`.
+
+### Evidence (16 December 2026)
+- `npm run typecheck` clean. `npm test`: 503 passing in 43 files.
+- `npm run build`: `dist/` 812.3 KB, `rust-coast.html` 823.9 KB, first-screen JS 150.2 KB gzipped (was 142.8 KB; budget 500 KB).
+- e2e (Chromium, PWA and single file): 117 passing. The town spec passed three runs in a row (39 tests each). axe: 0 violations at the four sizes, with the menu open, with the Places list and an edge arrow focused, and on Student, Teacher and Your data.
+
+### What's next
+- Part 2, the visual pass.
+- The town's ambient sound bed (§9) is still not in.
+
+### Open questions
+- **Mission exit link:** the owner's decision assumed missions have their own back link, but only the payoff had one. A plain "Back to the town" link was added above every mission step as a stopgap. Owner to confirm or design a proper one.
+- **Mute button:** its name stays "Mute sound" and `aria-pressed` says whether sound is off (a toggle should not change its name too).
+
+## Town redesign, part 2: the visual pass (done 16 December 2026, with two review fix rounds)
+
+### What's done
+- **Decay vs restoration is the progress map.** Unsolved story levels raised (pier 0.95, pipeline 0.92, shipyard 0.90, bridge 0.86, market 0.82; same order as before). Rusting steel shows denser mask patches, a rust stain wash that grows with level, and rust streaks that run off the bottom of steel faces (inside the steel's `data-steel` group). The shipyard, bridge and pipeline show leaning paper-and-ink warning signs while unfixed. A restored place is clean galvanized steel, and a zinc-spark gleam sweeps across its steel faces once (600 ms) when the restore finishes. The gleam is masked to the steel (the shipyard's hull, not the slipway, wheelhouse or crane). Under reduced motion there is no gleam.
+- **One paint tone, paint violet** `#6A4FA3` (top `#8A71C4`, right `#4A347A`), added with the owner's approval. The owner approved the violet and chose to drop paint green on 16 December 2026, because green's hue sat within 3 to 7 degrees of zinc spark. Violet is in `tokens.css`, `palette.ts`, the style guide (swatches, ΔE table and hue-gap column) and design §9, for painted wood and fabric only.
+  - Canoes, umbrellas, walls and shutters use violet, harbour blue, paper, ink and sand. Every painted surface has stripes or patterns: canoe bands and bow diamonds, alternating umbrella wedges, and a paper band on painted walls.
+  - `src/styles/cvd.ts` (Machado 2009 simulation, CIEDE2000) checks that every paint tone stays at least 15 ΔE00 from each rust step and zinc spark in normal, protan, deutan and tritan vision. It also checks at least 30° of CIELAB hue from zinc spark in normal vision.
+  - Tests keep the evidence: the first leaf green failed ΔE, and the sea green failed the hue gap.
+  - e2e checks the computed fill, stroke and gradient-stop colour of every element in the town: nothing is cyan or teal except the gleam while it sweeps.
+- **Sky band:** spray at the top fades to sand at the horizon, with a low paper sun upper left, far hills and a warm haze. The water tower stands against the sky in the first view. All five places show at 1366×768 without panning.
+- **Signboards:** one plank per place on two wooden posts standing on the ground beside it. The name is in Bricolage at 18 px. Playable places show stars (ink when earned). Coming-soon places show the name and "Coming soon" (16 px) on one dashed plank. The plank swings from the crossbar.
+  - Where each sign stands:
+    - shipyard: on the sand at the head of the slipway
+    - bridge: on the far bank
+    - pipeline: on the land behind the pipe, away from the bridge
+    - pier: on the beach at the pier's shore end
+    - market: tight to its front
+  - The pier and market signs neither share a height nor stand side by side.
+  - e2e checks, at 1366×768:
+    - no sign covers a place's outline or another sign
+    - every sign is within 24 px of its own place's outline (nearest point on any edge)
+    - every other place is at least twice as far
+    - no sign is taller than 80 px
+- **Play:** waves drift along the shore. Two big painted canoes are pulled up on the beach right of the pier and one bobs at sea. The gulls glide. Tapping a canoe rocks it twice, plays the slosh and scatters the gulls. Under reduced motion nothing moves, the tap still sounds, and taps on one canoe are rate-limited to one per rock (1.4 s).
+- **Sound on the first gesture:** making an AudioContext costs about 156 ms at 4× CPU throttle.
+  - It is now made just after the gesture: once the press is let go, at the next idle moment, falling back to `setTimeout`.
+  - A context that already exists is resumed inside the gesture itself.
+  - Cues asked for while the context starts are held (up to 3, for 2.5 s at most) and played once it runs, keeping their spacing. So the first canoe tap and the click on unmute are heard.
+  - Still nothing before a gesture, and a knock is never held.
+- **Restore rendering:** rust plate grids are memoised on the exact visible stage (`stageKey`: shown shapes plus patch shades), so no rust detail is cut.
+- **Phone cards:** each card's view box covers the outline plus the warning signs and streak run-off at its rust level, so nothing is clipped.
+- **Fixes carried over from part 1:**
+  - The menu closes when Tab leaves it.
+  - The menu's landmark is named "Pages".
+  - The edge arrows use `any-pointer: coarse`.
+  - Engineer Ama names the first unsolved playable place.
+  - The mission's back link sits inside `<nav aria-label="Leave the mission">`.
+- **Pan:** the town's SVG moves by a composited CSS transform (`will-change: transform`).
+
+### Evidence (16 December 2026, fix round 2)
+- `npm run typecheck`: clean.
+- `npm test`: 535 passing in 45 files.
+- e2e (Chromium, PWA and single file): 128 passing. The town spec passed three runs in a row (50 each).
+- axe: 0 violations, including on a mission step.
+- `npm run build`: `dist/` 827.2 KB, `rust-coast.html` 838.8 KB, first-screen JS 154.3 KB gzipped.
+- `npm run perf:town` (4× CPU, three runs):
+  - drag pan: 59.7 fps, slowest frame 33 ms, 0 frames over 50 ms (before the audio change: about 57 fps with a 150 to 167 ms frame)
+  - keyboard glide: 60 fps
+  - restore after the first paint: 53.7 to 54.9 fps, slowest frame 50 to 67 ms, 0 to 2 frames over 50 ms
+  - restore including the first paint: 49 to 50 fps
+
+### Open questions
+- **Restore frame:** one 50 to 67 ms frame can remain early in the restore, even with the plate memo. A trace showed no main-thread task over 45 ms, so it is likely raster or compositor work as the glide starts. Worth checking on a real low-end device before acting.
+- **`window.event`:** the audio deferral reads it to tell whether a press is in progress. It is deprecated but supported in all current engines. Without it, the context is still made at the next idle moment.
+- **Mission exit:** the stopgap back link is a landmark. A designed exit is still the owner's call.
