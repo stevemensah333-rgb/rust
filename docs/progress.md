@@ -183,3 +183,45 @@ Still open from milestone 2: dry-air rates for Mg, Al, Sn, Pb and Cu (set to ste
 ### Open questions
 - **Edge and iPad:** the Edge (Windows) and iPad Safari checks are still to do on real devices. Only Chromium ran here; Firefox and Edge weren't available on this machine.
 - **Real cKit voltages:** the kit's cell voltages in its own electrolyte are still unreported; the voltmeter shows the library series for now.
+
+## The town (done 16 December 2026)
+
+Explore (`#/`) now opens an isometric coastline town instead of a list.
+
+### What's done
+- Five places: the shipyard, bridge and pipeline look and behave as playable (outlined, tappable, linking to their missions). The pier and market are locked: dashed outline, and tapping says "coming soon".
+- The bridge and pipeline missions open a short "This mission is being built" screen with a way back, until the missions exist.
+- Gentle panning at 1366×768: drag, arrow keys, the Look buttons, and focus (Tab to a place that's out of sight and the view moves to it). A drag under 6 px is a tap; a longer drag never opens a mission on release.
+- Each place's rust comes from saved progress and only appears on steel. A solved mission shows clean metal.
+- Ambient life is sparse: three canoes, four walkers, two gulls, and waves. It stops with reduced motion.
+- Back from a solved shipyard (`#/?restored=shipyard`) the view glides to the shipyard and the rust peels away, once. The hash is then cleaned to `#/`. An unsolved or unknown id does nothing. Reduced motion skips the animation.
+- Phones (shorter side under 500 px): five cards in a row in landscape, and the same cards under "Turn your phone sideways to see the town" in portrait. No orientation lock. Resizing across the line works.
+- Town values live in `src/content/town.ts`; the words are in `strings.ts`.
+
+### Evidence (16 December 2026)
+- Unit tests: 483 passing in 42 files. `npm run typecheck` clean.
+- `npm run build`: PWA `dist/` 785.1 KB and `dist-single/rust-coast.html` 796.6 KB, both under the 5 MB budget. First-screen JS 142.5 KB gzipped (budget 500 KB; the town added about 39 KB).
+- e2e (Chromium): 104 passing, including the town spec, the offline checks (the town works offline after a first visit) and the single file opened from `file://`. The e2e suite was run on port 4174 because another preview server held 4173.
+- axe (WCAG 2.0 and 2.1, A and AA): 0 violations on the town at 1366×768, 1024×768, 844×390 and 390×844, and with a coming-soon message showing.
+- Throttled run (`npm run perf:town`, 1366×768, CPU throttled 4×; the busy-loop check read 2.9 to 3.7×):
+
+| What | fps | Slowest frame |
+|---|---|---|
+| Drag pan, 3 s | 59.4 to 59.7 | 33 to 50 ms |
+| Keyboard glide to the pipeline | 60 | 17 ms |
+| Restore, after the first paint | 60 | 17 ms |
+| Restore, every frame (includes the town's first paint) | 57.3 to 58.3 | 50 to 67 ms |
+
+  No frame went over 50 ms while panning or gliding. The restore starts as the town first paints, and that paint takes a few long frames (about 70 to 130 ms under throttle) on any page load of the town, with or without a restore. I checked a plain `#/` load: it shows the same. After that first paint the restore runs at 60 fps. No performance changes were needed. Reduce the first-paint cost if it matters on slow Chromebooks.
+- Screenshots from the run are in `scripts/perf/out/` (not committed).
+
+### What's next
+- Sound: the town's ambient bed (§9) isn't in this plan.
+- The bridge and pipeline missions are still "being built" (milestones 5 and 6).
+- The first paint of the town takes a few long frames on a throttled CPU. Check on a real Chromebook (`PERF_CPU_THROTTLE=1`, see `scripts/perf/README.md`).
+
+### Open questions
+- **Ghanaian coast details:** a reviewer who knows the coast should check the town's details (§5): the canoes, the market street, the harbour, the river mouth.
+- **Palm colours:** §9 has no green, so the palms use palette tones. Owner to confirm.
+- **Top navigation:** the app's top nav is still the unstyled list from milestone 1. It wasn't changed here.
+- **Phones:** the five cards serve as the Places list. Owner to confirm that is enough.
