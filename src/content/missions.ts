@@ -15,9 +15,9 @@ export const missions: Mission[] = [
     // Game value: how much steel loss the bench strip can take before it counts as eaten through.
     bench: { stripAllowanceUm: 100 },
     fix: {
-      // Game values (not science): tuned so aluminium or magnesium within budget survives 20 years,
-      // zinc needs more than the budget, and paint alone fails. Checked in shipyard.test.ts.
-      budget: 200,
+      // Game values (not science): tuned so one anode is never enough, aluminium or magnesium within
+      // budget survives 20 years, zinc needs more than the budget, and paint alone fails. Checked in shipyard.test.ts.
+      budget: 100,
       designLifeYears: 20,
       environment: {
         kind: 'seawater',
@@ -38,9 +38,9 @@ export const missions: Mission[] = [
         placeholder: true,
       },
       options: [
-        { id: 'zinc', kind: 'anodes', metal: 'Zn', massKg: 25, costEach: 60, maxCount: 4 },
-        { id: 'aluminium', kind: 'anodes', metal: 'Al', massKg: 10, costEach: 40, maxCount: 4 },
-        { id: 'magnesium', kind: 'anodes', metal: 'Mg', massKg: 22, costEach: 60, maxCount: 4 },
+        { id: 'zinc', kind: 'anodes', metal: 'Zn', massKg: 8, costEach: 40, maxCount: 4 },
+        { id: 'aluminium', kind: 'anodes', metal: 'Al', massKg: 6, costEach: 40, maxCount: 4 },
+        { id: 'magnesium', kind: 'anodes', metal: 'Mg', massKg: 8, costEach: 50, maxCount: 4 },
         { id: 'paint', kind: 'paint', cost: 30, scratch: { widthMm: 1, areaFraction: 0.001 } },
       ],
     },

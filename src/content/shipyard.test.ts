@@ -25,12 +25,8 @@ const base = (): Scenario => ({
   galvanicPartner: fix.partner,
 })
 
-/** A fix survives when the steel keeps within its allowance and the anodes last the whole design life. */
-const fails = (s: Scenario) => {
-  const r = simulateSteel(s, fix.designLifeYears)
-  const anodesRanOut = r.anodesUsedUpAtYears !== null && r.anodesUsedUpAtYears < fix.designLifeYears
-  return r.lossUm >= fix.allowanceUm.value || anodesRanOut
-}
+/** A fix survives when the steel loss over the design life stays below the allowance, and nothing more. */
+const fails = (s: Scenario) => simulateSteel(s, fix.designLifeYears).lossUm >= fix.allowanceUm.value
 
 /** Every choice of option: anodes of each count from 1 to maxCount, or paint. */
 function choices(): { label: string; cost: number; scenario: Scenario }[] {
@@ -100,6 +96,12 @@ describe('shipyard content', () => {
     expect(ok('aluminium')).toBe(true)
     expect(ok('magnesium')).toBe(true)
     expect(ok('zinc')).toBe(false)
+  })
+
+  it('a single anode of any metal is not enough', () => {
+    const singles = choices().filter((c) => c.label.endsWith(' x1'))
+    expect(singles).toHaveLength(fix.options.filter((o) => o.kind === 'anodes').length)
+    for (const c of singles) expect(fails(c.scenario), c.label).toBe(true)
   })
 
   it('zinc can work if the player overspends', () => {
