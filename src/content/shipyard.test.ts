@@ -140,8 +140,15 @@ describe('shipyard content', () => {
 describe('copy rulings (Task 11)', () => {
   it('the success line credits the anodes, not zinc', () => {
     const lines = dialogue.find((d) => d.id === 'shipyard-success')?.lines.map((l) => l.text) ?? []
-    expect(lines).toContain("The anodes gave themselves up so the steel didn't have to.")
+    expect(lines.some((l) => l.startsWith("The anodes gave themselves up so the steel didn't have to."))).toBe(true)
     expect(lines.join(' ')).not.toMatch(/zinc/i)
+  })
+
+  it('the success scene says real ships use paint too, and points to the bridge for coatings', () => {
+    const lines = dialogue.find((d) => d.id === 'shipyard-success')?.lines.map((l) => l.text) ?? []
+    expect(lines.length).toBeLessThanOrEqual(3)
+    expect(lines.join(' ')).toMatch(/paint as well as anodes/)
+    expect(lines.join(' ')).toMatch(/bridge/)
   })
 
   it('no explain answer ends with a full stop, so the correct one is not given away', () => {
