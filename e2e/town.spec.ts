@@ -245,10 +245,39 @@ test.describe('the town at 1366×768', () => {
   test('a short drag that ends on the shipyard still opens it; a long drag does not', async ({ page }) => {
     await page.goto('#/')
     const p = await pointOn(page, 'shipyard')
-    // Long: away and back, ending on the shipyard. It pans and opens nothing.
-    await dragBy(page, p, 120, 0, true)
+    // Long: the world follows the pointer, so a 60 px drag from the shipyard still ends on it.
+    // It pans and opens nothing.
+    const x0 = await panX(page)
+    await dragBy(page, p, 60, 0)
+    await expect.poll(() => panX(page)).toBe(x0 - 60)
+    const under = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-structure]')?.getAttribute('data-structure'), {
+      x: p.x + 60,
+      y: p.y,
+    })
+    expect(under, 'the drag ended over the shipyard').toBe('shipyard')
     await page.waitForTimeout(300)
     expect(new URL(page.url()).hash).toBe('#/')
+
+    // Chromium sends a captured drag's click to the viewport, not the link, so the guard is proven
+    // separately: a browser that sends the end-of-drag click to the place itself (no capture) must
+    // still open nothing. The whole gesture runs in one task, before the drag flag's timer clears it.
+    const opened = await page.evaluate(() => {
+      const link = document.querySelector('[data-structure="shipyard"]')!
+      const r = link.getBoundingClientRect()
+      const x = r.x + r.width / 2
+      const y = r.y + r.height / 2
+      const ev = (type: string, dx: number) =>
+        new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x + dx, clientY: y })
+      link.dispatchEvent(ev('pointerdown', 0))
+      for (const dx of [10, 20, 30, 40]) link.dispatchEvent(ev('pointermove', dx))
+      link.dispatchEvent(ev('pointerup', 40))
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1, clientX: x + 40, clientY: y })
+      return link.dispatchEvent(click) // false when the click was cancelled
+    })
+    expect(opened, 'the end-of-drag click on the shipyard is cancelled').toBe(false)
+    await page.waitForTimeout(300)
+    expect(new URL(page.url()).hash).toBe('#/')
+
     // Short: under 6 px. That is a tap.
     const q = await pointOn(page, 'shipyard')
     await dragBy(page, q, 3, 0)
@@ -279,9 +308,15 @@ test.describe('the town at 1366×768', () => {
     const right = page.getByRole('button', { name: 'Look right' })
     await right.click()
     await expect.poll(() => panX(page)).toBeGreaterThan(x0)
+    // Look down must really move the view, so start where there is room below.
+    const yMax = await region(page).evaluate((el) => 900 - el.clientHeight)
+    if ((await panY(page)) >= yMax) {
+      await page.getByRole('button', { name: 'Look up' }).click()
+      await expect.poll(() => panY(page)).toBeLessThan(yMax)
+    }
     const y0 = await panY(page)
     await page.getByRole('button', { name: 'Look down' }).click()
-    await expect.poll(() => panY(page)).toBeGreaterThanOrEqual(y0)
+    await expect.poll(() => panY(page)).toBeGreaterThan(y0)
     // Back to the top-left corner, where the pipeline is out of sight.
     for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Look left' }).click()
     for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'Look up' }).click()
@@ -435,9 +470,20 @@ test.describe('the town with reduced motion', () => {
 
   test('with reduced motion the restore is immediate and nothing drifts', async ({ page }) => {
     await seedProgress(page, SOLVED_SHIPYARD)
+    // Record every level the shipyard ever shows, from its first paint: an immediate restore shows only 0.00.
+    await page.addInitScript(() => {
+      const seen: string[] = []
+      ;(window as unknown as { shipyardLevels: string[] }).shipyardLevels = seen
+      const record = () => {
+        const v = document.querySelector('[data-structure="shipyard"]')?.getAttribute('data-level')
+        if (v && seen[seen.length - 1] !== v) seen.push(v)
+      }
+      new MutationObserver(record).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-level'] })
+    })
     await openAt(page, '#/?restored=shipyard')
-    await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', '0.00', { timeout: 500 })
+    await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', '0.00')
     await expect(status(page)).toHaveText('The shipyard is restored.')
+    expect(await page.evaluate(() => (window as unknown as { shipyardLevels: string[] }).shipyardLevels)).toEqual(['0.00'])
     const running = await page.evaluate(
       () =>
         document.getAnimations().filter((a) => {
