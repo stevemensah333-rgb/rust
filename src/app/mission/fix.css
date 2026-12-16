@@ -136,9 +136,17 @@
   margin: 0;
 }
 .budget-text {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   font-family: var(--font-display);
   font-size: var(--step-1);
   font-weight: 700;
+}
+.coin {
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
 }
 .fix-go {
   justify-self: start;

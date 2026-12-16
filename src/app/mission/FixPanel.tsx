@@ -151,12 +151,25 @@ export function BudgetMeter({ spent, budget, over }: { spent: number; budget: nu
       >
         <div className="budget-fill" style={{ width: `${Math.min(100, (spent / budget) * 100)}%` }} />
       </div>
-      <p className="budget-text">{strings.fix.spent(spent, budget)}</p>
+      <p className="budget-text">
+        <Coin />
+        {strings.fix.spent(spent, budget)}
+      </p>
       {isOver && (
         <p className="budget-over" role="status">
           <strong>{strings.fix.over(over)}</strong>. {strings.fix.overNote}
         </p>
       )}
     </div>
+  )
+}
+
+/** A plain game coin beside the budget. Credits are a game unit, not real money. Decorative: the words say it all. */
+function Coin() {
+  return (
+    <svg className="coin" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="10" fill="var(--sand)" stroke="var(--ink)" strokeWidth="2" />
+      <circle cx="12" cy="12" r="6" fill="none" stroke="var(--ink)" strokeWidth="1.5" />
+    </svg>
   )
 }

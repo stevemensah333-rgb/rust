@@ -547,11 +547,17 @@ test.describe('fix the boat, with reduced motion', () => {
   test('enough aluminium anodes within budget: the hull survives', async ({ page }) => {
     await openFix(page)
     await chooseAnodes(page, 'Aluminium', 2)
-    await expect(page.getByText('Spent 80 of 100')).toBeVisible()
+    await expect(page.getByText('Spent 80 of 100 credits')).toBeVisible()
+    await expect(page.getByRole('meter', { name: 'Budget' })).toHaveAttribute('aria-valuetext', 'Spent 80 of 100 credits')
+    // The coin is decoration: it sits beside the words and screen readers skip it.
+    await expect(page.locator('.budget .coin')).toBeVisible()
+    await expect(page.locator('.budget .coin')).toHaveAttribute('aria-hidden', 'true')
+    await expect(page.getByText(/You have 100 credits to spend/)).toBeVisible()
+    await expect(page.getByText('40 credits each').first()).toBeVisible()
     await expect(page.getByText(/Over budget/)).toHaveCount(0)
     await fastForward(page).click()
     await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
-    await expect(page.getByText('Spent 80 of 100')).toBeVisible()
+    await expect(page.getByText('Spent 80 of 100 credits')).toBeVisible()
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByTestId('result')).toHaveCount(0)
   })
@@ -559,11 +565,11 @@ test.describe('fix the boat, with reduced motion', () => {
   test('over budget still runs, and the meter says over budget in words', async ({ page }) => {
     await openFix(page)
     await chooseAnodes(page, 'Zinc', 3)
-    await expect(page.getByText('Spent 120 of 100')).toBeVisible()
-    await expect(page.getByText('Over budget by 20')).toBeVisible()
+    await expect(page.getByText('Spent 120 of 100 credits')).toBeVisible()
+    await expect(page.getByText('Over budget by 20 credits')).toBeVisible()
     await fastForward(page).click()
     await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
-    await expect(page.getByText('Over budget by 20')).toBeVisible()
+    await expect(page.getByText('Over budget by 20 credits')).toBeVisible()
   })
 
   test('the fix offers anodes only: there is no paint option', async ({ page }) => {
