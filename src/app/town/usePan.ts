@@ -1,7 +1,7 @@
 // Gentle panning for the town (design §5, §10): drag, arrow keys, buttons and
 // focus-pan. The offset is the world point at the viewport's top-left.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent, PointerEvent, RefObject } from 'react'
+import type { KeyboardEvent, PointerEvent, RefCallback, RefObject } from 'react'
 import { GLIDE_MS, PAN_STEP, type Point, type Size, centerOn, clampPan, glideOffset, panBy as panByMaths } from '../../town/pan'
 
 /** Game value: a pointer gesture that moves this many px or more is a drag, not a tap. */
@@ -21,6 +21,12 @@ export function keyDelta(key: string): Point | null {
   }
 }
 
+/** The pan for a key press, or null. Arrows with Alt, Ctrl or Meta are left to the browser and system. */
+export function panKeyDelta(e: { key: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean }): Point | null {
+  if (e.altKey || e.ctrlKey || e.metaKey) return null
+  return keyDelta(e.key)
+}
+
 /** The next offset if it is finite, otherwise the previous one (clampPan passes NaN through). */
 export function safeOffset(next: Point, prev: Point): Point {
   return Number.isFinite(next.x) && Number.isFinite(next.y) ? next : prev
@@ -28,7 +34,8 @@ export function safeOffset(next: Point, prev: Point): Point {
 
 export interface PanApi {
   offset: Point
-  viewportRef: RefObject<HTMLDivElement | null>
+  /** A callback ref, so a viewport that unmounts and mounts again (phone and back) is measured again. */
+  viewportRef: RefCallback<HTMLDivElement>
   bind: {
     onPointerDown: (e: PointerEvent<HTMLElement>) => void
     onPointerMove: (e: PointerEvent<HTMLElement>) => void
@@ -41,12 +48,14 @@ export interface PanApi {
   draggedRef: RefObject<boolean>
 }
 
-export function usePan(opts: { world: Size; reducedMotion: boolean }): PanApi {
-  const { world, reducedMotion } = opts
+export function usePan(opts: { world: Size; reducedMotion: boolean; start?: Point }): PanApi {
+  const { world, reducedMotion, start } = opts
   const [offset, setOffset] = useState<Point>({ x: 0, y: 0 })
   const offsetRef = useRef(offset)
   const viewRef = useRef<Size>({ w: 0, h: 0 })
-  const viewportRef = useRef<HTMLDivElement | null>(null)
+  const [viewport, viewportRef] = useState<HTMLDivElement | null>(null)
+  // The first measurement centres the view on `start`; later ones only re-clamp.
+  const startRef = useRef(start)
   const draggedRef = useRef(false)
   const rafRef = useRef<number | null>(null)
   const dragRef = useRef<{ id: number; sx: number; sy: number; from: Point } | null>(null)
@@ -79,18 +88,20 @@ export function usePan(opts: { world: Size; reducedMotion: boolean }): PanApi {
 
   // Measure the viewport and re-clamp on every resize or rotation.
   useEffect(() => {
-    const el = viewportRef.current
+    const el = viewport
     if (!el) return
     const measure = () => {
       viewRef.current = { w: el.clientWidth, h: el.clientHeight }
-      apply(clampPan(offsetRef.current, world, viewRef.current))
+      const first = startRef.current
+      startRef.current = undefined
+      apply(first ? centerOn(first, world, viewRef.current) : clampPan(offsetRef.current, world, viewRef.current))
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [world, apply])
+  }, [viewport, world, apply])
 
   useEffect(() => cancelGlide, [cancelGlide])
 
@@ -134,6 +145,8 @@ export function usePan(opts: { world: Size; reducedMotion: boolean }): PanApi {
       if (!draggedRef.current) {
         if (!isDrag(dx, dy)) return
         draggedRef.current = true
+        // A press on a place can focus it, and focus starts a glide; the drag wins.
+        cancelGlide()
         // Capture only once it is a real drag, so a tap still reaches the hotspot.
         try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ }
       }
@@ -153,10 +166,12 @@ export function usePan(opts: { world: Size; reducedMotion: boolean }): PanApi {
       }
     },
     onKeyDown: (e) => {
-      const d = keyDelta(e.key)
+      // Any key means the drag is over, even if the timer that clears the flag hasn't run yet
+      // (a busy main thread can delay it past a quick Enter on a place).
+      draggedRef.current = false
+      const d = panKeyDelta(e)
       if (!d) return
       e.preventDefault()
-      draggedRef.current = false
       panBy(d.x, d.y)
     },
   }

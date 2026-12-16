@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isDrag, keyDelta, safeOffset } from './usePan'
+import { isDrag, keyDelta, panKeyDelta, safeOffset } from './usePan'
 
 describe('usePan helpers', () => {
   it('a pointer move under 6 px is a tap, not a drag', () => {
@@ -11,6 +11,13 @@ describe('usePan helpers', () => {
     expect(keyDelta('ArrowDown')).toEqual({ x: 0, y: 80 })
     expect(keyDelta('PageUp')).toBeNull()
     expect(keyDelta('Tab')).toBeNull()
+  })
+  it('arrows with Alt, Ctrl or Meta held are left to the browser', () => {
+    const key = { key: 'ArrowLeft', altKey: false, ctrlKey: false, metaKey: false }
+    expect(panKeyDelta(key)).toEqual({ x: -80, y: 0 })
+    expect(panKeyDelta({ ...key, altKey: true })).toBeNull()
+    expect(panKeyDelta({ ...key, ctrlKey: true })).toBeNull()
+    expect(panKeyDelta({ ...key, metaKey: true })).toBeNull()
   })
   it('safeOffset keeps the previous offset when the next one is not finite', () => {
     const prev = { x: 10, y: 20 }
