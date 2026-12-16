@@ -75,6 +75,9 @@ test('the brief plays three lines, advances on tap and Enter, and Skip ends it',
 test('Escape skips the brief', async ({ page }) => {
   await page.goto('#/mission/shipyard')
   await expect(page.locator('[aria-live="polite"]')).toContainText(LINE_1)
+  // The key listener is attached in the same effect that focuses Next: wait for it, or a fast
+  // press can land before the listener exists (seen once in CI on Edge).
+  await expect(page.locator('.scene-next')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
 })
