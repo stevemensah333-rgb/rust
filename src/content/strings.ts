@@ -80,6 +80,7 @@ export const strings = {
     label: 'Time in the water',
     hint: 'Turn the dial, or use the arrow keys. Page Up and Page Down jump further.',
     seeWhatHappened: 'See what happened',
+    turnFirst: 'Turn the dial first to let time pass.',
     shown: (words: string) => `Strips in the water for ${words}`,
   },
   predict: {
@@ -110,7 +111,7 @@ export const strings = {
     check: 'Check',
     progress: (n: number, total: number) => `Question ${n} of ${total}`,
     hintLabel: 'Hint',
-    attempt: (n: number) => `Not quite, try ${n}.`,
+    attempt: (n: number) => `Not quite (attempt ${n}).`,
     lookAgain: 'Look again',
     lookAgainNote: 'Go back to the strips and the drop, then come back to this question.',
   },
@@ -199,7 +200,7 @@ export const strings = {
     fact: 'Did you know?',
     sources: 'Where this comes from',
     solvedTitle: 'Mission solved',
-    starsHeading: 'Your stars',
+    starsHeading: 'Stars this run',
     starsSummary: (n: number, earned: string[]) =>
       earned.length > 0 ? `${n} of 3 stars: ${earned.join(', ')}` : `${n} of 3 stars`,
     reasons: { solved: 'solved', budget: 'within budget', explained: 'explained first time' },

@@ -212,6 +212,8 @@ function MissionBody({
     )
   }
   const next = () => dispatch({ type: 'next' })
+  // Asked to see what happened before any time passed: say why not.
+  const [turnFirst, setTurnFirst] = useState(false)
   const fromScene =
     state.step === 'brief'
       ? scene(mission.briefSceneId, mission.crewId, next)
@@ -366,10 +368,15 @@ function MissionBody({
               <>
                 <TimeDial value={dialPos} onChange={(p) => dispatch({ type: 'setDial', years: yearsAtDial(p) })} />
                 <p className="run-actions">
-                  <button type="button" className="mission-btn" onClick={() => dispatch({ type: 'next' })}>
+                  <button
+                    type="button"
+                    className="mission-btn"
+                    onClick={() => (state.dialYears > 0 ? dispatch({ type: 'next' }) : setTurnFirst(true))}
+                  >
                     {strings.dial.seeWhatHappened}
                   </button>
                 </p>
+                <p role="status">{turnFirst && state.dialYears === 0 ? strings.dial.turnFirst : ''}</p>
               </>
             ) : pair ? (
               <ObservePanel

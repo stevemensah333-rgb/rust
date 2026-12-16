@@ -249,6 +249,7 @@ async function openRun(page: Page, guess: 'Steel' | 'Copper' = 'Steel') {
 /** As openRun, then on to the observe step. */
 async function openObserve(page: Page, guess: 'Steel' | 'Copper' = 'Steel') {
   await openRun(page, guess)
+  await turnDial(page, 'PageUp', 6)
   await page.getByRole('button', { name: 'See what happened' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'What happened' })).toBeVisible()
 }
@@ -305,6 +306,16 @@ test('the dial works with arrow keys and says the time in words', async ({ page 
   await expect(dial(page)).toHaveAttribute('aria-valuenow', '0.5')
   await turnDial(page, 'ArrowLeft', 10)
   await expect(dial(page)).toHaveAttribute('aria-valuenow', '0.4')
+})
+
+test('See what happened asks for a dial turn first, so no one skips the run', async ({ page }) => {
+  await openRun(page)
+  await page.getByRole('button', { name: 'See what happened' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Turn the dial first to let time pass.' })).toBeVisible()
+  await expect(dial(page)).toBeVisible()
+  await turnDial(page, 'PageUp')
+  await page.getByRole('button', { name: 'See what happened' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'What happened' })).toBeVisible()
 })
 
 test('the dial keeps its place after a reload and See what happened keeps the rust', async ({ page }) => {
@@ -416,6 +427,8 @@ test('every step change puts focus on the new heading, so keyboard and screen-re
   await press('Lock in my prediction')
   await press('Next')
   await headingFocused('Lab bench') // run
+  await dial(page).focus()
+  await page.keyboard.press('PageUp')
   await press('See what happened')
   await headingFocused('What happened')
   await press('Explain it')
@@ -458,11 +471,11 @@ test('a wrong answer given again is announced again', async ({ page }) => {
   const status = page.getByRole('status').filter({ hasText: 'Ions move in the water. Electrons need metal.' })
   await page.getByRole('radio', { name: 'Through the salt water' }).check()
   await page.getByRole('button', { name: 'Check' }).click()
-  await expect(status).toContainText('Not quite, try 1.')
+  await expect(status).toContainText('Not quite (attempt 1).')
   await page.getByRole('button', { name: 'Check' }).click()
-  await expect(status).toContainText('Not quite, try 2.')
+  await expect(status).toContainText('Not quite (attempt 2).')
   await page.getByRole('button', { name: 'Check' }).click()
-  await expect(status).toContainText('Not quite, try 3.')
+  await expect(status).toContainText('Not quite (attempt 3).')
 })
 
 test('a Sn–Cu pair is never marked right or wrong', async ({ page }) => {
@@ -1178,6 +1191,8 @@ async function playMission(page: Page, who: Actor) {
   await who.press(page.getByRole('button', { name: 'Done' }))
   await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
   // One wrong explanation on the way, so no star for explaining first time.
+  // The payoff shows this run's stars; Explore keeps the best, so the heading says which.
+  await expect(page.getByRole('heading', { level: 2, name: 'Stars this run' })).toBeVisible()
   await expect(page.getByText('2 of 3 stars: solved, within budget')).toBeVisible()
   await expect.poll(() => savedStatus(page)).toBe('solved')
 }

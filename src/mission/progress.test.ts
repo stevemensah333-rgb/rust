@@ -8,7 +8,6 @@ import {
   isTutorialDone,
   loadMission,
   markTutorialDone,
-  resetMission,
   saveMission,
   toCheckpoint,
 } from './progress'
@@ -116,22 +115,13 @@ describe('mission progress', () => {
     expect(await isTutorialDone('b')).toBe(false)
   })
 
-  it('reset clears the experiment but keeps the tutorial flag', async () => {
-    await markTutorialDone('explore')
-    await saveMission('explore', busy, 0)
-    await resetMission('explore', 'shipyard')
-    expect(await isTutorialDone('explore')).toBe(true)
-    const { state, damaged } = await loadMission('explore', mission)
-    expect(damaged).toBe(false)
-    expect(state.step).toBe('brief')
-  })
-
-  it('reset keeps a solved mission solved with its stars', async () => {
-    await saveMission('explore', { ...busy, step: 'payoff' }, 2)
-    await resetMission('explore', 'shipyard')
-    const rec = await db.progress.get('explore:shipyard')
-    expect(rec).toMatchObject({ status: 'solved', stars: 2 })
-    expect((await loadMission('explore', mission)).state.step).toBe('brief')
+  it('overlapping saves never lose the solved flag', async () => {
+    // Not awaited one by one: a payoff save, then Play again's fresh state straight after.
+    await Promise.all([
+      saveMission('explore', { ...busy, step: 'payoff' }, 2),
+      saveMission('explore', { ...busy, step: 'setup' }, 0),
+    ])
+    expect(await db.progress.get('explore:shipyard')).toMatchObject({ status: 'solved', stars: 2 })
   })
 
   it('a state from the reducer survives a round trip', async () => {

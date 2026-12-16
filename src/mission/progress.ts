@@ -109,13 +109,33 @@ export async function loadMission(
   return { state: { ...saved, tutorialDone: saved.tutorialDone || tutorialDone }, damaged: false }
 }
 
-export async function saveMission(
+// Saves to one record run one after another: each reads what the last one wrote, so a quick
+// save straight after the payoff can't overwrite "solved" with an older read.
+const saveQueue = new Map<string, Promise<void>>()
+
+export function saveMission(
   profileId: string,
   s: MissionState,
   stars: 0 | 1 | 2 | 3,
   database: RustCoastDb = db,
 ): Promise<void> {
   const id = progressId(profileId, s.missionId)
+  const previous = saveQueue.get(id) ?? Promise.resolve()
+  const run = previous.catch(() => undefined).then(() => writeMission(id, profileId, s, stars, database))
+  saveQueue.set(id, run)
+  void run.finally(() => {
+    if (saveQueue.get(id) === run) saveQueue.delete(id)
+  }).catch(() => undefined)
+  return run
+}
+
+async function writeMission(
+  id: string,
+  profileId: string,
+  s: MissionState,
+  stars: 0 | 1 | 2 | 3,
+  database: RustCoastDb,
+): Promise<void> {
   const existing = await database.progress.get(id)
   const solved = s.step === 'payoff' || existing?.status === 'solved'
   await putRecord(
@@ -133,15 +153,4 @@ export async function saveMission(
     },
     database,
   )
-}
-
-/** Restarts the experiment. The tutorial flag stays, and a solved mission stays solved with its stars. */
-export async function resetMission(profileId: string, missionId: string, database: RustCoastDb = db): Promise<void> {
-  const id = progressId(profileId, missionId)
-  const existing = await database.progress.get(id)
-  if (existing?.status === 'solved') {
-    await putRecord('progress', { ...existing, checkpoint: null, updatedAt: Date.now() }, database)
-  } else {
-    await database.progress.delete(id)
-  }
 }
