@@ -108,6 +108,8 @@ Branch `style-guide`. Dev-only page at `/styleguide` (`npm run dev`); it is neve
 - Zinc spark (1.66) and Galvanized (2.61) need a darker edge on white; draw them on blue or with an outline.
 - Rust 2 is large-text and graphics only against Paper or Ink, so never put body text on it.
 
+### App shell
+The app now uses the tokens and bundled fonts (branch `app-tokens`): Atkinson Hyperlegible for text, Bricolage Grotesque for headings, Ink on Paper, harbour-blue links and an ink focus ring. Layouts are unchanged; element positions and widths were compared before and after on all four screens. An e2e test checks the fonts load in the offline PWA and in the single file. The fonts add about 76 KB to each build (PWA 421 KB, single file 421 KB).
+
 ### What's next
-- Adopt the tokens and fonts in the app shell.
 - The shipyard mission (spec §13 item 3).

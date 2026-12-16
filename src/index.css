@@ -1,8 +1,24 @@
+/* App-wide styles from the design tokens (src/styles/tokens.css, design §9).
+   Typeface, colour and focus only: layout is unchanged. */
 :root {
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--paper);
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+a:link,
+a:visited {
+  color: var(--harbour);
+}
+
+/* Ink ring with a paper gap, as in the style guide. */
 :focus-visible {
-  outline: 3px solid #1e6fa8;
+  outline: var(--outline) solid var(--ink);
   outline-offset: 2px;
 }

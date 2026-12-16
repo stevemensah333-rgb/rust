@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { expect, exploreCreatedAt, test } from './helpers.ts'
+import { expect, exploreCreatedAt, loadedFonts, test } from './helpers.ts'
 
 const url = pathToFileURL(resolve('dist-single/rust-coast.html')).href
 
@@ -83,4 +83,12 @@ test('data saves and survives a reload, or the warning shows', async ({ page }, 
   await page.reload()
   await expect(root).toHaveAttribute('data-storage', 'ok')
   expect(await exploreCreatedAt(page)).toBe(saved)
+})
+
+test('uses the bundled fonts from inside the file', async ({ page }) => {
+  await page.goto(url)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  const fonts = await loadedFonts(page)
+  expect(fonts).toContain('Atkinson Hyperlegible 400')
+  expect(fonts.some((f) => f.startsWith('Bricolage Grotesque'))).toBe(true)
 })
