@@ -194,3 +194,26 @@ export interface SimulationValues {
 }
 
 export type ClimaticRegion = 'tropical' | 'subTropical' | 'temperate' | 'arctic'
+
+export type TownStructureId = 'shipyard' | 'bridge' | 'pipeline' | 'pier' | 'market'
+
+export interface TownStructure {
+  id: TownStructureId
+  /** Route id: the structure opens '#/mission/<missionId>'. */
+  missionId: string
+  availability: 'playable' | 'coming-soon'
+  /** Story value: rust level while the mission isn't solved (the town starts run-down, §4). 0..1 */
+  unsolvedLevel: number
+  /** Near corner of the footprint, in town tiles. */
+  tile: { x: number; y: number }
+  /** What the scene shows around it (§5: environment is a variable). */
+  setting: 'salt-spray' | 'harbour' | 'river-mouth' | 'shore' | 'street'
+}
+
+export interface TownSpec {
+  /** Game value: world size in px; the viewport pans over it. */
+  world: { w: number; h: number }
+  structures: TownStructure[]
+  /** Game values: kept sparse so structures read clearly (§5). */
+  ambient: { canoes: number; walkers: number; gulls: number }
+}
