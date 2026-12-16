@@ -17,9 +17,15 @@ interface Props {
 
 export function ResultCard({ mission, outcome, fix, onNext, onRetry }: Props) {
   const { fix: spec } = mission
+  // Whole years passed, rounded down, so 19.6 years never reads as the 20-year goal.
+  const ranOut = outcome.anodesRanOutAtYears === null ? null : Math.floor(outcome.anodesRanOutAtYears)
   const headline = outcome.survives
     ? strings.fix.held(spec.designLifeYears)
-    : strings.fix.failed(Math.round(outcome.failedAtYears ?? spec.designLifeYears))
+    : outcome.failedAtYears !== null
+      ? strings.fix.failed(Math.floor(outcome.failedAtYears))
+      : ranOut !== null
+        ? strings.fix.ranOut(ranOut)
+        : strings.fix.failed(spec.designLifeYears)
   // Move focus to the verdict so a screen reader says it.
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => title.current?.focus(), [])
@@ -36,6 +42,7 @@ export function ResultCard({ mission, outcome, fix, onNext, onRetry }: Props) {
         paint={fix.paint}
         title={strings.fix.boatLabel(strings.fix.hullRust(percent))}
       />
+      {ranOut !== null && <p>{strings.fix.ranOutNote(ranOut)}</p>}
       <p>{strings.fix.hullResult(percent)}</p>
       <BudgetMeter spent={outcome.cost} budget={spec.budget} over={outcome.cost - spec.budget} />
       <div className="panel-actions">

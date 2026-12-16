@@ -158,7 +158,7 @@ export const strings = {
   fix: {
     title: 'Fix the boat',
     intro: (years: number, budget: number) =>
-      `The stern plating sits next to the copper propeller. Keep it sound for ${years} years. You have ${budget} credits to spend.`,
+      `The stern plating sits next to the copper propeller. Keep it sound for ${years} years. Anodes wear away as they work, so they must last all ${years} years. You have ${budget} credits to spend.`,
     boatLabel: (state: string) => `The boat's stern. ${state}`,
     anodeGroup: 'Anode metal',
     anodeNames: { Zn: 'Zinc', Al: 'Aluminium', Mg: 'Magnesium' },
@@ -182,6 +182,9 @@ export const strings = {
     hullResult: (percent: number) => `${percent} percent of the stern plating's safety margin is used up.`,
     held: (years: number) => `The hull made it: ${years} years and still sound`,
     failed: (years: number) => `The hull failed after ${years} ${years === 1 ? 'year' : 'years'}`,
+    ranOut: (years: number) => `The anodes ran out after ${years} ${years === 1 ? 'year' : 'years'}`,
+    ranOutNote: (years: number) =>
+      `The anodes were used up after ${years} ${years === 1 ? 'year' : 'years'}. After that, nothing protected the steel.`,
     cost: (spent: number, budget: number) => `Spent ${spent} of ${budget} credits`,
     continue: 'Continue',
     boatCopper: 'Copper propeller',

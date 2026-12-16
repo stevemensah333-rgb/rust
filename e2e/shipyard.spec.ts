@@ -579,6 +579,18 @@ test.describe('fix the boat, with reduced motion', () => {
     await expect(page.getByTestId('result').getByRole('img', { name: /100 percent of the safety margin is used up/ })).toBeVisible()
   })
 
+  test('one anode runs out early: the card says so, and the fix fails even though the steel lasted', async ({ page }) => {
+    await openFix(page)
+    await expect(page.getByText(/Anodes wear away as they work, so they must last all 20 years/)).toBeVisible()
+    await chooseAnodes(page, 'Aluminium', 1)
+    await fastForward(page).click()
+    const result = page.getByTestId('result')
+    await expect(result.getByRole('heading', { level: 1, name: /^The anodes ran out after \d+ years?$/ })).toBeFocused()
+    await expect(result.getByText(/^The anodes were used up after \d+ years?\. After that, nothing protected the steel\.$/)).toBeVisible()
+    await expect(result).toHaveAttribute('data-survives', 'false')
+    await expect(page.getByRole('button', { name: 'Try a different fix' })).toBeVisible()
+  })
+
   test('enough aluminium anodes within budget: the hull survives', async ({ page }) => {
     await openFix(page)
     await chooseAnodes(page, 'Aluminium', 2)

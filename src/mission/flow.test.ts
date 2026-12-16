@@ -165,9 +165,25 @@ describe('mission flow', () => {
     expect(simulateSteel(sc, at - 0.011).lossUm).toBeLessThan(f.allowanceUm.value)
 
     const ok = evaluateFix(mission, good)
-    expect(ok).toMatchObject({ survives: true, failedAtYears: null, cost: 120, withinBudget: false })
+    expect(ok).toMatchObject({ survives: true, failedAtYears: null, anodesRanOutAtYears: null, cost: 120, withinBudget: false })
     expect(evaluateFix(paintMission, { anodes: { metal: 'Mg', count: 2 }, paint: true })).toMatchObject({ cost: 130 })
     expect(evaluateFix(mission, { anodes: { metal: 'Al', count: 2 }, paint: false }).cost).toBe(80)
+  })
+
+  it('anodes that run out before the design life fail the fix, and say when they ran out', () => {
+    const one = evaluateFix(mission, { anodes: { metal: 'Al', count: 1 }, paint: false })
+    expect(one.survives).toBe(false)
+    expect(one.anodesRanOutAtYears).not.toBeNull()
+    expect(one.anodesRanOutAtYears as number).toBeGreaterThan(0)
+    expect(one.anodesRanOutAtYears as number).toBeLessThan(mission.fix.designLifeYears)
+    expect(evaluateFix(mission, bad).anodesRanOutAtYears).toBeNull()
+  })
+
+  it('an anode count above the option maximum is capped, in cost and in protection', () => {
+    const max = evaluateFix(mission, { anodes: { metal: 'Al', count: 4 }, paint: false })
+    const huge = evaluateFix(mission, { anodes: { metal: 'Al', count: 99 }, paint: false })
+    expect(huge.cost).toBe(max.cost)
+    expect(huge.lossUm).toBeCloseTo(max.lossUm, 9)
   })
 
   it('reset keeps the tutorial flag and the prediction record', () => {
@@ -283,7 +299,8 @@ describe('fixScenario and fixCost', () => {
     expect(none).toMatchObject({ coating: { kind: 'none' }, protection: { kind: 'none' }, steelAreaM2: f.hullAreaM2, galvanicPartner: f.partner })
     const full = fixScenario(paintMission, { anodes: { metal: 'Zn', count: 2 }, paint: true })
     expect(full.coating).toEqual({ kind: 'paint', scratch: { widthMm: 1, areaFraction: 0.001 } })
-    expect(full.protection).toEqual({ kind: 'sacrificial', metal: 'Zn', count: 2, massKg: 8 })
+    const zinc = f.options.find((o) => o.kind === 'anodes' && o.metal === 'Zn')
+    expect(full.protection).toEqual({ kind: 'sacrificial', metal: 'Zn', count: 2, massKg: zinc?.kind === 'anodes' ? zinc.massKg : NaN })
     expect(fixScenario(mission, { anodes: { metal: 'Zn', count: 0 }, paint: false }).protection).toEqual({ kind: 'none' })
   })
   it('evaluateFix uses it, and fixCost adds anodes and paint', () => {

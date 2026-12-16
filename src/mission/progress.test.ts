@@ -40,6 +40,12 @@ describe('mission progress', () => {
     expect((await db.progress.get('explore:shipyard'))?.status).toBe('in-progress')
   })
 
+  it('loads a result saved before anode life was recorded, as not recorded', () => {
+    const old = { lossUm: 10, level: 0.01, survives: true, failedAtYears: null, cost: 80, withinBudget: true }
+    const state = fromCheckpoint({ version: 1, state: { ...busy, step: 'outcome', outcome: old } }, mission)
+    expect(state?.outcome).toEqual({ ...old, anodesRanOutAtYears: null })
+  })
+
   it('starts at the brief when there is no record', async () => {
     const { state, damaged } = await loadMission('explore', mission)
     expect(damaged).toBe(false)
@@ -64,6 +70,7 @@ describe('mission progress', () => {
     ['not an object', 'x'],
     ['outcome step with no outcome', { version: 1, state: { ...busy, step: 'outcome', outcome: null } }],
     ['payoff step with no outcome', { version: 1, state: { ...busy, step: 'payoff', outcome: null } }],
+    ['payoff step with a failed fix', { version: 1, state: { ...busy, step: 'payoff', outcome: { lossUm: 1200, level: 1, survives: false, failedAtYears: 15, anodesRanOutAtYears: null, cost: 0, withinBudget: true } } }],
     ['explain index past the last question', { version: 1, state: { ...busy, step: 'explain', explainIndex: 2 } }],
     ['negative explain index', { version: 1, state: { ...busy, step: 'explain', explainIndex: -1 } }],
     ['explain record of the wrong length', { version: 1, state: { ...busy, explainFirstTry: [true] } }],

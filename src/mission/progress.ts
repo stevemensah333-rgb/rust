@@ -35,7 +35,9 @@ function validOutcome(o: unknown): boolean {
   return (
     isObj(o) &&
     isNum(o.lossUm) && isNum(o.level) && typeof o.survives === 'boolean' &&
-    nullOr(o.failedAtYears, isNum) && isNum(o.cost) && typeof o.withinBudget === 'boolean'
+    nullOr(o.failedAtYears, isNum) && isNum(o.cost) && typeof o.withinBudget === 'boolean' &&
+    // Saved before anode life was part of the result: treat as not recorded.
+    (o.anodesRanOutAtYears === undefined || nullOr(o.anodesRanOutAtYears, isNum))
   )
 }
 
@@ -72,7 +74,12 @@ export function fromCheckpoint(raw: unknown, mission: Mission): MissionState | n
   if (state.explainFirstTry.length !== questions) return null
   if (!Number.isInteger(state.explainIndex) || state.explainIndex < 0 || state.explainIndex >= Math.max(1, questions)) return null
   if ((state.step === 'outcome' || state.step === 'payoff') && state.outcome === null) return null
+  // The payoff is only reached by a fix that held.
+  if (state.step === 'payoff' && !state.outcome?.survives) return null
   if (NEEDS_PAIR.includes(state.step) && state.pair === null) return null
+  if (state.outcome && state.outcome.anodesRanOutAtYears === undefined) {
+    return { ...state, outcome: { ...state.outcome, anodesRanOutAtYears: null } }
+  }
   return state
 }
 

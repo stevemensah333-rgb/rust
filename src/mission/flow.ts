@@ -16,7 +16,10 @@ export interface FixOutcome {
   lossUm: number
   level: number
   survives: boolean
+  /** When the steel loss reached the allowance, if it did within the design life. */
   failedAtYears: number | null
+  /** When the anodes were used up, if that happened within the design life. */
+  anodesRanOutAtYears: number | null
   cost: number
   withinBudget: boolean
 }
@@ -97,7 +100,8 @@ function pickOptions(mission: Mission, sel: FixSelection) {
   const paintOption = fix.options.find((o) => o.kind === 'paint')
   const found = sel.anodes ? fix.options.find((o) => o.kind === 'anodes' && o.metal === sel.anodes?.metal) : undefined
   const anodeOption = found?.kind === 'anodes' ? found : undefined
-  const count = sel.anodes && anodeOption ? wholeCount(sel.anodes.count) : 0
+  // Never more than the option allows, even from an edited backup.
+  const count = sel.anodes && anodeOption ? Math.min(anodeOption.maxCount, wholeCount(sel.anodes.count)) : 0
   return { paintOption: paintOption?.kind === 'paint' ? paintOption : undefined, anodeOption, count }
 }
 
@@ -129,11 +133,16 @@ export function evaluateFix(mission: Mission, sel: FixSelection): FixOutcome {
 
   const allowance = fix.allowanceUm.value
   const lossAt = (years: number) => simulateSteel(scenario, years).lossUm
-  const lossUm = lossAt(fix.designLifeYears)
-  const survives = lossUm < allowance
+  const atEnd = simulateSteel(scenario, fix.designLifeYears)
+  const lossUm = atEnd.lossUm
+  // DNV-RP-B401 sizes anodes to last at least the structure's design life, so anodes that
+  // run out early fail the fix even if the steel is still within its allowance.
+  const anodesRanOutAtYears = atEnd.anodesUsedUpAtYears
+  const steelHeld = lossUm < allowance
+  const survives = steelHeld && anodesRanOutAtYears === null
 
   let failedAtYears: number | null = null
-  if (!survives) {
+  if (!steelHeld) {
     // Loss never decreases with time, so bisect for the first year it reaches the allowance.
     let lo = 0
     let hi = fix.designLifeYears
@@ -152,6 +161,7 @@ export function evaluateFix(mission: Mission, sel: FixSelection): FixOutcome {
     level: corrosionLevel(lossUm, allowance),
     survives,
     failedAtYears,
+    anodesRanOutAtYears,
     cost,
     withinBudget: cost <= fix.budget,
   }

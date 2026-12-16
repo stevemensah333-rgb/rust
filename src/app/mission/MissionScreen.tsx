@@ -187,13 +187,16 @@ function MissionBody({
   }, [state.step])
   // A step change removes the button that had focus, so focus moves to the new screen's heading.
   // Not on first load, and not where the screen places focus itself: scenes (their Next button),
-  // the result card and the payoff (their own titles).
+  // the result card and the payoff (their own titles), and the dive (it opens on its own
+  // controls and gives focus back to the drop when it closes).
   const screenKey = `${state.step}:${state.explainIndex}`
-  const lastScreen = useRef(screenKey)
+  const lastScreen = useRef({ key: screenKey, step: state.step })
   useEffect(() => {
-    if (lastScreen.current === screenKey) return
-    lastScreen.current = screenKey
+    const from = lastScreen.current
+    if (from.key === screenKey) return
+    lastScreen.current = { key: screenKey, step: state.step }
     if (state.step === 'brief' || state.step === 'outcome' || state.step === 'payoff') return
+    if (state.step === 'dive' || from.step === 'dive') return
     document.querySelector<HTMLElement>('main h1')?.focus()
   }, [screenKey, state.step])
 

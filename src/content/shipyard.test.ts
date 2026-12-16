@@ -25,8 +25,15 @@ const base = (): Scenario => ({
   galvanicPartner: fix.partner,
 })
 
-/** A fix survives when the steel loss over the design life stays below the allowance, and nothing more. */
-const fails = (s: Scenario) => simulateSteel(s, fix.designLifeYears).lossUm >= fix.allowanceUm.value
+/**
+ * A fix survives when the steel loss over the design life stays below the allowance and any anodes
+ * are still working at the end of it. DNV-RP-B401 sizes anodes for at least the structure's design
+ * life (docs/science-sources.md §4), so anodes that run out early are a failed design.
+ */
+const fails = (s: Scenario) => {
+  const r = simulateSteel(s, fix.designLifeYears)
+  return r.lossUm >= fix.allowanceUm.value || r.anodesUsedUpAtYears !== null
+}
 
 /** Every choice of option: anodes of each count from 1 to maxCount, or paint. */
 function choices(): { label: string; cost: number; scenario: Scenario }[] {
@@ -107,6 +114,18 @@ describe('shipyard content', () => {
     expect(ok('aluminium')).toBe(true)
     expect(ok('magnesium')).toBe(true)
     expect(ok('zinc')).toBe(false)
+  })
+
+  it('every surviving anode fix keeps its anodes working for the whole design life', () => {
+    for (const c of choices().filter((x) => !fails(x.scenario))) {
+      expect(simulateSteel(c.scenario, fix.designLifeYears).anodesUsedUpAtYears, c.label).toBeNull()
+    }
+    // The lesson is that anodes protect the steel, not that it scrapes under the allowance:
+    // a within-budget winner loses far less than doing nothing.
+    const none = simulateSteel(base(), fix.designLifeYears).lossUm
+    for (const c of choices().filter((x) => x.cost <= fix.budget && !fails(x.scenario))) {
+      expect(simulateSteel(c.scenario, fix.designLifeYears).lossUm, c.label).toBeLessThan(none * 0.1)
+    }
   })
 
   it('a single anode of any metal is not enough', () => {

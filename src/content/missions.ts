@@ -15,8 +15,11 @@ export const missions: Mission[] = [
     // Game value: how much steel loss the bench strip can take before it counts as eaten through.
     bench: { stripAllowanceUm: 100 },
     fix: {
-      // Game values (not science): tuned so one anode is never enough, aluminium or magnesium within
-      // budget survives 20 years, and zinc needs more than the budget. No paint option here: coatings are modelled in the bridge mission. Checked in shipyard.test.ts.
+      // Game values (not science): anode sizes and prices tuned so one anode is never enough,
+      // two aluminium or two magnesium anodes last the full 20 years within budget, and zinc needs
+      // three (over budget). A fix only counts if its anodes last the whole design life, as
+      // DNV-RP-B401 sizes them (docs/science-sources.md §4). No paint option here: coatings are
+      // modelled in the bridge mission. Checked in shipyard.test.ts.
       budget: 100,
       designLifeYears: 20,
       environment: {
@@ -38,9 +41,9 @@ export const missions: Mission[] = [
         placeholder: true,
       },
       options: [
-        { id: 'zinc', kind: 'anodes', metal: 'Zn', massKg: 8, costEach: 40, maxCount: 4 },
-        { id: 'aluminium', kind: 'anodes', metal: 'Al', massKg: 6, costEach: 40, maxCount: 4 },
-        { id: 'magnesium', kind: 'anodes', metal: 'Mg', massKg: 8, costEach: 50, maxCount: 4 },
+        { id: 'zinc', kind: 'anodes', metal: 'Zn', massKg: 36, costEach: 40, maxCount: 4 },
+        { id: 'aluminium', kind: 'anodes', metal: 'Al', massKg: 20, costEach: 40, maxCount: 4 },
+        { id: 'magnesium', kind: 'anodes', metal: 'Mg', massKg: 36, costEach: 50, maxCount: 4 },
       ],
     },
     careerCardId: 'marine-engineer',
