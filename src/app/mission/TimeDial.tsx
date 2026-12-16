@@ -24,13 +24,14 @@ function arc(p: number) {
   return `M ${pt(-SWEEP_DEG)} A 76 76 0 ${large} 1 ${pt(end)}`
 }
 
-export function TimeDial({ value, onChange }: { value: number; onChange: (p: number) => void }) {
+export function TimeDial({ value, onChange, disabled = false }: { value: number; onChange: (p: number) => void; disabled?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const p = clamp01(value)
   const words = describeTime(daysAtDial(p))
   const angle = (q: number) => -SWEEP_DEG + q * 2 * SWEEP_DEG
 
   const fromPointer = (e: PointerEvent) => {
+    if (disabled) return
     const r = ref.current?.getBoundingClientRect()
     if (!r) return
     const deg = (Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180) / Math.PI
@@ -39,6 +40,7 @@ export function TimeDial({ value, onChange }: { value: number; onChange: (p: num
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (disabled) return
     const step: Record<string, number> = { ArrowRight: 0.01, ArrowUp: 0.01, ArrowLeft: -0.01, ArrowDown: -0.01, PageUp: 0.1, PageDown: -0.1 }
     let next: number | null = null
     if (e.key in step) next = p + step[e.key]!
@@ -53,9 +55,10 @@ export function TimeDial({ value, onChange }: { value: number; onChange: (p: num
     <div className="time-dial">
       <div
         ref={ref}
-        className="dial-face"
+        className={disabled ? 'dial-face dial-face--locked' : 'dial-face'}
         role="slider"
-        tabIndex={0}
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled || undefined}
         aria-label={strings.dial.label}
         aria-orientation="horizontal"
         aria-valuemin={0}
@@ -64,6 +67,7 @@ export function TimeDial({ value, onChange }: { value: number; onChange: (p: num
         aria-valuetext={words}
         onKeyDown={onKeyDown}
         onPointerDown={(e) => {
+          if (disabled) return
           e.currentTarget.setPointerCapture(e.pointerId)
           fromPointer(e)
         }}
@@ -85,7 +89,7 @@ export function TimeDial({ value, onChange }: { value: number; onChange: (p: num
           {words}
         </span>
       </div>
-      <p className="dial-hint">{strings.dial.hint}</p>
+      {!disabled && <p className="dial-hint">{strings.dial.hint}</p>}
     </div>
   )
 }

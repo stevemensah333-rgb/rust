@@ -11,13 +11,15 @@ interface Props {
   width?: number
   /** Draw only the rust, not the steel plate under it, so it can sit on another metal. */
   bare?: boolean
+  /** Stretch the plate to this height (it then ignores the mask's own proportions), so it can fill a face. */
+  height?: number
 }
 
-export function RustPlate({ mask, level, title, width = 240, bare = false }: Props) {
+export function RustPlate({ mask, level, title, width = 240, bare = false, height }: Props) {
   const clip = useId()
   const shapes = visibleShapes(mask, level)
   return (
-    <svg viewBox={`0 0 ${mask.width} ${mask.height}`} width={width} role="img" aria-label={title} className="rust-plate">
+    <svg viewBox={`0 0 ${mask.width} ${mask.height}`} width={width} height={height} preserveAspectRatio={height === undefined ? undefined : 'none'} role="img" aria-label={title} className="rust-plate">
       <defs>
         <clipPath id={clip}>
           <rect width={mask.width} height={mask.height} rx="14" />

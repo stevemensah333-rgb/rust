@@ -72,3 +72,7 @@
   justify-content: center;
   margin: 0 0 1rem;
 }
+
+.dial-face--locked {
+  cursor: default;
+}

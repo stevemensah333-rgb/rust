@@ -11,6 +11,8 @@ import { loadMission, markTutorialDone, saveMission } from '../../mission/progre
 import { routeHref } from '../router'
 import { Bench } from './Bench'
 import { ExplainPanel } from './ExplainPanel'
+import { FixPanel } from './FixPanel'
+import { ResultCard } from './ResultCard'
 import { ObservePanel } from './ObservePanel'
 import { PredictPanel } from './PredictPanel'
 import { quiz } from '../../content/quiz'
@@ -98,6 +100,11 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
 
   const reducedMotion = useReducedMotion()
   const [payoffSceneDone, setPayoffSceneDone] = useState(false)
+  // A failed run shows its result card first; Continue then plays the failure scene.
+  const [failureCardDone, setFailureCardDone] = useState(false)
+  useEffect(() => {
+    if (state.step !== 'outcome') setFailureCardDone(false)
+  }, [state.step])
 
   const scene = (sceneId: string, characterId: string, onDone: () => void) => {
     const sc = dialogue.find((d) => d.id === sceneId)
@@ -116,10 +123,40 @@ function MissionShell({ mission, initial, damaged }: { mission: Mission; initial
       ? scene(mission.briefSceneId, mission.crewId, next)
       : state.step === 'payoff' && !payoffSceneDone
         ? scene(mission.successSceneId, mission.crewId, () => setPayoffSceneDone(true))
-        : state.step === 'outcome' && state.outcome && !state.outcome.survives
+        : state.step === 'outcome' && state.outcome && !state.outcome.survives && failureCardDone
           ? scene(mission.failureSceneId, mission.crewId, next)
           : null
   if (fromScene) return fromScene
+
+  if (state.step === 'fix') {
+    return (
+      <main>
+        {damaged && <p role="status">{strings.mission.damaged}</p>}
+        <FixPanel
+          mission={mission}
+          fix={state.fix}
+          reducedMotion={reducedMotion}
+          onChange={(fix) => dispatch({ type: 'setFix', fix })}
+          onRun={() => dispatch({ type: 'runFix' })}
+        />
+      </main>
+    )
+  }
+
+  if (state.step === 'outcome' && state.outcome) {
+    return (
+      <main>
+        {damaged && <p role="status">{strings.mission.damaged}</p>}
+        <ResultCard
+          mission={mission}
+          outcome={state.outcome}
+          fix={state.fix}
+          onNext={() => (state.outcome?.survives ? dispatch({ type: 'next' }) : setFailureCardDone(true))}
+          onRetry={() => dispatch({ type: 'retry' })}
+        />
+      </main>
+    )
+  }
 
   if (state.step === 'setup') {
     const [fa, fb] = mission.prediction.galvanicPair

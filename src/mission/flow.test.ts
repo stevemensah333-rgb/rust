@@ -9,6 +9,8 @@ import {
   type MissionState,
   computeStars,
   evaluateFix,
+  fixCost,
+  fixScenario,
   gradePrediction,
   initialState,
   missionReducer,
@@ -226,5 +228,23 @@ describe('mission flow', () => {
     expect(run(s, { type: 'setDial', years: 99 }).dialYears).toBe(50)
     expect(run(s, { type: 'setDial', years: -4 }).dialYears).toBe(0)
     expect(run(s, { type: 'setDial', years: Number.NaN }).dialYears).toBe(0)
+  })
+})
+
+describe('fixScenario and fixCost', () => {
+  const f = mission.fix
+  it('builds the hull scenario, with the partner, scratch and anodes only when chosen', () => {
+    const none = fixScenario(mission, { anodes: null, paint: false })
+    expect(none).toMatchObject({ coating: { kind: 'none' }, protection: { kind: 'none' }, steelAreaM2: f.hullAreaM2, galvanicPartner: f.partner })
+    const full = fixScenario(mission, { anodes: { metal: 'Zn', count: 2 }, paint: true })
+    expect(full.coating).toEqual({ kind: 'paint', scratch: { widthMm: 1, areaFraction: 0.001 } })
+    expect(full.protection).toEqual({ kind: 'sacrificial', metal: 'Zn', count: 2, massKg: 8 })
+    expect(fixScenario(mission, { anodes: { metal: 'Zn', count: 0 }, paint: false }).protection).toEqual({ kind: 'none' })
+  })
+  it('evaluateFix uses it, and fixCost adds anodes and paint', () => {
+    const sel: FixSelection = { anodes: { metal: 'Al', count: 2 }, paint: true }
+    expect(evaluateFix(mission, sel).lossUm).toBeCloseTo(simulateSteel(fixScenario(mission, sel), f.designLifeYears).lossUm, 9)
+    expect(fixCost(mission, sel)).toBe(110)
+    expect(fixCost(mission, { anodes: null, paint: false })).toBe(0)
   })
 })

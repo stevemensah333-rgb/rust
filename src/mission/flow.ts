@@ -90,24 +90,40 @@ function wholeCount(n: number): number {
   return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0
 }
 
-export function evaluateFix(mission: Mission, sel: FixSelection): FixOutcome {
+function pickOptions(mission: Mission, sel: FixSelection) {
   const { fix } = mission
   const paintOption = fix.options.find((o) => o.kind === 'paint')
-  const anodeOption = sel.anodes
-    ? fix.options.find((o) => o.kind === 'anodes' && o.metal === sel.anodes?.metal)
-    : undefined
+  const found = sel.anodes ? fix.options.find((o) => o.kind === 'anodes' && o.metal === sel.anodes?.metal) : undefined
+  const anodeOption = found?.kind === 'anodes' ? found : undefined
   const count = sel.anodes && anodeOption ? wholeCount(sel.anodes.count) : 0
+  return { paintOption: paintOption?.kind === 'paint' ? paintOption : undefined, anodeOption, count }
+}
 
-  const scenario: Scenario = {
+/** The hull as the simulation sees it for this choice. Shared by the outcome and the fast-forward animation. */
+export function fixScenario(mission: Mission, sel: FixSelection): Scenario {
+  const { fix } = mission
+  const { paintOption, anodeOption, count } = pickOptions(mission, sel)
+  return {
     environment: { kind: fix.environment.kind, temperatureC: fix.environment.temperatureC.value },
-    coating: sel.paint && paintOption?.kind === 'paint' ? { kind: 'paint', scratch: paintOption.scratch } : { kind: 'none' },
+    coating: sel.paint && paintOption ? { kind: 'paint', scratch: paintOption.scratch } : { kind: 'none' },
     protection:
-      anodeOption?.kind === 'anodes' && count > 0
+      anodeOption && count > 0
         ? { kind: 'sacrificial', metal: anodeOption.metal, count, massKg: anodeOption.massKg }
         : { kind: 'none' },
     steelAreaM2: fix.hullAreaM2,
     galvanicPartner: fix.partner,
   }
+}
+
+/** What this choice costs, from the content prices. */
+export function fixCost(mission: Mission, sel: FixSelection): number {
+  const { paintOption, anodeOption, count } = pickOptions(mission, sel)
+  return (anodeOption ? count * anodeOption.costEach : 0) + (sel.paint && paintOption ? paintOption.cost : 0)
+}
+
+export function evaluateFix(mission: Mission, sel: FixSelection): FixOutcome {
+  const { fix } = mission
+  const scenario = fixScenario(mission, sel)
 
   const allowance = fix.allowanceUm.value
   const lossAt = (years: number) => simulateSteel(scenario, years).lossUm
@@ -127,9 +143,7 @@ export function evaluateFix(mission: Mission, sel: FixSelection): FixOutcome {
     failedAtYears = hi
   }
 
-  const cost =
-    (anodeOption?.kind === 'anodes' ? count * anodeOption.costEach : 0) +
-    (sel.paint && paintOption?.kind === 'paint' ? paintOption.cost : 0)
+  const cost = fixCost(mission, sel)
 
   return {
     lossUm,

@@ -345,7 +345,7 @@ test('a wrong explanation shows the hint and stays; the right one moves on', asy
   await expect(page.getByText('Look at which metal the electrons left in the drop.')).toHaveCount(0)
   await page.getByRole('radio', { name: /^Through the metal wire/ }).check()
   await page.getByRole('button', { name: 'Check' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'fix' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible()
 })
 
 test('a Sn–Cu pair is never marked right or wrong', async ({ page }) => {
@@ -400,4 +400,95 @@ test.describe('the dive with reduced motion', () => {
     await expect.poll(() => dive.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
     expect(await dive.evaluate((el) => getComputedStyle(el).clipPath)).toBe('none')
   })
+})
+
+// ---- Fix the boat ----
+
+/** From the start to the fix step, answering both explain questions right. */
+async function openFix(page: Page) {
+  await openObserve(page)
+  await page.getByRole('button', { name: 'Explain it' }).click()
+  await page.getByRole('radio', { name: /^Steel is more active/ }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+  await page.getByRole('radio', { name: /^Through the metal wire/ }).check()
+  await page.getByRole('button', { name: 'Check' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible()
+}
+
+async function chooseAnodes(page: Page, metal: 'Zinc' | 'Aluminium' | 'Magnesium', count: number) {
+  await page.getByRole('radio', { name: new RegExp(`^${metal}`) }).check()
+  const more = page.getByRole('button', { name: 'Add an anode' })
+  for (let i = 1; i < count; i++) await more.click()
+  await expect(page.getByTestId('anode-count')).toHaveText(`${count} ${count === 1 ? 'anode' : 'anodes'}`)
+}
+
+const fastForward = (page: Page) => page.getByRole('button', { name: 'Fast-forward 20 years' })
+const failedYears = (page: Page) => page.getByTestId('result').getByText(/^The hull failed after \d+ years?$/)
+
+async function failedAfter(page: Page): Promise<number> {
+  const text = await failedYears(page).innerText()
+  return Number(/(\d+)/.exec(text)![1])
+}
+
+test.describe('fix the boat, with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('no fix: fast-forward shows the hull failing before 20 years', async ({ page }) => {
+    await openFix(page)
+    await fastForward(page).click()
+    await expect(failedYears(page)).toBeVisible()
+    expect(await failedAfter(page)).toBeLessThan(20)
+    await expect(page.getByTestId('result').getByRole('img', { name: /100 percent eaten away/ })).toBeVisible()
+  })
+
+  test('enough zinc anodes within budget: the hull survives', async ({ page }) => {
+    await openFix(page)
+    await chooseAnodes(page, 'Aluminium', 2)
+    await expect(page.getByText('Spent 80 of 100')).toBeVisible()
+    await expect(page.getByText(/Over budget/)).toHaveCount(0)
+    await fastForward(page).click()
+    await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
+    await expect(page.getByText('Spent 80 of 100')).toBeVisible()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByTestId('result')).toHaveCount(0)
+  })
+
+  test('over budget still runs, and the meter says over budget in words', async ({ page }) => {
+    await openFix(page)
+    await chooseAnodes(page, 'Zinc', 3)
+    await expect(page.getByText('Spent 120 of 100')).toBeVisible()
+    await expect(page.getByText('Over budget by 20')).toBeVisible()
+    await fastForward(page).click()
+    await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
+    await expect(page.getByText('Over budget by 20')).toBeVisible()
+  })
+
+  test('paint alone fails sooner than doing nothing', async ({ page }) => {
+    await openFix(page)
+    await fastForward(page).click()
+    const none = await failedAfter(page)
+    await page.getByRole('button', { name: 'Try a different fix' }).click()
+    await page.getByRole('checkbox', { name: /^Paint the hull/ }).check()
+    await fastForward(page).click()
+    expect(await failedAfter(page)).toBeLessThan(none)
+  })
+
+  test('the failure card comes before the failure scene, and Continue plays it', async ({ page }) => {
+    await openFix(page)
+    await fastForward(page).click()
+    await expect(failedYears(page)).toBeVisible()
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await expect(page.getByTestId('result')).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
+  })
+})
+
+test('with normal motion the fast-forward animates and then finishes', async ({ page }) => {
+  await openFix(page)
+  await chooseAnodes(page, 'Aluminium', 2)
+  await fastForward(page).click()
+  // Inputs are locked while it runs.
+  await expect(page.getByRole('radio', { name: /^Zinc/ })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Add an anode' })).toBeDisabled()
+  await expect(page.getByText('The hull made it: 20 years and still sound')).toBeVisible()
 })
