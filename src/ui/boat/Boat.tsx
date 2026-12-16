@@ -57,6 +57,7 @@ export interface BoatProps {
 
 export function Boat({ level, propellerMetal, anodes = null, paint = false, title, width = 400 }: BoatProps) {
   const clip = useId()
+  const scratchClip = useId()
   const hull = paint ? PAINT : STEEL
   const propTones = propellerMetal === 'Cu' ? COPPER : STEEL
   // The stern face is the plane y = D. Plate coordinates (u along the beam, v down from the deck) map onto it.
@@ -70,6 +71,10 @@ export function Boat({ level, propellerMetal, anodes = null, paint = false, titl
         <clipPath id={clip}>
           <polygon points={pts(p(0, D, H), p(W, D, H), p(W, D, 0), p(0, D, 0))} />
         </clipPath>
+        {/* Under intact paint, rust only gathers at the scratch: a thin band along it. */}
+        <clipPath id={scratchClip}>
+          <polygon points="60,14 140,32 140,52 60,34" />
+        </clipPath>
       </defs>
       <polygon points={water} fill="var(--spray)" stroke="var(--harbour)" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
 
@@ -79,8 +84,10 @@ export function Boat({ level, propellerMetal, anodes = null, paint = false, titl
       <g clipPath={`url(#${clip})`}>
         <g transform={sternMatrix}>
           {/* Rust is drawn on the steel plating only; the plate texture is stretched over the whole stern face. */}
-          <RustPlate mask={MASK} level={level} title="" width={W} height={H} bare />
-          {paint && <path d="M 92 30 L 128 40" stroke="var(--steel-top)" strokeWidth="2.5" strokeLinecap="round" fill="none" />}
+          <g clipPath={paint ? `url(#${scratchClip})` : undefined}>
+            <RustPlate mask={MASK} level={level} title="" width={W} height={H} bare />
+          </g>
+          {paint && <path d="M 66 24 L 136 42" stroke="var(--steel-top)" strokeWidth="2.5" strokeLinecap="round" fill="none" />}
         </g>
       </g>
       <polygon

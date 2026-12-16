@@ -441,7 +441,7 @@ test.describe('fix the boat, with reduced motion', () => {
     await expect(page.getByTestId('result').getByRole('img', { name: /100 percent eaten away/ })).toBeVisible()
   })
 
-  test('enough zinc anodes within budget: the hull survives', async ({ page }) => {
+  test('enough aluminium anodes within budget: the hull survives', async ({ page }) => {
     await openFix(page)
     await chooseAnodes(page, 'Aluminium', 2)
     await expect(page.getByText('Spent 80 of 100')).toBeVisible()
