@@ -21,6 +21,7 @@ import { PhoneTown } from '../town/PhoneTown'
 import { usePan } from '../town/usePan'
 import { useRestore } from '../town/useRestore'
 import { restoreTarget, useTownProgress } from '../town/useTownProgress'
+import { parseRestored } from '../router'
 import '../../ui/town/town.css'
 
 const kindNow = (): ViewportKind => viewportKind(window.innerWidth, window.innerHeight)
@@ -90,6 +91,20 @@ export function TownScreen() {
   const kind = useViewportKind()
   const reducedMotion = useReducedMotion()
   const [message, setMessage] = useState('')
+  // A status line only speaks when its text changes, so clear it and set it on the next frame:
+  // tapping the same coming-soon place twice is announced twice.
+  const sayFrame = useRef<number | null>(null)
+  const say = useCallback((text: string) => {
+    if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
+    setMessage('')
+    sayFrame.current = requestAnimationFrame(() => {
+      sayFrame.current = null
+      setMessage(text)
+    })
+  }, [])
+  useEffect(() => () => {
+    if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
+  }, [])
   const mainRef = useRef<HTMLElement>(null)
   const h1Ref = useRef<HTMLHeadingElement>(null)
   const full = kind === 'full'
@@ -99,24 +114,36 @@ export function TownScreen() {
 
   // The hash is read once, when saved progress arrives: only a solved, playable place restores.
   const [hash] = useState(() => window.location.hash)
-  const target = useMemo(() => (progress === null ? null : restoreTarget(hash, views)), [progress, hash, views])
+  // Once the restore has played it never plays again on this visit (not on a resize, a phone switch or a reduced-motion change).
+  const [played, setPlayed] = useState(false)
+  const found = useMemo(() => (progress === null ? null : restoreTarget(hash, views)), [progress, hash, views])
+  const target = played ? null : found
 
+  // As soon as progress is known, drop ?restored= from the address: right away if there is nothing to restore,
+  // or as the restore starts. replaceState fires no hashchange, so the route stays put, and neither Back
+  // nor a reload replays the restore.
+  const loaded = progress !== null
+  useEffect(() => {
+    if (loaded && parseRestored(window.location.hash) !== null) history.replaceState(null, '', '#/')
+  }, [loaded])
+
+  const targetName = target?.name
   const onDone = useCallback(() => {
-    if (!target) return
-    setMessage(strings.town.restored(target.name))
-    // replaceState fires no hashchange, so the route stays put and a reload never replays the restore.
-    history.replaceState(null, '', '#/')
-  }, [target])
+    if (targetName === undefined) return
+    setPlayed(true)
+    say(strings.town.restored(targetName))
+  }, [targetName, say])
   const restoring = useRestore({ target, reducedMotion, onDone })
 
-  // Glide to the place being restored.
-  const targetId = target?.structure.id
+  // Glide to the place being restored: when it first appears, or when the scene comes back mid-restore.
+  const glideTarget = target && full ? centreOf(target) : null
+  const glideX = glideTarget?.x
+  const glideY = glideTarget?.y
   useEffect(() => {
-    if (target && full) glideTo(centreOf(target))
-    // Only when the target first appears or the scene comes back, not on every render.
-  }, [targetId, full])
+    if (glideX !== undefined && glideY !== undefined) glideTo({ x: glideX, y: glideY })
+  }, [glideX, glideY, glideTo])
 
-  const onComingSoon = useCallback((v: StructureView) => setMessage(strings.town.comingSoonSaid(v.name)), [])
+  const onComingSoon = useCallback((v: StructureView) => say(strings.town.comingSoonSaid(v.name)), [say])
   const onFocusPlace = useCallback((p: { x: number; y: number }) => glideTo(p), [glideTo])
 
   // A switch between the scene and the cards unmounts whatever had focus; keep focus on the page.

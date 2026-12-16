@@ -8,7 +8,8 @@
 // plaque with the name in ink, plus "Coming soon" or the stars earned. The
 // sign is hidden from screen readers because the hotspot's label already
 // says all of it.
-import type { JSX, KeyboardEvent } from 'react'
+import { useRef } from 'react'
+import type { FocusEvent, JSX, KeyboardEvent } from 'react'
 import { strings } from '../../content/strings'
 import type { TownStructureId } from '../../content/types'
 import type { StructureView } from '../../town/townState'
@@ -77,6 +78,19 @@ function NameSign({ view, shape }: { view: StructureView; shape: StructureShape 
   )
 }
 
+/**
+ * True when focus came from the keyboard (Tab), so the view should glide to show the place.
+ * A tap or click focuses the place too, but it is already on screen. Browsers that don't know
+ * :focus-visible throw, and then every focus glides, as before.
+ */
+export function focusFromKeyboard(el: Element): boolean {
+  try {
+    return el.matches(':focus-visible')
+  } catch {
+    return true
+  }
+}
+
 export function StructureHotspot({
   view,
   onComingSoon,
@@ -88,6 +102,8 @@ export function StructureHotspot({
 }): JSX.Element {
   const { structure, level } = view
   const { Art, shape } = ART[structure.id]
+  // Space acts on keyup only if it went down here (as on a real button).
+  const spaceDown = useRef(false)
   const at = tileToWorld(structure.tile.x, structure.tile.y)
   // The structure's world centre: halfway from its tile up to the top of its sign post.
   const [sx, sy] = iso(shape.sign)
@@ -112,7 +128,9 @@ export function StructureHotspot({
     'aria-label': view.label,
     'data-structure': structure.id,
     'data-level': level.toFixed(2),
-    onFocus: () => onFocusPlace(centre),
+    onFocus: (e: FocusEvent<Element>) => {
+      if (focusFromKeyboard(e.currentTarget)) onFocusPlace(centre)
+    },
   }
 
   if (view.status !== 'coming-soon' && view.href !== null) {
@@ -123,14 +141,26 @@ export function StructureHotspot({
     )
   }
 
+  // Like a real button: Enter acts on keydown, Space on keyup, and a held key acts once.
   const onKeyDown = (e: KeyboardEvent<SVGGElement>) => {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (e.key === ' ') {
       e.preventDefault() // Space would scroll the page
+      spaceDown.current = true
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (!e.repeat) onComingSoon(view)
+    }
+  }
+  const onKeyUp = (e: KeyboardEvent<SVGGElement>) => {
+    if (e.key === ' ' && spaceDown.current) {
+      e.preventDefault()
+      spaceDown.current = false
       onComingSoon(view)
     }
   }
   return (
-    <g role="button" tabIndex={0} aria-disabled="true" className="town-hotspot town-hotspot-locked" onClick={() => onComingSoon(view)} onKeyDown={onKeyDown} {...common}>
+    <g role="button" tabIndex={0} aria-disabled="true" className="town-hotspot town-hotspot-locked" onClick={() => onComingSoon(view)} onKeyDown={onKeyDown} onKeyUp={onKeyUp} onBlur={() => { spaceDown.current = false }} {...common}>
       {body}
     </g>
   )
