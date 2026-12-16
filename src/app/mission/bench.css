@@ -362,6 +362,9 @@
   font-family: var(--font-display);
   font-weight: 700;
 }
+.metal-symbol::before {
+  content: attr(data-symbol);
+}
 .bench-hint {
   margin: 0.75rem 0 0;
   max-width: 34ch;

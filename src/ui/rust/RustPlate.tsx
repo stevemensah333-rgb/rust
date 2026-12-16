@@ -19,7 +19,7 @@ export function RustPlate({ mask, level, title, width = 240, bare = false, heigh
   const clip = useId()
   const shapes = visibleShapes(mask, level)
   return (
-    <svg viewBox={`0 0 ${mask.width} ${mask.height}`} width={width} height={height} preserveAspectRatio={height === undefined ? undefined : 'none'} role="img" aria-label={title} className="rust-plate">
+    <svg viewBox={`0 0 ${mask.width} ${mask.height}`} width={width} height={height} preserveAspectRatio={height === undefined ? undefined : 'none'} {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })} className="rust-plate">
       <defs>
         <clipPath id={clip}>
           <rect width={mask.width} height={mask.height} rx="14" />

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { strings } from '../../content/strings'
 import type { Character, DialogueScene } from '../../content/types'
 import { Bust } from '../../ui/characters/Bust'
@@ -15,6 +15,7 @@ export function ScenePlayer({ scene, character, onDone }: Props) {
   const [index, setIndex] = useState(0)
   const done = useRef(false)
   const nextRef = useRef<HTMLButtonElement>(null)
+  const lineId = useId()
   const line = scene.lines[index]
   const last = index === scene.lines.length - 1
 
@@ -67,7 +68,7 @@ export function ScenePlayer({ scene, character, onDone }: Props) {
       <div className="scene-panel" onClick={advance}>
         <h1 className="scene-name">{character.name}</h1>
         <p className="scene-role">{character.role}</p>
-        <p className="scene-line" aria-live="polite" aria-atomic="true">
+        <p id={lineId} className="scene-line" aria-live="polite" aria-atomic="true">
           <span key={index}>{line.text}</span>
         </p>
         <div className="scene-dots" aria-hidden="true">
@@ -75,7 +76,7 @@ export function ScenePlayer({ scene, character, onDone }: Props) {
             <span key={i} className={i === index ? 'on' : i < index ? 'past' : ''} />
           ))}
         </div>
-        <button type="button" className="mission-btn scene-next" ref={nextRef}>
+        <button type="button" className="mission-btn scene-next" ref={nextRef} aria-describedby={lineId}>
           {last ? strings.scene.done : strings.scene.next}
         </button>
       </div>

@@ -120,8 +120,11 @@
   padding-left: 1.1rem;
   font-size: 0.85rem;
 }
-.career-sources a {
-  color: var(--harbour);
+/* Harbour blue is too pale on the sand card (below 4.5:1), so the links are ink and underlined. */
+.career-sources a:link,
+.career-sources a:visited {
+  color: var(--ink);
+  text-decoration: underline;
   overflow-wrap: anywhere;
 }
 .career a:focus-visible,

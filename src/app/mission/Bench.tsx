@@ -196,9 +196,8 @@ export function Bench({ mission, bench, dispatch, years, sky, controls, coach }:
                 <span aria-hidden="true" className="metal-name">
                   {cap(name(m))}
                 </span>
-                <span aria-hidden="true" className="metal-symbol">
-                  {m}
-                </span>
+                {/* The symbol is drawn from data-symbol, so the button's visible text is just the name its label says. */}
+                <span aria-hidden="true" className="metal-symbol" data-symbol={m} />
               </button>
             </li>
           ))}
