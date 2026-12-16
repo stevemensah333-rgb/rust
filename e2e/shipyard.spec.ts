@@ -394,6 +394,41 @@ test('a wrong explanation shows the hint and stays; the right one moves on', asy
   await expect(page.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible()
 })
 
+// Review fix: a step change unmounts the button that had focus, so focus must land on the new heading.
+test('every step change puts focus on the new heading, so keyboard and screen-reader users keep their place', async ({ page }) => {
+  const press = async (name: string | RegExp) => {
+    await page.getByRole('button', { name }).focus()
+    await page.keyboard.press('Enter')
+  }
+  const headingFocused = async (name: string) => {
+    const h = page.getByRole('heading', { level: 1, name })
+    await expect(h).toBeFocused()
+  }
+  await page.goto('#/mission/shipyard')
+  await press(/^Skip$/)
+  await headingFocused('Quick tour')
+  await press('Skip tutorial')
+  await headingFocused('Lab bench')
+  await buildPair(page, 'Steel', 'Copper')
+  await press('Next')
+  await headingFocused('Which metal will corrode?') // predict
+  await page.getByRole('radio', { name: 'Steel' }).check()
+  await press('Lock in my prediction')
+  await press('Next')
+  await headingFocused('Lab bench') // run
+  await press('See what happened')
+  await headingFocused('What happened')
+  await press('Explain it')
+  await headingFocused('Explain what you saw')
+  await page.getByRole('radio', { name: /^Steel is more active/ }).check()
+  await press('Check')
+  await expect(page.getByText('Question 2 of 2')).toBeVisible()
+  await headingFocused('Explain what you saw')
+  await page.getByRole('radio', { name: /^Through the metal wire/ }).check()
+  await press('Check')
+  await headingFocused('Fix the boat')
+})
+
 /** On the second explain question with the right answer to the first already given. */
 async function openSecondQuestion(page: Page) {
   await openObserve(page)

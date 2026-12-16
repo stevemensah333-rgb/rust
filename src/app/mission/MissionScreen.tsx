@@ -185,6 +185,17 @@ function MissionBody({
   useEffect(() => {
     if (state.step !== 'outcome') setFailureCardDone(false)
   }, [state.step])
+  // A step change removes the button that had focus, so focus moves to the new screen's heading.
+  // Not on first load, and not where the screen places focus itself: scenes (their Next button),
+  // the result card and the payoff (their own titles).
+  const screenKey = `${state.step}:${state.explainIndex}`
+  const lastScreen = useRef(screenKey)
+  useEffect(() => {
+    if (lastScreen.current === screenKey) return
+    lastScreen.current = screenKey
+    if (state.step === 'brief' || state.step === 'outcome' || state.step === 'payoff') return
+    document.querySelector<HTMLElement>('main h1')?.focus()
+  }, [screenKey, state.step])
 
   const scene = (sceneId: string, characterId: string, onDone: () => void) => {
     const sc = dialogue.find((d) => d.id === sceneId)
