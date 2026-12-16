@@ -16,6 +16,7 @@ export function useRestore({ target, reducedMotion, onDone }: Options): { id: To
   useEffect(() => {
     doneRef.current = onDone
   })
+  const doneFor = useRef<TownStructureId | null>(null)
   const [level, setLevel] = useState<{ id: TownStructureId; level: number } | null>(null)
   const id = target?.structure.id
   const from = target?.structure.unsolvedLevel
@@ -30,6 +31,8 @@ export function useRestore({ target, reducedMotion, onDone }: Options): { id: To
     const finish = () => {
       if (cancelled) return
       setLevel({ id, level: 0 })
+      if (doneFor.current === id) return
+      doneFor.current = id
       doneRef.current()
     }
     if (reducedMotion) {
