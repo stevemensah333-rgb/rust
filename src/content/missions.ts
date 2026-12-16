@@ -1,3 +1,51 @@
 import type { Mission } from './types'
 
-export const missions: Mission[] = []
+export const missions: Mission[] = [
+  {
+    id: 'shipyard',
+    structure: 'shipyard',
+    title: 'The shipyard',
+    priority: 'core',
+    ckitTopic: 'Activity series, galvanic corrosion',
+    briefSceneId: 'shipyard-brief',
+    successSceneId: 'shipyard-success',
+    failureSceneId: 'shipyard-failure',
+    prediction: { id: 'shipyard-anode', prompt: 'Which metal will corrode?', galvanicPair: ['Fe', 'Cu'] },
+    explainQuestionIds: ['shipyard-why-steel', 'shipyard-electrons'],
+    // Game value: how much steel loss the bench strip can take before it counts as eaten through.
+    bench: { stripAllowanceUm: 100 },
+    fix: {
+      // Game values (not science): tuned so aluminium or magnesium within budget survives 20 years,
+      // zinc needs more than the budget, and paint alone fails. Checked in shipyard.test.ts.
+      budget: 200,
+      designLifeYears: 20,
+      environment: {
+        kind: 'seawater',
+        temperatureC: {
+          value: 25,
+          unit: '°C',
+          source: 'PLACEHOLDER: no cited Gulf of Guinea sea temperature yet; 25 °C is the model reference',
+          placeholder: true,
+        },
+      },
+      // Game values: the stern plating near the propeller.
+      hullAreaM2: 4,
+      partner: { metal: 'Cu', areaM2: 1 },
+      allowanceUm: {
+        value: 1000,
+        unit: 'µm',
+        source: 'PLACEHOLDER: hull corrosion allowance; no source in science-sources.md',
+        placeholder: true,
+      },
+      options: [
+        { id: 'zinc', kind: 'anodes', metal: 'Zn', massKg: 25, costEach: 60, maxCount: 4 },
+        { id: 'aluminium', kind: 'anodes', metal: 'Al', massKg: 10, costEach: 40, maxCount: 4 },
+        { id: 'magnesium', kind: 'anodes', metal: 'Mg', massKg: 22, costEach: 60, maxCount: 4 },
+        { id: 'paint', kind: 'paint', cost: 30, scratch: { widthMm: 1, areaFraction: 0.001 } },
+      ],
+    },
+    careerCardId: 'marine-engineer',
+    mentorId: 'mentor',
+    crewId: 'marine-engineer',
+  },
+]

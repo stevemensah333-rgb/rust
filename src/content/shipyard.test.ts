@@ -1,0 +1,125 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { galvanicCouple } from '../sim/potentials'
+import { type Scenario, simulateSteel } from '../sim/simulate'
+import { careers } from './careers'
+import { characters } from './characters'
+import { dialogue } from './dialogue'
+import { lessonPlans } from './lessonPlans'
+import { missions } from './missions'
+import { quiz } from './quiz'
+import { simulation } from './simulation'
+import type { FixOption } from './types'
+import { validateContent } from './validate'
+
+const doc = readFileSync('docs/science-sources.md', 'utf8')
+const m = missions.find((x) => x.id === 'shipyard')
+if (!m) throw new Error('shipyard mission missing')
+const fix = m.fix
+
+const base = (): Scenario => ({
+  environment: { kind: fix.environment.kind, temperatureC: fix.environment.temperatureC.value },
+  coating: { kind: 'none' },
+  protection: { kind: 'none' },
+  steelAreaM2: fix.hullAreaM2,
+  galvanicPartner: fix.partner,
+})
+
+/** A fix survives when the steel keeps within its allowance and the anodes last the whole design life. */
+const fails = (s: Scenario) => {
+  const r = simulateSteel(s, fix.designLifeYears)
+  const anodesRanOut = r.anodesUsedUpAtYears !== null && r.anodesUsedUpAtYears < fix.designLifeYears
+  return r.lossUm >= fix.allowanceUm.value || anodesRanOut
+}
+
+/** Every choice of option: anodes of each count from 1 to maxCount, or paint. */
+function choices(): { label: string; cost: number; scenario: Scenario }[] {
+  return fix.options.flatMap((o: FixOption): { label: string; cost: number; scenario: Scenario }[] => {
+    if (o.kind === 'paint') {
+      return [{ label: o.id, cost: o.cost, scenario: { ...base(), coating: { kind: 'paint' as const, scratch: o.scratch } } }]
+    }
+    return Array.from({ length: o.maxCount }, (_, i) => ({
+      label: `${o.id} x${i + 1}`,
+      cost: o.costEach * (i + 1),
+      scenario: {
+        ...base(),
+        protection: { kind: 'sacrificial' as const, metal: o.metal, count: i + 1, massKg: o.massKg },
+      },
+    }))
+  })
+}
+
+describe('shipyard content', () => {
+  it('passes validateContent', () => {
+    expect(validateContent({ missions, dialogue, quiz, lessonPlans, simulation, characters, careers })).toEqual([])
+  })
+
+  it('has the shipyard mission with brief, success and failure scenes', () => {
+    expect(m.structure).toBe('shipyard')
+    expect(m.priority).toBe('core')
+    for (const id of [m.briefSceneId, m.successSceneId, m.failureSceneId]) {
+      expect(dialogue.some((d) => d.id === id)).toBe(true)
+    }
+  })
+
+  it('graded prediction is steel vs copper, and the engine says steel is the anode', () => {
+    expect(m.prediction.galvanicPair).toEqual(['Fe', 'Cu'])
+    const c = galvanicCouple('Fe', 'Cu')
+    expect(c.anode).toBe('Fe')
+    expect(c.cathode).toBe('Cu')
+  })
+
+  it('doing nothing fails within the design life', () => {
+    expect(fails(base())).toBe(true)
+    const yearsToFail = [1, 2, 5, 10, 15, 19].find((y) => simulateSteel(base(), y).lossUm >= fix.allowanceUm.value)
+    expect(yearsToFail).toBeDefined()
+  })
+
+  it('paint alone fails sooner than doing nothing (attack focuses on the scratch)', () => {
+    const paint = fix.options.find((o) => o.kind === 'paint')
+    expect(paint).toBeDefined()
+    if (paint?.kind !== 'paint') return
+    const painted = { ...base(), coating: { kind: 'paint' as const, scratch: paint.scratch } }
+    for (const y of [1, 5, 10]) {
+      expect(simulateSteel(painted, y).lossUm).toBeGreaterThan(simulateSteel(base(), y).lossUm)
+    }
+  })
+
+  it('at least one fix within budget survives 20 years', () => {
+    expect(choices().some((c) => c.cost <= fix.budget && !fails(c.scenario))).toBe(true)
+  })
+
+  it('some surviving fix costs more than the budget, so overspending is possible', () => {
+    const surviving = choices().filter((c) => !fails(c.scenario))
+    expect(Math.min(...surviving.map((c) => c.cost))).toBeLessThanOrEqual(fix.budget)
+    expect(surviving.some((c) => c.cost > fix.budget)).toBe(true)
+  })
+
+  it('aluminium and magnesium work within budget, but cheap zinc alone does not', () => {
+    const ok = (prefix: string) => choices().some((c) => c.label.startsWith(prefix) && c.cost <= fix.budget && !fails(c.scenario))
+    expect(ok('aluminium')).toBe(true)
+    expect(ok('magnesium')).toBe(true)
+    expect(ok('zinc')).toBe(false)
+  })
+
+  it('zinc can work if the player overspends', () => {
+    expect(choices().some((c) => c.label.startsWith('zinc') && c.cost > fix.budget && !fails(c.scenario))).toBe(true)
+  })
+
+  it('every zinc choice within budget fails', () => {
+    const zinc = choices().filter((c) => c.label.startsWith('zinc') && c.cost <= fix.budget)
+    expect(zinc.every((c) => fails(c.scenario))).toBe(true)
+  })
+
+  it('every career-card source URL is in docs/science-sources.md', () => {
+    const urls = careers.flatMap((c) => c.sources)
+    expect(urls.length).toBeGreaterThanOrEqual(3)
+    for (const url of urls) expect(doc, url).toContain(url)
+  })
+
+  it('characters use skin tones outside the rust ramp', () => {
+    const rust = ['#E8A15B', '#C8632A', '#8A3A1C', '#4A2312']
+    for (const c of characters) expect(rust).not.toContain(c.skin.toUpperCase())
+    expect(new Set(characters.map((c) => c.skin)).size).toBe(characters.length)
+  })
+})

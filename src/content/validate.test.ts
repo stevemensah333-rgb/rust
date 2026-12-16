@@ -4,10 +4,23 @@ import { lessonPlans } from './lessonPlans'
 import { missions } from './missions'
 import { quiz } from './quiz'
 import { simulation } from './simulation'
-import type { DialogueScene, LessonPlan, MetalId, Mission, QuizQuestion } from './types'
+import { careers } from './careers'
+import { characters } from './characters'
+import type { CareerCard, Character, DialogueScene, LessonPlan, MetalId, Mission, QuizQuestion } from './types'
 import { type ContentBundle, validateContent } from './validate'
 
-const shipped: ContentBundle = { missions, dialogue, quiz, lessonPlans, simulation }
+const shipped: ContentBundle = { missions, dialogue, quiz, lessonPlans, simulation, characters, careers }
+
+const character = (id: string): Character => ({ id, name: id, role: 'Engineer', skin: '#6A4532' })
+const card: CareerCard = {
+  id: 'card',
+  characterId: 'crew',
+  role: 'Engineer',
+  dayToDay: 'x',
+  studied: 'x',
+  fact: 'x',
+  sources: [],
+}
 
 const empty = (): ContentBundle => ({
   missions: [],
@@ -15,6 +28,8 @@ const empty = (): ContentBundle => ({
   quiz: [],
   lessonPlans: [],
   simulation: structuredClone(simulation),
+  characters: [character('mentor'), character('crew')],
+  careers: [card],
 })
 
 const scene = (id: string): DialogueScene => ({
@@ -32,6 +47,21 @@ const mission = (id: string, briefSceneId = 'brief'): Mission => ({
   briefSceneId,
   successSceneId: 'success',
   failureSceneId: 'failure',
+  prediction: { id: 'p', prompt: 'Which metal will corrode?', galvanicPair: ['Fe', 'Cu'] },
+  explainQuestionIds: [],
+  bench: { stripAllowanceUm: 100 },
+  fix: {
+    budget: 100,
+    designLifeYears: 20,
+    environment: { kind: 'seawater', temperatureC: { value: 25, unit: '°C', source: 'PLACEHOLDER: x', placeholder: true } },
+    hullAreaM2: 4,
+    partner: { metal: 'Cu', areaM2: 1 },
+    allowanceUm: { value: 1000, unit: 'µm', source: 'PLACEHOLDER: x', placeholder: true },
+    options: [],
+  },
+  careerCardId: 'card',
+  mentorId: 'mentor',
+  crewId: 'crew',
 })
 
 const scenes = [scene('brief'), scene('success'), scene('failure')]
@@ -116,5 +146,86 @@ describe('validateContent', () => {
       'Quiz question "q1" uses unconfirmed pair Sn–Cu',
       'Quiz question "q2" uses unconfirmed pair Cu–Sn',
     ])
+  })
+
+  const withMission = (m: Mission, extra: Partial<ContentBundle> = {}): ContentBundle => ({
+    ...empty(),
+    dialogue: scenes,
+    missions: [m],
+    ...extra,
+  })
+  const q = (id: string, over: Partial<QuizQuestion> = {}): QuizQuestion => ({
+    id,
+    missionId: 'm1',
+    prompt: 'Why?',
+    choices: [
+      { id: 'a', text: 'A' },
+      { id: 'b', text: 'B' },
+    ],
+    correctChoiceId: 'a',
+    hint: 'Look again.',
+    galvanicPair: null,
+    ...over,
+  })
+
+  it('rejects a prediction on an unconfirmed pair or a pair with no anode', () => {
+    const pred = (galvanicPair: [MetalId, MetalId]) => ({ ...mission('m1'), prediction: { id: 'p', prompt: 'x', galvanicPair } })
+    expect(validateContent(withMission(pred(['Fe', 'Cu'])))).toEqual([])
+    const sn = validateContent(withMission(pred(['Sn', 'Cu'])))
+    expect(sn).toHaveLength(1)
+    expect(sn[0]).toContain('unconfirmed')
+    const same = validateContent(withMission(pred(['Fe', 'Fe'])))
+    expect(same).toHaveLength(1)
+    expect(same[0]).toContain('no anode')
+  })
+
+  it('rejects a scene with more than three lines', () => {
+    const long: DialogueScene = {
+      id: 'brief',
+      characterId: 'mentor',
+      lines: Array.from({ length: 4 }, () => ({ text: 'Hi.', expression: 'neutral' as const })),
+    }
+    const c = { ...withMission(mission('m1')), dialogue: [long, scene('success'), scene('failure')] }
+    const problems = validateContent(c)
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('"brief"')
+  })
+
+  it('rejects a scene whose character does not exist', () => {
+    const c = { ...withMission(mission('m1')), dialogue: [{ ...scene('brief'), characterId: 'ghost' }, scene('success'), scene('failure')] }
+    expect(validateContent(c).join(' ')).toContain('ghost')
+  })
+
+  it('rejects an explain question with no hint, or one that does not exist', () => {
+    const m = { ...mission('m1'), explainQuestionIds: ['e1', 'e2', 'e3'] }
+    const c = withMission(m, { quiz: [q('e1'), q('e2', { hint: null })] })
+    const problems = validateContent(c)
+    expect(problems).toHaveLength(2)
+    expect(problems.join(' ')).toContain('"e2"')
+    expect(problems.join(' ')).toContain('"e3"')
+  })
+
+  it('rejects a quiz answer that is not one of its choices', () => {
+    const problems = validateContent({ ...empty(), missions: [], quiz: [q('bad', { missionId: null, correctChoiceId: 'z' })] })
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('"bad"')
+  })
+
+  it('rejects a missing career card or character', () => {
+    const m = { ...mission('m1'), careerCardId: 'nope', mentorId: 'nobody', crewId: 'crew' }
+    const problems = validateContent(withMission(m))
+    expect(problems).toHaveLength(2)
+    expect(problems.join(' ')).toContain('nope')
+    expect(problems.join(' ')).toContain('nobody')
+    const badCard = { ...empty(), careers: [{ ...card, characterId: 'ghost' }] }
+    expect(validateContent(badCard).join(' ')).toContain('ghost')
+  })
+
+  it('rejects a placeholder in mission physical values that does not say PLACEHOLDER', () => {
+    const m = mission('m1')
+    m.fix.allowanceUm = { value: 1000, unit: 'µm', source: 'a guess', placeholder: true }
+    const problems = validateContent(withMission(m))
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('allowanceUm')
   })
 })

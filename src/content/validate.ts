@@ -1,5 +1,5 @@
 import { isUnconfirmedPair } from '../sim/potentials'
-import type { DialogueScene, LessonPlan, Mission, QuizQuestion, SimulationValues } from './types'
+import type { CareerCard, Character, DialogueScene, LessonPlan, Mission, QuizQuestion, SimulationValues } from './types'
 
 export interface ContentBundle {
   missions: Mission[]
@@ -7,7 +7,11 @@ export interface ContentBundle {
   quiz: QuizQuestion[]
   lessonPlans: LessonPlan[]
   simulation: SimulationValues
+  characters: Character[]
+  careers: CareerCard[]
 }
+
+const MAX_SCENE_LINES = 3
 
 function duplicateIds(kind: string, items: { id: string }[]): string[] {
   const seen = new Set<string>()
@@ -46,6 +50,19 @@ function sourceProblems(node: unknown, path: string, covered: boolean): string[]
   return problems
 }
 
+/** Any placeholder number in a mission's physical values must say PLACEHOLDER in its source. */
+function placeholderProblems(node: unknown, path: string): string[] {
+  if (Array.isArray(node)) return node.flatMap((n, i) => placeholderProblems(n, `${path}[${i}]`))
+  if (typeof node !== 'object' || node === null) return []
+  const o = node as Record<string, unknown>
+  const problems: string[] = []
+  if (o.placeholder === true && !(typeof o.source === 'string' && o.source.startsWith('PLACEHOLDER'))) {
+    problems.push(`Mission value ${path} is a placeholder but its source doesn't start with "PLACEHOLDER"`)
+  }
+  for (const [key, value] of Object.entries(o)) problems.push(...placeholderProblems(value, `${path}.${key}`))
+  return problems
+}
+
 /** Checks content for broken references and unsourced numbers. Returns one sentence per problem. */
 export function validateContent(c: ContentBundle): string[] {
   const problems = [
@@ -53,13 +70,56 @@ export function validateContent(c: ContentBundle): string[] {
     ...duplicateIds('scene', c.dialogue),
     ...duplicateIds('quiz question', c.quiz),
     ...duplicateIds('lesson plan', c.lessonPlans),
+    ...duplicateIds('character', c.characters),
+    ...duplicateIds('career card', c.careers),
   ]
   const sceneIds = new Set(c.dialogue.map((s) => s.id))
   const missionIds = new Set(c.missions.map((m) => m.id))
+  const characterIds = new Set(c.characters.map((x) => x.id))
+  const careerIds = new Set(c.careers.map((x) => x.id))
+  const quizById = new Map(c.quiz.map((q) => [q.id, q]))
+
+  for (const s of c.dialogue) {
+    if (s.lines.length > MAX_SCENE_LINES) {
+      problems.push(`Scene "${s.id}" has ${s.lines.length} lines, and the most allowed is ${MAX_SCENE_LINES}`)
+    }
+    if (!characterIds.has(s.characterId)) problems.push(`Scene "${s.id}" points at missing character "${s.characterId}"`)
+  }
+  for (const card of c.careers) {
+    if (!characterIds.has(card.characterId)) {
+      problems.push(`Career card "${card.id}" points at missing character "${card.characterId}"`)
+    }
+  }
 
   for (const m of c.missions) {
     for (const sceneId of [m.briefSceneId, m.successSceneId, m.failureSceneId]) {
       if (!sceneIds.has(sceneId)) problems.push(`Mission "${m.id}" points at missing scene "${sceneId}"`)
+    }
+  }
+  for (const m of c.missions) {
+    if (!careerIds.has(m.careerCardId)) problems.push(`Mission "${m.id}" points at missing career card "${m.careerCardId}"`)
+    for (const [role, id] of [
+      ['mentor', m.mentorId],
+      ['crew', m.crewId],
+    ] as const) {
+      if (!characterIds.has(id)) problems.push(`Mission "${m.id}" points at missing ${role} character "${id}"`)
+    }
+    const [a, b] = m.prediction.galvanicPair
+    if (a === b) {
+      problems.push(`Mission "${m.id}" prediction ${a}–${b} has no anode, because both metals are the same`)
+    } else if (isUnconfirmedPair(a, b, c.simulation)) {
+      problems.push(`Mission "${m.id}" prediction uses unconfirmed pair ${a}–${b}`)
+    }
+    for (const qid of m.explainQuestionIds) {
+      const q = quizById.get(qid)
+      if (!q) problems.push(`Mission "${m.id}" points at missing explain question "${qid}"`)
+      else if (!q.hint) problems.push(`Explain question "${qid}" has no hint`)
+    }
+    problems.push(...placeholderProblems(m.fix, `${m.id}.fix`))
+  }
+  for (const q of c.quiz) {
+    if (!q.choices.some((ch) => ch.id === q.correctChoiceId)) {
+      problems.push(`Quiz question "${q.id}" has an answer that is not one of its choices`)
     }
   }
   for (const q of c.quiz) {
