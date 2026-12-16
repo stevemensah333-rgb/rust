@@ -76,7 +76,7 @@ export const strings = {
     live: {
       running: (metal: string) =>
         `Atoms of ${metal} at the anode give up electrons and drift into the water as ions. The electrons run through the wire to the cathode. There they join oxygen and water to make hydroxide.`,
-      open: (metal: string) => `The circuit is open, so the ${metal} stays as solid metal and nothing dissolves.`,
+      open: (metal: string) => `The circuit is open, so no electrons flow through the wire to the other metal. The ${metal} still corrodes slowly on its own in salt water.`,
       still: (metal: string) => `A still picture: ${metal} ions leave the anode, electrons move through the wire, and hydroxide forms at the cathode.`,
     },
   },
