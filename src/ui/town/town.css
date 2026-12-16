@@ -201,13 +201,14 @@
 }
 
 /* The window onto the world. clip (not hidden) so focus can never scroll it
-   behind the translate; touch-action none so touch drags reach the pan code. */
+   behind the translate; touch-action pinch-zoom so one-finger drags reach the
+   pan code while two fingers still zoom the page (usePan stops the drag). */
 .town-viewport {
   position: absolute;
   inset: 0;
   overflow: hidden;
   overflow: clip;
-  touch-action: none;
+  touch-action: pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
   background: var(--harbour-left);

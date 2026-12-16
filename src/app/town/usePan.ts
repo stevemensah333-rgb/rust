@@ -32,6 +32,11 @@ export function safeOffset(next: Point, prev: Point): Point {
   return Number.isFinite(next.x) && Number.isFinite(next.y) ? next : prev
 }
 
+/** One frame of a glide, clamped to the view's size now (the window can be resized mid-glide). */
+export function glideStep(from: Point, to: Point, elapsedMs: number, world: Size, view: Size): Point {
+  return clampPan(glideOffset(from, to, elapsedMs), world, view)
+}
+
 export interface PanApi {
   offset: Point
   /** A callback ref, so a viewport that unmounts and mounts again (phone and back) is measured again. */
@@ -59,6 +64,8 @@ export function usePan(opts: { world: Size; reducedMotion: boolean; start?: Poin
   const draggedRef = useRef(false)
   const rafRef = useRef<number | null>(null)
   const dragRef = useRef<{ id: number; sx: number; sy: number; from: Point } | null>(null)
+  /** Pointers down on the viewport now, so a second finger can stop the drag. */
+  const pointersRef = useRef(new Set<number>())
 
   const apply = useCallback((next: Point) => {
     const safe = safeOffset(next, offsetRef.current)
@@ -121,7 +128,7 @@ export function usePan(opts: { world: Size; reducedMotion: boolean; start?: Poin
     const step = (now: number) => {
       // glideOffset clamps elapsed time at 0 (Firefox can pass a time before start).
       const elapsed = now - start
-      apply(glideOffset(from, to, elapsed))
+      apply(glideStep(from, to, elapsed, world, viewRef.current))
       rafRef.current = elapsed >= GLIDE_MS ? null : requestAnimationFrame(step)
     }
     rafRef.current = requestAnimationFrame(step)
@@ -129,6 +136,18 @@ export function usePan(opts: { world: Size; reducedMotion: boolean; start?: Poin
 
   const bind: PanApi['bind'] = {
     onPointerDown: (e) => {
+      // A new gesture starts with its primary pointer; forget any pointer whose up we never saw.
+      if (e.isPrimary) pointersRef.current.clear()
+      pointersRef.current.add(e.pointerId)
+      if (!e.isPrimary || pointersRef.current.size > 1) {
+        // Two fingers are a pinch: the browser zooms (touch-action: pinch-zoom), the town doesn't pan,
+        // and the gesture never counts as a tap on a place.
+        const d = dragRef.current
+        dragRef.current = null
+        if (d) try { e.currentTarget.releasePointerCapture(d.id) } catch { /* not captured */ }
+        draggedRef.current = true
+        return
+      }
       if (e.pointerType === 'mouse' && e.button !== 0) return
       cancelGlide()
       if (clearTimerRef.current !== null) clearTimeout(clearTimerRef.current)
@@ -153,15 +172,21 @@ export function usePan(opts: { world: Size; reducedMotion: boolean; start?: Poin
       apply(clampPan({ x: d.from.x - dx, y: d.from.y - dy }, world, viewRef.current))
     },
     onPointerUp: (e) => {
+      pointersRef.current.delete(e.pointerId)
       if (dragRef.current?.id === e.pointerId) {
         dragRef.current = null
         try { e.currentTarget.releasePointerCapture(e.pointerId) } catch { /* not captured */ }
         clearDragSoon()
+      } else if (pointersRef.current.size === 0 && draggedRef.current) {
+        clearDragSoon() // the last finger of a pinch
       }
     },
     onPointerCancel: (e) => {
+      pointersRef.current.delete(e.pointerId)
       if (dragRef.current?.id === e.pointerId) {
         dragRef.current = null
+        clearDragSoon()
+      } else if (pointersRef.current.size === 0 && draggedRef.current) {
         clearDragSoon()
       }
     },

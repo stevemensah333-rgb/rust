@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isDrag, keyDelta, panKeyDelta, safeOffset } from './usePan'
+import { glideStep, isDrag, keyDelta, panKeyDelta, safeOffset } from './usePan'
 
 describe('usePan helpers', () => {
   it('a pointer move under 6 px is a tap, not a drag', () => {
@@ -24,5 +24,12 @@ describe('usePan helpers', () => {
     expect(safeOffset({ x: NaN, y: 5 }, prev)).toBe(prev)
     expect(safeOffset({ x: 1, y: Infinity }, prev)).toBe(prev)
     expect(safeOffset({ x: 1, y: 2 }, prev)).toEqual({ x: 1, y: 2 })
+  })
+  it('a glide step stays inside the world for the view size now, even if the window was resized mid-glide', () => {
+    const world = { w: 1600, h: 900 }
+    // The glide was planned for a 1000 px view (to x = 600), then the view grew to 1300 px wide.
+    const view = { w: 1300, h: 700 }
+    const step = glideStep({ x: 0, y: 0 }, { x: 600, y: 200 }, 10_000, world, view)
+    expect(step).toEqual({ x: 300, y: 200 })
   })
 })
