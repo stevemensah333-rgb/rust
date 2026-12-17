@@ -165,7 +165,10 @@ test('builds steel–copper by dragging and the voltmeter reads 0.31–0.34 V', 
   await drag(page, page.getByRole('button', { name: 'Copper', exact: true }), page.getByRole('button', { name: /^Right slot/ }))
   await expect(page.getByRole('button', { name: 'Left slot: steel' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Right slot: copper' })).toBeVisible()
+  // Selection fills the bench, but Next correctly waits for a closed circuit.
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
   await page.getByRole('button', { name: 'Clip the wire to the left metal' }).click()
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()
   await page.getByRole('button', { name: 'Clip the wire to the right metal' }).click()
   await expectFeCuReading(page)
   await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
@@ -238,14 +241,16 @@ async function buildPair(page: Page, left: string, right: string) {
   await page.getByRole('button', { name: 'Clip the wire to the right metal' }).click()
 }
 
-/** Builds steel–copper, locks in a prediction and lands on the run step with the dial showing. */
+/** Builds steel–copper, submits a prediction with Next and lands on the run step. */
 async function openRun(page: Page, guess: 'Steel' | 'Copper' = 'Steel') {
   await openBench(page)
   await buildPair(page, 'Steel', 'Copper')
   await page.getByRole('button', { name: 'Next' }).click()
+  const next = page.getByRole('button', { name: 'Next' })
+  await expect(next).toBeDisabled()
   await page.getByRole('radio', { name: guess }).check()
-  await page.getByRole('button', { name: 'Lock in my prediction' }).click()
-  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(next).toBeEnabled()
+  await next.click()
   await expect(page.getByRole('slider', { name: 'Time in the water' })).toBeVisible()
 }
 
@@ -427,7 +432,6 @@ test('every step change puts focus on the new heading, so keyboard and screen-re
   await press('Next')
   await headingFocused('Which metal will corrode?') // predict
   await page.getByRole('radio', { name: 'Steel' }).check()
-  await press('Lock in my prediction')
   await press('Next')
   await headingFocused('Lab bench') // run
   await dial(page).focus()
@@ -1135,12 +1139,21 @@ const keyboard = (page: Page): Actor => ({
 const sceneNext = (page: Page) => page.locator('.scene-next')
 
 /** Plays the whole mission, brief to career card, asserting each step as it goes. */
-async function playMission(page: Page, who: Actor) {
+async function playMission(page: Page, who: Actor, startFromTown = false) {
   const h1 = (name: string) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
   const line = page.locator('[aria-live="polite"]')
 
+  if (startFromTown) {
+    await page.goto('#/')
+    await h1('Explore the town')
+    await expect(page.getByRole('region', { name: 'Welcome to Rust Coast' })).toBeVisible()
+    await who.press(page.getByRole('link', { name: 'Start at the shipyard' }))
+    await expect(page).toHaveURL(/#\/mission\/shipyard$/)
+  } else {
+    await page.goto('#/mission/shipyard')
+  }
+
   // Brief: three lines, then Done.
-  await page.goto('#/mission/shipyard')
   await expect(line).toContainText(LINE_1)
   await who.press(sceneNext(page))
   await expect(line).toContainText(LINE_2)
@@ -1166,11 +1179,12 @@ async function playMission(page: Page, who: Actor) {
   await expectFeCuReading(page)
   await who.press(page.getByRole('button', { name: 'Next' }))
 
-  // Predict.
+  // Predict: choosing an answer enables Next, which commits the prediction and advances.
+  const predictNext = page.getByRole('button', { name: 'Next' })
+  await expect(predictNext).toBeDisabled()
   await who.pick(page.getByRole('radio', { name: 'Steel' }))
-  await who.press(page.getByRole('button', { name: 'Lock in my prediction' }))
-  await expect(page.getByText(/^Locked in: steel/)).toBeVisible()
-  await who.press(page.getByRole('button', { name: 'Next' }))
+  await expect(predictNext).toBeEnabled()
+  await who.press(predictNext)
 
   // Run: turn time to about a year; the steel rusts.
   await expect(dial(page)).toBeVisible()
@@ -1224,6 +1238,17 @@ async function playMission(page: Page, who: Actor) {
   await expect(page.getByText('2 of 3 stars: solved, within budget')).toBeVisible()
   await expect.poll(() => savedStatus(page)).toBe('solved')
 }
+
+test('[first-visit-orientation] completes the whole shipyard workflow from town through restored town', async ({ page }) => {
+  test.setTimeout(60_000)
+  await playMission(page, pointer(page), true)
+  await page.getByRole('link', { name: 'Back to Explore' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Welcome to Rust Coast' })).toHaveCount(0)
+  const shipyard = page.locator('[data-structure="shipyard"]')
+  await expect(shipyard).toBeVisible()
+  await expect(shipyard).toHaveAttribute('aria-label', /Solved/)
+})
 
 test('full journey with a pointer: brief, tutorial, bench, predict, run, observe, dive, explain, fix, payoff', async ({ page }) => {
   test.setTimeout(40_000)
@@ -1331,9 +1356,8 @@ test('no axe violations (WCAG 2.1 AA) on every step', async ({ page }) => {
   await page.getByRole('button', { name: 'Next' }).click()
   await check('predict')
   await page.getByRole('radio', { name: 'Steel' }).check()
-  await page.getByRole('button', { name: 'Lock in my prediction' }).click()
-  await expect(page.getByText(/^Locked in: steel/)).toBeVisible()
-  await check('predict, locked in')
+  await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled()
+  await check('predict, answer selected')
   await page.getByRole('button', { name: 'Next' }).click()
   await check('run, morning')
   // Night sky: the dial at a night phase (0.02 of the dial is 0.8 of a day).

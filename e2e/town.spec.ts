@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
+import { ORIENTATION_DISMISSED_KEY } from '../src/app/town/firstVisit.ts'
 import { expect, seedProgress, test } from './helpers.ts'
 
 for (const [id, name] of [['bridge', 'The bridge'], ['pipeline', 'The pipeline']]) {
@@ -217,6 +218,166 @@ async function expectNoAxeViolations(page: Page, where: string) {
   const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)
   expect(summary, `axe violations at ${where}`).toEqual([])
 }
+
+const orientation = (page: Page) => page.getByRole('region', { name: 'Welcome to Rust Coast' })
+
+test.describe('first-visit orientation', () => {
+  test('[first-visit-orientation] guides a fresh visitor without hiding the town or teacher menu', async ({ page }) => {
+    await page.goto('#/')
+    await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+    await expect(region(page)).toBeVisible()
+    const cue = orientation(page)
+    await expect(cue).toBeVisible()
+    await expect(cue.getByRole('heading', { level: 2, name: 'Welcome to Rust Coast' })).toBeVisible()
+    await expect(cue).toContainText('I’m Engineer Ama. Help protect this town: investigate its rusty places, then choose a repair.')
+    await expect(cue.getByRole('link', { name: 'Start at the shipyard' })).toBeVisible()
+    await expect(cue.getByRole('button', { name: 'Explore on my own' })).toBeVisible()
+    expect(await cue.getAttribute('aria-modal')).toBeNull()
+    for (const name of [/^Shipyard\. /, /^Bridge\. /, /^Pipeline\. /]) await expect(region(page).getByRole('link', { name })).toBeVisible()
+
+    const card = (await cue.boundingBox())!
+    const sign = (await hotspot(page, 'shipyard').locator('.town-sign').boundingBox())!
+    const overlapsShipyardSign = card.x < sign.x + sign.width && card.x + card.width > sign.x && card.y < sign.y + sign.height && card.y + card.height > sign.y
+    expect(overlapsShipyardSign, 'Ama’s orientation leaves the first mission sign visible').toBe(false)
+    await expectNoAxeViolations(page, 'first-visit orientation open')
+
+    const menu = bar(page).getByRole('button', { name: 'Menu' })
+    await menu.click()
+    await expect(bar(page).getByRole('link', { name: 'Teacher' })).toBeVisible()
+  })
+
+  test('[first-visit-orientation] choosing Explore on my own dismisses and remembers the choice', async ({ page }) => {
+    await page.goto('#/')
+    const cue = orientation(page)
+    await expect(cue).toBeVisible()
+    await cue.getByRole('button', { name: 'Explore on my own' }).click()
+    await expect(cue).toHaveCount(0)
+    await expect(region(page)).toBeVisible()
+    await expect(page.getByRole('link', { name: /^Shipyard\. / }).first()).toBeVisible()
+    await expect(mentorLine(page)).toBeVisible()
+    expect(await page.evaluate((key) => localStorage.getItem(key), ORIENTATION_DISMISSED_KEY)).toBe('1')
+
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+    await expect(orientation(page)).toHaveCount(0)
+    await expect(region(page)).toBeVisible()
+    await expect(mentorLine(page)).toBeVisible()
+  })
+
+  test('[first-visit-orientation] Start at the shipyard opens the mission and keeps returning town clear', async ({ page }) => {
+    await page.goto('#/')
+    const cue = orientation(page)
+    await expect(cue).toBeVisible()
+    const start = cue.getByRole('link', { name: 'Start at the shipyard' })
+    await tabTo(page, start)
+    expect(await focusRingShows(page)).toBe(true)
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/#\/mission\/shipyard$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
+    await expect(orientation(page)).toHaveCount(0)
+    await page.getByRole('link', { name: 'Back to the town' }).click()
+    await expect(page).toHaveURL(/#\/$/)
+    await expect(orientation(page)).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeFocused()
+  })
+
+  test('[first-visit-orientation] direct mission deep links are not delayed or covered', async ({ page }) => {
+    await page.goto('#/mission/shipyard')
+    await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Welcome to Rust Coast' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Back to the town' })).toBeVisible()
+  })
+
+  test('[first-visit-orientation] is keyboard-accessible and does not trap focus', async ({ page }) => {
+    await page.goto('#/')
+    const cue = orientation(page)
+    const start = cue.getByRole('link', { name: 'Start at the shipyard' })
+    const explore = cue.getByRole('button', { name: 'Explore on my own' })
+    await tabTo(page, start)
+    expect(await focusRingShows(page)).toBe(true)
+    await page.keyboard.press('Tab')
+    await expect(explore).toBeFocused()
+    expect(await focusRingShows(page)).toBe(true)
+    await page.keyboard.press('Space')
+    await expect(cue).toHaveCount(0)
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement !== null && document.activeElement !== document.body)).toBe(true)
+  })
+
+  test('[first-visit-orientation] falls back to session storage when local storage is blocked', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new Error('blocked') } })
+    })
+    await page.goto('#/')
+    const cue = orientation(page)
+    await expect(cue).toBeVisible()
+    await cue.getByRole('button', { name: 'Explore on my own' }).click()
+    await expect(cue).toHaveCount(0)
+    expect(await page.evaluate((key) => sessionStorage.getItem(key), ORIENTATION_DISMISSED_KEY)).toBe('1')
+
+    await page.reload()
+    await expect(orientation(page)).toHaveCount(0)
+    await expect(region(page)).toBeVisible()
+  })
+
+  test('[first-visit-orientation] remains usable when both preference stores are blocked', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new Error('blocked') } })
+      Object.defineProperty(window, 'sessionStorage', { configurable: true, get: () => { throw new Error('blocked') } })
+    })
+    await page.goto('#/')
+    const cue = orientation(page)
+    await expect(cue).toBeVisible()
+    await cue.getByRole('button', { name: 'Explore on my own' }).click()
+    await expect(cue).toHaveCount(0)
+    await expect(region(page)).toBeVisible()
+    await expect(page.getByRole('link', { name: /^Shipyard\. / }).first()).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+    test('[first-visit-orientation] stays in the phone flow and its actions are touch-sized', async ({ page }) => {
+      await page.goto('#/')
+      const cue = orientation(page)
+      await expect(cue).toBeVisible()
+      await expect(region(page)).toHaveCount(0)
+      await expectNoAxeViolations(page, 'first-visit orientation on a phone')
+      const cueBox = (await cue.boundingBox())!
+      const cardsBox = (await page.locator('[data-card]').first().boundingBox())!
+      expect(cueBox.y + cueBox.height).toBeLessThanOrEqual(cardsBox.y)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+      const explore = cue.getByRole('button', { name: 'Explore on my own' })
+      const actionBox = (await explore.boundingBox())!
+      expect(actionBox.width).toBeGreaterThanOrEqual(44)
+      expect(actionBox.height).toBeGreaterThanOrEqual(44)
+      await page.touchscreen.tap(actionBox.x + actionBox.width / 2, actionBox.y + actionBox.height / 2)
+      await expect(cue).toHaveCount(0)
+      await expect(page.locator('[data-card]')).toHaveCount(5)
+    })
+  })
+
+  test.describe('with reduced motion', () => {
+    test.use({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' })
+
+    test('[first-visit-orientation] has no motion-dependent content or running animation', async ({ page }) => {
+      await page.goto('#/')
+      const cue = orientation(page)
+      await expect(cue).toBeVisible()
+      const animations = await page.evaluate(() =>
+        document.getAnimations().filter((animation) => {
+          const target = (animation.effect as KeyframeEffect | null)?.target
+          return animation.playState === 'running' && target instanceof Element && target.closest('.town-mentor-orientation') !== null
+        }).length,
+      )
+      expect(animations).toBe(0)
+    })
+  })
+})
 
 test.describe('the town at 1366×768', () => {
   test.use({ viewport: { width: 1366, height: 768 } })

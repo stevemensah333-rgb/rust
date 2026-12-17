@@ -1,5 +1,37 @@
 # Progress
 
+## Current checkout baseline (17 December 2026)
+
+Branch `arena/5df84015-rust`, Node 24.24.0. This is fresh evidence for the current checkout, not a carry-forward from the earlier milestone log.
+
+- `npm ci`: 381 packages installed, 382 audited. The committed package files were unchanged. npm reported four moderate build-tool advisories and deprecated `glob@11.1.0`; no `--force` fix was applied.
+- `npm run typecheck`: passed. `npm test`: 45 files / 535 tests passed. Existing React test warnings remain for lowercase SVG `<clipPath />` casing in `src/ui/town/structures.test.ts`.
+- `npm run build`: PWA 827.2 KB of 5,120 KB; single file 838.8 KB of 5,120 KB; first-screen JS 154.1 KB gzip of 500 KB. Both build and budget checks passed.
+- `npm run test:e2e -- --list`: 129 tests discovered. There is no Playwright browser cache or system Chromium/Firefox/Edge here. The Playwright browser-list command also found no `.links` directory in its expected cache.
+- To exercise the browser suite anyway, an untracked temporary Chromium 158.0.8127.0 binary from `@sparticuz/chromium@158.0.1` was launched using a temporary config outside the repo. Playwright 1.66 expects Chromium 160.0.8195.19; the substitute uses serverless launch flags (including disabled web security), so this is a useful headless baseline, not a substitute for the managed-browser/cross-browser check. The browser-environment workaround itself changed no project source or package files.
+- Full Chromium E2E run on the lockfile-restored dependency tree: **129 passed** (7.9 minutes), covering PWA/offline, shipyard, town, single-file and update flows. An earlier diagnostic full run had two intermittent town failures (shipyard hotspot click during the restore hand-off; delayed mentor line after seeded progress). Both passed focused reruns, and the subsequent full run passed. Another earlier update-test error came from nested `npx` inheriting the outer Node-package command environment; the update test passed after cleaning that environment.
+- Firefox/Edge and Playwright-managed Chromium coverage remain outstanding. The cKit/teacher guide is expected on 18 December; expert, playtest, team eligibility and handoff confirmations remain external inputs, not verified here.
+
+## Task 2A: Town-first first-visit orientation (done 17 December 2026)
+
+Implementation follows the approved first-open decision in `docs/superpowers/specs/2026-12-13-rust-coast-design.md` §4. The town still opens immediately, with no splash/title, login or role-selection gate. Engineer Ama's compact orientation is separate from the existing roughly 60-second shipyard tutorial.
+
+- The orientation reuses the mentor surface: bottom-left over the desktop town, and in normal flow above the phone place cards. It has a visible heading, approved copy, a direct **Start at the shipyard** link and an **Explore on my own** button. Either action dismisses it; starting the mission returns to an unobstructed town.
+- Dismissal uses local storage, then session storage, then an in-memory fallback. Storage failures do not warn or block the town. Direct mission links bypass the orientation.
+- Automated coverage checks first/return visits, structure and teacher-menu availability, no overlap with the shipyard sign, mission navigation, persistence, both storage-failure fallbacks, keyboard Enter/Space and focus visibility, touch-sized phone controls, reduced motion, axe on desktop/phone, and offline rendering/dismissal.
+- `npm run typecheck`: passed. `npm test`: **46 files / 539 tests passed**; existing React warnings about lowercase SVG `<clipPath />` casing remain in `src/ui/town/structures.test.ts`.
+- `npm run build`: passed. PWA `dist/` 830.1 KB / 5,120 KB; single-file HTML 841.7 KB / 5,120 KB; first-screen JS 154.6 KB gzip / 500 KB.
+- Full E2E: **140/140 passed** in 8.8 minutes, including 11 first-visit/workflow tests. This used the same untracked temporary Chromium 158.0.8127.0 and temporary Playwright config described above—not the Playwright-managed Chromium 160 build or a cross-browser run. Firefox/Edge, managed Chromium, and manual real-device checks remain outstanding.
+- Reviewed fresh desktop and phone captures: `test-results/first-visit-town-after.png` and `test-results/first-visit-phone-after.png`. The shipyard CTA text is white on the dark button (computed `rgb(255, 255, 255)`); the phone view fits 390 px without horizontal overflow.
+
+## Shipyard selection-to-next workflow follow-up (17 December 2026)
+
+- On the mission prediction screen, selecting a radio choice previously left **Next** disabled until the student used a separate “Lock in my prediction” button. The prediction page now has one action: choosing a metal enables **Next**, and pressing it records the prediction and advances to the run. Practice predictions on non-mission pairs retain their separate lock-and-reveal behavior.
+- `e2e/shipyard.spec.ts` now checks that **Next** is disabled before a prediction and enabled immediately after selection. A full first-visit journey starts in town, uses Ama's shipyard link, completes the brief/tutorial, bench setup, prediction, run, observe/dive, explanations, fix and payoff, then returns to the restored town. Pointer and keyboard-only full journeys also cover the updated prediction step.
+- Final verification after this change: `npm run typecheck` passed; `npm test` **46 files / 539 tests passed**; `npm run build` passed (PWA 830.1 KB, single-file 841.7 KB, first-screen JS 154.6 KB gzip); full E2E **140/140 passed** in 8.8 minutes. Existing SVG `<clipPath />` test warnings remain. The temporary-browser and cross-browser caveat above still applies.
+
+This closes the isolated first-visit orientation and shipyard selection-to-next workflow follow-up. The bridge/pipeline missions, teacher/student workflow, science and cKit review, external confirmations, real-device checks and submission package remain outstanding as listed in the completion plan.
+
 ## Milestone 1: Foundation (done 15 December 2026)
 
 Branch `m1-foundation`. Plan: `docs/superpowers/plans/2026-12-15-m1-foundation.md`.

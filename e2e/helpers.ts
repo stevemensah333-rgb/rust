@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test'
+import { ORIENTATION_DISMISSED_KEY } from '../src/app/town/firstVisit.ts'
 
 const NETWORK_PROTOCOLS = ['http:', 'https:', 'ws:', 'wss:']
 
@@ -19,7 +20,24 @@ export function isAllowedRequest(url: URL, serverOrigin: string | null): boolean
  * context (all pages and the service worker) and fails the test if any goes
  * to another site. The app must never load anything from the internet.
  */
-export const test = base.extend<{ foreignRequests: string[] }>({
+export const test = base.extend<{ foreignRequests: string[]; seedReturningVisit: void }>({
+  seedReturningVisit: [
+    async ({ page }, use, testInfo) => {
+      const orientationTest = testInfo.titlePath.some((part) => part.includes('[first-visit-orientation]'))
+      if (!orientationTest) {
+        // Most existing town journeys exercise the unobstructed returning-user view.
+        await page.addInitScript((key) => {
+          try {
+            localStorage.setItem(key, '1')
+          } catch {
+            // The app must still render if browser storage is blocked.
+          }
+        }, ORIENTATION_DISMISSED_KEY)
+      }
+      await use()
+    },
+    { auto: true },
+  ],
   foreignRequests: [
     async ({ context, baseURL }, use) => {
       const serverOrigin = baseURL ? new URL(baseURL).origin : null

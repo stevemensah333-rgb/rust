@@ -30,6 +30,7 @@ import { TownMentor } from '../town/TownMentor'
 import { usePan } from '../town/usePan'
 import { useRestore } from '../town/useRestore'
 import { restoreTarget, useTownProgress } from '../town/useTownProgress'
+import { dismissOrientation, orientationWasDismissed } from '../town/firstVisit'
 import { parseRestored } from '../router'
 import '../../ui/town/town.css'
 
@@ -114,6 +115,11 @@ function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): num
 export function TownScreen() {
   const progress = useTownProgress()
   const views = useMemo(() => structureViews(town, progress ?? []), [progress])
+  const [showOrientation, setShowOrientation] = useState(() => !orientationWasDismissed())
+  const dismissFirstVisit = useCallback(() => {
+    dismissOrientation()
+    setShowOrientation(false)
+  }, [])
   const kind = useViewportKind()
   const reducedMotion = useReducedMotion()
   const [message, setMessage] = useState('')
@@ -203,7 +209,11 @@ export function TownScreen() {
 
   const ambient = useMemo(() => <Ambient counts={town.ambient} reducedMotion={reducedMotion} />, [reducedMotion])
 
-  const mentor = progress === null ? null : <TownMentor which={mentorMoment(views)} size={full ? 80 : 56} />
+  const mentor = showOrientation ? (
+    <TownMentor which={mentorMoment(views)} size={full ? 80 : 56} orientation onDismiss={dismissFirstVisit} />
+  ) : progress === null ? null : (
+    <TownMentor which={mentorMoment(views)} size={full ? 80 : 56} />
+  )
 
   return (
     <main ref={mainRef} className={full ? 'town-screen town-full' : 'town-screen town-phone'} style={full && height !== undefined ? { height } : undefined}>
