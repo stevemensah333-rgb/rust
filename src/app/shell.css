@@ -111,6 +111,7 @@ body:has(.app-bar) {
 
 .app-bar-nav a:link,
 .app-bar-nav a:visited {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -156,6 +157,23 @@ body:has(.app-bar) {
 
   .app-bar-nav ul {
     padding-bottom: 2px;
+  }
+}
+
+/* Short landscape viewports (a phone held sideways, or a heavily zoomed
+   window): one row again, the nav scrolling sideways within it, so the
+   game screen under the bar keeps its height. */
+@media (max-height: 500px) {
+  .app-bar {
+    flex-wrap: nowrap;
+    padding-block: 0;
+  }
+
+  .app-bar-nav {
+    order: 0;
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 }
 
