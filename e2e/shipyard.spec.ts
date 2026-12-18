@@ -763,11 +763,14 @@ test('reopening a solved mission in the same session goes straight to the career
   await expect.poll(() => savedStep(page)).toBe('payoff')
   await expect.poll(() => savedStatus(page)).toBe('solved')
   await page.getByRole('link', { name: 'Back to Explore' }).click()
-  // The town first paints without places while IndexedDB loads; wait for the solved hotspot, then
-  // activate that structure specifically rather than the duplicate link in the Places list.
+  // The town first paints without places while IndexedDB loads. Confirm its saved state, then
+  // reopen through the regular Places link (the test is about persistence, not SVG hit testing).
   const shipyard = page.locator('[data-structure="shipyard"]')
   await expect(shipyard).toHaveAttribute('aria-label', /Solved/)
-  await shipyard.click()
+  const shipyardLink = page.locator('.town-places').getByRole('link', { name: /shipyard/i })
+  await shipyardLink.focus()
+  await expect(shipyardLink).toBeFocused()
+  await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#\/mission\/shipyard$/)
   await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('heading', { level: 1, name: 'The boat is restored' })).toHaveCount(0)
