@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exploreHref, missionHref, parseMissionId, parseMissionProfileId, parseRestored, parseRoute, readStudentProfileParam, routeHref, studentHref } from './router'
+import { exploreHref, missionHref, parseMissionId, parseMissionProfileId, parseRestored, parseRoute, parseStudentSection, readStudentProfileParam, routeHref, studentHref, studentSectionHref } from './router'
 
 describe('parseRoute', () => {
   // V2 §5.3: the root is the landing page; the town moved to `#/explore`.
@@ -78,5 +78,23 @@ describe('restored hand-off', () => {
   it('exploreHref builds the link', () => {
     expect(exploreHref('shipyard')).toBe('#/explore?restored=shipyard')
     expect(exploreHref()).toBe('#/explore')
+  })
+})
+
+describe('student hub sections', () => {
+  it.each([
+    ['#/student?section=experiments', 'experiments'],
+    ['#/student?section=notebook', 'notebook'],
+    ['#/student?section=recent', 'recent'],
+    ['#/student', null],
+    ['#/student?section=', null],
+    ['#/student?section=Nope', null],
+    ['#/explore?section=notebook', null],
+  ])('parseStudentSection(%s)', (hash, section) => {
+    expect(parseStudentSection(hash)).toBe(section)
+  })
+  it('builds hub links on the student route', () => {
+    expect(studentSectionHref('experiments')).toBe('#/student?section=experiments')
+    expect(parseRoute('#/student?section=notebook')).toBe('student')
   })
 })

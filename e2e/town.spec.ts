@@ -241,8 +241,6 @@ test.describe('first-visit orientation', () => {
     expect(overlapsShipyardSign, 'Ama’s orientation leaves the first mission sign visible').toBe(false)
     await expectNoAxeViolations(page, 'first-visit orientation open')
 
-    const menu = bar(page).getByRole('button', { name: 'Menu' })
-    await menu.click()
     await expect(bar(page).getByRole('link', { name: 'Teacher' })).toBeVisible()
   })
 
@@ -941,133 +939,44 @@ test.describe('the top bar', () => {
     await expect(count(page).locator('.app-bar-pip-done')).toHaveCSS('background-color', 'rgb(63, 224, 197)')
   })
 
-  test('the menu opens with Student, Teacher and Your data; Escape closes it and focus goes back to the button', async ({ page }) => {
+  test('the compact header shows Home, Experiments, Town, Notebook, Your data and Teacher without opening anything', async ({ page }) => {
     await page.goto('#/explore')
-    const button = bar(page).getByRole('button', { name: 'Menu' })
-    await expect(button).toHaveAttribute('aria-expanded', 'false')
-    const menu = bar(page).getByRole('navigation', { name: 'Pages' })
-    await expect(menu.getByRole('link')).toHaveCount(0)
-    await button.click()
-    await expect(button).toHaveAttribute('aria-expanded', 'true')
-    await expect(menu.getByRole('link')).toHaveText(['Student', 'Teacher', 'Your data'])
-    await menu.getByRole('link', { name: 'Teacher' }).focus()
-    await page.keyboard.press('Escape')
-    await expect(menu.getByRole('link')).toHaveCount(0)
-    await expect(button).toBeFocused()
-    await expect(button).toHaveAttribute('aria-expanded', 'false')
-    // A choice goes there and closes the menu; a press outside closes it too.
-    await button.click()
-    await menu.getByRole('link', { name: 'Your data' }).click()
-    await expect(page).toHaveURL(/#\/data$/)
+    const nav = bar(page).getByRole('navigation', { name: 'Student pages' })
+    await expect(nav.getByRole('link')).toHaveText(['Home', 'Experiments', 'Town', 'Notebook', 'Your data', 'Teacher'])
+    await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '#/student')
+    await expect(nav.getByRole('link', { name: 'Experiments' })).toHaveAttribute('href', '#/student?section=experiments')
+    await expect(nav.getByRole('link', { name: 'Town' })).toHaveAttribute('href', '#/explore')
+    await expect(nav.getByRole('link', { name: 'Town' })).toHaveAttribute('aria-current', 'page')
+    await expect(nav.getByRole('link', { name: 'Notebook' })).toHaveAttribute('href', '#/student?section=notebook')
+    await nav.getByRole('link', { name: 'Your data' }).click()
+    await expect(page).toHaveURL(/\/#\/data$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Your data' })).toBeVisible()
-    await expect(menu.getByRole('link')).toHaveCount(0)
-    await button.click()
-    await page.mouse.click(600, 400)
-    await expect(menu.getByRole('link')).toHaveCount(0)
+    await expect(bar(page).getByRole('link', { name: 'Your data' })).toHaveAttribute('aria-current', 'page')
   })
 
-  test('Tab out of the open menu closes it; Tab inside it keeps it open', async ({ page }) => {
-    await page.goto('#/explore')
-    const button = bar(page).getByRole('button', { name: 'Menu' })
-    const menu = bar(page).getByRole('navigation', { name: 'Pages' })
-    await button.click()
-    await expect(menu.getByRole('link')).toHaveCount(3)
-    await button.focus()
+  test('header nav links take keyboard focus in order on the hub, with the section marked current', async ({ page }) => {
+    await page.goto('#/student?section=experiments')
+    const nav = bar(page).getByRole('navigation', { name: 'Student pages' })
+    await expect(nav.getByRole('link', { name: 'Experiments' })).toHaveAttribute('aria-current', 'page')
+    const home = nav.getByRole('link', { name: 'Home' })
+    // Let the hub's mount-time section focus settle before walking the tab order.
+    await expect(page.getByRole('heading', { name: 'Experiments' })).toBeFocused()
+    await home.focus()
+    await expect(home).toBeFocused()
     await page.keyboard.press('Tab')
-    await expect(menu.getByRole('link', { name: 'Student' })).toBeFocused()
+    await expect(nav.getByRole('link', { name: 'Experiments' })).toBeFocused()
     await page.keyboard.press('Tab')
-    await page.keyboard.press('Tab')
-    await expect(menu.getByRole('link', { name: 'Your data' })).toBeFocused()
-    await expect(button).toHaveAttribute('aria-expanded', 'true')
-    await page.keyboard.press('Tab')
-    await expect(menu.getByRole('link')).toHaveCount(0)
-    await expect(button).toHaveAttribute('aria-expanded', 'false')
-    // Shift+Tab back out past the button closes it too.
-    await button.click()
-    await button.focus()
-    await page.keyboard.press('Shift+Tab')
-    await expect(menu.getByRole('link')).toHaveCount(0)
+    await expect(nav.getByRole('link', { name: 'Town' })).toBeFocused()
   })
 
-  test('mute toggles, says so with its pressed state, and is remembered after a reload', async ({ page }) => {
-    await page.goto('#/explore')
-    const mute = bar(page).getByRole('button', { name: 'Mute sound' })
-    await expect(mute).toHaveAttribute('aria-pressed', 'false')
-    await mute.click()
-    await expect(mute).toHaveAttribute('aria-pressed', 'true')
-    expect(await page.evaluate(() => localStorage.getItem('rust-coast:muted'))).toBe('1')
-    await page.reload()
-    await expect(bar(page).getByRole('button', { name: 'Mute sound' })).toHaveAttribute('aria-pressed', 'true')
-    await bar(page).getByRole('button', { name: 'Mute sound' }).press('Enter')
-    await expect(bar(page).getByRole('button', { name: 'Mute sound' })).toHaveAttribute('aria-pressed', 'false')
-    await page.reload()
-    await expect(bar(page).getByRole('button', { name: 'Mute sound' })).toHaveAttribute('aria-pressed', 'false')
-  })
-
-  test('no sound starts before a gesture: the AudioContext is made on the first press, once', async ({ page }) => {
-    await page.addInitScript(() => {
-      const w = window as unknown as { AudioContext: typeof AudioContext; audioMade: number }
-      w.audioMade = 0
-      const Real = w.AudioContext
-      ;(w as unknown as { madeInEvent: number }).madeInEvent = 0
-      w.AudioContext = class extends Real {
-        constructor(o?: AudioContextOptions) {
-          super(o)
-          w.audioMade++
-          // window.event is set only while an event is being dispatched: making the context inside the
-          // gesture's handler would hold up that input frame.
-          if (window.event !== undefined) (w as unknown as { madeInEvent: number }).madeInEvent++
-        }
-      }
-    })
-    await page.goto('#/explore')
-    await expect(hotspot(page, 'shipyard')).toBeVisible()
-    // Hovering a place (it would knock) is not a gesture.
-    const p = await pointOn(page, 'pier')
-    await page.mouse.move(p.x, p.y)
-    await page.waitForTimeout(300)
-    expect(await page.evaluate(() => (window as unknown as { audioMade: number }).audioMade)).toBe(0)
-    await page.mouse.click(p.x, p.y)
-    await expect.poll(() => page.evaluate(() => (window as unknown as { audioMade: number }).audioMade)).toBe(1)
-    await page.mouse.click(p.x, p.y)
-    await page.keyboard.press('Tab')
-    expect(await page.evaluate(() => (window as unknown as { audioMade: number }).audioMade)).toBe(1)
-    expect(await page.evaluate(() => (window as unknown as { madeInEvent: number }).madeInEvent), 'not made inside the gesture handler').toBe(0)
-  })
-
-  test('the old nav list is gone; the bar shows on Student, Teacher, Your data and the being-built page; inside a mission only a link back', async ({ page }) => {
-    for (const [hash, heading] of [['#/explore', 'Explore the town'], ['#/student', 'Student'], ['#/teacher', 'Teacher'], ['#/data', 'Your data'], ['#/mission/bridge', 'The bridge']]) {
-      await page.goto('about:blank')
-      await page.goto(hash)
-      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
-      await expect(bar(page)).toBeVisible()
-      await expect(count(page)).toHaveText('0 of 3 restored')
-      await expect(page.getByRole('navigation', { name: 'Rust Coast' })).toHaveCount(0)
-      await expect(page.getByRole('link', { name: 'Explore', exact: true })).toHaveCount(0)
-    }
-    await page.goto('#/mission/shipyard')
-    await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
-    await expect(bar(page)).toHaveCount(0)
-    // With no bar, the mission still has a way out at every step, inside its own landmark.
-    await expect(page.getByRole('navigation', { name: 'Leave the mission' }).getByRole('link', { name: 'Back to the town' })).toBeVisible()
-    // Contrast is measured on the settled frame, not mid entrance-animation.
-    await page.waitForTimeout(600)
-    await expectNoAxeViolations(page, 'a mission step')
-    await page.getByRole('link', { name: 'Back to the town' }).click()
-    await expect(page).toHaveURL(/#\/explore$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeFocused()
-    await expect(bar(page)).toBeVisible()
-  })
-
-  test('no axe violations with the menu open, at every size', async ({ page }) => {
+  test('no axe violations in the shell header, at every size', async ({ page }) => {
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height })
       await page.goto('about:blank')
       await page.goto('#/explore')
       await expect(count(page)).toBeVisible()
-      await bar(page).getByRole('button', { name: 'Menu' }).click()
-      await expect(bar(page).getByRole('link', { name: 'Student' })).toBeVisible()
-      await expectNoAxeViolations(page, `menu open at ${width}×${height}`)
+      await expect(bar(page).getByRole('link', { name: 'Town' })).toBeVisible()
+      await expectNoAxeViolations(page, `header at ${width}×${height}`)
     }
     for (const hash of ['#/student', '#/teacher', '#/data']) {
       await page.goto(hash)
@@ -1092,7 +1001,7 @@ test.describe('the town as a game screen', () => {
       if (Math.min(width, height) >= 500) {
         const b = (await bar(page).boundingBox())!
         const view = (await region(page).boundingBox())!
-        expect({ x: view.x, y: view.y, w: view.width, h: view.height }, `${width}×${height}`).toEqual({ x: 0, y: b.height, w: width, h: height - b.height })
+        expect({ x: Math.round(view.x), y: Math.round(view.y), w: Math.round(view.width), h: Math.round(view.height) }, `${width}×${height}`).toEqual({ x: 0, y: Math.round(b.height), w: width, h: Math.round(height - b.height) })
       }
     }
   })

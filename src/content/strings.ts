@@ -12,8 +12,15 @@ export const strings = {
     restored: 'restored',
     mute: 'Mute sound',
     menu: 'Menu',
-    /** The menu's landmark name (its button is "Menu"). */
+    /** The nav landmark name in the compact header. */
     pages: 'Pages',
+  },
+  shell: {
+    home: 'Home',
+    experiments: 'Experiments',
+    town: 'Town',
+    notebook: 'Notebook',
+    navAria: 'Student pages',
   },
   town: {
     title: 'Explore the town',
@@ -193,6 +200,33 @@ export const strings = {
     importFailed: 'This class pack could not be saved. Your existing data was not changed.',
     importReady: (name: string, count: number) => `${name}: ${count} student names and assigned work are ready to load.`,
     classPackLoaded: 'Class pack loaded. Choose your nickname or initials.'
+  },
+  hub: {
+    scenicCaption: 'The harbour town, from your field notebook. Places turn sound as their missions are solved.',
+    openTown: 'Open the town',
+    profileExplore: 'Explore profile · this device',
+    profileNotebook: (name: string) => `${name}’s notebook`,
+    recentKicker: 'Recent investigations',
+    recentTitle: 'Pick up where you left off',
+    recentEmptyTitle: 'No investigations yet',
+    recentEmptyBody: 'Start Experiment 3 at the shipyard bench — it takes a few minutes and saves as you go.',
+    catalogueKicker: 'The six investigations',
+    catalogueTitle: 'Experiments',
+    catalogueIntro:
+      'Every official cKit investigation, with the question it asks. Built benches link straight in; the rest are labelled honestly until they are built and tested.',
+    upcoming: 'Upcoming',
+    assignedOnly: 'Not assigned in your class pack',
+    notebookKicker: 'Saved evidence',
+    notebookTitle: 'Your notebook',
+    notebookIntro:
+      'Predictions you saved while investigating. A wrong prediction is evidence too — it tells you what to test next.',
+    notebookEmpty: 'Nothing recorded yet. Predictions from your investigations will be filed here.',
+    evidenceCorrect: 'Correct',
+    evidenceNotYet: 'Not yet',
+    evidenceAnswered: (metal: string) => `You answered ${metal}`,
+    evidenceQuestion: 'Prediction',
+    classKicker: 'Class pack · optional',
+    classTitle: 'Profiles and class packs',
   },
   teacher: {
     title: 'Teacher',

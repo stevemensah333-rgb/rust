@@ -1,0 +1,180 @@
+/* Student hub: field-notebook presentation over real saved state. Ruled
+   rows and the plate frame from the landing page, on shared tokens. */
+
+.student-page .hub-plate {
+  margin: 0 0 var(--space-6);
+  border: 2px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--sand-top);
+}
+.hub-plate-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+}
+.hub-plate-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-weight: 700;
+  line-height: var(--leading-body);
+}
+
+.hub-section {
+  margin-top: var(--space-8);
+}
+.hub-section h2 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 800;
+  line-height: var(--leading-display);
+  letter-spacing: -0.015em;
+}
+.hub-section h2:focus {
+  outline: none;
+}
+.hub-intro {
+  max-width: 44rem;
+  margin: 0 0 var(--space-5);
+  line-height: var(--leading-body);
+}
+.hub-profile-line {
+  margin: 0 0 var(--space-4);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.hub-empty-line {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* Recent investigations + catalogue: ruled index rows */
+.hub-rows,
+.hub-labs,
+.hub-evidence {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 4px double var(--ink);
+}
+.hub-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.hub-row h3,
+.hub-lab-main h3 {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 800;
+  line-height: 1.25;
+}
+.hub-row-q,
+.hub-lab-q {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+  line-height: var(--leading-body);
+}
+.hub-row-status,
+.hub-lab-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.hub-row-status svg,
+.hub-lab-status svg {
+  flex: none;
+  color: var(--action);
+}
+
+.hub-lab {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 13.5rem;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.hub-lab-num {
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  font-weight: 800;
+  color: var(--action);
+  line-height: 1;
+}
+.hub-lab-main p {
+  margin: 0 0 var(--space-1);
+  line-height: var(--leading-body);
+}
+.hub-lab-bench {
+  color: var(--ink-soft);
+}
+.hub-lab-town {
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+.hub-lab-action {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+.hub-lab-action .hub-lab-status {
+  margin: 0;
+}
+
+.hub-evidence-row {
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  line-height: var(--leading-body);
+}
+.hub-ev-ok {
+  color: var(--action);
+  font-weight: 700;
+}
+.hub-ev-not {
+  color: var(--damage-heavy);
+  font-weight: 700;
+}
+
+.hub-profile-card {
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 44rem) {
+  .hub-lab {
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .hub-lab-action {
+    grid-column: 2;
+  }
+  .hub-row {
+    grid-template-columns: 1fr;
+  }
+  .hub-row .rc-btn {
+    justify-self: start;
+  }
+  .hub-plate-cap {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

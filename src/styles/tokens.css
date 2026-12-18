@@ -66,4 +66,85 @@
   --outline: 3px;
   --radius: 10px;
   --focus-ring: 0 0 0 4px var(--paper), 0 0 0 8px var(--ink);
+
+  /* Semantic layer — meanings built on the palette above (formalised from
+     the Candidate B landing). Prefer these in components; reach for raw
+     palette only for scenery/materials. Every text pairing is AA-checked
+     in palette.ts/contrast.test.ts. */
+  --bg: var(--notebook);
+  --surface: var(--paper);
+  --surface-sunken: var(--notebook);
+  --ink-soft: #2c475b; /* ink at 88% over notebook, composited to a solid */
+  --line: rgb(16 42 60 / 0.18);
+  --line-strong: rgb(16 42 60 / 0.5);
+  --action: var(--harbour-right);
+  --action-hover: var(--harbour);
+  --action-ink: var(--paper);
+  --focus: var(--ink);
+  --focus-width: 3px;
+  --danger: var(--rust-4);
+  --danger-ink: var(--paper);
+
+  /* Materials and scenery, by meaning */
+  --metal: var(--galvanized);
+  --metal-top: var(--steel-top);
+  --metal-left: var(--steel-left);
+  --metal-right: var(--steel-right);
+  --scenery: var(--paint-violet);
+  --scenery-top: var(--paint-violet-top);
+  --scenery-right: var(--paint-violet-right);
+
+  /* Rust damage progression: fresh → severe. Rust colours mean corrosion
+     only — never use them for actions, focus or decoration. */
+  --damage-fresh: var(--rust-1);
+  --damage-mild: var(--rust-2);
+  --damage-heavy: var(--rust-3);
+  --damage-severe: var(--rust-4);
+
+  /* Zinc protection: the anode/protection accent and its verified ink text. */
+  --protection: var(--zinc-spark);
+  --protection-ink: var(--ink);
+
+  /* Spacing (4px grid) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+  --space-10: 4rem;
+
+  /* Radius: --radius (10px) is the chunky game shape; --radius-sm is the
+     flat editorial shape (landing, dialogs, fields). */
+  --radius-sm: 3px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* Borders and shadows */
+  --border-control: var(--outline) solid var(--ink);
+  --border-hairline: 1px solid var(--line);
+  --shadow-lift: 0 4px 0 var(--ink);
+  --shadow-dialog: 0 16px 48px rgb(16 42 60 / 0.35);
+
+  /* Motion: transform/opacity only, short; reduced-motion disables them */
+  --motion-fast: 80ms;
+  --motion-base: 160ms;
+  --motion-slow: 320ms;
+  --ease-out: ease-out;
+
+  /* Controls: at least 44px tall (WCAG target size) */
+  --control-h: 3rem;
+  --control-h-sm: 2.85rem;
+
+  /* Breakpoints — informational tokens: custom properties are not valid
+     inside @media, so mirror these values in media queries.
+     phone ≤44rem (704px) · tablet ≤64rem (1024px) · wide ≥80rem (1280px) */
+  --bp-phone: 44rem;
+  --bp-tablet: 64rem;
+  --bp-wide: 80rem;
+
+  /* Layers */
+  --z-sticky: 50;
+  --z-dialog: 100;
 }

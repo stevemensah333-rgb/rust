@@ -544,3 +544,59 @@ in the same PR as its tests; (3) Experiments 4, 2, 6, 5 in proposal order.
 Each step: typecheck + unit tests + build budgets locally, full e2e/axe in
 CI, merge only when green. Blockers: none for the plan; local browser E2E
 remains unavailable in-sandbox (CI covers it).
+
+### Design tokens + shared components formalised (2026-12-18)
+
+Candidate B's visual language became the shared system, additively and
+without disturbing working screens: `tokens.css` gained a semantic layer
+(--bg/--surface/--ink-soft/--line, --action/--action-hover from harbour-dark,
+--focus, --metal, --scenery, --damage-fresh→severe aliased to the rust ramp —
+rust still means corrosion only — --protection zinc, --danger; plus spacing
+4px grid, radius-sm/lg/full, border/shadow scales, motion durations, control
+heights ≥44px, documented breakpoints 44/64/80rem and z-index). `palette.ts`
+gained harbour-right + ink-soft with AA pairs checked by contrast.test.ts
+(paper-on-harbour-dark ~8.5:1, ink-soft-on-notebook, paper-on-rust-4 danger).
+New `src/styles/components.css` (.rc-btn primary/secondary/quiet/danger/sm
+with disabled/loading[aria-busy]/pressed states, .rc-tablist tabs with
+selected/disabled cues, native .rc-dialog, .rc-field forms with hint/error/
+disabled states, .rc-status ok/info/warn/error, .rc-panel notebook panel +
+.rc-kicker) imported app-wide from main.tsx; the chunky .mission-btn and the
+CI-tuned landing button styles are unchanged. Landing hairlines now alias
+--line/--line-strong. The dev-only style guide gained a Components QA section
+(real tab keyboard behaviour, native dialog, all states); it remains
+serve-only and absent from builds (dev-only.spec.ts). New
+design-system.test.ts guards token/component presence, reduced-motion rules
+and "no remote URLs in shipped CSS". Verified locally: typecheck clean, 583
+unit tests pass, budgets dist/ 3029.2 KB, single 1522.0 KB, first-screen JS
+191.2 KB gzipped; built CSS contains no remote URLs and no styleguide.
+Browser evidence from CI on the PR.
+
+### Student hub + compact app shell (2026-12-18)
+
+The student screen is now a field-notebook hub on the shared shell, built
+without touching landing, backup, sim or teacher foundations. TopBar drops
+its disclosure menu for always-visible compact navigation (Home → hub,
+Experiments/Notebook → hub sections via `#/student?section=…`, Town,
+Your data, quiet Teacher), with section-aware `aria-current`, 44px targets
+and a scrollable nav row at ≤64rem (tablet/200% zoom). The hub presents a
+scenic town plate (existing Terrain/Decor art, decorative), Recent
+investigations and saved Notebook evidence derived from real MissionProgress
+records (new pure `hubProgress` helpers + tests; explore profile by default,
+class profile when one is selected), and the six-experiment catalogue with
+start/resume/review only where a bench exists and progress/assignment allows
+— everything else labelled Upcoming/Not assigned, never linked. The
+class-pack engine (import, profile creation incl. Explore-progress carry
+offer, hints note, results export) is preserved verbatim in the final hub
+section; landing backup actions unchanged. Existing e2e updated for the
+inline nav (town/data specs); new `student-hub.spec.ts` covers recent/
+catalogue/evidence, honest empty states, section deep links and axe at
+1366/390px. Local: typecheck clean, 600 unit tests pass, budgets dist/
+3045.2 KB, single 1530.0 KB, first-screen 192.7 KB gzipped. Browser evidence
+from CI on the PR (no local browser in sandbox).
+  CI on PR #13 subsequently passed in full (run 50387562931, 2026-12-18)
+  after three fixes found by the browser suite: sub-pixel tolerance in the
+  town-fills assertion, catalogue heading scoping in the hub spec, a settle
+  wait before the keyboard tab-order walk, and two shell CSS corrections —
+  nav links are now border-box so the bar matches its 48px token, and the
+  header stays single-row with a sideways-scrolling nav on short landscape
+  viewports (max-height 500px) so a sideways phone keeps its game height.

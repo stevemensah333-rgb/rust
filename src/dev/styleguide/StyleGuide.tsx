@@ -1,6 +1,6 @@
 // The Rust Coast style guide (design §9). A developer tool, so its words live
 // here rather than in src/content/strings.ts, which is for student-facing text.
-import { useRef, useState } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import masks from '../../assets/rust/masks.json'
 import { contrastRatio, wcag } from '../../styles/contrast'
 import { PAINT_MIN_DE, PAINT_MIN_HUE, PAINT_MUST_DIFFER, PAINT_TONES, PALETTE, TEXT_PAIRS } from '../../styles/palette'
@@ -48,6 +48,23 @@ export function StyleGuide() {
   const [dive, setDive] = useState<{ open: boolean; from: DOMRect | null }>({ open: false, from: null })
   const [openCircuit, setOpenCircuit] = useState(false)
   const [showTiles, setShowTiles] = useState(false)
+  const [pressed, setPressed] = useState(false)
+  const [tab, setTab] = useState(0)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return
+    e.preventDefault()
+    const total = 3
+    const next =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? total - 1
+          : (tab + (e.key === 'ArrowRight' ? 1 : -1) + total) % total
+    setTab(next)
+    e.currentTarget.querySelectorAll<HTMLElement>('.rc-tab')[next]?.focus()
+  }
   const [showStructures, setShowStructures] = useState(true)
   const diveDrop = useRef<HTMLButtonElement>(null)
   const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -381,6 +398,110 @@ export function StyleGuide() {
                 </svg>
               )),
             )}
+          </div>
+        </section>
+
+        <section>
+          <h2>Components — shared .rc-* set</h2>
+          <p>
+            The flat editorial components from <code>src/styles/components.css</code>, on the semantic tokens in{' '}
+            <code>tokens.css</code>. Dev-only QA examples; nothing here ships. Every state pairs colour with a
+            second cue (dashed border, icon glyph, weight, underline), and motion stops under reduced-motion.
+          </p>
+
+          <h3>Buttons</h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+            <button type="button" className="rc-btn rc-btn--primary">Primary</button>
+            <button type="button" className="rc-btn">Secondary</button>
+            <button type="button" className="rc-btn rc-btn--quiet">Quiet</button>
+            <button type="button" className="rc-btn rc-btn--danger">Danger</button>
+            <button type="button" className="rc-btn rc-btn--primary rc-btn--sm">Small</button>
+            <button type="button" className="rc-btn" disabled>Disabled</button>
+            <button type="button" className="rc-btn rc-btn--primary" aria-busy="true">Saving</button>
+            <button type="button" className="rc-btn" aria-pressed={pressed} onClick={() => setPressed((v) => !v)}>
+              Pressed: {pressed ? 'on' : 'off'}
+            </button>
+          </div>
+
+          <h3>Tabs</h3>
+          <div className="rc-tablist" role="tablist" aria-label="Example tabs" onKeyDown={onTabKey}>
+            {['Notebook', 'Bench', 'Town'].map((name, i) => (
+              <button
+                key={name}
+                type="button"
+                role="tab"
+                id={'rc-tab-' + i}
+                className="rc-tab"
+                aria-selected={tab === i}
+                aria-controls={'rc-panel-' + i}
+                tabIndex={tab === i ? 0 : -1}
+                onClick={() => setTab(i)}
+              >
+                {name}
+              </button>
+            ))}
+            <button type="button" role="tab" className="rc-tab" aria-selected={false} aria-disabled="true" tabIndex={-1}>
+              Locked
+            </button>
+          </div>
+          {[
+            'Panel one: predictions and readings live in the notebook.',
+            'Panel two: run the bench, one change at a time.',
+            'Panel three: places turn sound as missions are solved.',
+          ].map(
+            (body, i) =>
+              tab === i && (
+                <div key={i} role="tabpanel" id={'rc-panel-' + i} aria-labelledby={'rc-tab-' + i} className="rc-tabpanel" tabIndex={0}>
+                  {body}
+                </div>
+              ),
+          )}
+
+          <h3>Dialog</h3>
+          <button type="button" className="rc-btn rc-btn--primary" onClick={() => dialogRef.current?.showModal()}>
+            Open dialog
+          </button>
+          <dialog className="rc-dialog" ref={dialogRef} aria-labelledby="rc-dialog-title">
+            <h2 className="rc-dialog-title" id="rc-dialog-title">Replace saved progress?</h2>
+            <p>Example dialog copy. Loading a backup always asks before it replaces anything on this device.</p>
+            <form method="dialog" className="rc-dialog-actions">
+              <button type="submit" className="rc-btn">Cancel</button>
+              <button type="submit" className="rc-btn rc-btn--primary">Replace</button>
+            </form>
+          </dialog>
+
+          <h3>Forms</h3>
+          <div className="rc-field">
+            <label className="rc-label" htmlFor="rc-name">Nickname</label>
+            <span className="rc-hint" id="rc-name-hint">Shown on your notebook cover.</span>
+            <input className="rc-input" id="rc-name" aria-describedby="rc-name-hint" defaultValue="Ama" />
+          </div>
+          <div className="rc-field">
+            <label className="rc-label" htmlFor="rc-file">Progress file (.rustcoast)</label>
+            <input className="rc-input" id="rc-file" type="file" aria-invalid="true" aria-describedby="rc-file-error" />
+            <span className="rc-field-error" id="rc-file-error" role="alert">That file is not a Rust Coast backup.</span>
+          </div>
+          <div className="rc-field">
+            <label className="rc-label" htmlFor="rc-note">Field note</label>
+            <textarea className="rc-input rc-textarea" id="rc-note" disabled defaultValue="Disabled notes stay readable." />
+          </div>
+          <label className="rc-check">
+            <input type="checkbox" defaultChecked /> I predict the steel will rust first
+          </label>
+
+          <h3>Statuses</h3>
+          <div style={{ display: 'grid', gap: 12 }}>
+            <p className="rc-status rc-status--ok" role="status">Saved on this device.</p>
+            <p className="rc-status rc-status--info" role="status">This copy is ready to open offline.</p>
+            <p className="rc-status rc-status--warn" role="status">Storage is nearly full — export a backup soon.</p>
+            <p className="rc-status rc-status--error" role="alert">That backup could not be read.</p>
+          </div>
+
+          <h3>Notebook panel</h3>
+          <div className="rc-panel rc-panel--framed">
+            <p className="rc-kicker">Field entry</p>
+            <h3 className="rc-panel-title">Ruled paper, double-ruled frame</h3>
+            <p>The panel treatment from the landing page, shared with app screens.</p>
           </div>
         </section>
       </main>

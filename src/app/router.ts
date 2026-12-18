@@ -69,3 +69,18 @@ export function parseRestored(hash: string): string | null {
 export function exploreHref(restored?: string): string {
   return restored ? `#/explore?restored=${restored}` : '#/explore'
 }
+
+export type StudentSection = 'recent' | 'experiments' | 'notebook'
+
+/** Student hub section links (`#/student?section=experiments`); the hub scrolls to the section on arrival. */
+export function studentSectionHref(section: StudentSection): string {
+  return `#/student?section=${section}`
+}
+
+/** The validated hub section from the hash, or null. Mirrors readStudentProfileParam. */
+export function parseStudentSection(hash: string): StudentSection | null {
+  const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '').toLowerCase()
+  if (path !== 'student') return null
+  const section = hashQuery(hash).get('section')
+  return section === 'recent' || section === 'experiments' || section === 'notebook' ? section : null
+}
