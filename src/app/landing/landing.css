@@ -133,11 +133,12 @@
   box-shadow: 0 1px 0 var(--ink);
 }
 .landing-btn:disabled {
+  /* No opacity fade: ink on paper stays AA even while storage is still booting
+     (axe caught the fade failing contrast on a button disabled mid-boot). */
   border-style: dashed;
   box-shadow: none;
   background: var(--paper);
   color: var(--ink);
-  opacity: 0.65;
   cursor: not-allowed;
 }
 .landing-btn-quiet {
