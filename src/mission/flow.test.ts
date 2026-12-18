@@ -198,6 +198,17 @@ describe('mission flow', () => {
     expect(r.prediction).toBeNull()
   })
 
+  it('reflection can be written at any step, and a reset keeps it with the prediction record', () => {
+    let s = run(initialState(mission, true), { type: 'setReflection', text: 'Early note.' })
+    expect(s.reflection).toBe('Early note.')
+    s = toObserve(s)
+    s = run(s, { type: 'setReflection', text: 'Zinc went first, just as I said.' })
+    const r = run(s, { type: 'reset' })
+    expect(r.reflection).toBe('Zinc went first, just as I said.')
+    expect(r.predictions).toEqual(s.predictions)
+    expect(run(r, { type: 'setReflection', text: '' }).reflection).toBe('')
+  })
+
   it('records each graded prediction once, never ungraded ones', () => {
     let s = run(initialState(mission, true), { type: 'next' }, { type: 'setPair', pair: ['Sn', 'Cu'] }, { type: 'predict', metal: 'Sn' })
     expect(s.predictionGrade).toBe('ungraded')

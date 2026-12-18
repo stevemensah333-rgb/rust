@@ -40,6 +40,8 @@ export interface MissionState {
   fix: FixSelection
   outcome: FixOutcome | null
   predictions: { questionId: string; correct: boolean; answer?: MetalId }[]
+  /** The learner's own words about the investigation, kept across re-runs like the prediction record. */
+  reflection: string
 }
 
 export type MissionAction =
@@ -57,6 +59,7 @@ export type MissionAction =
   | { type: 'retry' }
   | { type: 'reset' }
   | { type: 'restart' }
+  | { type: 'setReflection'; text: string }
 
 const MAX_DIAL_YEARS = 50
 /** Bisection stops when the bracket is this narrow, in years. */
@@ -78,6 +81,7 @@ export function initialState(mission: Mission, tutorialDone: boolean): MissionSt
     fix: { anodes: null, paint: false },
     outcome: null,
     predictions: [],
+    reflection: '',
   }
 }
 
@@ -257,6 +261,9 @@ export function missionReducer(state: MissionState, action: MissionAction, missi
       return state.step === 'fix' ? { ...state, outcome: evaluateFix(mission, state.fix), step: 'outcome' } : state
     case 'retry':
       return state.step === 'outcome' ? { ...state, step: 'fix', outcome: null } : state
+    case 'setReflection':
+      // The journal belongs to the learner, not to a step: it can be written at any point.
+      return { ...state, reflection: action.text }
     case 'restart':
       // A state that cannot be shown (a damaged save): start from the brief.
       return initialState(mission, state.tutorialDone)
@@ -267,6 +274,7 @@ export function missionReducer(state: MissionState, action: MissionAction, missi
         // The brief and the tutorial are behind you: start again at the bench.
         step: 'setup',
         predictions: state.predictions,
+        reflection: state.reflection,
         explainIndex: state.explainIndex,
         explainFirstTry: state.explainFirstTry,
         explainDone: state.explainDone,
