@@ -389,13 +389,17 @@
   }
 }
 
-/* Engineer Ama: bottom-left over the town; above the cards on phones. Not touchable, so no outline,
-   and drags pass straight through it. */
+/* Engineer Ama: bottom-left over the town; above the cards on phones. The usual progress line is
+   non-interactive, so drags pass through it. The first-visit card opts back into pointer input. */
 .town-mentor {
   display: flex;
   align-items: flex-end;
   gap: 0.6rem;
   pointer-events: none;
+}
+
+.town-mentor-orientation {
+  pointer-events: auto;
 }
 
 .town-full .town-mentor {
@@ -422,6 +426,77 @@
   background: rgb(255 255 255 / 0.94);
   border-radius: var(--radius);
   box-shadow: 0 2px 0 rgb(16 42 60 / 0.2);
+}
+
+.town-orientation-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.7rem 0.85rem;
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.96);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 0 rgb(16 42 60 / 0.2);
+}
+
+.town-orientation-card h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-0);
+  line-height: 1.2;
+}
+
+.town-orientation-card p {
+  margin: 0.35rem 0 0.6rem;
+  line-height: 1.35;
+}
+
+.town-orientation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.town-orientation-action {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.town-orientation-start {
+  background: var(--ink);
+}
+
+a.town-orientation-start:link,
+a.town-orientation-start:visited {
+  color: var(--paper);
+}
+
+.town-orientation-explore {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.town-orientation-action:hover {
+  text-decoration: underline;
+}
+
+.town-orientation-action:focus-visible {
+  outline: var(--outline) solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
 }
 
 .town-phone {

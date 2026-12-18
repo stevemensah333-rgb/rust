@@ -318,12 +318,16 @@ function MissionBody({
     return (
       <main>
         {damaged && <p role="status">{strings.mission.damaged}</p>}
-        <PredictPanel asPage pair={pair} prediction={state.prediction} onLock={(metal) => dispatch({ type: 'predict', metal })} />
-        <p>
-          <button type="button" className="mission-btn" disabled={state.prediction === null} onClick={() => dispatch({ type: 'next' })}>
-            {strings.mission.next}
-          </button>
-        </p>
+        <PredictPanel
+          asPage
+          pair={pair}
+          prediction={state.prediction}
+          onLock={(metal) => dispatch({ type: 'predict', metal })}
+          onContinue={(metal) => {
+            if (state.prediction === null) dispatch({ type: 'predict', metal })
+            next()
+          }}
+        />
         {reset}
       </main>
     )

@@ -11,6 +11,20 @@ test('works offline after the first visit', async ({ page, context }) => {
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
 })
 
+test('[first-visit-orientation] shows and dismisses from the cached app while offline', async ({ page, context }) => {
+  await page.goto('/')
+  const cue = page.getByRole('region', { name: 'Welcome to Rust Coast' })
+  await expect(cue).toBeVisible()
+  await waitForServiceWorker(page)
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(cue).toBeVisible()
+  await cue.getByRole('button', { name: 'Explore on my own' }).click()
+  await expect(cue).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /^Shipyard\. / }).first()).toBeVisible()
+})
+
 test('deep link opens offline', async ({ page, context }) => {
   await page.goto('/')
   await waitForServiceWorker(page)

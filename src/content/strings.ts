@@ -30,6 +30,12 @@ export const strings = {
       down: 'Look down',
     },
     places: 'Places',
+    orientation: {
+      heading: 'Welcome to Rust Coast',
+      body: 'I’m Engineer Ama. Help protect this town: investigate its rusty places, then choose a repair. The shipyard is a good place to start.',
+      start: 'Start at the shipyard',
+      explore: 'Explore on my own',
+    },
     turnSideways: 'Turn your phone sideways to see the town.',
   },
   beingBuilt: {
@@ -117,6 +123,7 @@ export const strings = {
   predict: {
     prompt: 'Which metal will corrode?',
     hint: 'Pick one, then lock it in. You can test it on the next screen.',
+    nextHint: 'Choose the metal you think will corrode, then press Next to test your prediction.',
     lock: 'Lock in my prediction',
     locked: (metal: string) => `Locked in: ${metal}.`,
     lockedNext: (metal: string) => `Locked in: ${metal}. Press Next, then let the time run.`,

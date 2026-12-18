@@ -17,9 +17,11 @@ interface Props {
   onLock: (metal: MetalId) => void
   /** Shown as the page heading on the predict step; on the bench it is a smaller heading. */
   asPage?: boolean
+  /** Commit the selected prediction and advance from the mission page in one action. */
+  onContinue?: (metal: MetalId) => void
 }
 
-export function PredictPanel({ pair, prediction, grade = null, onLock, asPage = false }: Props) {
+export function PredictPanel({ pair, prediction, grade = null, onLock, asPage = false, onContinue }: Props) {
   const [choice, setChoice] = useState<MetalId | null>(prediction)
   const headingId = useId()
   const reason = ungradedReason(pair)
@@ -49,10 +51,19 @@ export function PredictPanel({ pair, prediction, grade = null, onLock, asPage = 
         ))}
       </div>
       {reason && <p className="panel-note">{strings.predict.ungraded[reason]}</p>}
-      {!reason && !locked && <p className="panel-note">{strings.predict.hint}</p>}
+      {!reason && !locked && <p className="panel-note">{asPage ? strings.predict.nextHint : strings.predict.hint}</p>}
       <p className="panel-actions">
-        <button type="button" className="mission-btn" disabled={choice === null || locked} onClick={() => choice && onLock(choice)}>
-          {strings.predict.lock}
+        <button
+          type="button"
+          className="mission-btn"
+          disabled={choice === null || (locked && !asPage)}
+          onClick={() => {
+            if (choice === null) return
+            if (asPage && onContinue) onContinue(choice)
+            else onLock(choice)
+          }}
+        >
+          {asPage ? strings.mission.next : strings.predict.lock}
         </button>
       </p>
       <p className="panel-locked" role="status">

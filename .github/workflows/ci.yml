@@ -35,7 +35,7 @@ jobs:
       # and Microsoft Edge (preinstalled on ubuntu-latest). Any browser that
       # can't run is named at the top of the log.
       - name: End-to-end tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --reporter=github
 
       - name: Upload Playwright report
         if: failure()
