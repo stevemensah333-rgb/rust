@@ -67,7 +67,6 @@ export function NotebookLayout({ notebook, onSaveReflection, children }: Props) 
         role="tabpanel"
         id={`${uid}-bench-panel`}
         aria-labelledby={`${uid}-bench-tab`}
-        tabIndex={0}
       >
         {children}
       </div>
@@ -77,7 +76,6 @@ export function NotebookLayout({ notebook, onSaveReflection, children }: Props) 
         role="tabpanel"
         id={`${uid}-notebook-panel`}
         aria-labelledby={`${uid}-notebook-tab`}
-        tabIndex={0}
       >
         <h2 id={`${uid}-panel-title`} className="notebook-panel-title">{n.panelTitle}</h2>
         <Notebook notebook={notebook} onSaveReflection={onSaveReflection} />

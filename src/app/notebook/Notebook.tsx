@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { strings } from '../../content/strings'
 import type { MetalId } from '../../content/types'
 import type { Notebook as NotebookData, NotebookRow } from '../../mission/notebook'
@@ -53,13 +53,17 @@ export function Notebook({ notebook, onSaveReflection }: Props) {
 
   // The draft only ever lags the saved text while the learner is typing (saving is
   // explicit), so following the saved value here never clobbers words being written.
+  // When the saved value is the very text just submitted, keep the confirmation showing:
+  // the parent's update can land before this component's save continuation runs.
+  const submittedRef = useRef('')
   useEffect(() => {
     setDraft(notebook.reflection)
-    setSaveState('idle')
+    if (notebook.reflection !== submittedRef.current) setSaveState('idle')
   }, [notebook.reflection])
 
   const dirty = draft !== notebook.reflection
   const save = async () => {
+    submittedRef.current = draft
     setSaving(true)
     setSaveState('idle')
     try {
