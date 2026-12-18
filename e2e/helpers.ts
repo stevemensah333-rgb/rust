@@ -89,7 +89,7 @@ export async function loadedFonts(page: Page): Promise<string[]> {
  * is loaded first (that creates the database); then the record goes into the `progress` store.
  */
 export async function seedProgress(page: Page, record: Record<string, unknown>) {
-  await page.goto('#/')
+  await page.goto('#/explore')
   await page.getByRole('heading', { level: 1, name: 'Explore the town' }).waitFor()
   await page.evaluate(
     (rec) =>

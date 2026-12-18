@@ -14,7 +14,7 @@ const browsers = availableBrowsers()
 
 // Every available browser runs the offline, data and single-file checks.
 const perBrowser: Project[] = browsers.flatMap((b) => [
-  { name: `pwa-${b}`, testMatch: /(offline|data|dev-only|shipyard|town)\.spec\.ts/, use: { ...DEVICE[b], baseURL: PWA_URL } },
+  { name: `pwa-${b}`, testMatch: /(offline|data|dev-only|shipyard|town|landing)\.spec\.ts/, use: { ...DEVICE[b], baseURL: PWA_URL } },
   { name: `single-${b}`, testMatch: /single-file\.spec\.ts/, use: DEVICE[b] },
 ])
 

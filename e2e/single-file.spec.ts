@@ -7,7 +7,8 @@ const url = pathToFileURL(resolve('dist-single/rust-coast.html')).href
 
 test('opens from file:// and every route renders', async ({ page }) => {
   for (const [hash, heading] of [
-    ['', 'Explore the town'],
+    ['', 'Investigate a coast. Discover the science of corrosion.'],
+    ['#/explore', 'Explore the town'],
     ['#/student', 'Student'],
     ['#/teacher', 'Teacher'],
     ['#/data', 'Your data'],

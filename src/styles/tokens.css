@@ -21,6 +21,9 @@
   /* Neutrals added in the style guide */
   --ink: #102a3c;
   --paper: #ffffff;
+  /* Notebook paper (V2 proposal §4.2): the warm reading surface of the landing
+     page and field notebook. Ink on it is a checked AA text pair (palette.ts). */
+  --notebook: #f9f6ed;
 
   /* Three tones per material: sun from the upper left lights the top,
      the left face is mid, the right face is dark (design §5) */

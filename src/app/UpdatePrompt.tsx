@@ -1,5 +1,25 @@
+import { useEffect } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { strings } from '../content/strings'
+
+/**
+ * Asks the browser to check for a newer service worker right now.
+ *
+ * `register()` (used by useRegisterSW) only checks opportunistically —
+ * Chrome throttles those checks to roughly once a day, so a class that
+ * reloads after a new build can go a whole day without the prompt.
+ * `registration.update()` forces the byte-check, which is cheap (one
+ * conditional request for /sw.js) and fails harmlessly while offline.
+ */
+function checkForUpdate() {
+  if (!('serviceWorker' in navigator)) return
+  navigator.serviceWorker
+    .getRegistration()
+    .then((registration) => registration?.update())
+    .catch(() => {
+      // Offline or unsupported: the next check (focus, reconnect) will retry.
+    })
+}
 
 /** Shows "A new version is ready" when a new service worker is waiting. */
 export function UpdatePrompt() {
@@ -7,6 +27,17 @@ export function UpdatePrompt() {
     needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW()
+
+  useEffect(() => {
+    checkForUpdate()
+    window.addEventListener('focus', checkForUpdate)
+    window.addEventListener('online', checkForUpdate)
+    return () => {
+      window.removeEventListener('focus', checkForUpdate)
+      window.removeEventListener('online', checkForUpdate)
+    }
+  }, [])
+
   if (!needRefresh) return null
   return (
     <div role="status">

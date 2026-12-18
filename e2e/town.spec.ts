@@ -8,7 +8,7 @@ for (const [id, name] of [['bridge', 'The bridge'], ['pipeline', 'The pipeline']
     await page.goto(`#/mission/${id}`)
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
     await expect(page.getByText('This mission is being built. Check back soon.')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Back to Explore' })).toHaveAttribute('href', '#/')
+    await expect(page.getByRole('link', { name: 'Back to Explore' })).toHaveAttribute('href', '#/explore')
   })
 }
 
@@ -17,7 +17,7 @@ for (const [id, name] of [['pier', 'The pier'], ['market', 'The market']]) {
     await page.goto(`#/mission/${id}`)
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
     await expect(page.getByText('This place opens later in the game.')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Back to Explore' })).toHaveAttribute('href', '#/')
+    await expect(page.getByRole('link', { name: 'Back to Explore' })).toHaveAttribute('href', '#/explore')
   })
 }
 
@@ -53,7 +53,7 @@ test('the shipyard payoff links back with the restore hand-off', async ({ page }
     schemaVersion: 1,
   })
   await page.goto('#/mission/shipyard')
-  await expect(page.getByRole('link', { name: 'Back to Explore' })).toHaveAttribute('href', '#/?restored=shipyard')
+  await expect(page.getByRole('link', { name: 'Back to Explore' })).toHaveAttribute('href', '#/explore?restored=shipyard')
 })
 
 // ---- The town (Task 8) ----
@@ -223,7 +223,7 @@ const orientation = (page: Page) => page.getByRole('region', { name: 'Welcome to
 
 test.describe('first-visit orientation', () => {
   test('[first-visit-orientation] guides a fresh visitor without hiding the town or teacher menu', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
     await expect(region(page)).toBeVisible()
     const cue = orientation(page)
@@ -247,7 +247,7 @@ test.describe('first-visit orientation', () => {
   })
 
   test('[first-visit-orientation] choosing Explore on my own dismisses and remembers the choice', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const cue = orientation(page)
     await expect(cue).toBeVisible()
     await cue.getByRole('button', { name: 'Explore on my own' }).click()
@@ -265,7 +265,7 @@ test.describe('first-visit orientation', () => {
   })
 
   test('[first-visit-orientation] Start at the shipyard opens the mission and keeps returning town clear', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const cue = orientation(page)
     await expect(cue).toBeVisible()
     const start = cue.getByRole('link', { name: 'Start at the shipyard' })
@@ -276,7 +276,7 @@ test.describe('first-visit orientation', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
     await expect(orientation(page)).toHaveCount(0)
     await page.getByRole('link', { name: 'Back to the town' }).click()
-    await expect(page).toHaveURL(/#\/$/)
+    await expect(page).toHaveURL(/#\/explore$/)
     await expect(orientation(page)).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeFocused()
   })
@@ -289,7 +289,7 @@ test.describe('first-visit orientation', () => {
   })
 
   test('[first-visit-orientation] is keyboard-accessible and does not trap focus', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const cue = orientation(page)
     const start = cue.getByRole('link', { name: 'Start at the shipyard' })
     const explore = cue.getByRole('button', { name: 'Explore on my own' })
@@ -308,7 +308,7 @@ test.describe('first-visit orientation', () => {
     await page.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new Error('blocked') } })
     })
-    await page.goto('#/')
+    await page.goto('#/explore')
     const cue = orientation(page)
     await expect(cue).toBeVisible()
     await cue.getByRole('button', { name: 'Explore on my own' }).click()
@@ -327,7 +327,7 @@ test.describe('first-visit orientation', () => {
       Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new Error('blocked') } })
       Object.defineProperty(window, 'sessionStorage', { configurable: true, get: () => { throw new Error('blocked') } })
     })
-    await page.goto('#/')
+    await page.goto('#/explore')
     const cue = orientation(page)
     await expect(cue).toBeVisible()
     await cue.getByRole('button', { name: 'Explore on my own' }).click()
@@ -342,7 +342,7 @@ test.describe('first-visit orientation', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
     test('[first-visit-orientation] stays in the phone flow and its actions are touch-sized', async ({ page }) => {
-      await page.goto('#/')
+      await page.goto('#/explore')
       const cue = orientation(page)
       await expect(cue).toBeVisible()
       await expect(region(page)).toHaveCount(0)
@@ -365,7 +365,7 @@ test.describe('first-visit orientation', () => {
     test.use({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' })
 
     test('[first-visit-orientation] has no motion-dependent content or running animation', async ({ page }) => {
-      await page.goto('#/')
+      await page.goto('#/explore')
       const cue = orientation(page)
       await expect(cue).toBeVisible()
       const animations = await page.evaluate(() =>
@@ -383,7 +383,7 @@ test.describe('the town at 1366×768', () => {
   test.use({ viewport: { width: 1366, height: 768 } })
 
   test('explore opens on the town with five places: three links and two coming-soon buttons', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
     const town = region(page)
     await expect(town).toBeVisible()
@@ -396,7 +396,7 @@ test.describe('the town at 1366×768', () => {
   })
 
   test('the town fits 1366×768 with no page scrollbars', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(region(page)).toBeVisible()
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1366)
@@ -413,13 +413,13 @@ test.describe('the town at 1366×768', () => {
   })
 
   test('tapping a coming-soon place says so and goes nowhere', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(status(page)).toHaveText('')
     const p = await pointOn(page, 'pier')
     const before = { x: await panX(page), y: await panY(page) }
     await page.mouse.click(p.x, p.y)
     await expect(status(page)).toHaveText('The pier is coming soon.')
-    expect(new URL(page.url()).hash).toBe('#/')
+    expect(new URL(page.url()).hash).toBe('#/explore')
     // The pier is already on screen: a tap must not glide the view (only keyboard focus does).
     await page.waitForTimeout(800)
     expect({ x: await panX(page), y: await panY(page) }).toEqual(before)
@@ -427,7 +427,7 @@ test.describe('the town at 1366×768', () => {
 
   test('tapping the same coming-soon place twice says it twice', async ({ page }) => {
     await recordTown(page)
-    await page.goto('#/')
+    await page.goto('#/explore')
     const p = await pointOn(page, 'pier')
     await page.mouse.click(p.x, p.y)
     await expect(status(page)).toHaveText('The pier is coming soon.')
@@ -439,7 +439,7 @@ test.describe('the town at 1366×768', () => {
 
   test('a held Enter on a coming-soon place acts once; Space acts when it is let go', async ({ page }) => {
     await recordTown(page)
-    await page.goto('#/')
+    await page.goto('#/explore')
     const market = region(page).getByRole('button', { name: 'Market. Coming soon' })
     await market.focus()
     await page.keyboard.down('Enter')
@@ -465,7 +465,7 @@ test.describe('the town at 1366×768', () => {
   })
 
   test('coming soon answers Enter and Space and never navigates', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const market = region(page).getByRole('button', { name: 'Market. Coming soon' })
     await market.focus()
     await page.keyboard.press('Enter')
@@ -480,11 +480,11 @@ test.describe('the town at 1366×768', () => {
     await expect(listed).toBeVisible()
     await page.keyboard.press('Enter')
     await expect(status(page)).toHaveText('The market is coming soon.')
-    expect(new URL(page.url()).hash).toBe('#/')
+    expect(new URL(page.url()).hash).toBe('#/explore')
   })
 
   test('drag pans gently and stops at the edge', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     // One finger pans the town; two fingers are left to the browser to zoom.
     await expect(region(page)).toHaveCSS('touch-action', 'pinch-zoom')
     const start = await panX(page)
@@ -500,7 +500,7 @@ test.describe('the town at 1366×768', () => {
   })
 
   test('a second finger stops the drag, so a pinch zooms the page instead of panning the town', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     const x0 = await panX(page)
     const moved = await region(page).evaluate(async (el) => {
@@ -538,7 +538,7 @@ test.describe('the town at 1366×768', () => {
   })
 
   test('a short drag that ends on the shipyard still opens it; a long drag does not', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const p = await pointOn(page, 'shipyard')
     // Long: the world follows the pointer, so a 60 px drag from the shipyard still ends on it.
     // It pans and opens nothing.
@@ -551,7 +551,7 @@ test.describe('the town at 1366×768', () => {
     })
     expect(under, 'the drag ended over the shipyard').toBe('shipyard')
     await page.waitForTimeout(300)
-    expect(new URL(page.url()).hash).toBe('#/')
+    expect(new URL(page.url()).hash).toBe('#/explore')
 
     // Chromium sends a captured drag's click to the viewport, not the link, so the guard is proven
     // separately: a browser that sends the end-of-drag click to the place itself (no capture) must
@@ -571,7 +571,7 @@ test.describe('the town at 1366×768', () => {
     })
     expect(opened, 'the end-of-drag click on the shipyard is cancelled').toBe(false)
     await page.waitForTimeout(300)
-    expect(new URL(page.url()).hash).toBe('#/')
+    expect(new URL(page.url()).hash).toBe('#/explore')
 
     // Short: under 6 px. That is a tap.
     const q = await pointOn(page, 'shipyard')
@@ -580,7 +580,7 @@ test.describe('the town at 1366×768', () => {
   })
 
   test('after a long drag, Enter on the shipyard still opens it', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const box = (await region(page).boundingBox())!
     await dragBy(page, { x: box.x + box.width - 30, y: box.y + box.height - 30 }, -300, -100)
     await region(page).getByRole('link', { name: /^Shipyard\. / }).focus()
@@ -591,7 +591,7 @@ test.describe('the town at 1366×768', () => {
     // that clears it), in a browser whose keyboard click says detail 1. All in one task, so the timer
     // can't help: only the keydown that ends the drag lets the click through.
     await page.goto('about:blank')
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     const opened = await page.evaluate(() => {
       const link = document.querySelector('[data-structure="shipyard"]')!
@@ -611,7 +611,7 @@ test.describe('the town at 1366×768', () => {
   })
 
   test('arrow keys and the edge arrows pan; Tab to an off-screen place pans to show it', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await region(page).focus()
     const x0 = await panX(page)
     await page.keyboard.press('ArrowLeft')
@@ -660,7 +660,7 @@ test.describe('the town at 1366×768', () => {
   })
 
   test('rust follows saved progress', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     for (const [id, level] of Object.entries(UNSOLVED)) await expect(hotspot(page, id)).toHaveAttribute('data-level', level)
     await seedProgress(page, SOLVED_SHIPYARD)
     await page.reload()
@@ -670,7 +670,7 @@ test.describe('the town at 1366×768', () => {
   })
 
   test('rust only on steel', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     const stray = await page.evaluate(() =>
       [...document.querySelectorAll('main [fill^="var(--rust-"]')].filter((el) => !el.closest('[data-steel]')).length,
@@ -689,7 +689,7 @@ test.describe('the town at 1366×768', () => {
         },
       })
     })
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
     for (const [id, level] of Object.entries(UNSOLVED)) await expect(hotspot(page, id)).toHaveAttribute('data-level', level)
     expect(errors).toEqual([])
@@ -699,12 +699,12 @@ test.describe('the town at 1366×768', () => {
     await seedProgress(page, SOLVED_SHIPYARD)
     await recordTown(page)
     await page.goto('about:blank')
-    await page.goto('#/?restored=shipyard')
+    await page.goto('#/explore?restored=shipyard')
     const ship = hotspot(page, 'shipyard')
     await expect.poll(async () => Number(await ship.getAttribute('data-level'))).toBeGreaterThan(0)
     await expect(ship).toHaveAttribute('data-level', '0.00')
     await expect(status(page)).toHaveText('The shipyard is restored.')
-    await expect.poll(() => new URL(page.url()).hash).toBe('#/')
+    await expect.poll(() => new URL(page.url()).hash).toBe('#/explore')
 
     // The glide: it starts on the first view and ends centred on the shipyard (as far as the world's edge allows),
     // passing through frames in between.
@@ -724,7 +724,7 @@ test.describe('the town at 1366×768', () => {
     // The address loses ?restored= as the restore starts, not when it ends, so Back can never replay it.
     const midway = rec.levels.filter((l) => l.level > 0 && l.level < 0.6)
     expect(midway.length, 'frames in the middle of the restore').toBeGreaterThan(0)
-    expect(midway.map((l) => l.hash)).toEqual(midway.map(() => '#/'))
+    expect(midway.map((l) => l.hash)).toEqual(midway.map(() => '#/explore'))
 
     // Once played, it stays played: not on a reduced-motion change, nor a trip to the phone view and back.
     const levelsSoFar = rec.levels.length
@@ -753,14 +753,14 @@ test.describe('the town at 1366×768', () => {
   test('a restore link for an unsolved or unknown place does nothing', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
-    await openAt(page, '#/?restored=shipyard')
+    await openAt(page, '#/explore?restored=shipyard')
     await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', UNSOLVED.shipyard!)
     // Nothing to restore, so the address is cleaned straight away.
-    await expect.poll(() => new URL(page.url()).hash).toBe('#/')
+    await expect.poll(() => new URL(page.url()).hash).toBe('#/explore')
     await page.waitForTimeout(1500)
     await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', UNSOLVED.shipyard!)
     await expect(status(page)).toHaveText('')
-    await openAt(page, '#/?restored=nope')
+    await openAt(page, '#/explore?restored=nope')
     for (const [id, level] of Object.entries(UNSOLVED)) await expect(hotspot(page, id)).toHaveAttribute('data-level', level)
     await page.waitForTimeout(500)
     await expect(status(page)).toHaveText('')
@@ -775,7 +775,7 @@ test.describe('the town at 1366×768', () => {
       window.requestAnimationFrame = (cb) => raf((t) => cb(t - 40))
     })
     await seedProgress(page, SOLVED_SHIPYARD)
-    await openAt(page, '#/?restored=shipyard')
+    await openAt(page, '#/explore?restored=shipyard')
     await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', '0.00')
     await expect(status(page)).toHaveText('The shipyard is restored.')
     const x = await page.locator('[data-pan-x]').getAttribute('data-pan-x')
@@ -783,14 +783,14 @@ test.describe('the town at 1366×768', () => {
   })
 
   test('ambient life is sparse', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     for (const [kind, n] of Object.entries(AMBIENT)) await expect(page.locator(`[data-ambient="${kind}"]`)).toHaveCount(n)
     // Nothing alive is ever painted in rust colours, and none of it can be touched.
     await expect(page.locator('[data-ambient] [fill^="var(--rust-"]')).toHaveCount(0)
   })
 
   test('keyboard: every place is reachable by Tab and shows a focus ring', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(region(page)).toBeVisible()
     await tabTo(page, region(page))
     expect(await focusRingShows(page), 'the viewport shows a focus ring').toBe(true)
@@ -817,14 +817,14 @@ test.describe('the town at 1366×768', () => {
     for (const [width, height] of [[1366, 768], [1024, 768], [844, 390], [390, 844]] as const) {
       await page.setViewportSize({ width, height })
       await page.goto('about:blank')
-      await page.goto('#/')
+      await page.goto('#/explore')
       await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
       await expect(page.getByRole('link', { name: /^Shipyard\. / }).first()).toBeVisible()
       await expectNoAxeViolations(page, `${width}×${height}`)
     }
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.goto('about:blank')
-    await page.goto('#/')
+    await page.goto('#/explore')
     await region(page).getByRole('button', { name: 'Pier. Coming soon' }).focus()
     await page.keyboard.press('Enter')
     await expect(status(page)).toHaveText('The pier is coming soon.')
@@ -852,7 +852,7 @@ test.describe('the town with reduced motion', () => {
       }
       new MutationObserver(record).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-level'] })
     })
-    await openAt(page, '#/?restored=shipyard')
+    await openAt(page, '#/explore?restored=shipyard')
     await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', '0.00')
     await expect(status(page)).toHaveText('The shipyard is restored.')
     expect(await page.evaluate(() => (window as unknown as { shipyardLevels: string[] }).shipyardLevels)).toEqual(['0.00'])
@@ -870,7 +870,7 @@ test.describe('the town with reduced motion', () => {
 test.describe('the town on a phone', () => {
   test('phone landscape 844×390 shows the simple view; portrait 390×844 adds the turn-sideways note and still works', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 })
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
     const cards = page.locator('[data-card]')
     await expect(cards).toHaveCount(5)
@@ -892,7 +892,7 @@ test.describe('the town on a phone', () => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.setViewportSize({ width: 1024, height: 768 })
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(region(page)).toBeVisible()
     await dragLeftFar(page, 2000)
     const narrowMax = WORLD_W - (await viewportWidth(page))
@@ -929,7 +929,7 @@ test.describe('the top bar', () => {
   test.use({ viewport: { width: 1366, height: 768 } })
 
   test('shows "0 of 3 restored" with no progress and "1 of 3 restored" with a solved shipyard', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(count(page)).toHaveText('0 of 3 restored')
     await expect(count(page).locator('.app-bar-pip-done')).toHaveCount(0)
     await expect(bar(page).getByRole('link', { name: 'Rust Coast' })).toHaveAttribute('href', '#/')
@@ -942,7 +942,7 @@ test.describe('the top bar', () => {
   })
 
   test('the menu opens with Student, Teacher and Your data; Escape closes it and focus goes back to the button', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const button = bar(page).getByRole('button', { name: 'Menu' })
     await expect(button).toHaveAttribute('aria-expanded', 'false')
     const menu = bar(page).getByRole('navigation', { name: 'Pages' })
@@ -967,7 +967,7 @@ test.describe('the top bar', () => {
   })
 
   test('Tab out of the open menu closes it; Tab inside it keeps it open', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const button = bar(page).getByRole('button', { name: 'Menu' })
     const menu = bar(page).getByRole('navigation', { name: 'Pages' })
     await button.click()
@@ -990,7 +990,7 @@ test.describe('the top bar', () => {
   })
 
   test('mute toggles, says so with its pressed state, and is remembered after a reload', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const mute = bar(page).getByRole('button', { name: 'Mute sound' })
     await expect(mute).toHaveAttribute('aria-pressed', 'false')
     await mute.click()
@@ -1020,7 +1020,7 @@ test.describe('the top bar', () => {
         }
       }
     })
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     // Hovering a place (it would knock) is not a gesture.
     const p = await pointOn(page, 'pier')
@@ -1036,7 +1036,7 @@ test.describe('the top bar', () => {
   })
 
   test('the old nav list is gone; the bar shows on Student, Teacher, Your data and the being-built page; inside a mission only a link back', async ({ page }) => {
-    for (const [hash, heading] of [['#/', 'Explore the town'], ['#/student', 'Student'], ['#/teacher', 'Teacher'], ['#/data', 'Your data'], ['#/mission/bridge', 'The bridge']]) {
+    for (const [hash, heading] of [['#/explore', 'Explore the town'], ['#/student', 'Student'], ['#/teacher', 'Teacher'], ['#/data', 'Your data'], ['#/mission/bridge', 'The bridge']]) {
       await page.goto('about:blank')
       await page.goto(hash)
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
@@ -1050,9 +1050,11 @@ test.describe('the top bar', () => {
     await expect(bar(page)).toHaveCount(0)
     // With no bar, the mission still has a way out at every step, inside its own landmark.
     await expect(page.getByRole('navigation', { name: 'Leave the mission' }).getByRole('link', { name: 'Back to the town' })).toBeVisible()
+    // Contrast is measured on the settled frame, not mid entrance-animation.
+    await page.waitForTimeout(600)
     await expectNoAxeViolations(page, 'a mission step')
     await page.getByRole('link', { name: 'Back to the town' }).click()
-    await expect(page).toHaveURL(/#\/$/)
+    await expect(page).toHaveURL(/#\/explore$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeFocused()
     await expect(bar(page)).toBeVisible()
   })
@@ -1061,7 +1063,7 @@ test.describe('the top bar', () => {
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height })
       await page.goto('about:blank')
-      await page.goto('#/')
+      await page.goto('#/explore')
       await expect(count(page)).toBeVisible()
       await bar(page).getByRole('button', { name: 'Menu' }).click()
       await expect(bar(page).getByRole('link', { name: 'Student' })).toBeVisible()
@@ -1082,7 +1084,7 @@ test.describe('the town as a game screen', () => {
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height })
       await page.goto('about:blank')
-      await page.goto('#/')
+      await page.goto('#/explore')
       await expect(page.getByRole('link', { name: /^Shipyard\. / }).first()).toBeVisible()
       await expect(mentorLine(page)).toBeVisible()
       const size = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight }))
@@ -1096,7 +1098,7 @@ test.describe('the town as a game screen', () => {
   })
 
   test("Engineer Ama's line follows progress: the shipyard, the bridge, the pipeline, then well done", async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(mentorLine(page)).toHaveText("The shipyard's boat is rusting through. Start there.")
     await expect(page.locator('.town-mentor').getByRole('img', { name: 'Engineer Ama' })).toBeVisible()
     await seedProgress(page, SOLVED_SHIPYARD)
@@ -1119,7 +1121,7 @@ test.describe('the town as a game screen', () => {
 
   test('phone cards show the whole drawing: warning signs and rust run-off are never clipped', async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 })
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(page.locator('[data-card]')).toHaveCount(5)
     await expect(page.locator('[data-card="shipyard"] [data-part="warning-sign"]').first()).toBeAttached()
     const clipped = await page.evaluate(() =>
@@ -1137,7 +1139,7 @@ test.describe('the town as a game screen', () => {
   })
 
   test('the edge arrows stay out of the way with a mouse, show near their edge and on focus, and pan by one step', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     const right = page.getByRole('button', { name: 'Look right' })
     await expect(right).toHaveCSS('opacity', '0')
@@ -1165,7 +1167,7 @@ test.describe('the town as a game screen', () => {
   })
 
   test('hovering a place lifts it and swings its sign; with reduced motion the lift is instant and nothing swings', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const lift = hotspot(page, 'shipyard').locator('.town-lift')
     await expect(lift).toHaveCSS('transform', 'none')
     const p = await pointOn(page, 'shipyard')
@@ -1190,7 +1192,7 @@ test.describe('the town on a touch screen', () => {
   test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true })
 
   test('the edge arrows are always there, so a tap does what a drag does', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     const right = page.getByRole('button', { name: 'Look right' })
     await expect(right).toHaveCSS('opacity', '1')
@@ -1267,14 +1269,14 @@ test.describe('the town tells its story', () => {
   test.use({ viewport: { width: 1366, height: 768 } })
 
   test('unfixed places are heavily rusted with streaks and warning signs; the restored shipyard is clean and gleams once', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     for (const id of ['shipyard', 'bridge', 'pipeline']) {
       await expect(hotspot(page, id).locator('[data-part="warning-sign"]').first()).toBeVisible()
       expect(await hotspot(page, id).locator('[data-part="streaks"] path').count(), `${id} streaks`).toBeGreaterThan(0)
     }
     await seedProgress(page, SOLVED_SHIPYARD)
     await countGleams(page)
-    await openAt(page, '#/?restored=shipyard')
+    await openAt(page, '#/explore?restored=shipyard')
     const ship = hotspot(page, 'shipyard')
     await expect(ship.locator('[data-gleam]')).toHaveCount(1)
     await expect(ship).toHaveAttribute('data-level', '0.00')
@@ -1299,7 +1301,7 @@ test.describe('the town tells its story', () => {
   })
 
   test('the sky band shows under the bar, with the low sun upper left; no rust colours in the scenery', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const view = (await region(page).boundingBox())!
     const sky = (await page.locator('[data-part="sky"]').boundingBox())!
     // The sky band fills the top of the first view.
@@ -1382,7 +1384,7 @@ test.describe('the town tells its story', () => {
   })
 
   test('the sign swings from the top of its posts', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     const sign = hotspot(page, 'bridge').locator('[data-sign]')
     expect(await sign.evaluate((el) => getComputedStyle(el).transformOrigin.split(' ')[1])).toBe('0px')
     const p = await pointOn(page, 'bridge')
@@ -1391,7 +1393,7 @@ test.describe('the town tells its story', () => {
   })
 
   test('tapping a canoe rocks it and scatters the gulls, without opening a place or panning', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     const canoe = page.locator('[data-ambient="canoe"]').first()
     expect(await canoe.evaluate((el) => el.closest('[aria-hidden="true"]') !== null)).toBe(true)
@@ -1413,7 +1415,7 @@ test.describe('the town tells its story', () => {
   })
 
   test('a drag that starts on a canoe still pans, and does not rock it', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     const canoe = page.locator('[data-ambient="canoe"]').first()
     const b = (await canoe.locator('.town-canoe-hit').boundingBox())!
@@ -1425,7 +1427,7 @@ test.describe('the town tells its story', () => {
   })
 
   test('two big painted canoes are pulled up on the beach and one bobs at sea', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     const canoes = page.locator('[data-ambient="canoe"]')
     await expect(canoes.locator('.town-canoe-bob')).toHaveCount(1)
@@ -1438,7 +1440,7 @@ test.describe('the town tells its story', () => {
   })
 
   test('painted canoes, umbrellas and walls use paint violet, never rust, and nothing in the town is cyan or teal', async ({ page }) => {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await expect(hotspot(page, 'shipyard')).toBeVisible()
     expect(await zincLike(page)).toEqual([])
     expect(await page.locator('main [fill^="var(--paint-green"]').count()).toBe(0)
@@ -1455,7 +1457,7 @@ test.describe('the town story with reduced motion', () => {
   test('no gleam sweep, no bob, no rocking, nothing running; a canoe tap changes nothing visible', async ({ page }) => {
     await seedProgress(page, SOLVED_SHIPYARD)
     await countGleams(page)
-    await openAt(page, '#/?restored=shipyard')
+    await openAt(page, '#/explore?restored=shipyard')
     await expect(hotspot(page, 'shipyard')).toHaveAttribute('data-level', '0.00')
     await expect(status(page)).toHaveText('The shipyard is restored.')
     await page.waitForTimeout(500)

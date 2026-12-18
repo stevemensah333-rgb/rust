@@ -157,7 +157,7 @@ export function TownScreen() {
   // nor a reload replays the restore.
   const loaded = progress !== null
   useEffect(() => {
-    if (loaded && parseRestored(window.location.hash) !== null) history.replaceState(null, '', '#/')
+    if (loaded && parseRestored(window.location.hash) !== null) history.replaceState(null, '', '#/explore')
   }, [loaded])
 
   // The zinc gleam sweeps once across the place just restored; under reduced motion there is no sweep.

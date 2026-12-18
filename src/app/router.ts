@@ -1,22 +1,26 @@
 // Hash routing: the single-file build runs from file://, where there is no
 // server to send every path to index.html, so routes live in the URL hash.
 
-export type Route = 'explore' | 'student' | 'teacher' | 'data'
+export type Route = 'home' | 'explore' | 'student' | 'teacher' | 'data'
 
-const ROUTES: readonly Route[] = ['explore', 'student', 'teacher', 'data']
+const ROUTES: readonly Route[] = ['home', 'explore', 'student', 'teacher', 'data']
 
-/** Turns a location hash into a route. Anything unknown opens explore mode. */
+/**
+ * Turns a location hash into a route. The root (`#/`, empty or unknown) is the landing page (V2 spec §5.3);
+ * the town lives at `#/explore`. A `?restored=` hand-off on the root is forwarded to the town by the landing page.
+ */
 export function parseRoute(hash: string): Route {
   const path = hash
     .replace(/^#/, '')
     .split('?')[0]!
     .replace(/^\/+|\/+$/g, '')
     .toLowerCase()
-  return ROUTES.find((r) => r === path) ?? 'explore'
+  if (path === '') return 'home'
+  return ROUTES.find((r) => r === path) ?? 'home'
 }
 
 export function routeHref(route: Route): string {
-  return route === 'explore' ? '#/' : `#/${route}`
+  return route === 'home' ? '#/' : `#/${route}`
 }
 
 export function studentHref(profileId?: string): string {
@@ -54,7 +58,7 @@ export function parseMissionId(hash: string): string | null {
   return m ? m[1]!.toLowerCase() : null
 }
 
-/** '#/?restored=shipyard' → 'shipyard'. Null when absent, empty, or not lowercase letters only. */
+/** '#/explore?restored=shipyard' → 'shipyard'. Null when absent, empty, or not lowercase letters only. */
 export function parseRestored(hash: string): string | null {
   const query = hash.split('?')[1]
   if (query === undefined) return null
@@ -63,5 +67,5 @@ export function parseRestored(hash: string): string | null {
 }
 
 export function exploreHref(restored?: string): string {
-  return restored ? `#/?restored=${restored}` : '#/'
+  return restored ? `#/explore?restored=${restored}` : '#/explore'
 }

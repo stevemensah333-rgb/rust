@@ -1,0 +1,48 @@
+/* The wordmark lockup: steel plate mark plus Bricolage name. Used by the top
+   bar, the landing header and the footer; imported by Wordmark.tsx so it is
+   present on every screen that shows the mark. */
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  line-height: 1;
+}
+.wordmark-mark {
+  flex: none;
+  filter: drop-shadow(0 2px 0 rgb(16 42 60 / 0.25));
+}
+.wordmark-text {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+.wordmark-name {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.wordmark-coast {
+  color: var(--harbour);
+}
+.wordmark-sub {
+  font-family: var(--font-body);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 0.72;
+  white-space: nowrap;
+}
+.wordmark-light .wordmark-name {
+  color: var(--paper);
+}
+.wordmark-light .wordmark-coast {
+  color: var(--spray);
+}
+.wordmark-light .wordmark-sub {
+  color: var(--paper);
+}

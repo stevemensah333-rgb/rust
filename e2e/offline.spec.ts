@@ -1,7 +1,7 @@
 import { expect, exploreCreatedAt, loadedFonts, test, waitForServiceWorker } from './helpers.ts'
 
 test('works offline after the first visit', async ({ page, context }) => {
-  await page.goto('/')
+  await page.goto('/#/explore')
   await expect(page.getByRole('heading', { name: 'Explore the town' })).toBeVisible()
   await waitForServiceWorker(page)
 
@@ -12,7 +12,7 @@ test('works offline after the first visit', async ({ page, context }) => {
 })
 
 test('[first-visit-orientation] shows and dismisses from the cached app while offline', async ({ page, context }) => {
-  await page.goto('/')
+  await page.goto('/#/explore')
   const cue = page.getByRole('region', { name: 'Welcome to Rust Coast' })
   await expect(cue).toBeVisible()
   await waitForServiceWorker(page)
@@ -26,7 +26,7 @@ test('[first-visit-orientation] shows and dismisses from the cached app while of
 })
 
 test('deep link opens offline', async ({ page, context }) => {
-  await page.goto('/')
+  await page.goto('/#/explore')
   await waitForServiceWorker(page)
   await context.setOffline(true)
 
@@ -36,7 +36,7 @@ test('deep link opens offline', async ({ page, context }) => {
 })
 
 test('the mission opens offline, from the cached lazy chunk', async ({ page, context }) => {
-  await page.goto('/')
+  await page.goto('/#/explore')
   await waitForServiceWorker(page)
   await context.setOffline(true)
 
@@ -47,7 +47,7 @@ test('the mission opens offline, from the cached lazy chunk', async ({ page, con
 })
 
 test('data saves and survives a reload', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/explore')
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
   const saved = await exploreCreatedAt(page)
   expect(saved).toEqual(expect.any(Number))
@@ -58,7 +58,7 @@ test('data saves and survives a reload', async ({ page }) => {
 })
 
 test('uses the bundled fonts, even offline', async ({ page, context }) => {
-  await page.goto('/')
+  await page.goto('/#/explore')
   await waitForServiceWorker(page)
   await context.setOffline(true)
   await page.reload()

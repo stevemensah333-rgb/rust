@@ -9,7 +9,7 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Back up my data' }).click(),
   ])
-  expect(download.suggestedFilename()).toMatch(/^rust-coast-backup-\d{4}-\d{2}-\d{2}\.json$/)
+  expect(download.suggestedFilename()).toMatch(/^rust-coast-backup-\d{4}-\d{2}-\d{2}\.rustcoast$/)
 
   // Change the explore nickname in the file, so we can see the restore stick.
   const backup = JSON.parse(readFileSync(await download.path(), 'utf8'))
@@ -60,7 +60,7 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
 })
 
 test("when the browser won't keep storage, nothing alarms and backup stays easy to find", async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/explore')
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
   // Record a "denied" answer the way the app does after the first meaningful save.
   await page.evaluate(
@@ -81,7 +81,7 @@ test("when the browser won't keep storage, nothing alarms and backup stays easy 
       }),
   )
   // Your data is one step away on every screen: the top bar's menu.
-  for (const hash of ['#/', '#/student', '#/teacher']) {
+  for (const hash of ['#/explore', '#/student', '#/teacher']) {
     await page.goto('/' + hash)
     await page.getByRole('button', { name: 'Menu' }).click()
     await expect(page.getByRole('link', { name: 'Your data' })).toBeVisible()

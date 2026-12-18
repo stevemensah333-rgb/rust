@@ -1,0 +1,100 @@
+// The six official cKit experiments, as designed in the V2 proposal §6.
+// Titles, questions and town links come from that specification; no procedure
+// steps, quantities or results are added here. Availability is honest: only the
+// galvanic bench that exists today (the shipyard mission) can be opened. Every
+// other entry is a preview of designed work, never a playable claim.
+
+/**
+ * - `bench-ready`: the underlying bench runs today, so the entry links to it.
+ * - `in-design`: a core experiment, next to be built and tested.
+ * - `planned`: fully designed in the proposal, built after the core three.
+ */
+export type ExperimentStatus = 'bench-ready' | 'in-design' | 'planned'
+
+export interface Experiment {
+  /** Official cKit experiment number (1–6). */
+  number: number
+  id: string
+  title: string
+  /** The investigation question, in plain words (proposal §6). */
+  question: string
+  /** Where in the coastal town this investigation belongs (proposal §6). */
+  townLink: string
+  /** One line: what the learner will do at the bench. */
+  benchSummary: string
+  status: ExperimentStatus
+  /** Shown next to the status, so a preview never reads as playable. */
+  statusLine: string
+  /**
+   * The running bench behind this entry, when one exists today. For Experiment 3
+   * this is the shipyard galvanic bench — its foundation, not a claim that the
+   * full fruit-juice procedure is finished.
+   */
+  benchHref?: string
+  benchAction?: string
+}
+
+export const experiments: Experiment[] = [
+  {
+    number: 1,
+    id: 'corrosion-exposure',
+    title: 'Corrosion Exposure',
+    question: 'What conditions affect the corrosion of iron or steel?',
+    townLink: 'Waterfront steel fittings · shipyard and bridge',
+    benchSummary: 'Compare steel wool in water, salt water and two peroxide jars, then look again later.',
+    status: 'in-design',
+    statusLine: 'Being built next',
+  },
+  {
+    number: 2,
+    id: 'mr-copper-miss-sulfate',
+    title: 'Mr. Copper and Miss Sulfate',
+    question: 'Why do different metals react differently with copper ions?',
+    townLink: 'The workshop · choosing one metal over another',
+    benchSummary: 'Put six metals into blue copper sulfate and watch which ones change, and how fast.',
+    status: 'planned',
+    statusLine: 'Designed · not built yet',
+  },
+  {
+    number: 3,
+    id: 'fruit-juice-objective',
+    title: 'Fruit Juice Objective',
+    question: 'How can two different metals and a liquid form a cell with a potential difference?',
+    townLink: 'The shipyard · from a voltage reading to a sacrificial anode',
+    benchSummary: 'Pair each metal with copper, clip the leads to the meter and read the potential difference.',
+    status: 'bench-ready',
+    statusLine: 'Start on the galvanic bench at the shipyard',
+    benchHref: '#/mission/shipyard',
+    benchAction: 'Open the shipyard bench',
+  },
+  {
+    number: 4,
+    id: 'poly-coat',
+    title: 'Poly Coat',
+    question: 'Why can a protective layer change how aluminium behaves, and why does the environment matter?',
+    townLink: 'Market goods and workshop coatings',
+    benchSummary: 'Test coated aluminium samples in six different environments and inspect the layer afterwards.',
+    status: 'in-design',
+    statusLine: 'Being built next',
+  },
+  {
+    number: 5,
+    id: 'quick-silver',
+    title: 'Quick Silver',
+    question: 'Can an electrochemical reaction reverse the dark tarnish on silver?',
+    townLink: 'Market and household workshop · restoring tarnished silver',
+    benchSummary: 'Bring tarnished silver into contact with aluminium in a warm electrolyte and compare with a control.',
+    status: 'planned',
+    statusLine: 'Designed · not built yet',
+  },
+  {
+    number: 6,
+    id: 'silver-pennies',
+    title: 'Silver Pennies',
+    question: 'How can an external electrical source deposit a metal coating onto another metal?',
+    townLink: 'The plating workshop · coating a penny with zinc',
+    benchSummary: 'Use power, a zinc electrode and two wires to coat a copper penny — and test what happens when the wires swap.',
+    status: 'planned',
+    statusLine: 'Designed · not built yet',
+  },
+]

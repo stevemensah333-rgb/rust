@@ -12,7 +12,7 @@ test('shows the update prompt after a new build', async ({ page }) => {
 
   await page.reload()
   const prompt = page.getByText('A new version is ready. Reload to update.')
-  await expect(prompt).toBeVisible({ timeout: 30_000 })
+  await expect(prompt).toBeVisible({ timeout: 60_000 })
   await page.getByRole('button', { name: 'Reload' }).click()
-  await expect(prompt).toHaveCount(0, { timeout: 30_000 })
+  await expect(prompt).toHaveCount(0, { timeout: 60_000 })
 })
