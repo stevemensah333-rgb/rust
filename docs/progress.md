@@ -570,3 +570,26 @@ and "no remote URLs in shipped CSS". Verified locally: typecheck clean, 583
 unit tests pass, budgets dist/ 3029.2 KB, single 1522.0 KB, first-screen JS
 191.2 KB gzipped; built CSS contains no remote URLs and no styleguide.
 Browser evidence from CI on the PR.
+
+### Student hub + compact app shell (2026-12-18)
+
+The student screen is now a field-notebook hub on the shared shell, built
+without touching landing, backup, sim or teacher foundations. TopBar drops
+its disclosure menu for always-visible compact navigation (Home → hub,
+Experiments/Notebook → hub sections via `#/student?section=…`, Town,
+Your data, quiet Teacher), with section-aware `aria-current`, 44px targets
+and a scrollable nav row at ≤64rem (tablet/200% zoom). The hub presents a
+scenic town plate (existing Terrain/Decor art, decorative), Recent
+investigations and saved Notebook evidence derived from real MissionProgress
+records (new pure `hubProgress` helpers + tests; explore profile by default,
+class profile when one is selected), and the six-experiment catalogue with
+start/resume/review only where a bench exists and progress/assignment allows
+— everything else labelled Upcoming/Not assigned, never linked. The
+class-pack engine (import, profile creation incl. Explore-progress carry
+offer, hints note, results export) is preserved verbatim in the final hub
+section; landing backup actions unchanged. Existing e2e updated for the
+inline nav (town/data specs); new `student-hub.spec.ts` covers recent/
+catalogue/evidence, honest empty states, section deep links and axe at
+1366/390px. Local: typecheck clean, 600 unit tests pass, budgets dist/
+3045.2 KB, single 1530.0 KB, first-screen 192.7 KB gzipped. Browser evidence
+from CI on the PR (no local browser in sandbox).
