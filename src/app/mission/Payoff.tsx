@@ -16,6 +16,8 @@ import './payoff.css'
 
 interface Props {
   mission: Mission
+  backHref?: string
+  backLabel?: string
   outcome: FixOutcome
   fix: FixSelection
   explainedFirstTry: boolean
@@ -63,7 +65,7 @@ function useRestore(from: number, reducedMotion: boolean): number {
   return level
 }
 
-export function Payoff({ mission, outcome, fix, explainedFirstTry, predictions, reducedMotion, damaged, startAtCard = false, onPlayAgain }: Props) {
+export function Payoff({ mission, backHref = exploreHref(mission.id), backLabel = strings.mission.backToExplore, outcome, fix, explainedFirstTry, predictions, reducedMotion, damaged, startAtCard = false, onPlayAgain }: Props) {
   // Mounted only while the step is 'payoff', so a later visit starts again from the restore.
   const [phase, setPhase] = useState<Phase>(startAtCard ? 'card' : 'restore')
   const level = useRestore(outcome.level, reducedMotion)
@@ -158,8 +160,8 @@ export function Payoff({ mission, outcome, fix, explainedFirstTry, predictions, 
               <button type="button" className="mission-btn mission-btn--quiet" onClick={onPlayAgain}>
                 {t.playAgain}
               </button>
-              <a className="payoff-back" href={exploreHref(mission.id)}>
-                {strings.mission.backToExplore}
+              <a className="payoff-back" href={backHref}>
+                {backLabel}
               </a>
             </p>
           </div>

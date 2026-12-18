@@ -1,3 +1,4 @@
+import { missions } from '../content/missions'
 import { strings } from '../content/strings'
 import { db, type RustCoastDb } from './db'
 import {
@@ -27,8 +28,28 @@ export type ParseResult = { ok: true; backup: BackupFile } | { ok: false; error:
 
 const TABLES: readonly DataTableName[] = ['profiles', 'progress', 'classes', 'results']
 
-/** Steps that upgrade a backup from version N to N+1. Empty until schema version 2. */
-const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {}
+/** Version 1 stored classes without assignments or a hint policy. Keep old backups importable. */
+const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
+  1: (b) => ({
+    ...b,
+    schemaVersion: 2,
+    data: {
+      profiles: b.data.profiles.map((r) => ({ ...r, schemaVersion: 2 })),
+      progress: b.data.progress.map((r) => ({ ...r, schemaVersion: 2 })),
+      classes: b.data.classes.map((r) => ({
+        ...r,
+        schemaVersion: 2,
+        missionIds: Array.isArray((r as ClassRecord & { missionIds?: string[] }).missionIds)
+          ? (r as ClassRecord).missionIds
+          : [],
+        hintsEnabled: typeof (r as ClassRecord & { hintsEnabled?: unknown }).hintsEnabled === 'boolean'
+          ? (r as ClassRecord).hintsEnabled
+          : true,
+      })),
+      results: b.data.results.map((r) => ({ ...r, schemaVersion: 2 })),
+    },
+  }),
+}
 
 function migrateBackup(b: BackupFile): BackupFile {
   let current = b
@@ -58,10 +79,12 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
 
 type Row = Record<string, unknown>
 
-const isObject = (v: unknown): v is Row => typeof v === 'object' && v !== null
+const isObject = (v: unknown): v is Row => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isString = (v: unknown): v is string => typeof v === 'string'
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isStringArray = (v: unknown) => Array.isArray(v) && v.every(isString)
+const METALS = ['Mg', 'Al', 'Zn', 'Sn', 'Pb', 'Cu', 'Fe']
+const PLAYABLE_MISSIONS = new Set(missions.map((mission) => mission.id))
 
 /**
  * Field-by-field checks for each table, so a damaged record is never restored.
@@ -76,9 +99,23 @@ const ROW_CHECKS: Record<DataTableName, (r: Row) => boolean> = {
     ['not-started', 'in-progress', 'solved'].includes(r.status as string) &&
     [0, 1, 2, 3].includes(r.stars as number) &&
     Array.isArray(r.predictions) &&
-    r.predictions.every((p) => isObject(p) && isString(p.questionId) && typeof p.correct === 'boolean') &&
+    r.predictions.every(
+      (p) =>
+        isObject(p) &&
+        isString(p.questionId) &&
+        typeof p.correct === 'boolean' &&
+        (p.answer === undefined || (typeof p.answer === 'string' && METALS.includes(p.answer))),
+    ) &&
     isNumber(r.updatedAt),
-  classes: (r) => isString(r.name) && isStringArray(r.nicknames) && isNumber(r.createdAt),
+  classes: (r) =>
+    isString(r.name) &&
+    isStringArray(r.nicknames) &&
+    isNumber(r.createdAt) &&
+    (r.missionIds === undefined ||
+      (isStringArray(r.missionIds) &&
+        new Set(r.missionIds).size === r.missionIds.length &&
+        r.missionIds.every((id) => PLAYABLE_MISSIONS.has(id)))) &&
+    (r.hintsEnabled === undefined || typeof r.hintsEnabled === 'boolean'),
   results: (r) => isString(r.classId) && isString(r.nickname) && isNumber(r.importedAt),
 }
 
@@ -93,12 +130,12 @@ export function parseBackup(text: string): ParseResult {
   if (
     !isObject(raw) ||
     raw.format !== BACKUP_FORMAT ||
-    typeof raw.schemaVersion !== 'number' ||
-    raw.schemaVersion < 1
+    !Number.isInteger(raw.schemaVersion) ||
+    (raw.schemaVersion as number) < 1
   ) {
     return { ok: false, error: strings.backup.notBackup }
   }
-  if (raw.schemaVersion > SCHEMA_VERSION) return { ok: false, error: strings.backup.newer }
+  if ((raw.schemaVersion as number) > SCHEMA_VERSION) return { ok: false, error: strings.backup.newer }
 
   const data = raw.data
   if (!isObject(data)) return { ok: false, error: strings.backup.damaged }
@@ -111,8 +148,11 @@ export function parseBackup(text: string): ParseResult {
         !isString(row.id) ||
         !Number.isInteger(row.schemaVersion) ||
         (row.schemaVersion as number) < 1 ||
-        (row.schemaVersion as number) > raw.schemaVersion ||
-        !ROW_CHECKS[table](row)
+        (row.schemaVersion as number) > (raw.schemaVersion as number) ||
+        !ROW_CHECKS[table](row) ||
+        (table === 'classes' &&
+          row.schemaVersion === 2 &&
+          (!isStringArray(row.missionIds) || typeof row.hintsEnabled !== 'boolean'))
       ) {
         return { ok: false, error: strings.backup.damaged }
       }

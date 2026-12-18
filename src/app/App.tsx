@@ -3,7 +3,7 @@ import { missions } from '../content/missions'
 import { strings } from '../content/strings'
 import { town } from '../content/town'
 import { unlockOnGesture } from '../audio/sound'
-import { routeHref, type Route } from './router'
+import { parseMissionProfileId, routeHref, studentHref, type Route } from './router'
 import { TopBar } from './TopBar'
 import { UpdatePrompt } from './UpdatePrompt'
 import { StorageWarning } from './StorageWarning'
@@ -18,7 +18,7 @@ import { useMissionId, useRoute } from './useRoute'
 // The mission screen carries the dive, the atom view and Motion, so it loads only when a mission opens.
 const MissionScreen = lazy(() => import('./mission/MissionScreen').then((m) => ({ default: m.MissionScreen })))
 
-const SCREENS: Record<Exclude<Route, 'data'>, () => React.JSX.Element> = {
+const SCREENS: Record<Exclude<Route, 'data'>, (props: { storage: ReturnType<typeof useStorageState> }) => React.JSX.Element> = {
   explore: TownScreen,
   student: StudentScreen,
   teacher: TeacherScreen,
@@ -28,6 +28,9 @@ export default function App() {
   const route = useRoute()
   const missionId = useMissionId()
   const storage = useStorageState()
+  const missionProfileId = parseMissionProfileId(window.location.hash)
+  const missionReturnHref = missionProfileId === 'explore' ? routeHref('explore') : studentHref(missionProfileId)
+  const missionReturnLabel = missionProfileId === 'explore' ? strings.mission.leave : strings.mission.backToStudent
   const unbuilt = missionId === null || missions.some((m) => m.id === missionId) ? undefined : town.structures.find((st) => st.id === missionId)
   const rootRef = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
@@ -53,7 +56,7 @@ export default function App() {
       {inMission ? (
         // Missions keep their own layout; this is the one way out at every step (the payoff also links back).
         <nav className="mission-exit" aria-label={strings.mission.leaveNav}>
-          <a href={routeHref('explore')}>{strings.mission.leave}</a>
+          <a href={missionReturnHref}>{missionReturnLabel}</a>
         </nav>
       ) : (
         <TopBar route={missionId === null ? route : null} refreshKey={`${route}:${missionId ?? ''}`} />
@@ -68,18 +71,18 @@ export default function App() {
             </main>
           }
         >
-          <MissionScreen missionId={missionId} />
+          <MissionScreen missionId={missionId} profileId={missionProfileId} />
         </Suspense>
       ) : route === 'data' ? (
         <DataScreen storage={storage} />
       ) : (
-        <ScreenFor route={route} />
+        <ScreenFor route={route} storage={storage} />
       )}
     </div>
   )
 }
 
-function ScreenFor({ route }: { route: Exclude<Route, 'data'> }) {
+function ScreenFor({ route, storage }: { route: Exclude<Route, 'data'>; storage: ReturnType<typeof useStorageState> }) {
   const Screen = SCREENS[route]
-  return <Screen />
+  return <Screen storage={storage} />
 }

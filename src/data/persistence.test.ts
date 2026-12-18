@@ -28,7 +28,7 @@ afterEach(() => {
 })
 
 const student = { id: 's1', nickname: 'Ama', classId: 'c1', createdAt: 1 }
-const aClass = { id: 'c1', name: '9B', nicknames: ['Ama'], createdAt: 1 }
+const aClass = { id: 'c1', name: '9B', nicknames: ['Ama'], missionIds: ['shipyard'], hintsEnabled: true, createdAt: 1 }
 const progress = (status: 'not-started' | 'in-progress' | 'solved') => ({
   id: 's1:m1',
   profileId: 's1',

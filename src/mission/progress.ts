@@ -126,7 +126,13 @@ export function fromCheckpoint(raw: unknown, mission: Mission): MissionState | n
     validFix(s.fix) &&
     nullOr(s.outcome, validOutcome) &&
     Array.isArray(s.predictions) &&
-    s.predictions.every((p) => isObj(p) && typeof p.questionId === 'string' && typeof p.correct === 'boolean')
+    s.predictions.every(
+      (p) =>
+        isObj(p) &&
+        typeof p.questionId === 'string' &&
+        typeof p.correct === 'boolean' &&
+        (p.answer === undefined || isMetal(p.answer)),
+    )
   if (!ok) return null
   // Every field was checked above, so the shape is a MissionState. Now check that the fields agree.
   const state = s as unknown as MissionState

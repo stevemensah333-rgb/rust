@@ -17,6 +17,25 @@ export class RustCoastDb extends Dexie {
       results: 'id, classId, nickname',
       meta: 'key',
     })
+    this.version(2)
+      .stores({
+        profiles: 'id, classId',
+        progress: 'id, profileId, missionId',
+        classes: 'id',
+        results: 'id, classId, nickname',
+        meta: 'key',
+      })
+      .upgrade(async (tx) => {
+        for (const tableName of ['profiles', 'progress', 'classes', 'results'] as const) {
+          await tx.table(tableName).toCollection().modify((row: Record<string, unknown>) => {
+            row.schemaVersion = 2
+            if (tableName === 'classes') {
+              row.missionIds = Array.isArray(row.missionIds) ? row.missionIds : []
+              row.hintsEnabled = typeof row.hintsEnabled === 'boolean' ? row.hintsEnabled : true
+            }
+          })
+        }
+      })
   }
 }
 
