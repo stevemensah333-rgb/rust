@@ -1,0 +1,370 @@
+/* Rust Coast shared components (Candidate B formalised): the flat editorial
+   set used across the website and app screens. Tokens live in tokens.css;
+   the chunky game button (.mission-btn in buttons.css) is unchanged for
+   mission screens. Rules carried over from the landing page's CI hardening:
+   state colours change instantly (no background transitions to sample
+   mid-fade), disabled controls keep full ink-on-paper contrast with a
+   dashed border, motion is transform-only and short, and every state has a
+   non-colour cue (border style/weight, icon glyph, underline, weight). */
+
+.rc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Buttons ---------- */
+.rc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  padding: 0.6rem 1.25rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.rc-btn--primary {
+  background: var(--action);
+  color: var(--action-ink);
+}
+.rc-btn--primary:link,
+.rc-btn--primary:visited {
+  color: var(--action-ink);
+}
+.rc-btn--danger {
+  background: var(--danger);
+  color: var(--danger-ink);
+}
+.rc-btn--quiet {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rc-btn--sm {
+  min-height: var(--control-h-sm);
+  padding: 0.4rem 0.9rem;
+  font-size: var(--step-0);
+}
+.rc-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.rc-btn[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.rc-btn:disabled {
+  border-style: dashed;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.rc-btn[aria-busy='true'] {
+  cursor: wait;
+}
+.rc-btn[aria-busy='true']::before {
+  content: "";
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rc-btn {
+    transition: transform var(--motion-fast) var(--ease-out);
+  }
+  .rc-btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .rc-btn[aria-busy='true']::before {
+    animation: rc-spin 700ms linear infinite;
+  }
+  .rc-btn--primary:hover:not(:disabled) {
+    background: var(--action-hover);
+  }
+}
+@keyframes rc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Tabs ---------- */
+.rc-tablist {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 2px solid var(--ink);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.rc-tab {
+  flex: none;
+  min-height: var(--control-h-sm);
+  padding: 0.5rem 0.9rem;
+  margin-bottom: -2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rc-tab:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rc-tab[aria-selected='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--action);
+  text-decoration: none;
+}
+.rc-tab[aria-disabled='true'] {
+  color: var(--ink-soft);
+  border-bottom-style: dashed;
+  border-bottom-color: var(--line-strong);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.rc-tab:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.rc-tabpanel {
+  padding-top: var(--space-4);
+}
+.rc-tabpanel:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Dialog (native <dialog>) ---------- */
+.rc-dialog {
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: var(--space-6);
+  border: 2px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-dialog);
+}
+.rc-dialog::backdrop {
+  background: rgb(16 42 60 / 0.55);
+}
+.rc-dialog-title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 800;
+  line-height: var(--leading-display);
+}
+.rc-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+/* ---------- Forms ---------- */
+.rc-field {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.rc-label {
+  font-weight: 700;
+}
+.rc-hint {
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+.rc-input,
+.rc-select,
+.rc-textarea {
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 0.55rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+}
+.rc-textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+.rc-input[type='file'] {
+  border-style: dashed;
+  padding: 0.7rem 0.75rem;
+}
+.rc-input:focus-visible,
+.rc-select:focus-visible,
+.rc-textarea:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 1px;
+  box-shadow: var(--focus-ring);
+}
+.rc-input:disabled,
+.rc-select:disabled,
+.rc-textarea:disabled {
+  border-style: dashed;
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+.rc-input[aria-invalid='true'],
+.rc-select[aria-invalid='true'],
+.rc-textarea[aria-invalid='true'] {
+  border-color: var(--damage-heavy);
+  box-shadow: 0 0 0 1px var(--damage-heavy); /* 3px effective border, no layout shift */
+}
+.rc-field-error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-weight: 700;
+  color: var(--damage-heavy);
+}
+.rc-field-error::before {
+  content: "⚠";
+  flex: none;
+  font-weight: 800;
+}
+.rc-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--control-h-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+.rc-check input {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: 0.15rem;
+  accent-color: var(--action);
+}
+.rc-check input:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.rc-check input:disabled {
+  cursor: not-allowed;
+}
+
+/* ---------- Statuses (icon + border style + text, never colour alone) ---------- */
+.rc-status {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  line-height: var(--leading-body);
+}
+.rc-status::before {
+  flex: none;
+  font-weight: 800;
+}
+.rc-status--ok {
+  border-color: var(--action);
+}
+.rc-status--ok::before {
+  content: "✓";
+  color: var(--action);
+}
+.rc-status--info::before {
+  content: "ℹ";
+  color: var(--ink);
+}
+.rc-status--warn {
+  border-color: var(--damage-heavy);
+  border-left-width: 8px;
+}
+.rc-status--warn::before {
+  content: "⚠";
+  color: var(--damage-heavy);
+}
+.rc-status--error {
+  border-color: var(--damage-heavy);
+  border-width: 3px;
+}
+.rc-status--error::before {
+  content: "✗";
+  color: var(--damage-heavy);
+}
+
+/* ---------- Notebook panel & kicker ---------- */
+.rc-panel {
+  padding: var(--space-5);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background:
+    repeating-linear-gradient(180deg, transparent 0, transparent 27px, rgb(16 42 60 / 0.13) 28px),
+    var(--surface);
+  color: var(--ink);
+}
+.rc-panel--framed {
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+}
+.rc-panel-title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 800;
+  line-height: var(--leading-display);
+}
+.rc-kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--action);
+}
+.rc-kicker::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line-strong);
+}
+
+/* ---------- Reduced motion: no transitions, no spinner spin ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .rc-btn,
+  .rc-btn[aria-busy='true']::before {
+    transition: none;
+    animation: none;
+  }
+}

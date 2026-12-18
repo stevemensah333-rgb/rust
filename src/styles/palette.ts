@@ -10,6 +10,7 @@ export interface PaletteColour {
 
 export const PALETTE: PaletteColour[] = [
   { token: 'harbour', name: 'Harbour blue', hex: '#1E6FA8', role: 'Sea, primary interface' },
+  { token: 'harbour-right', name: 'Harbour dark', hex: '#14507B', role: 'Primary action background (semantic --action)' },
   { token: 'spray', name: 'Spray', hex: '#BFE6EE', role: 'Sky, light backgrounds' },
   { token: 'sand', name: 'Sand', hex: '#F2D7A0', role: 'Land, warm surfaces' },
   { token: 'galvanized', name: 'Galvanized', hex: '#8FA3B0', role: 'Clean metal' },
@@ -20,6 +21,7 @@ export const PALETTE: PaletteColour[] = [
   { token: 'paint-violet', name: 'Paint violet', hex: '#6A4FA3', role: 'Painted wood and fabric only (canoes, umbrellas, walls); never steel, never interface' },
   { token: 'zinc-spark', name: 'Zinc spark', hex: '#3FE0C5', role: 'Protection and electrons, the one bright accent' },
   { token: 'ink', name: 'Ink', hex: '#102A3C', role: 'Text and outlines (added in the style guide)' },
+  { token: 'ink-soft', name: 'Ink soft', hex: '#2C475B', role: 'Secondary text on notebook (ink at 88%, composited)' },
   { token: 'paper', name: 'Paper', hex: '#FFFFFF', role: 'Text on blue, page ground (added in the style guide)' },
   { token: 'notebook', name: 'Notebook paper', hex: '#F9F6ED', role: 'Reading surface, journal pages (V2 §4.2)' },
 ]
@@ -38,6 +40,9 @@ export const TEXT_PAIRS = [
   { name: 'Paper on ink', fg: hex('paper'), bg: hex('ink') },
   { name: 'Paper on rust 3 (label on deep rust)', fg: hex('paper'), bg: hex('rust-3') },
   { name: 'Ink on notebook paper', fg: hex('ink'), bg: hex('notebook') },
+  { name: 'Paper on harbour dark (primary action)', fg: hex('paper'), bg: hex('harbour-right') },
+  { name: 'Secondary ink on notebook', fg: hex('ink-soft'), bg: hex('notebook') },
+  { name: 'Paper on rust 4 (danger action)', fg: hex('paper'), bg: hex('rust-4') },
 ]
 
 /** The one paint tone, violet (lit top, mid left, dark right). Paint green was dropped on 2026-12-16 by the

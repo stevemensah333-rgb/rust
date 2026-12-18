@@ -544,3 +544,29 @@ in the same PR as its tests; (3) Experiments 4, 2, 6, 5 in proposal order.
 Each step: typecheck + unit tests + build budgets locally, full e2e/axe in
 CI, merge only when green. Blockers: none for the plan; local browser E2E
 remains unavailable in-sandbox (CI covers it).
+
+### Design tokens + shared components formalised (2026-12-18)
+
+Candidate B's visual language became the shared system, additively and
+without disturbing working screens: `tokens.css` gained a semantic layer
+(--bg/--surface/--ink-soft/--line, --action/--action-hover from harbour-dark,
+--focus, --metal, --scenery, --damage-fresh→severe aliased to the rust ramp —
+rust still means corrosion only — --protection zinc, --danger; plus spacing
+4px grid, radius-sm/lg/full, border/shadow scales, motion durations, control
+heights ≥44px, documented breakpoints 44/64/80rem and z-index). `palette.ts`
+gained harbour-right + ink-soft with AA pairs checked by contrast.test.ts
+(paper-on-harbour-dark ~8.5:1, ink-soft-on-notebook, paper-on-rust-4 danger).
+New `src/styles/components.css` (.rc-btn primary/secondary/quiet/danger/sm
+with disabled/loading[aria-busy]/pressed states, .rc-tablist tabs with
+selected/disabled cues, native .rc-dialog, .rc-field forms with hint/error/
+disabled states, .rc-status ok/info/warn/error, .rc-panel notebook panel +
+.rc-kicker) imported app-wide from main.tsx; the chunky .mission-btn and the
+CI-tuned landing button styles are unchanged. Landing hairlines now alias
+--line/--line-strong. The dev-only style guide gained a Components QA section
+(real tab keyboard behaviour, native dialog, all states); it remains
+serve-only and absent from builds (dev-only.spec.ts). New
+design-system.test.ts guards token/component presence, reduced-motion rules
+and "no remote URLs in shipped CSS". Verified locally: typecheck clean, 583
+unit tests pass, budgets dist/ 3029.2 KB, single 1522.0 KB, first-screen JS
+191.2 KB gzipped; built CSS contains no remote URLs and no styleguide.
+Browser evidence from CI on the PR.

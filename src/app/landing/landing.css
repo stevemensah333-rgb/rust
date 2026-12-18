@@ -9,8 +9,8 @@
    disabled buttons keep full ink-on-paper contrast with a dashed border. */
 
 .landing {
-  --fg-line: rgb(16 42 60 / 0.18);
-  --fg-line-strong: rgb(16 42 60 / 0.5);
+  --fg-line: var(--line);
+  --fg-line-strong: var(--line-strong);
   --fg-margin: rgb(200 99 42 / 0.38); /* rust-2, decoration only */
   color: var(--ink);
   background:
