@@ -411,3 +411,4 @@ The proposal §5.3 landing page is now the root route (`#/`); the town moved to 
 - Header navigation now matches the brief exactly — Experiments, Teacher workspace (a real route link, not a scroll), Offline / download — and stays reachable on phones as a scrollable row instead of hiding.
 - Standfirst shortened; the load action reads “Load saved progress (.rustcoast)” verbatim.
 - Rebuilt and re-measured: `dist/` 3008.6 KB, `rust-coast.html` 1511.7 KB, first-screen JS 190.8 KB gzipped. Typecheck clean, 575 unit tests pass. E2E still pending CI (no browser in the sandbox).
+- CI run on the first PR attempt: 429 passed, 6 failed — all in the new landing spec (wordmark accessible-name mismatch flagged by axe, a poster/3D race in Chromium, and an ambiguous status-role selector in Firefox). Fixed in the app/test; the recorded evidence above is superseded by the green re-run.

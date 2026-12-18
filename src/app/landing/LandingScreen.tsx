@@ -196,7 +196,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
 
       <header className="landing-header">
         <div className="landing-wrap landing-header-inner">
-          <a className="landing-wordmark" href={routeHref('home')} aria-label={strings.appName}>
+          <a className="landing-wordmark" href={routeHref('home')}>
             <Wordmark subline />
           </a>
           <nav className="landing-nav" aria-label={t.navAria}>
@@ -521,7 +521,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
 
       <footer className="landing-footer">
         <div className="landing-wrap landing-footer-inner">
-          <a className="landing-wordmark" href={routeHref('home')} aria-label={strings.appName}>
+          <a className="landing-wordmark" href={routeHref('home')}>
             <Wordmark light subline />
           </a>
           <nav aria-label={t.footerNavAria} className="landing-footer-nav">

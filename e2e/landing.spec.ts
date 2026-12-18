@@ -24,6 +24,15 @@ const inProgress = (missionId: string) => ({
 })
 
 test('the landing page introduces Rust Coast and links onward honestly', async ({ page }) => {
+  // Choose the 2D view up front so the poster assertion below is deterministic
+  // (in Chromium the lazy 3D scene can replace it within milliseconds).
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('rust-coast:landing-view', '2d')
+    } catch {
+      // The toggle test covers the default path.
+    }
+  })
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: /Investigate a coast/ })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Rust Coast' }).first()).toHaveAttribute('href', '#/')
@@ -76,14 +85,14 @@ test('load saved progress checks the file, previews it, then restores only on co
   await expect(page.getByText(/This backup holds/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Replace with this backup' })).toBeVisible()
   await page.getByRole('button', { name: 'Replace with this backup' }).click()
-  await expect(page.getByRole('status').first()).toContainText('Your saved progress is loaded.')
+  await expect(page.locator('p.landing-status')).toContainText('Your saved progress is loaded.')
 
   await input.setInputFiles({
     name: 'nope.rustcoast',
     mimeType: 'application/json',
     buffer: Buffer.from('{"nope":1}'),
   })
-  await expect(page.getByRole('status').first()).toContainText("isn't a Rust Coast backup")
+  await expect(page.locator('p.landing-status')).toContainText("isn't a Rust Coast backup")
 })
 
 test('the miniature view toggle switches between the 3D scene and the 2D illustration', async ({ page }) => {
