@@ -34,8 +34,8 @@ export const missions: Mission[] = [
         },
       },
       // Game values: the stern plating near the propeller.
-      hullAreaM2: 4,
-      partner: { metal: 'Cu', areaM2: 1 },
+      steelAreaM2: 4,
+      galvanicPartner: { metal: 'Cu', areaM2: 1 },
       allowanceUm: {
         value: 1000,
         unit: 'µm',

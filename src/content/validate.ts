@@ -120,6 +120,9 @@ export function validateContent(c: ContentBundle): string[] {
     }
   }
   for (const m of c.missions) {
+    if (m.structure === 'shipyard' && !m.fix.galvanicPartner) {
+      problems.push(`Shipyard mission "${m.id}" requires a galvanic partner for its boat visual and scenario`)
+    }
     if (!careerIds.has(m.careerCardId)) problems.push(`Mission "${m.id}" points at missing career card "${m.careerCardId}"`)
     for (const [role, id] of [
       ['mentor', m.mentorId],

@@ -5,7 +5,7 @@ import { strings } from '../../content/strings'
 import type { AnodeMetal, Mission } from '../../content/types'
 import { type FixSelection, fixCost, fixScenario } from '../../mission/flow'
 import { DAYS_PER_YEAR, corrosionLevel, dialForDays, simulateSteel } from '../../sim'
-import { Boat } from '../../ui/boat/Boat'
+import type { MissionVisualAdapter } from './MissionVisual'
 import { TimeDial } from './TimeDial'
 import './fix.css'
 
@@ -18,9 +18,10 @@ interface Props {
   reducedMotion: boolean
   onChange: (fix: FixSelection) => void
   onRun: () => void
+  visualAdapter: MissionVisualAdapter
 }
 
-export function FixPanel({ mission, fix, reducedMotion, onChange, onRun }: Props) {
+export function FixPanel({ mission, fix, reducedMotion, onChange, onRun, visualAdapter: Visual }: Props) {
   const spec = mission.fix
   const life = spec.designLifeYears
   const anodeOptions = spec.options.flatMap((o) => (o.kind === 'anodes' ? [o] : []))
@@ -81,7 +82,7 @@ export function FixPanel({ mission, fix, reducedMotion, onChange, onRun }: Props
 
       <div className="fix-grid">
         <div className="fix-stage">
-          <Boat level={level} propellerMetal={spec.partner.metal} anodes={fix.anodes} paint={fix.paint} title={boatLabel} />
+          <Visual mission={mission} level={level} fix={fix} title={boatLabel} />
           <TimeDial value={dialForDays((years ?? 0) * DAYS_PER_YEAR)} onChange={() => {}} disabled />
         </div>
 

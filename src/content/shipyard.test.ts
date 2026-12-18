@@ -17,13 +17,15 @@ const doc = readFileSync('docs/science-sources.md', 'utf8')
 const m = missions.find((x) => x.id === 'shipyard')
 if (!m) throw new Error('shipyard mission missing')
 const fix = m.fix
+const galvanicPartner = fix.galvanicPartner
+if (!galvanicPartner) throw new Error('shipyard fix missing its galvanic partner')
 
 const base = (): Scenario => ({
   environment: { kind: fix.environment.kind, temperatureC: fix.environment.temperatureC.value },
   coating: { kind: 'none' },
   protection: { kind: 'none' },
-  steelAreaM2: fix.hullAreaM2,
-  galvanicPartner: fix.partner,
+  steelAreaM2: fix.steelAreaM2,
+  galvanicPartner,
 })
 
 /**
@@ -123,8 +125,8 @@ describe('shipyard content', () => {
     expect(bareCurrentDensityAPerM2(env)).toBe(simulation.currentDensity.seawaterMeanAPerM2.tropical.value)
     expect(simulation.currentDensity.seawaterMeanAPerM2.tropical.value).toBe(0.07)
     expect(simulation.currentDensity.seawaterMeanAPerM2.tropical.placeholder).not.toBe(true)
-    const demandA = demandAt(currentDemandPieces({ kind: 'none' }, env, fix.hullAreaM2, Infinity, simulation, fix.partner.areaM2), 0)
-    expect(demandA).toBeCloseTo((fix.hullAreaM2 + fix.partner.areaM2) * 0.07, 9)
+    const demandA = demandAt(currentDemandPieces({ kind: 'none' }, env, fix.steelAreaM2, Infinity, simulation, galvanicPartner.areaM2), 0)
+    expect(demandA).toBeCloseTo((fix.steelAreaM2 + galvanicPartner.areaM2) * 0.07, 9)
   })
 
   it('magnesium carries a one-line hint, sourced from science-sources.md, that it belongs in soil and fresh water', () => {

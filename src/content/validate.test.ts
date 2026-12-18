@@ -56,8 +56,8 @@ const mission = (id: string, briefSceneId = 'brief'): Mission => ({
     budget: 100,
     designLifeYears: 20,
     environment: { kind: 'seawater', temperatureC: { value: 25, unit: '°C', source: 'PLACEHOLDER: x', placeholder: true } },
-    hullAreaM2: 4,
-    partner: { metal: 'Cu', areaM2: 1 },
+    steelAreaM2: 4,
+    galvanicPartner: { metal: 'Cu', areaM2: 1 },
     allowanceUm: { value: 1000, unit: 'µm', source: 'PLACEHOLDER: x', placeholder: true },
     options: [],
   },
@@ -99,6 +99,13 @@ describe('validateContent', () => {
 
   it('accepts the shipped content', () => {
     expect(validateContent(shipped)).toEqual([])
+  })
+
+  it('requires a galvanic partner for the current shipyard visual and scenario', () => {
+    const incompleteShipyard = mission('m1')
+    incompleteShipyard.fix.galvanicPartner = undefined
+    const problems = validateContent({ ...empty(), dialogue: scenes, missions: [incompleteShipyard] })
+    expect(problems).toEqual(['Shipyard mission "m1" requires a galvanic partner for its boat visual and scenario'])
   })
 
   it('flags duplicate ids within a collection', () => {

@@ -7,7 +7,7 @@ import { dialogue } from '../../content/dialogue'
 import { strings } from '../../content/strings'
 import type { Mission } from '../../content/types'
 import { computeStars, type FixOutcome, type FixSelection, type MissionState } from '../../mission/flow'
-import { Boat } from '../../ui/boat/Boat'
+import type { MissionVisualAdapter } from './MissionVisual'
 import { exploreHref } from '../router'
 import { CareerCard } from './CareerCard'
 import { restoreLevel, starReasons } from './payoffLogic'
@@ -27,6 +27,7 @@ interface Props {
   /** A mission that was already solved when it loaded skips the restore and the success scene. */
   startAtCard?: boolean
   onPlayAgain: () => void
+  visualAdapter: MissionVisualAdapter
 }
 
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1)
@@ -65,7 +66,7 @@ function useRestore(from: number, reducedMotion: boolean): number {
   return level
 }
 
-export function Payoff({ mission, backHref = exploreHref(mission.id), backLabel = strings.mission.backToExplore, outcome, fix, explainedFirstTry, predictions, reducedMotion, damaged, startAtCard = false, onPlayAgain }: Props) {
+export function Payoff({ mission, backHref = exploreHref(mission.id), backLabel = strings.mission.backToExplore, outcome, fix, explainedFirstTry, predictions, reducedMotion, damaged, startAtCard = false, onPlayAgain, visualAdapter: Visual }: Props) {
   // Mounted only while the step is 'payoff', so a later visit starts again from the restore.
   const [phase, setPhase] = useState<Phase>(startAtCard ? 'card' : 'restore')
   const level = useRestore(outcome.level, reducedMotion)
@@ -88,12 +89,11 @@ export function Payoff({ mission, backHref = exploreHref(mission.id), backLabel 
     }
   }
 
-  const boat = (
-    <Boat
+  const structureVisual = (
+    <Visual
+      mission={mission}
       level={level}
-      propellerMetal={mission.fix.partner.metal}
-      anodes={fix.anodes}
-      paint={fix.paint}
+      fix={fix}
       title={strings.fix.boatLabel(strings.fix.hullRust(Math.round(level * 100)))}
     />
   )
@@ -107,7 +107,7 @@ export function Payoff({ mission, backHref = exploreHref(mission.id), backLabel 
             {t.title}
           </h1>
           <div className={reducedMotion ? 'restore-stage restore-stage--fade' : 'restore-stage'} data-testid="restore-stage" data-motion={reducedMotion ? 'fade' : 'peel'}>
-            {boat}
+            {structureVisual}
           </div>
           <p>{t.restoreNote}</p>
           <p>

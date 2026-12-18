@@ -4,8 +4,8 @@
 
 - **Planning date:** 17 December 2026
 - **Target:** working core product by 31 December 2026; final submission package by 4 January 2027.
-- **Working branch:** `arena/5df84015-rust` (stay on the current branch).
-- **Sources of truth:** `CLAUDE.md`, `docs/superpowers/specs/2026-12-13-rust-coast-design.md`, `docs/progress.md`, `docs/science-sources.md`, `docs/simulation-model.md`, and the completed milestone plans.
+- **Working branch:** `arena/c14b7d81-rust` (active branch for this execution; stay on the current branch).
+- **Sources of truth:** `CLAUDE.md`, `docs/superpowers/specs/2026-12-13-rust-coast-design.md`, `docs/progress.md`, `docs/science-sources.md`, `docs/simulation-model.md`, `docs/ckit-mission-crosswalk.md`, `docs/superpowers/specs/2026-12-17-bridge-pipeline-screen-flows.md`, and `docs/superpowers/plans/2026-12-17-bridge-pipeline-missions.md`.
 
 ## 1. Goal
 
