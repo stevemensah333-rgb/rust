@@ -124,6 +124,6 @@ test('no axe violations on the landing page at desktop and phone sizes', async (
     await expect(page.getByRole('button', { name: /Load saved progress/ }).first()).toBeEnabled()
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-    expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((node) => node.target.join(' ')).join(', ')})`), `accessibility violations at ${viewport.width}px`).toEqual([])
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} :: ${n.failureSummary ?? ''}`).join(' | ')}`), `accessibility violations at ${viewport.width}px`).toEqual([])
   }
 })

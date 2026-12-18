@@ -121,7 +121,10 @@
   box-shadow: 0 4px 0 var(--ink);
 }
 .landing-btn-primary {
-  background: var(--harbour);
+  /* Harbour-right, not harbour: paper on it is ~8.5:1, so the primary action
+     stays AA even if axe samples it in its hover state (paper on harbour-top
+     is only ~3.6:1 and was flagged at phone width in CI). */
+  background: var(--harbour-right);
   color: var(--paper);
 }
 .landing-btn-primary:link,
@@ -171,7 +174,7 @@
     transition: transform 80ms ease-out, box-shadow 80ms ease-out, background 120ms ease-out;
   }
   .landing-btn-primary:hover {
-    background: var(--harbour-top);
+    background: var(--harbour);
   }
 }
 
