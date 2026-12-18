@@ -15,8 +15,8 @@ import { importClassPack } from '../../classroom/service'
 import { Decor } from '../../ui/town/Decor'
 import { Terrain } from '../../ui/town/Terrain'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
-import { missionHref, parseStudentSection, routeHref, readStudentProfileParam, type StudentSection } from '../router'
-import { experimentMissionId, labStatus, notebookEvidence, recentInvestigations, type LabStatus } from '../student/hubProgress'
+import { missionHref, notebookHref, parseStudentSection, routeHref, readStudentProfileParam, type StudentSection } from '../router'
+import { experimentMissionId, labStatus, notebookEvidence, recentInvestigations, type EvidenceEntry, type LabStatus } from '../student/hubProgress'
 import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
 import './student-hub.css'
@@ -252,6 +252,21 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
 
   const recent = recentInvestigations(progress, experiments).filter((r) => r.record.status !== 'not-started')
   const evidence = notebookEvidence(progress)
+  // Notebook groups: one per investigation with a run started (or saved evidence), newest first.
+  const notebookGroups = useMemo(() => {
+    const groups = new Map<string, { missionId: string; updatedAt: number; lines: EvidenceEntry[] }>()
+    for (const r of progress) {
+      if (r.status !== 'not-started') groups.set(r.missionId, { missionId: r.missionId, updatedAt: r.updatedAt, lines: [] })
+    }
+    for (const e of evidence) {
+      const g = groups.get(e.missionId) ?? { missionId: e.missionId, updatedAt: e.updatedAt, lines: [] }
+      g.lines.push(e)
+      groups.set(e.missionId, g)
+    }
+    return [...groups.values()]
+      .filter((g) => missions.some((m) => m.id === g.missionId))
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+  }, [progress, evidence])
   const profileLabel = selectedProfile ? h.profileNotebook(selectedProfile.nickname) : h.profileExplore
   const ready = !loading && storage === 'ok'
 
@@ -393,26 +408,38 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
             <p className="hub-intro">{h.notebookIntro}</p>
             {!progressReady ? (
               <p role="status" className="coast-notice">{t.loading}</p>
-            ) : evidence.length === 0 ? (
+            ) : notebookGroups.length === 0 ? (
               <p className="hub-empty-line">{h.notebookEmpty}</p>
             ) : (
-              <ul className="hub-evidence">
-                {evidence.map((entry, i) => {
-                  const mission = missions.find((m) => m.id === entry.missionId)
-                  const prompt =
-                    mission?.prediction.id === entry.questionId ? mission.prediction.prompt : h.evidenceQuestion
-                  const metal = entry.answer ? (strings.bench.metals[entry.answer as keyof typeof strings.bench.metals] ?? entry.answer) : null
-                  return (
-                    <li key={`${entry.missionId}-${entry.questionId}-${i}`} className="hub-evidence-row">
-                      <strong>{missionTitleFor(entry.missionId)}</strong> — “{prompt}”
-                      {metal && <> · {h.evidenceAnswered(metal)}</>} ·{' '}
-                      <span className={entry.correct ? 'hub-ev-ok' : 'hub-ev-not'}>
-                        {entry.correct ? '✓' : '✗'} {entry.correct ? h.evidenceCorrect : h.evidenceNotYet}
-                      </span>
-                    </li>
-                  )
-                })}
-              </ul>
+              notebookGroups.map((group) => (
+                <div key={group.missionId} className="hub-notebook-group">
+                  <div className="hub-notebook-head">
+                    <h3>{missionTitleFor(group.missionId)}</h3>
+                    <a className="coast-link" href={notebookHref(group.missionId, hubProfileId)}>{h.openNotebook}</a>
+                  </div>
+                  {group.lines.length === 0 ? (
+                    <p className="hub-empty-line">{h.notebookNoEvidence}</p>
+                  ) : (
+                    <ul className="hub-evidence">
+                      {group.lines.map((entry, i) => {
+                        const mission = missions.find((m) => m.id === entry.missionId)
+                        const prompt =
+                          mission?.prediction.id === entry.questionId ? mission.prediction.prompt : h.evidenceQuestion
+                        const metal = entry.answer ? (strings.bench.metals[entry.answer as keyof typeof strings.bench.metals] ?? entry.answer) : null
+                        return (
+                          <li key={`${entry.missionId}-${entry.questionId}-${i}`} className="hub-evidence-row">
+                            “{prompt}”
+                            {metal && <> · {h.evidenceAnswered(metal)}</>} ·{' '}
+                            <span className={entry.correct ? 'hub-ev-ok' : 'hub-ev-not'}>
+                              {entry.correct ? '✓' : '✗'} {entry.correct ? h.evidenceCorrect : h.evidenceNotYet}
+                            </span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </div>
+              ))
             )}
           </section>
 

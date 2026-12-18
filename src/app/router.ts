@@ -58,6 +58,25 @@ export function parseMissionId(hash: string): string | null {
   return m ? m[1]!.toLowerCase() : null
 }
 
+/** '#/notebook/shipyard' → 'shipyard'. Null when the hash is not a notebook route or the id is empty. */
+export function parseNotebookId(hash: string): string | null {
+  const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '')
+  const m = /^notebook\/([^/]+)$/i.exec(path)
+  return m ? m[1]!.toLowerCase() : null
+}
+
+export function notebookHref(missionId: string, profileId = 'explore'): string {
+  const href = `#/notebook/${encodeURIComponent(missionId)}`
+  return profileId === 'explore' ? href : `${href}?profile=${encodeURIComponent(profileId)}`
+}
+
+/** A notebook profile comes from the student route; every other or invalid value stays in Explore. */
+export function parseNotebookProfileId(hash: string): string {
+  if (parseNotebookId(hash) === null) return 'explore'
+  const profileId = hashQuery(hash).get('profile')
+  return profileId !== null && profileId.startsWith('student:') && profileId.length <= 180 ? profileId : 'explore'
+}
+
 /** '#/explore?restored=shipyard' → 'shipyard'. Null when absent, empty, or not lowercase letters only. */
 export function parseRestored(hash: string): string | null {
   const query = hash.split('?')[1]

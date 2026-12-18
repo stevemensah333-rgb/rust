@@ -178,3 +178,19 @@
     flex-direction: column;
   }
 }
+
+.hub-notebook-group {
+  margin-top: 1.25rem;
+}
+
+.hub-notebook-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.hub-notebook-head h3 {
+  margin: 0;
+}
