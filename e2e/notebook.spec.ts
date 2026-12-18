@@ -71,13 +71,13 @@ test('a reflection saved on the notebook page is still there after a reload, and
   await seedProgress(page, observedRecord)
   await page.goto('#/notebook/shipyard')
 
-  const box = page.getByLabel('Reflection')
+  const box = page.getByRole('textbox', { name: 'Reflection' })
   await box.fill('Steel went first, just as I predicted.')
   await page.getByRole('button', { name: 'Save reflection' }).click()
   await expect(page.getByText(/Reflection saved/)).toBeVisible()
 
   await page.reload()
-  await expect(page.getByLabel('Reflection')).toHaveValue('Steel went first, just as I predicted.')
+  await expect(page.getByRole('textbox', { name: 'Reflection' })).toHaveValue('Steel went first, just as I predicted.')
 
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: /Save a backup file/ }).click()
@@ -115,7 +115,7 @@ test('changing presentation (wide panel ↔ phone tabs) loses no journal content
   const panel = page.locator('.notebook-panel')
   await expect(panel).toBeVisible()
   await expect(panel.getByText(/You answered steel/)).toBeVisible()
-  await panel.getByLabel('Reflection').fill('Draft written at desktop width')
+  await panel.getByRole('textbox', { name: 'Reflection' }).fill('Draft written at desktop width')
 
   // Phone width: the same journal lives behind the Notebook tab.
   await page.setViewportSize({ width: 390, height: 844 })
@@ -123,7 +123,7 @@ test('changing presentation (wide panel ↔ phone tabs) loses no journal content
   await page.getByRole('tab', { name: 'Notebook' }).click()
   await expect(panel.getByText(/You answered steel/)).toBeVisible()
   await expect(panel.getByText(/corroded first/)).toBeVisible()
-  await expect(panel.getByLabel('Reflection')).toHaveValue('Draft written at desktop width')
+  await expect(panel.getByRole('textbox', { name: 'Reflection' })).toHaveValue('Draft written at desktop width')
 
   await page.getByRole('tab', { name: 'Bench' }).click()
   await expect(page.getByRole('heading', { name: 'What happened' })).toBeVisible()
@@ -131,7 +131,7 @@ test('changing presentation (wide panel ↔ phone tabs) loses no journal content
   // Back to wide: panel again, draft intact.
   await page.setViewportSize({ width: 1366, height: 768 })
   await expect(panel).toBeVisible()
-  await expect(panel.getByLabel('Reflection')).toHaveValue('Draft written at desktop width')
+  await expect(panel.getByRole('textbox', { name: 'Reflection' })).toHaveValue('Draft written at desktop width')
 })
 
 test('no axe violations on the notebook page at desktop and phone sizes', async ({ page }) => {
