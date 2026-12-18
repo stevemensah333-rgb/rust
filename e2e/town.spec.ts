@@ -638,6 +638,11 @@ test.describe('the town at 1366×768', () => {
     for (let i = 0; i < 6; i++) await pressArrow(page, 'Look up')
     await expect.poll(() => panX(page)).toBe(0)
     await expect.poll(() => panY(page)).toBe(0)
+    // At 1366 px Firefox's pipeline bounds can fit by a few pixels, unlike Chromium. Keep the
+    // full-town layout but narrow the viewport so this focus-pan assertion starts truly off-screen.
+    await page.setViewportSize({ width: 900, height: 768 })
+    await expect.poll(() => panX(page)).toBe(0)
+    await expect.poll(() => panY(page)).toBe(0)
     const view = (await region(page).boundingBox())!
     const pipe = hotspot(page, 'pipeline')
     const before = (await pipe.boundingBox())!

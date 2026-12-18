@@ -761,10 +761,15 @@ test('reopening a solved mission in the same session goes straight to the career
   await page.getByRole('button', { name: 'Skip', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
   await expect.poll(() => savedStep(page)).toBe('payoff')
+  await expect.poll(() => savedStatus(page)).toBe('solved')
   await page.getByRole('link', { name: 'Back to Explore' }).click()
-  // The hotspot comes first; the Places list under the town repeats it.
-  await page.getByRole('link', { name: /shipyard/i }).first().click()
-  await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible()
+  // The town first paints without places while IndexedDB loads; wait for the solved hotspot, then
+  // activate that structure specifically rather than the duplicate link in the Places list.
+  const shipyard = page.locator('[data-structure="shipyard"]')
+  await expect(shipyard).toHaveAttribute('aria-label', /Solved/)
+  await shipyard.click()
+  await expect(page).toHaveURL(/#\/mission\/shipyard$/)
+  await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('heading', { level: 1, name: 'The boat is restored' })).toHaveCount(0)
 })
 
