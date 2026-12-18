@@ -412,3 +412,19 @@ The proposal §5.3 landing page is now the root route (`#/`); the town moved to 
 - Standfirst shortened; the load action reads “Load saved progress (.rustcoast)” verbatim.
 - Rebuilt and re-measured: `dist/` 3008.6 KB, `rust-coast.html` 1511.7 KB, first-screen JS 190.8 KB gzipped. Typecheck clean, 575 unit tests pass. E2E still pending CI (no browser in the sandbox).
 - CI run on the first PR attempt: 429 passed, 6 failed — all in the new landing spec (wordmark accessible-name mismatch flagged by axe, a poster/3D race in Chromium, and an ambiguous status-role selector in Firefox). Fixed in the app/test; the recorded evidence above is superseded by the green re-run.
+
+### CI fix: force prompt service-worker update checks (2026-12-18)
+
+Runs 50343582081 onward consistently failed only `e2e/update.spec.ts`
+("shows the update prompt after a new build"): after an in-place rebuild
+and reload, the "A new version is ready" prompt never appeared within 60s,
+although it passed in run 50340978729 and the app code had not changed in
+any service-worker-relevant way. Workbox's `waiting` event depends on the
+browser installing the new worker, and Chrome throttles update checks
+triggered by `register()`/navigation to about once a day — in a fresh
+profile the reloaded page's `register()` can skip the byte-check entirely.
+`UpdatePrompt` now calls `registration.update()` on mount, window focus
+and reconnect (forced check, one conditional request, harmless offline),
+so the prompt appears promptly for real users too. Locally: typecheck,
+unit tests and build budgets pass; the sandbox has no browser, so the
+spec itself is verified by CI.
