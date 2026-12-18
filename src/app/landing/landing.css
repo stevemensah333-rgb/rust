@@ -171,7 +171,9 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .landing-btn {
-    transition: transform 80ms ease-out, box-shadow 80ms ease-out, background 120ms ease-out;
+    /* No background transition: colours change instantly with state, so a
+       contrast check can never sample a half-blended disabled->enabled fade. */
+    transition: transform 80ms ease-out, box-shadow 80ms ease-out;
   }
   .landing-btn-primary:hover {
     background: var(--harbour);
