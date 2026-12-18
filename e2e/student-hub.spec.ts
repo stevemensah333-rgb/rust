@@ -37,7 +37,7 @@ test('the hub shows recent investigations, the six-lab catalogue and saved evide
 
   // Catalogue: all six investigations named; only the built bench links.
   for (const title of TITLES) {
-    await expect(page.getByRole('heading', { name: new RegExp(title) })).toBeVisible()
+    await expect(page.locator('.hub-lab').getByRole('heading', { name: new RegExp(title) })).toBeVisible()
   }
   await expect(page.getByText('Being built next').first()).toBeVisible()
   await expect(page.getByText('Designed · not built yet').first()).toBeVisible()

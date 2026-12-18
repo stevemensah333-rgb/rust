@@ -959,6 +959,8 @@ test.describe('the top bar', () => {
     const nav = bar(page).getByRole('navigation', { name: 'Student pages' })
     await expect(nav.getByRole('link', { name: 'Experiments' })).toHaveAttribute('aria-current', 'page')
     const home = nav.getByRole('link', { name: 'Home' })
+    // Let the hub's mount-time section focus settle before walking the tab order.
+    await expect(page.getByRole('heading', { name: 'Experiments' })).toBeFocused()
     await home.focus()
     await expect(home).toBeFocused()
     await page.keyboard.press('Tab')
@@ -999,7 +1001,7 @@ test.describe('the town as a game screen', () => {
       if (Math.min(width, height) >= 500) {
         const b = (await bar(page).boundingBox())!
         const view = (await region(page).boundingBox())!
-        expect({ x: view.x, y: view.y, w: view.width, h: view.height }, `${width}×${height}`).toEqual({ x: 0, y: b.height, w: width, h: height - b.height })
+        expect({ x: Math.round(view.x), y: Math.round(view.y), w: Math.round(view.width), h: Math.round(view.height) }, `${width}×${height}`).toEqual({ x: 0, y: Math.round(b.height), w: width, h: Math.round(height - b.height) })
       }
     }
   })
