@@ -32,7 +32,7 @@ test('deep link opens offline', async ({ page, context }) => {
 
   const fresh = await context.newPage()
   await fresh.goto('/#/teacher')
-  await expect(fresh.getByRole('heading', { name: 'Teacher' })).toBeVisible()
+  await expect(fresh.getByRole('heading', { level: 1, name: 'Teacher' })).toBeVisible()
 })
 
 test('the mission opens offline, from the cached lazy chunk', async ({ page, context }) => {
