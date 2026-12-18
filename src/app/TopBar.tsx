@@ -12,6 +12,7 @@ import { town } from '../content/town'
 import { restoredCount, structureViews } from '../town/townState'
 import { routeHref, type Route } from './router'
 import { useTownProgress } from './town/useTownProgress'
+import { Wordmark } from './landing/Wordmark'
 import './shell.css'
 
 const MENU = ['student', 'teacher', 'data'] as const satisfies readonly Route[]
@@ -63,8 +64,8 @@ export function TopBar({ route, refreshKey }: { route: Route | null; refreshKey:
 
   return (
     <header className="app-bar">
-      <a className="app-bar-wordmark" href={routeHref('explore')} aria-current={route === 'explore' ? 'page' : undefined}>
-        {strings.bar.home}
+      <a className="app-bar-wordmark" href={routeHref('home')} aria-label={strings.bar.home} aria-current={route === 'home' ? 'page' : undefined}>
+        <Wordmark />
       </a>
       <p className="app-bar-count" data-restored={done} data-loading={progress === null ? '' : undefined}>
         <span className="app-bar-pips" aria-hidden="true">

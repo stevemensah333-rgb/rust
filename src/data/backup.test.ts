@@ -173,6 +173,6 @@ describe('backup', () => {
   })
 
   it('backupFileName uses the local date', () => {
-    expect(backupFileName(new Date(2026, 11, 5))).toBe('rust-coast-backup-2026-12-05.json')
+    expect(backupFileName(new Date(2026, 11, 5))).toBe('rust-coast-backup-2026-12-05.rustcoast')
   })
 })

@@ -23,6 +23,8 @@ body:has(.app-bar) {
 
 .app-bar-wordmark:link,
 .app-bar-wordmark:visited {
+  display: inline-flex;
+  align-items: center;
   margin-right: auto;
   font-family: var(--font-display);
   font-size: var(--step-1);

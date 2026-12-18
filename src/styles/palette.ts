@@ -21,6 +21,7 @@ export const PALETTE: PaletteColour[] = [
   { token: 'zinc-spark', name: 'Zinc spark', hex: '#3FE0C5', role: 'Protection and electrons, the one bright accent' },
   { token: 'ink', name: 'Ink', hex: '#102A3C', role: 'Text and outlines (added in the style guide)' },
   { token: 'paper', name: 'Paper', hex: '#FFFFFF', role: 'Text on blue, page ground (added in the style guide)' },
+  { token: 'notebook', name: 'Notebook paper', hex: '#F9F6ED', role: 'Reading surface, journal pages (V2 §4.2)' },
 ]
 
 const hex = (token: string) => PALETTE.find((c) => c.token === token)!.hex
@@ -36,6 +37,7 @@ export const TEXT_PAIRS = [
   { name: 'Paper on harbour blue (primary button)', fg: hex('paper'), bg: hex('harbour') },
   { name: 'Paper on ink', fg: hex('paper'), bg: hex('ink') },
   { name: 'Paper on rust 3 (label on deep rust)', fg: hex('paper'), bg: hex('rust-3') },
+  { name: 'Ink on notebook paper', fg: hex('ink'), bg: hex('notebook') },
 ]
 
 /** The one paint tone, violet (lit top, mid left, dark right). Paint green was dropped on 2026-12-16 by the

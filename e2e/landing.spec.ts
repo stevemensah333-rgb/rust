@@ -1,0 +1,118 @@
+import { readFileSync } from 'node:fs'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, seedProgress, test } from './helpers.ts'
+
+const TITLES = [
+  'Corrosion Exposure',
+  'Mr. Copper and Miss Sulfate',
+  'Fruit Juice Objective',
+  'Poly Coat',
+  'Quick Silver',
+  'Silver Pennies',
+]
+
+const inProgress = (missionId: string) => ({
+  id: `explore:${missionId}`,
+  profileId: 'explore',
+  missionId,
+  status: 'in-progress',
+  stars: 0,
+  checkpoint: null,
+  predictions: [],
+  updatedAt: 1,
+  schemaVersion: 2,
+})
+
+test('the landing page introduces Rust Coast and links onward honestly', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: /Investigate a coast/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Rust Coast' }).first()).toHaveAttribute('href', '#/')
+
+  const start = page.getByRole('link', { name: /Start investigating/ })
+  await expect(start).toBeVisible()
+  await expect(start).toHaveAttribute('href', '#/explore')
+  await expect(page.getByRole('button', { name: /Load saved progress/ }).first()).toBeVisible()
+
+  // The 2D miniature is there immediately; every experiment is named.
+  await expect(page.locator('.coast-fallback')).toBeVisible()
+  for (const title of TITLES) {
+    await expect(page.getByRole('heading', { name: new RegExp(title) })).toBeVisible()
+  }
+
+  // Only the built bench links into the mission; unbuilt experiments do not.
+  await expect(page.getByRole('link', { name: /Open the shipyard bench/ })).toHaveAttribute('href', '#/mission/shipyard')
+  await expect(page.getByRole('link', { name: /Poly Coat/ })).toHaveCount(0)
+  await expect(page.getByText('Being built next').first()).toBeVisible()
+
+  await expect(page.getByRole('link', { name: /Open the teacher workspace/ })).toHaveAttribute('href', '#/teacher')
+  await expect(page.getByRole('link', { name: /Download the portable app file/ })).toHaveAttribute('href', 'rust-coast-portable.html')
+})
+
+test('saved progress swaps in Continue investigation, straight back into the mission', async ({ page }) => {
+  await seedProgress(page, inProgress('shipyard'))
+  await page.goto('/')
+  const cont = page.getByRole('link', { name: /Continue investigation/ })
+  await expect(cont).toBeVisible()
+  await expect(cont).toHaveAttribute('href', '#/mission/shipyard')
+  await expect(page.getByRole('button', { name: /Save progress/ }).first()).toBeVisible()
+})
+
+test('load saved progress checks the file, previews it, then restores only on confirm', async ({ page }) => {
+  await seedProgress(page, inProgress('shipyard'))
+  await page.goto('/')
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: /Save progress/ }).first().click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(/^rust-coast-backup-\d{4}-\d{2}-\d{2}\.rustcoast$/)
+
+  const input = page.locator('input[type="file"]')
+  await input.setInputFiles({
+    name: 'my-progress.rustcoast',
+    mimeType: 'application/json',
+    buffer: Buffer.from(readFileSync(await download.path(), 'utf8')),
+  })
+  await expect(page.getByText(/This backup holds/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Replace with this backup' })).toBeVisible()
+  await page.getByRole('button', { name: 'Replace with this backup' }).click()
+  await expect(page.getByRole('status').first()).toContainText('Your saved progress is loaded.')
+
+  await input.setInputFiles({
+    name: 'nope.rustcoast',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"nope":1}'),
+  })
+  await expect(page.getByRole('status').first()).toContainText("isn't a Rust Coast backup")
+})
+
+test('the miniature view toggle switches between the 3D scene and the 2D illustration', async ({ page }) => {
+  await page.goto('/')
+  const twoD = page.getByRole('button', { name: '2D illustration' })
+  const threeD = page.getByRole('button', { name: '3D miniature' })
+  await twoD.click()
+  await expect(twoD).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.coast-fallback')).toBeVisible()
+  await threeD.click()
+  await expect(threeD).toHaveAttribute('aria-pressed', 'true')
+  // WebGL headless varies; the press state and a visible scene are the contract.
+  await expect.poll(async () => (await page.locator('.coast-3d canvas').count()) + (await page.locator('.coast-fallback').count())).toBeGreaterThan(0)
+})
+
+test('an old root restored link forwards to the town restore', async ({ page }) => {
+  await seedProgress(page, { ...inProgress('shipyard'), status: 'solved', stars: 2 })
+  await page.goto('/#/?restored=shipyard')
+  await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+  await expect.poll(() => new URL(page.url()).hash).toBe('#/explore')
+})
+
+test('no axe violations on the landing page at desktop and phone sizes', async ({ page }) => {
+  for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: /Investigate a coast/ })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((node) => node.target.join(' ')).join(', ')})`), `accessibility violations at ${viewport.width}px`).toEqual([])
+  }
+})

@@ -8,6 +8,7 @@ import { TopBar } from './TopBar'
 import { UpdatePrompt } from './UpdatePrompt'
 import { StorageWarning } from './StorageWarning'
 import { useStorageState } from './useStorageState'
+import { LandingScreen } from './landing/LandingScreen'
 import { BeingBuiltScreen } from './screens/BeingBuiltScreen'
 import { DataScreen } from './screens/DataScreen'
 import { StudentScreen } from './screens/StudentScreen'
@@ -19,6 +20,7 @@ import { useMissionId, useRoute } from './useRoute'
 const MissionScreen = lazy(() => import('./mission/MissionScreen').then((m) => ({ default: m.MissionScreen })))
 
 const SCREENS: Record<Exclude<Route, 'data'>, (props: { storage: ReturnType<typeof useStorageState> }) => React.JSX.Element> = {
+  home: LandingScreen,
   explore: TownScreen,
   student: StudentScreen,
   teacher: TeacherScreen,
@@ -36,6 +38,8 @@ export default function App() {
   const firstRender = useRef(true)
   // Inside a mission the screen is the mission's own (with its own way back); everywhere else, the bar.
   const inMission = missionId !== null && unbuilt === undefined
+  // The landing page carries its own header (V2 §5.3); everywhere else the bar is the way home.
+  const onLanding = missionId === null && route === 'home'
 
   // Sound can start only after a gesture; the first press anywhere unlocks it.
   useEffect(() => unlockOnGesture(), [])
@@ -58,7 +62,7 @@ export default function App() {
         <nav className="mission-exit" aria-label={strings.mission.leaveNav}>
           <a href={missionReturnHref}>{missionReturnLabel}</a>
         </nav>
-      ) : (
+      ) : onLanding ? null : (
         <TopBar route={missionId === null ? route : null} refreshKey={`${route}:${missionId ?? ''}`} />
       )}
       {unbuilt ? (

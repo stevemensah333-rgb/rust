@@ -1,0 +1,83 @@
+// Chooses between the 3D miniature and its 2D illustration. The illustration
+// is always there first (it is the poster while Three.js loads), the 3D scene
+// is a lazy chunk that never blocks the headline or navigation, and the
+// visitor's choice is remembered on this device. Reduced motion still gets a
+// still 3D frame; losing WebGL at any point falls back to the illustration.
+import { Suspense, lazy, useState } from 'react'
+import { strings } from '../../content/strings'
+import { useReducedMotion } from '../../ui/sky/SkyLayer'
+import { CoastFallback } from './CoastFallback'
+
+const CoastScene3D = lazy(() => import('./CoastScene3D'))
+
+const VIEW_KEY = 'rust-coast:landing-view'
+type ViewMode = '3d' | '2d'
+
+function webglAvailable(): boolean {
+  try {
+    const canvas = document.createElement('canvas')
+    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')))
+  } catch {
+    return false
+  }
+}
+
+function initialMode(): ViewMode {
+  try {
+    const saved = localStorage.getItem(VIEW_KEY)
+    if (saved === '2d' || saved === '3d') return saved
+  } catch {
+    // Storage may be blocked; the default below still applies.
+  }
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number }).connection
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  if (conn?.saveData || (nav.deviceMemory !== undefined && nav.deviceMemory <= 2)) return '2d'
+  return webglAvailable() ? '3d' : '2d'
+}
+
+export function CoastDiorama() {
+  const reducedMotion = useReducedMotion()
+  const [mode, setMode] = useState<ViewMode>(initialMode)
+  const [failed, setFailed] = useState(false)
+  const show3d = mode === '3d' && !failed
+  const t = strings.landing
+
+  const choose = (next: ViewMode) => {
+    setMode(next)
+    setFailed(false)
+    try {
+      localStorage.setItem(VIEW_KEY, next)
+    } catch {
+      // A choice that cannot be remembered still applies for this visit.
+    }
+  }
+
+  return (
+    <figure className="diorama">
+      <div className="diorama-stage">
+        <div className="diorama-scene" role="img" aria-label={`${t.captionTitle}. ${t.captionBody}`}>
+          {show3d ? (
+            <Suspense fallback={<CoastFallback />}>
+              <CoastScene3D animated={!reducedMotion} onFail={() => setFailed(true)} />
+            </Suspense>
+          ) : (
+            <CoastFallback />
+          )}
+        </div>
+        <div className="diorama-toggle" role="group" aria-label={t.viewLabel}>
+          <button type="button" aria-pressed={show3d} onClick={() => choose('3d')}>
+            {t.view3d}
+          </button>
+          <button type="button" aria-pressed={!show3d} onClick={() => choose('2d')}>
+            {t.view2d}
+          </button>
+        </div>
+      </div>
+      <figcaption className="diorama-caption">
+        <strong>{t.captionTitle}</strong>
+        <span>{t.captionBody}</span>
+        <span className="diorama-help">{t.viewHelp}</span>
+      </figcaption>
+    </figure>
+  )
+}

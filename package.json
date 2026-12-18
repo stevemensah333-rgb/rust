@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-rust-masks.mjs --check && tsc -b && vite build && vite build --mode single && node scripts/finish-single.mjs && node scripts/check-budgets.mjs",
+    "build": "node scripts/generate-rust-masks.mjs --check && tsc -b && vite build && vite build --mode single && node scripts/finish-single.mjs && node scripts/copy-portable.mjs && node scripts/check-budgets.mjs",
     "preview": "vite preview --port 4173 --strictPort",
     "test": "vitest run",
     "test:e2e": "playwright test",
@@ -25,6 +25,7 @@
     "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "three": "^0.180.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
@@ -33,6 +34,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.180.0",
     "@vitejs/plugin-react": "^6.3.1",
     "fake-indexeddb": "^6.2.9",
     "typescript": "^7.0.2",

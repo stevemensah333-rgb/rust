@@ -176,7 +176,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
             <input
               ref={fileRef}
               type="file"
-              accept=".json,application/json"
+              accept=".rustcoast,.json,application/json"
               onChange={onFile}
               disabled={!usable}
               aria-label={t.restore}

@@ -380,3 +380,29 @@ Direction: `.superpowers/sdd/2026-12-16-town/redesign-direction.md`. Part 2 (the
 - **Restore frame:** one 50 to 67 ms frame can remain early in the restore, even with the plate memo. A trace showed no main-thread task over 45 ms, so it is likely raster or compositor work as the glide starts. Worth checking on a real low-end device before acting.
 - **`window.event`:** the audio deferral reads it to tell whether a press is in progress. It is deprecated but supported in all current engines. Without it, the context is still made at the next idle moment.
 - **Mission exit:** the stopgap back link is a landmark. A designed exit is still the owner's call.
+
+## V2 landing page (18 December 2026)
+
+The proposal §5.3 landing page is now the root route (`#/`); the town moved to `#/explore`. Old root links still work: a `#/?restored=…` hand-off landing on the root is forwarded to the town restore, and the town still cleans the address to `#/explore`.
+
+### What's done
+- **Landing page** (`src/app/landing/`): distinctive steel-plate wordmark (also in the top bar, which now points home), editorial headline with “corrosion” set in Rust 2, **Start investigating**, **Continue investigation** (shown when this device holds progress, and pointing straight back into an unfinished mission when one is saved), **Save progress** and **Load saved progress** using the existing validated `.rustcoast` backup format with a preview-and-confirm step — never a silent overwrite. Older `.json` backups still load; the parser checks content, not extension. The backup download is now named `.rustcoast` everywhere (was `.json`), matching the class-pack/result files.
+- **The miniature:** a procedural Three.js diorama (harbour plinth, sculpted land drums, bridge over an inlet, shipyard with a rusting hull, glowing anode and crane lifting a rust-edged plate, fishing boats and canoes, lighthouse, workshops, market stalls, pipeline, palms) on one fixed three-quarter camera with gentle bobbing, ripples and pointer parallax. It lazy-loads after first paint behind a hand-drawn 2D illustration (`CoastFallback.tsx`) that is the poster, the WebGL fallback and a visitor choice (3D/2D toggle, remembered on device). Reduced motion gets a still 3D frame; losing WebGL at any point falls back to the illustration. Rust colours appear only on steel; zinc spark only on the anode.
+- **Six investigations** (`src/content/experiments.ts`): all six official cKit experiments with question, town link and bench summary from the proposal. Only Experiment 3 links to a running bench (the shipyard galvanic mission it builds on); the core two say “Being built next” and the rest “Designed · not built yet”, with no links, so nothing unbuilt looks playable.
+- **Teacher and offline sections:** teacher workspace entry with the honest file-based workflow (no live sync claimed), an offline-readiness line driven by the real service-worker/online state, the four distinct file jobs (device progress, `.rustcoast` backup, class packs/results, portable app), and a working **Download the portable app file** link: the build copies the single-file output to `dist/rust-coast-portable.html` (`scripts/copy-portable.mjs`, after the precache is generated, so it downloads on demand). From `file://` the button downloads a copy of the page itself.
+- Notebook paper (`#F9F6ED`, proposal §4.2 proposed token) added to `tokens.css`/`palette.ts` with a checked Ink-on-notebook AA pair. Three.js 0.180 (MIT) added and credited in `CREDITS.md`; no model/texture files — all geometry is code.
+
+### Evidence (18 December 2026, this sandbox)
+- `npm run typecheck`: clean.
+- `npm test`: 575 passing in 54 files (includes new `experiments.test.ts`, `landingProgress.test.ts`, updated router/backup expectations).
+- `npm run build`: `dist/` 3008.4 KB of 5 MB (includes the downloadable portable copy), `rust-coast.html` 1511.6 KB, first-screen JS 190.8 KB gzipped of 500 KB (baseline before this change: 882.8 KB / 894.7 KB / 166.2 KB). The Three.js scene is a separate lazy chunk: 525.1 KB minified, 133.8 KB gzipped, outside the first-screen budget. Both builds pass `scripts/check-budgets.mjs` and the single-file self-containment check.
+- e2e: NOT run in this sandbox — no browser is installed and the Playwright browser download is unreachable from here. `e2e/landing.spec.ts` (new) plus the route-updated town/offline/data/single-file specs must pass in CI before this is called verified. The live preview served the production build; judge the diorama's framing there and in CI screenshots/first paint.
+
+### What's next
+- Run the full e2e suite in CI; fix anything the route move surfaces (town spec hash expectations were updated mechanically to `#/explore`).
+- Measure the 3D scene on a real low-spec school laptop/Android phone (proposal §10.4 spike): cold/cached load, frame pacing, memory. If it misses, the 2D illustration is already the complete fallback.
+- Build Experiment 3 properly (fruit-juice bench) on the shipyard foundations, then 1 and 4; educator review of experiment copy still pending.
+
+### Open questions
+- Palm frond colour: the 3D palms use harbour-right (dark blue) because the palette has no green — same open question as the 2D town.
+- The wordmark sub-line hides on narrow screens to keep the header compact; confirm that reads well on phones.

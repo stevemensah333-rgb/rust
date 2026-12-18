@@ -180,5 +180,9 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export function backupFileName(now: Date): string {
-  return `rust-coast-backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`
+  // The proposal (§7.3) names the progress backup a .rustcoast file, like the
+  // class-pack and result files. The content is unchanged JSON in the versioned
+  // backup format, and older `.json` backups still load: the parser checks the
+  // content, never the extension.
+  return `rust-coast-backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.rustcoast`
 }

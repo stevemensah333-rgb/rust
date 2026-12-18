@@ -748,7 +748,7 @@ test('Explore shows no stars until the mission is solved', async ({ page }) => {
   // The run survived, but the student has not reached the payoff yet.
   await expect.poll(() => savedStep(page)).toBe('outcome')
   expect(await savedStatus(page)).toBe('in-progress')
-  await page.goto('#/')
+  await page.goto('#/explore')
   const shipyard = page.locator('[data-structure="shipyard"]')
   await expect(shipyard).toHaveAttribute('aria-label', /In progress/)
   await expect(shipyard).not.toHaveAttribute('aria-label', /stars/)
@@ -1004,7 +1004,7 @@ test('play again returns to the bench and keeps the stars', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Left slot: empty' })).toBeVisible()
   await expect.poll(() => savedStep(page)).toBe('setup')
   expect(await savedStatus(page)).toBe('solved')
-  await page.goto('#/')
+  await page.goto('#/explore')
   const shipyard = page.locator('[data-structure="shipyard"]')
   await expect(shipyard).toHaveAttribute('aria-label', /Solved/)
   await expect(shipyard).toHaveAttribute('aria-label', /3 of 3 stars/)
@@ -1152,7 +1152,7 @@ async function playMission(page: Page, who: Actor, startFromTown = false) {
   const line = page.locator('[aria-live="polite"]')
 
   if (startFromTown) {
-    await page.goto('#/')
+    await page.goto('#/explore')
     await h1('Explore the town')
     await expect(page.getByRole('region', { name: 'Welcome to Rust Coast' })).toBeVisible()
     await who.press(page.getByRole('link', { name: 'Start at the shipyard' }))
@@ -1280,7 +1280,7 @@ test.describe('full journey with reduced motion', () => {
 test('offline: the mission plays after going offline', async ({ page, context }) => {
   test.setTimeout(40_000)
   // First visit online, until the service worker owns the page.
-  await page.goto('/')
+  await page.goto('/#/explore')
   await expect(page.getByRole('heading', { name: 'Explore the town' })).toBeVisible()
   await waitForServiceWorker(page)
   await context.setOffline(true)
