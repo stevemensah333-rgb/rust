@@ -87,8 +87,10 @@ export interface FixSpec {
    */
   designLifeYears: number
   environment: { kind: EnvironmentKind; temperatureC: SourcedValue }
-  hullAreaM2: number
-  partner: { metal: MetalId; areaM2: number }
+  /** Steel area used by the scenario, in m²; mission-specific game values are documented in content. */
+  steelAreaM2: number
+  /** Optional galvanic partner; pair-based scenarios include one, other mission scenarios may not. */
+  galvanicPartner?: { metal: MetalId; areaM2: number }
   allowanceUm: SourcedValue
   options: FixOption[]
 }

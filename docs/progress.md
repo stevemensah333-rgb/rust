@@ -1,5 +1,25 @@
 # Progress
 
+## Bridge/Pipeline pre-guide preparation (17 December 2026; active branch `arena/c14b7d81-rust`)
+
+The owner approved `docs/superpowers/plans/2026-12-17-bridge-pipeline-missions.md`. Stage A's draft evidence ledger/baseline and the Bridge/Pipeline flow skeleton are complete. Stage B now includes the behavior-preserving mission-view extraction, generic scenario field names, a Shipyard-only visual adapter seam, and isolated draft-only experiment/prediction types with tests. Layout capture, production reference validation, mission-specific fix choices/visuals/content, and all guide/science-dependent gates remain open; no procedure or science-dependent code is being inferred. This does **not** complete either mission or approve any new procedure/science claim.
+
+- Added `docs/ckit-mission-crosswalk.md` with per-mission `PENDING GUIDE`, `PENDING SCIENCE`, `DRAFT`, and `PLACEHOLDER` records. No actual cKit guide or expert response was found in the repository, so official procedure and safety rows remain pending.
+- Added `docs/superpowers/specs/2026-12-17-bridge-pipeline-screen-flows.md` with the candidate journey and a region-level responsive shell sketch (not a screenshot/sign-off). It keeps the 30-/50-year horizons as story parameters and leaves guide-dependent steps, predictions, environment choices, and repair options open.
+- Extracted mission-step presentation into `src/app/mission/MissionStepView.tsx`; `MissionScreen.tsx` retains state, profile checks, checkpoint saving, and focus/persistence orchestration. Added the typed `MissionVisual` adapter seam (only Shipyard/Boat is registered), generalized the fix scenario names to `steelAreaM2` and optional `galvanicPartner`, and added design-only `MissionFlowDraft` variants plus pure validation tests. These drafts are not wired into production mission content, the reducer, or persistence; no saved checkpoint shape, simulation value, or playable mission route changed.
+- Bridge and Pipeline still open the existing “being built” screen. The soil/fresh-water CP current-density value remains `PLACEHOLDER` 0.1 A/m²; paint-breakdown/CP behavior remains a science gate. No mission claim or assessment answer has been added.
+
+### Verification (17 December 2026)
+
+Node 24.24.0:
+- `npm run typecheck`: passed.
+- `npm test`: **52 files / 565 tests passed**. Existing lowercase SVG `<clipPath />` casing warnings remain in `src/ui/town/structures.test.ts`.
+- `npm run build`: passed. PWA `dist/` 875.7 KB / 5,120 KB; single-file `dist-single/rust-coast.html` 887.8 KB / 5,120 KB; first-screen JavaScript 165.6 KB gzip / 500 KB. Vite also emits its existing advisory that one minified chunk is over 500 KB; configured budgets pass.
+- Full Playwright suite after the architecture changes: **140/140 passed** with Playwright 1.66.1 and temporary `@sparticuz/chromium` 158.0.1 (Chromium 158.0.8127.0), using a temporary config outside the repository. This is useful headless coverage, not equivalent to Playwright-managed Chromium 161.0.8219.4 or Firefox/Edge; the substitute uses serverless flags including disabled web security and no sandbox. The ordinary config cannot launch here because the managed Chromium binary is absent.
+- `npm ci` installed the locked 381 packages; no package manifest or lockfile changes were made. npm reported four moderate build-tool advisories; no forced update was attempted.
+
+**Next gate:** obtain and read the real cKit teacher's guide, then send the exact crosswalk/scenario and model questions for expert review. Until those inputs are available, continue only with kit-independent preparation; do not expose Bridge/Pipeline as playable or treat placeholders as confirmed.
+
 ## Student, Teacher, and Your data UI implementation (18 December 2026)
 
 Implemented the plan in `docs/superpowers/plans/2026-12-18-ui-completion.md` on active branch `arena/2247a0d2-rust`.

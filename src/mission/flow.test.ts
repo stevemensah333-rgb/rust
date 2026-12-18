@@ -147,7 +147,7 @@ describe('mission flow', () => {
     const o = evaluateFix(mission, bad)
     const direct = simulateSteel(
       { environment: { kind: f.environment.kind, temperatureC: f.environment.temperatureC.value }, coating: { kind: 'none' },
-        protection: { kind: 'none' }, steelAreaM2: f.hullAreaM2, galvanicPartner: f.partner },
+        protection: { kind: 'none' }, steelAreaM2: f.steelAreaM2, galvanicPartner: f.galvanicPartner },
       f.designLifeYears,
     ).lossUm
     expect(o.lossUm).toBeCloseTo(direct, 9)
@@ -160,7 +160,7 @@ describe('mission flow', () => {
     expect(at).toBeGreaterThan(0)
     expect(at).toBeLessThanOrEqual(f.designLifeYears)
     const sc = { environment: { kind: f.environment.kind, temperatureC: f.environment.temperatureC.value }, coating: { kind: 'none' as const },
-      protection: { kind: 'none' as const }, steelAreaM2: f.hullAreaM2, galvanicPartner: f.partner }
+      protection: { kind: 'none' as const }, steelAreaM2: f.steelAreaM2, galvanicPartner: f.galvanicPartner }
     expect(simulateSteel(sc, at).lossUm).toBeGreaterThanOrEqual(f.allowanceUm.value)
     expect(simulateSteel(sc, at - 0.011).lossUm).toBeLessThan(f.allowanceUm.value)
 
@@ -294,14 +294,18 @@ describe('look again', () => {
 
 describe('fixScenario and fixCost', () => {
   const f = mission.fix
-  it('builds the hull scenario, with the partner, scratch and anodes only when chosen', () => {
+  it('builds a generic steel scenario, with the partner, scratch and anodes only when chosen', () => {
     const none = fixScenario(mission, { anodes: null, paint: false })
-    expect(none).toMatchObject({ coating: { kind: 'none' }, protection: { kind: 'none' }, steelAreaM2: f.hullAreaM2, galvanicPartner: f.partner })
+    expect(none).toMatchObject({ coating: { kind: 'none' }, protection: { kind: 'none' }, steelAreaM2: f.steelAreaM2, galvanicPartner: f.galvanicPartner })
     const full = fixScenario(paintMission, { anodes: { metal: 'Zn', count: 2 }, paint: true })
     expect(full.coating).toEqual({ kind: 'paint', scratch: { widthMm: 1, areaFraction: 0.001 } })
     const zinc = f.options.find((o) => o.kind === 'anodes' && o.metal === 'Zn')
     expect(full.protection).toEqual({ kind: 'sacrificial', metal: 'Zn', count: 2, massKg: zinc?.kind === 'anodes' ? zinc.massKg : NaN })
     expect(fixScenario(mission, { anodes: { metal: 'Zn', count: 0 }, paint: false }).protection).toEqual({ kind: 'none' })
+  })
+  it('omits the optional galvanic partner when a scenario does not use one', () => {
+    const withoutPartner = { ...mission, fix: { ...mission.fix, galvanicPartner: undefined } }
+    expect(fixScenario(withoutPartner, { anodes: null, paint: false })).not.toHaveProperty('galvanicPartner')
   })
   it('evaluateFix uses it, and fixCost adds anodes and paint', () => {
     const sel: FixSelection = { anodes: { metal: 'Al', count: 2 }, paint: true }

@@ -105,7 +105,7 @@ function pickOptions(mission: Mission, sel: FixSelection) {
   return { paintOption: paintOption?.kind === 'paint' ? paintOption : undefined, anodeOption, count }
 }
 
-/** The hull as the simulation sees it for this choice. Shared by the outcome and the fast-forward animation. */
+/** The steel scenario as the simulation sees it for this choice. Shared by the outcome and fast-forward view. */
 export function fixScenario(mission: Mission, sel: FixSelection): Scenario {
   const { fix } = mission
   const { paintOption, anodeOption, count } = pickOptions(mission, sel)
@@ -116,8 +116,8 @@ export function fixScenario(mission: Mission, sel: FixSelection): Scenario {
       anodeOption && count > 0
         ? { kind: 'sacrificial', metal: anodeOption.metal, count, massKg: anodeOption.massKg }
         : { kind: 'none' },
-    steelAreaM2: fix.hullAreaM2,
-    galvanicPartner: fix.partner,
+    steelAreaM2: fix.steelAreaM2,
+    ...(fix.galvanicPartner ? { galvanicPartner: fix.galvanicPartner } : {}),
   }
 }
 

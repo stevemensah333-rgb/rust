@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { strings } from '../../content/strings'
 import type { Mission } from '../../content/types'
 import type { FixOutcome, FixSelection } from '../../mission/flow'
-import { Boat } from '../../ui/boat/Boat'
+import type { MissionVisualAdapter } from './MissionVisual'
 import { BudgetMeter } from './FixPanel'
 import './fix.css'
 
@@ -13,9 +13,10 @@ interface Props {
   fix: FixSelection
   onNext: () => void
   onRetry: () => void
+  visualAdapter: MissionVisualAdapter
 }
 
-export function ResultCard({ mission, outcome, fix, onNext, onRetry }: Props) {
+export function ResultCard({ mission, outcome, fix, onNext, onRetry, visualAdapter: Visual }: Props) {
   const { fix: spec } = mission
   // Whole years passed, rounded down, so 19.6 years never reads as the 20-year goal.
   const ranOut = outcome.anodesRanOutAtYears === null ? null : Math.floor(outcome.anodesRanOutAtYears)
@@ -35,13 +36,7 @@ export function ResultCard({ mission, outcome, fix, onNext, onRetry }: Props) {
       <h1 id="result-title" ref={title} tabIndex={-1}>
         {headline}
       </h1>
-      <Boat
-        level={outcome.level}
-        propellerMetal={spec.partner.metal}
-        anodes={fix.anodes}
-        paint={fix.paint}
-        title={strings.fix.boatLabel(strings.fix.hullRust(percent))}
-      />
+      <Visual mission={mission} level={outcome.level} fix={fix} title={strings.fix.boatLabel(strings.fix.hullRust(percent))} />
       {ranOut !== null && <p>{strings.fix.ranOutNote(ranOut)}</p>}
       <p>{strings.fix.hullResult(percent)}</p>
       <BudgetMeter spent={outcome.cost} budget={spec.budget} over={outcome.cost - spec.budget} />
