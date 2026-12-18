@@ -159,6 +159,8 @@ test('layout holds at 360, 768, 1024 and 1440px, and at 200% zoom reflow', async
   // wrapped masthead and scrollable nav row rather than a squeezed header.
   await page.setViewportSize({ width: 720, height: 450 })
   await holdsLayout('200% zoom')
-  await expect(page.getByRole('button', { name: 'Experiments', exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Teacher workspace/ })).toBeVisible()
+  // Scope to the masthead: the footer nav repeats these labels.
+  const masthead = page.locator('.landing-nav')
+  await expect(masthead.getByRole('button', { name: 'Experiments', exact: true })).toBeVisible()
+  await expect(masthead.getByRole('link', { name: /Teacher workspace/ })).toBeVisible()
 })
