@@ -1050,6 +1050,8 @@ test.describe('the top bar', () => {
     await expect(bar(page)).toHaveCount(0)
     // With no bar, the mission still has a way out at every step, inside its own landmark.
     await expect(page.getByRole('navigation', { name: 'Leave the mission' }).getByRole('link', { name: 'Back to the town' })).toBeVisible()
+    // Contrast is measured on the settled frame, not mid entrance-animation.
+    await page.waitForTimeout(600)
     await expectNoAxeViolations(page, 'a mission step')
     await page.getByRole('link', { name: 'Back to the town' }).click()
     await expect(page).toHaveURL(/#\/explore$/)
