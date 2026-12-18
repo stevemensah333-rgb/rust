@@ -21,14 +21,14 @@ describe('putRecord', () => {
       predictions: [],
       updatedAt: 1,
     })
-    await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], createdAt: 1 })
+    await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], missionIds: ['shipyard'], hintsEnabled: true, createdAt: 1 })
     await putRecord('results', { id: 'r1', classId: 'c1', nickname: 'Ama', importedAt: 1, payload: {} })
 
     expect((await db.profiles.get('p1'))?.schemaVersion).toBe(SCHEMA_VERSION)
     expect((await db.progress.get('p1:m1'))?.schemaVersion).toBe(SCHEMA_VERSION)
     expect((await db.classes.get('c1'))?.schemaVersion).toBe(SCHEMA_VERSION)
     expect((await db.results.get('r1'))?.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(SCHEMA_VERSION).toBe(1)
+    expect(SCHEMA_VERSION).toBe(2)
   })
 
   it('overwrites a caller-supplied schemaVersion', async () => {
@@ -43,7 +43,7 @@ describe('ensureExploreProfile', () => {
     await ensureExploreProfile()
     const p = await ensureExploreProfile()
     expect(await db.profiles.count()).toBe(1)
-    expect(p).toMatchObject({ id: 'explore', nickname: 'Explorer', classId: null, schemaVersion: 1 })
+    expect(p).toMatchObject({ id: 'explore', nickname: 'Explorer', classId: null, schemaVersion: 2 })
   })
 
   it('keeps an existing nickname', async () => {

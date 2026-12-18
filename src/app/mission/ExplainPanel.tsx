@@ -9,12 +9,13 @@ interface Props {
   index: number
   total: number
   hint: string | null
+  showHint?: boolean
   onCheck: (choiceId: string) => void
   /** Go back to the strips and the drop; Next brings the student back to this question. */
   onLookAgain: () => void
 }
 
-export function ExplainPanel({ question, index, total, hint, onCheck, onLookAgain }: Props) {
+export function ExplainPanel({ question, index, total, hint, showHint = true, onCheck, onLookAgain }: Props) {
   const [choice, setChoice] = useState<string | null>(null)
   // Every Check counts, so a wrong answer given twice still changes the words and is read out again.
   const noteId = useId()
@@ -35,7 +36,7 @@ export function ExplainPanel({ question, index, total, hint, onCheck, onLookAgai
         ))}
       </div>
       <p className="panel-hint" role="status">
-        {hint ? (
+        {showHint && hint ? (
           <>
             <span className="sr-only">{strings.explain.attempt(checks)} </span>
             <strong>{strings.explain.hintLabel}: </strong>

@@ -4,12 +4,14 @@ import { dialogue } from '../../content/dialogue'
 import { missions } from '../../content/missions'
 import { strings } from '../../content/strings'
 import type { Mission } from '../../content/types'
+import { db } from '../../data/db'
 import { EXPLORE_PROFILE_ID } from '../../data/records'
+import type { ClassRecord } from '../../data/schema'
 import { benchPair, benchReducer, circuitClosed, emptyBench, lockedBench, type BenchState } from '../../mission/bench'
 import { computeStars, initialState, missionReducer, type MissionAction, type MissionState } from '../../mission/flow'
 import { loadMission, markTutorialDone, saveMission } from '../../mission/progress'
 import { createMissionSaver } from '../../mission/saver'
-import { routeHref } from '../router'
+import { exploreHref, routeHref, studentHref } from '../router'
 import { Bench } from './Bench'
 import { ExplainPanel } from './ExplainPanel'
 import { FixPanel } from './FixPanel'
@@ -29,7 +31,7 @@ import { ResetControl } from './ResetControl'
 import { Tutorial } from './Tutorial'
 import { furthest, tutorialStep, type TutorialStep } from '../../mission/tutorial'
 
-export function MissionScreen({ missionId }: { missionId: string }) {
+export function MissionScreen({ missionId, profileId = EXPLORE_PROFILE_ID }: { missionId: string; profileId?: string }) {
   const mission = missions.find((m) => m.id === missionId)
   if (!mission) {
     return (
@@ -39,20 +41,38 @@ export function MissionScreen({ missionId }: { missionId: string }) {
       </main>
     )
   }
-  return <LoadedMission key={mission.id} mission={mission} />
+  return <LoadedMission key={`${mission.id}:${profileId}`} mission={mission} profileId={profileId} />
 }
 
-function LoadedMission({ mission }: { mission: Mission }) {
-  const [loaded, setLoaded] = useState<{ state: MissionState; damaged: boolean } | null>(null)
+function LoadedMission({ mission, profileId }: { mission: Mission; profileId: string }) {
+  const [loaded, setLoaded] = useState<{ state: MissionState; damaged: boolean; hintsEnabled: boolean; assigned: boolean } | null>(null)
   useEffect(() => {
     let live = true
-    loadMission(EXPLORE_PROFILE_ID, mission)
-      .then((r) => live && setLoaded(r))
-      .catch(() => live && setLoaded({ state: initialState(mission, false), damaged: false }))
+    void (async () => {
+      try {
+        const profile = await db.profiles.get(profileId)
+        let classroom: ClassRecord | undefined
+        if (profileId !== EXPLORE_PROFILE_ID) {
+          if (!profile?.classId) {
+            if (live) setLoaded({ state: initialState(mission, false), damaged: false, hintsEnabled: true, assigned: false })
+            return
+          }
+          classroom = await db.classes.get(profile.classId)
+          if (!classroom?.missionIds.includes(mission.id)) {
+            if (live) setLoaded({ state: initialState(mission, false), damaged: false, hintsEnabled: classroom?.hintsEnabled ?? true, assigned: false })
+            return
+          }
+        }
+        const result = await loadMission(profileId, mission)
+        if (live) setLoaded({ ...result, hintsEnabled: classroom?.hintsEnabled ?? true, assigned: true })
+      } catch {
+        if (live) setLoaded({ state: initialState(mission, false), damaged: false, hintsEnabled: true, assigned: profileId === EXPLORE_PROFILE_ID })
+      }
+    })()
     return () => {
       live = false
     }
-  }, [mission])
+  }, [mission, profileId])
 
   if (!loaded) {
     return (
@@ -61,11 +81,19 @@ function LoadedMission({ mission }: { mission: Mission }) {
       </main>
     )
   }
-  return <MissionShell mission={mission} initial={loaded.state} damaged={loaded.damaged} />
+  if (!loaded.assigned) {
+    return (
+      <main>
+        <h1 tabIndex={-1}>{strings.mission.notAssigned}</h1>
+        <a href={studentHref(profileId)}>{strings.mission.backToStudent}</a>
+      </main>
+    )
+  }
+  return <MissionShell mission={mission} profileId={profileId} initial={loaded.state} damaged={loaded.damaged} hintsEnabled={loaded.hintsEnabled} />
 }
 
 /** Wraps the mission so a failed save can warn the student that progress won't be kept (spec section 11). */
-function MissionShell(props: { mission: Mission; initial: MissionState; damaged: boolean }) {
+function MissionShell(props: { mission: Mission; profileId: string; initial: MissionState; damaged: boolean; hintsEnabled: boolean }) {
   const [saveFailed, setSaveFailed] = useState(false)
   return (
     <>
@@ -77,13 +105,17 @@ function MissionShell(props: { mission: Mission; initial: MissionState; damaged:
 
 function MissionBody({
   mission,
+  profileId,
   initial,
   damaged: damagedOnLoad,
+  hintsEnabled,
   onSaveError,
 }: {
   mission: Mission
+  profileId: string
   initial: MissionState
   damaged: boolean
+  hintsEnabled: boolean
   onSaveError: () => void
 }) {
   const [state, dispatch] = useReducer(
@@ -132,9 +164,9 @@ function MissionBody({
               explainedFirstTry: s.explainFirstTry.every(Boolean),
             })
           : 0
-        void saveMission(EXPLORE_PROFILE_ID, s, stars).catch(() => onSaveErrorRef.current())
+        void saveMission(profileId, s, stars).catch(() => onSaveErrorRef.current())
       },
-      markTutorial: () => void markTutorialDone(EXPLORE_PROFILE_ID).catch(() => onSaveErrorRef.current()),
+      markTutorial: () => void markTutorialDone(profileId).catch(() => onSaveErrorRef.current()),
     })
   }
   useEffect(() => {
@@ -161,7 +193,7 @@ function MissionBody({
   const endTutorial = (type: 'next' | 'skipTutorial') => {
     dispatchBench({ type: 'reset' })
     dispatch({ type })
-    void markTutorialDone(EXPLORE_PROFILE_ID).catch(onSaveError)
+    void markTutorialDone(profileId).catch(onSaveError)
   }
   // Start the experiment again: a clean bench, and the reducer keeps the prediction record.
   const resetExperiment = () => {
@@ -228,6 +260,8 @@ function MissionBody({
         mission={mission}
         outcome={state.outcome}
         fix={state.fix}
+        backHref={profileId === EXPLORE_PROFILE_ID ? exploreHref(mission.id) : studentHref(profileId)}
+        backLabel={profileId === EXPLORE_PROFILE_ID ? strings.mission.backToExplore : strings.mission.backToStudent}
         explainedFirstTry={state.explainFirstTry.every(Boolean)}
         predictions={state.predictions}
         reducedMotion={reducedMotion}
@@ -345,6 +379,7 @@ function MissionBody({
             index={state.explainIndex}
             total={mission.explainQuestionIds.length}
             hint={state.hint}
+            showHint={hintsEnabled}
             onCheck={(choiceId) => dispatch({ type: 'answer', choiceId })}
             onLookAgain={() => dispatch({ type: 'lookAgain' })}
           />

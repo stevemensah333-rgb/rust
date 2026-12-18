@@ -189,7 +189,7 @@ describe('mission flow', () => {
   it('reset keeps the tutorial flag and the prediction record', () => {
     let s = toObserve(initialState(mission, false))
     s = run(s, { type: 'skipTutorial' })
-    expect(s.predictions).toEqual([{ questionId: 'shipyard-anode', correct: true }])
+    expect(s.predictions).toEqual([{ questionId: 'shipyard-anode', correct: true, answer: 'Fe' }])
     const r = run(s, { type: 'reset' })
     expect(r.step).toBe('setup')
     expect(r.tutorialDone).toBe(true)
@@ -203,7 +203,7 @@ describe('mission flow', () => {
     expect(s.predictionGrade).toBe('ungraded')
     expect(s.predictions).toEqual([])
     s = run(s, { type: 'setPair', pair: ['Fe', 'Cu'] }, { type: 'predict', metal: 'Cu' }, { type: 'predict', metal: 'Fe' })
-    expect(s.predictions).toEqual([{ questionId: 'shipyard-anode', correct: false }])
+    expect(s.predictions).toEqual([{ questionId: 'shipyard-anode', correct: false, answer: 'Cu' }])
   })
 
   it('after a failed fix, a second pass skips the explanations and keeps the first-try star', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exploreHref, parseMissionId, parseRestored, parseRoute, routeHref } from './router'
+import { exploreHref, missionHref, parseMissionId, parseMissionProfileId, parseRestored, parseRoute, readStudentProfileParam, routeHref, studentHref } from './router'
 
 describe('parseRoute', () => {
   it.each([
@@ -22,6 +22,23 @@ describe('parseRoute', () => {
     for (const r of ['explore', 'student', 'teacher', 'data'] as const) {
       expect(parseRoute(routeHref(r))).toBe(r)
     }
+  })
+})
+
+describe('class route hand-off', () => {
+  const profileId = 'student:class-abc-123:ama'
+
+  it('builds and reads class student and mission links', () => {
+    expect(studentHref(profileId)).toBe('#/student?profile=student%3Aclass-abc-123%3Aama')
+    expect(readStudentProfileParam(studentHref(profileId))).toBe(profileId)
+    expect(missionHref('shipyard', profileId)).toBe('#/mission/shipyard?profile=student%3Aclass-abc-123%3Aama')
+    expect(parseMissionProfileId(missionHref('shipyard', profileId))).toBe(profileId)
+  })
+
+  it('keeps invalid and Explore mission parameters on the Explore profile', () => {
+    expect(readStudentProfileParam('#/student?profile=explore')).toBeNull()
+    expect(parseMissionProfileId('#/mission/shipyard?profile=explore')).toBe('explore')
+    expect(parseMissionProfileId('#/mission/shipyard?profile=other')).toBe('explore')
   })
 })
 

@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { db } from '../data/db'
+import { putRecord } from '../data/records'
+import type { ClassRecord, MissionProgress } from '../data/schema'
+import { createClassPackText, parseResultFile } from './contracts'
+import { buildStudentResultText, classProfileId, createClassProfile, importClassPack, importResultData } from './service'
+
+const classRecord: Omit<ClassRecord, 'schemaVersion'> = {
+  id: 'class-abc-123', name: 'Year 9', nicknames: ['Ama', 'Kofi'], missionIds: ['shipyard'], hintsEnabled: true, createdAt: 1,
+}
+
+beforeEach(async () => {
+  await db.delete()
+  await db.open()
+})
+
+describe('class pack storage', () => {
+  it('adds a new class once, treats an identical file as a duplicate, and refuses a conflicting ID', async () => {
+    const parsed = JSON.parse(createClassPackText(classRecord)).data
+    expect(await importClassPack(parsed)).toBe('added')
+    expect(await importClassPack(parsed)).toBe('alreadyPresent')
+    expect(await importClassPack({ ...parsed, name: 'Changed class' })).toBe('conflict')
+    expect(await db.classes.count()).toBe(1)
+    expect((await db.classes.get(classRecord.id))?.name).toBe('Year 9')
+  })
+})
+
+describe('student class profiles', () => {
+  it('keeps profiles stable by class and nickname, separate from Explore', async () => {
+    await putRecord('classes', classRecord)
+    const first = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+    const second = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+    expect(first.id).toBe(classProfileId(classRecord.id, 'Ama'))
+    expect(second.id).toBe(first.id)
+    expect(first.id).not.toBe('explore')
+    expect(await db.profiles.count()).toBe(1)
+  })
+
+  it('copies only assigned Explore progress when the student chooses to carry it over', async () => {
+    await putRecord('classes', classRecord)
+    const row: Omit<MissionProgress, 'schemaVersion'> = {
+      id: 'explore:shipyard', profileId: 'explore', missionId: 'shipyard', status: 'in-progress', stars: 0,
+      checkpoint: { version: 2 }, predictions: [{ questionId: 'shipyard-anode', correct: false, answer: 'Cu' }], updatedAt: 2,
+    }
+    await putRecord('progress', row)
+    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: true })
+    expect(await db.progress.get(`${profile.id}:shipyard`)).toMatchObject({ profileId: profile.id, missionId: 'shipyard', predictions: row.predictions })
+    expect(await db.progress.get('explore:shipyard')).toMatchObject({ profileId: 'explore' })
+  })
+
+  it('exports only the selected class profile and validates roster membership', async () => {
+    await putRecord('classes', classRecord)
+    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 77))
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok) expect(parsed.value).toMatchObject({ classId: classRecord.id, nickname: 'Ama', exportedAt: 77, missions: [{ missionId: 'shipyard', status: 'not-started' }] })
+    await expect(buildStudentResultText('explore')).rejects.toThrow('studentProfileMissing')
+  })
+})
+
+describe('teacher result import', () => {
+  it('accepts one valid submission, rejects duplicates and refuses mismatched class data', async () => {
+    await putRecord('classes', classRecord)
+    const result = {
+      resultId: 'result-0001', classId: classRecord.id, nickname: 'Ama', exportedAt: 10,
+      missions: [{ missionId: 'shipyard', status: 'solved' as const, stars: 2 as const, predictions: [{ questionId: 'shipyard-anode', correct: false, answer: 'Cu' as const }] }],
+    }
+    expect(await importResultData(result)).toBe('added')
+    expect(await importResultData(result)).toBe('duplicate')
+    expect(await db.results.count()).toBe(1)
+    expect(await importResultData({ ...result, resultId: 'result-0002', classId: 'class-other-123' })).toBe('unknownClass')
+    expect(await importResultData({ ...result, resultId: 'result-0003', nickname: 'Noor' })).toBe('nicknameMismatch')
+    expect(await importResultData({ ...result, resultId: 'result-0004', missions: [{ ...result.missions[0]!, missionId: 'pipeline' }] })).toBe('unassignedMission')
+    expect(await db.results.count()).toBe(1)
+  })
+})

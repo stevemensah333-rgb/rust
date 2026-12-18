@@ -39,7 +39,7 @@ export interface MissionState {
   hint: string | null
   fix: FixSelection
   outcome: FixOutcome | null
-  predictions: { questionId: string; correct: boolean }[]
+  predictions: { questionId: string; correct: boolean; answer?: MetalId }[]
 }
 
 export type MissionAction =
@@ -198,7 +198,7 @@ function predict(state: MissionState, metal: MetalId, mission: Mission): Mission
     ...state,
     prediction: metal,
     predictionGrade: grade,
-    predictions: record ? [...state.predictions, { questionId: mission.prediction.id, correct: grade === 'right' }] : state.predictions,
+    predictions: record ? [...state.predictions, { questionId: mission.prediction.id, correct: grade === 'right', answer: metal }] : state.predictions,
   }
 }
 

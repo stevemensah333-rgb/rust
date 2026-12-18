@@ -22,7 +22,7 @@ async function seed() {
     predictions: [{ questionId: 'q1', correct: false }],
     updatedAt: 2,
   })
-  await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], createdAt: 3 })
+  await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], missionIds: ['shipyard'], hintsEnabled: true, createdAt: 3 })
   await putRecord('results', { id: 'r1', classId: 'c1', nickname: 'Ama', importedAt: 4, payload: { a: 1 } })
   await db.meta.put({ key: 'note', value: 'x', schemaVersion: SCHEMA_VERSION })
 }
@@ -149,6 +149,27 @@ describe('backup', () => {
     bad.data.progress = [{ ...bad.data.progress[0]!, id: undefined as unknown as string }]
     await expect(restoreBackup(bad)).rejects.toThrow()
     expect(await snapshot()).toEqual(before)
+  })
+
+  it('migrates a valid version 1 backup without inventing class assignments', () => {
+    const legacy = {
+      format: BACKUP_FORMAT,
+      schemaVersion: 1,
+      exportedAt: new Date(1).toISOString(),
+      data: {
+        profiles: [{ id: 'explore', nickname: 'Explorer', classId: null, createdAt: 1, schemaVersion: 1 }],
+        progress: [],
+        classes: [{ id: 'class-legacy-123', name: 'Year 9', nicknames: ['Ama'], createdAt: 2, schemaVersion: 1 }],
+        results: [],
+      },
+    }
+    const migrated = parseBackup(JSON.stringify(legacy))
+    expect(migrated.ok).toBe(true)
+    if (migrated.ok) {
+      expect(migrated.backup.schemaVersion).toBe(SCHEMA_VERSION)
+      expect(migrated.backup.data.profiles[0]?.schemaVersion).toBe(SCHEMA_VERSION)
+      expect(migrated.backup.data.classes[0]).toMatchObject({ schemaVersion: 2, missionIds: [], hintsEnabled: true })
+    }
   })
 
   it('backupFileName uses the local date', () => {

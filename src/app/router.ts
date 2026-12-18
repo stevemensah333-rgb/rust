@@ -19,6 +19,34 @@ export function routeHref(route: Route): string {
   return route === 'explore' ? '#/' : `#/${route}`
 }
 
+export function studentHref(profileId?: string): string {
+  return profileId ? `#/student?profile=${encodeURIComponent(profileId)}` : routeHref('student')
+}
+
+export function missionHref(missionId: string, profileId = 'explore'): string {
+  const href = `#/mission/${encodeURIComponent(missionId)}`
+  return profileId === 'explore' ? href : `${href}?profile=${encodeURIComponent(profileId)}`
+}
+
+function hashQuery(hash: string): URLSearchParams {
+  return new URLSearchParams(hash.split('?')[1] ?? '')
+}
+
+/** The class profile requested by the student route, if it has the expected namespaced id. */
+export function readStudentProfileParam(hash: string): string | null {
+  const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '').toLowerCase()
+  if (path !== 'student') return null
+  const profileId = hashQuery(hash).get('profile')
+  return profileId !== null && profileId.startsWith('student:') && profileId.length <= 180 ? profileId : null
+}
+
+/** A mission profile comes from the student route; every other or invalid value stays in Explore. */
+export function parseMissionProfileId(hash: string): string {
+  if (parseMissionId(hash) === null) return 'explore'
+  const profileId = hashQuery(hash).get('profile')
+  return profileId !== null && profileId.startsWith('student:') && profileId.length <= 180 ? profileId : 'explore'
+}
+
 /** '#/mission/shipyard' → 'shipyard'. Null when the hash is not a mission route or the id is empty. */
 export function parseMissionId(hash: string): string | null {
   const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '')

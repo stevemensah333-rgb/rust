@@ -148,7 +148,7 @@ body:has(.app-bar) {
 }
 
 /* Screens under the bar other than the town get a page margin. */
-.app-bar ~ main:not(.town-screen) {
+.app-bar ~ main:not(.town-screen):not(.coast-page) {
   padding: 1rem 16px;
 }
 

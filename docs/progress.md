@@ -1,8 +1,28 @@
 # Progress
 
-## Current checkout baseline (17 December 2026)
+## Student, Teacher, and Your data UI implementation (18 December 2026)
 
-Branch `arena/5df84015-rust`, Node 24.24.0. This is fresh evidence for the current checkout, not a carry-forward from the earlier milestone log.
+Implemented the plan in `docs/superpowers/plans/2026-12-18-ui-completion.md` on active branch `arena/2247a0d2-rust`.
+
+- Added a shared responsive page frame and purposeful Student, Teacher, and Your data screens. Explore remains the open, town-first default; there is no login, role gate, or server-backed sync.
+- Student can import a validated class pack, choose a roster nickname, start a class profile, see only assigned playable missions and true progress states, and explicitly export a result file. Teacher can set a local mode-separating PIN, create/import classes, assign missions and hints, export packs, validate/import result files, and review a real accessible table. The sample dashboard is explicitly separate from local class records.
+- Your data now explains device-local storage and retains backup/restore behavior. Schema v2 and the v1 migration keep class/result data local and backups compatible. Classroom exchange uses versioned, checksummed files.
+- Mission navigation keeps student profiles within Student and preserves the Explore restore hand-off. Axe review found and fixed keyboard access for horizontally scrollable class tables.
+
+### Verification (18 December 2026)
+
+Node 24.24.0:
+- `npm run typecheck`: passed.
+- `npm test`: **50 files / 557 tests passed**. Existing lowercase SVG `<clipPath />` casing warnings remain in `src/ui/town/structures.test.ts`.
+- `npm run build`: PWA and self-contained single-file builds passed. Budgets: `dist/` 875.0 KB / 5,120 KB; `dist-single/rust-coast.html` 887.0 KB / 5,120 KB; first-screen JS 165.6 KB gzip / 500 KB. Vite still prints its generic >500 KB minified-chunk warning; configured budgets pass.
+- Full Playwright suite: **142/142 passed** (8.5 minutes), including the new classroom workflows, WCAG axe checks, PWA/offline paths, and single-file routes. No foreign requests were observed by the test helper.
+- Browser caveat: this E2E run used a temporary Playwright config and `@sparticuz/chromium` 158.0.1 because no managed browser/system Chromium is installed here. Its serverless launch flags disable web security; this is a useful headless verification, not equivalent to Playwright-managed Chromium 160 or Firefox/Edge coverage.
+
+Final screenshots, manual screen-reader/high-zoom and real-device checks, plus Firefox/Edge/managed-Chromium runs remain follow-up verification. These are not represented as completed.
+
+## Earlier checkout baseline (17 December 2026; historical)
+
+Branch `arena/5df84015-rust`, Node 24.24.0. This records the state of that earlier checkout, not the active branch above.
 
 - `npm ci`: 381 packages installed, 382 audited. The committed package files were unchanged. npm reported four moderate build-tool advisories and deprecated `glob@11.1.0`; no `--force` fix was applied.
 - `npm run typecheck`: passed. `npm test`: 45 files / 535 tests passed. Existing React test warnings remain for lowercase SVG `<clipPath />` casing in `src/ui/town/structures.test.ts`.
