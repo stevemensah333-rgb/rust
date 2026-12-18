@@ -1,0 +1,98 @@
+/* Mission stage + field notebook placement. Narrow screens get Bench/Notebook tabs (one
+   presentation at a time); wide layouts (≥80rem) show the stage and a sticky notebook
+   panel side by side. The journal inside is the same component in both. */
+
+.notebook-layout {
+  box-sizing: border-box;
+}
+
+.notebook-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  background: rgb(255 255 255 / 0.94);
+  border-bottom: 1px solid var(--line);
+}
+
+.notebook-tab {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notebook-tab[aria-selected='true'] {
+  background: var(--spray);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--action);
+  text-underline-offset: 3px;
+}
+
+.notebook-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Narrow: one presentation at a time, chosen by the tabs. */
+.notebook-panel {
+  display: none;
+  padding: 0.75rem;
+}
+
+.notebook-layout-show-notebook .notebook-stage {
+  display: none;
+}
+
+.notebook-layout-show-notebook .notebook-panel {
+  display: block;
+}
+
+.notebook-panel-title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: var(--leading-display);
+}
+
+/* Wide: stage left, notebook panel right and sticky; tabs retire. */
+@media (min-width: 80rem) {
+  .notebook-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22.5rem;
+    gap: 1rem;
+    align-items: start;
+    padding: 0.75rem;
+  }
+
+  .notebook-tabs {
+    display: none;
+  }
+
+  .notebook-stage,
+  .notebook-layout-show-notebook .notebook-stage {
+    display: block;
+    min-width: 0;
+  }
+
+  .notebook-panel,
+  .notebook-layout-show-notebook .notebook-panel {
+    display: block;
+    position: sticky;
+    top: 0.75rem;
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    padding: 0;
+    scrollbar-gutter: stable;
+  }
+}

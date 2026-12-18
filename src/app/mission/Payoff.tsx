@@ -26,6 +26,8 @@ interface Props {
   damaged: boolean
   /** A mission that was already solved when it loaded skips the restore and the success scene. */
   startAtCard?: boolean
+  /** Link to this investigation's field notebook page, when the caller has one. */
+  notebookHref?: string
   onPlayAgain: () => void
   visualAdapter: MissionVisualAdapter
 }
@@ -66,7 +68,7 @@ function useRestore(from: number, reducedMotion: boolean): number {
   return level
 }
 
-export function Payoff({ mission, backHref = exploreHref(mission.id), backLabel = strings.mission.backToExplore, outcome, fix, explainedFirstTry, predictions, reducedMotion, damaged, startAtCard = false, onPlayAgain, visualAdapter: Visual }: Props) {
+export function Payoff({ mission, backHref = exploreHref(mission.id), backLabel = strings.mission.backToExplore, outcome, fix, explainedFirstTry, predictions, reducedMotion, damaged, startAtCard = false, notebookHref, onPlayAgain, visualAdapter: Visual }: Props) {
   // Mounted only while the step is 'payoff', so a later visit starts again from the restore.
   const [phase, setPhase] = useState<Phase>(startAtCard ? 'card' : 'restore')
   const level = useRestore(outcome.level, reducedMotion)
@@ -163,6 +165,11 @@ export function Payoff({ mission, backHref = exploreHref(mission.id), backLabel 
               <a className="payoff-back" href={backHref}>
                 {backLabel}
               </a>
+              {notebookHref && (
+                <a className="payoff-back" href={notebookHref}>
+                  {strings.notebook.panelTitle}
+                </a>
+              )}
             </p>
           </div>
         </div>
