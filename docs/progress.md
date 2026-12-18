@@ -593,3 +593,10 @@ catalogue/evidence, honest empty states, section deep links and axe at
 1366/390px. Local: typecheck clean, 600 unit tests pass, budgets dist/
 3045.2 KB, single 1530.0 KB, first-screen 192.7 KB gzipped. Browser evidence
 from CI on the PR (no local browser in sandbox).
+  CI on PR #13 subsequently passed in full (run 50387562931, 2026-12-18)
+  after three fixes found by the browser suite: sub-pixel tolerance in the
+  town-fills assertion, catalogue heading scoping in the hub spec, a settle
+  wait before the keyboard tab-order walk, and two shell CSS corrections —
+  nav links are now border-box so the bar matches its 48px token, and the
+  header stays single-row with a sideways-scrolling nav on short landscape
+  viewports (max-height 500px) so a sideways phone keeps its game height.
