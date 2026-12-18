@@ -218,10 +218,10 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
               <span className="landing-nav-num" aria-hidden="true">I.</span> {t.nav.experiments}
             </button>
             <a href={routeHref('teacher')}>
-              <span className="landing-nav-num" aria-hidden="true">II.</span> {t.nav.teacher}
+              <span className="landing-nav-num" aria-hidden="true">III.</span> {t.nav.teacher}
             </a>
             <button type="button" onClick={() => scrollTo('offline')}>
-              <span className="landing-nav-num" aria-hidden="true">III.</span> {t.nav.offline}
+              <span className="landing-nav-num" aria-hidden="true">IV.</span> {t.nav.offline}
             </button>
           </nav>
           <div className="landing-header-actions">
@@ -384,7 +384,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
 
       <section className="landing-section" id="how">
         <div className="landing-wrap">
-          <p className="landing-kicker">Chapter II · The method · the places</p>
+          <p className="landing-kicker">Chapter II · The method</p>
           <h2
             id="how-heading"
             tabIndex={-1}
@@ -438,7 +438,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
       <section className="landing-section landing-teacher" id="teachers">
         <div className="landing-wrap">
           <div className="landing-teacher-panel">
-            <p className="landing-kicker">Chapter III · For teachers</p>
+            <p className="landing-kicker">Chapter III · The expedition leader</p>
             <div className="landing-teacher-grid">
               <div>
                 <h2
