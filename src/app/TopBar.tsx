@@ -1,59 +1,48 @@
-// The slim bar on every screen except inside a mission (town redesign, 16 December 2026): the
-// wordmark back to the town, how many places are restored, one mute for all sound, and a menu
-// for the Student, Teacher and Your data screens.
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { FocusEvent, KeyboardEvent } from 'react'
-import { ListIcon } from '@phosphor-icons/react/dist/csr/List'
+// The compact app shell header (every screen except inside a mission): the
+// wordmark back to the landing page, how many places are restored, one mute
+// for all sound, and always-visible student navigation — Home (the hub),
+// Experiments, Town, Notebook, Your data, plus a quiet Teacher link. Nothing
+// important hides behind a disclosure or a hover; below the tablet
+// breakpoint the nav becomes its own scrollable row (landing masthead
+// pattern), so it stays compact on phones and at 200% zoom.
+import { useEffect, useMemo, useState } from 'react'
 import { SpeakerHighIcon } from '@phosphor-icons/react/dist/csr/SpeakerHigh'
 import { SpeakerSlashIcon } from '@phosphor-icons/react/dist/csr/SpeakerSlash'
 import { useSound } from '../audio/useSound'
 import { strings } from '../content/strings'
 import { town } from '../content/town'
 import { restoredCount, structureViews } from '../town/townState'
-import { routeHref, type Route } from './router'
+import { parseStudentSection, routeHref, studentSectionHref, type Route } from './router'
 import { useTownProgress } from './town/useTownProgress'
 import { Wordmark } from './landing/Wordmark'
 import './shell.css'
 
-const MENU = ['student', 'teacher', 'data'] as const satisfies readonly Route[]
+type ShellItem = 'home' | 'experiments' | 'town' | 'notebook' | 'data' | 'teacher'
 
 export function TopBar({ route, refreshKey }: { route: Route | null; refreshKey: string }) {
   const progress = useTownProgress(refreshKey)
   const { done, total } = useMemo(() => restoredCount(structureViews(town, progress ?? [])), [progress])
   const { muted, toggleMuted, play } = useSound()
-  const [open, setOpen] = useState(false)
-  const menuRef = useRef<HTMLElement>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
+  // The hub section lives in the hash query; track it so aria-current follows
+  // Experiments/Notebook clicks even while staying on the student route.
+  const [section, setSection] = useState(() => parseStudentSection(window.location.hash))
 
-  // Any navigation closes the menu.
   useEffect(() => {
-    const close = () => setOpen(false)
-    window.addEventListener('hashchange', close)
-    return () => window.removeEventListener('hashchange', close)
+    const onHash = () => setSection(parseStudentSection(window.location.hash))
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  // A press anywhere outside the menu closes it.
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setOpen(false)
+  const current = (item: ShellItem): 'page' | undefined => {
+    if (route === 'student') {
+      if (item === 'experiments') return section === 'experiments' ? 'page' : undefined
+      if (item === 'notebook') return section === 'notebook' ? 'page' : undefined
+      return section === null || section === 'recent' ? (item === 'home' ? 'page' : undefined) : undefined
     }
-    document.addEventListener('pointerdown', onDown)
-    return () => document.removeEventListener('pointerdown', onDown)
-  }, [open])
-
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && open) {
-      e.preventDefault()
-      setOpen(false)
-      buttonRef.current?.focus()
-    }
-  }
-
-  // Tabbing out of the menu closes it (focus moving inside it, or to nothing, keeps it open).
-  const onBlur = (e: FocusEvent<HTMLElement>) => {
-    const to = e.relatedTarget as Node | null
-    if (open && to !== null && !e.currentTarget.contains(to)) setOpen(false)
+    if (route === 'explore') return item === 'town' ? 'page' : undefined
+    if (route === 'data') return item === 'data' ? 'page' : undefined
+    if (route === 'teacher') return item === 'teacher' ? 'page' : undefined
+    return undefined
   }
 
   const onMute = () => {
@@ -62,9 +51,17 @@ export function TopBar({ route, refreshKey }: { route: Route | null; refreshKey:
     if (muted) play('click')
   }
 
+  const item = (key: ShellItem, href: string, label: string, quiet = false) => (
+    <li key={key}>
+      <a href={href} aria-current={current(key)} className={quiet ? 'app-bar-nav-quiet' : undefined}>
+        {label}
+      </a>
+    </li>
+  )
+
   return (
     <header className="app-bar">
-      <a className="app-bar-wordmark" href={routeHref('home')} aria-label={strings.bar.home} aria-current={route === 'home' ? 'page' : undefined}>
+      <a className="app-bar-wordmark" href={routeHref('home')} aria-label={strings.bar.home}>
         <Wordmark />
       </a>
       <p className="app-bar-count" data-restored={done} data-loading={progress === null ? '' : undefined}>
@@ -76,24 +73,19 @@ export function TopBar({ route, refreshKey }: { route: Route | null; refreshKey:
         <span>{strings.bar.count(done, total)}</span>
         <span className="app-bar-count-word"> {strings.bar.restored}</span>
       </p>
+      <nav className="app-bar-nav" aria-label={strings.shell.navAria}>
+        <ul>
+          {item('home', routeHref('student'), strings.shell.home)}
+          {item('experiments', studentSectionHref('experiments'), strings.shell.experiments)}
+          {item('town', routeHref('explore'), strings.shell.town)}
+          {item('notebook', studentSectionHref('notebook'), strings.shell.notebook)}
+          {item('data', routeHref('data'), strings.nav.data)}
+          {item('teacher', routeHref('teacher'), strings.nav.teacher, true)}
+        </ul>
+      </nav>
       <button type="button" className="app-bar-btn" aria-label={strings.bar.mute} aria-pressed={muted} onClick={onMute}>
         {muted ? <SpeakerSlashIcon aria-hidden="true" size={22} weight="bold" /> : <SpeakerHighIcon aria-hidden="true" size={22} weight="bold" />}
       </button>
-      <nav ref={menuRef} className="app-bar-menu" aria-label={strings.bar.pages} onKeyDown={onKeyDown} onBlur={onBlur}>
-        <button ref={buttonRef} type="button" className="app-bar-btn app-bar-menu-button" aria-expanded={open} aria-controls="app-menu" onClick={() => setOpen((o) => !o)}>
-          <ListIcon aria-hidden="true" size={22} weight="bold" />
-          <span>{strings.bar.menu}</span>
-        </button>
-        <ul id="app-menu" className="app-bar-menu-list" hidden={!open}>
-          {MENU.map((r) => (
-            <li key={r}>
-              <a href={routeHref(r)} aria-current={r === route ? 'page' : undefined} onClick={() => setOpen(false)}>
-                {strings.nav[r]}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
     </header>
   )
 }
