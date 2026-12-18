@@ -445,3 +445,26 @@ within budgets (first-screen JS 191.2 KB gzipped); browser e2e/axe run in
 CI on the candidate PR. The merged Candidate A (PR #9) remains on `main`
 untouched. Nothing is merged from Candidate B until the owner picks a
 winner; development then continues with the chosen candidate only.
+
+### Landing audit pass on Candidate B (2026-12-18)
+
+Owner-requested audit of the chosen field-guide landing, retaining its
+structure and identity. Findings fixed: masthead nav numerals (I/II/III)
+did not match chapter numbers (I–IV) — teacher is now III, offline IV;
+teacher kicker repeated its H2 verbatim ("For teachers") — now "The
+expedition leader"; hero eyebrow nearly duplicated the folio line — now
+"For corrosion investigators · Ages 13–18"; plate heading repeated the
+caption title — now lists the plate's contents. Layout: at 705–1024px
+(including 200% zoom on a laptop) the single-row header could squeeze and
+overflow, so the ≤64rem breakpoint now wraps the masthead to two rows with
+a scrollable nav row; folio type tightens on phones. Scene: one key light
+now documented/strengthened from the north-west (matching the 2D plate's
+sun), houses rebuilt on constant storey heights (two genuine two-storey
+buildings), a wet-sand waterline band makes the coastline (and the bridge
+inlet) read against the harbour, plus selective detail — three channel
+buoys riding the existing bob animation and crate/barrel clutter at the
+shipyard. No new assets, components or routes; all handlers/state reused.
+Verification: typecheck, 575 unit tests, build budgets pass locally
+(first-screen 191.1 KB gzipped). New e2e asserts no horizontal overflow
+and visible primary action + plate at 360/768/1024/1440px and at 200%
+zoom reflow (720 CSS px); browser results come from CI on the audit PR.

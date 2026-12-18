@@ -128,3 +128,37 @@ test('no axe violations on the landing page at desktop and phone sizes', async (
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} :: ${n.failureSummary ?? ''}`).join(' | ')}`), `accessibility violations at ${viewport.width}px`).toEqual([])
   }
 })
+
+test('layout holds at 360, 768, 1024 and 1440px, and at 200% zoom reflow', async ({ page }) => {
+  // Pin the 2D poster again for determinism (see the intro test).
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('rust-coast:landing-view', '2d')
+    } catch {
+      // The toggle test covers the default path.
+    }
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: /Investigate a coast/ })).toBeVisible()
+
+  const holdsLayout = async (label: string) => {
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), { timeout: 10_000 })
+      .toBe(true)
+    await expect(page.getByRole('link', { name: /Start investigating/ }), `${label}: primary action`).toBeVisible()
+    await expect(page.locator('.diorama-stage'), `${label}: miniature plate`).toBeVisible()
+  }
+
+  for (const width of [360, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await holdsLayout(`${width}px`)
+  }
+
+  // 200% browser zoom on a 1440×900 screen reflows to a 720×450 CSS layout —
+  // the same path the tablet breakpoint serves, so this also guards the
+  // wrapped masthead and scrollable nav row rather than a squeezed header.
+  await page.setViewportSize({ width: 720, height: 450 })
+  await holdsLayout('200% zoom')
+  await expect(page.getByRole('button', { name: 'Experiments', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Teacher workspace/ })).toBeVisible()
+})

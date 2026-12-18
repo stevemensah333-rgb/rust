@@ -151,6 +151,15 @@ function canoe(parent: THREE.Group, hullColor: number, bandColor: number): THREE
   return boat
 }
 
+function buoy(parent: THREE.Group, x: number, z: number, color: number): THREE.Group {
+  const g = new THREE.Group()
+  g.position.set(x, 0.62, z)
+  cyl(g, 0.17, 0.3, 0.52, mat(color), 0, 0.2, 0, 10)
+  cyl(g, 0.07, 0.07, 0.24, mat(C.paper), 0, 0.56, 0, 8)
+  parent.add(g)
+  return g
+}
+
 function palm(parent: THREE.Group, x: number, z: number, h: number, lean: number): void {
   const tree = new THREE.Group()
   tree.position.set(x, 1.65, z)
@@ -175,20 +184,36 @@ function palm(parent: THREE.Group, x: number, z: number, h: number, lean: number
   parent.add(tree)
 }
 
-function house(parent: THREE.Group, x: number, z: number, ry: number, body: number, roof: number, w = 1.7): void {
+function house(
+  parent: THREE.Group,
+  x: number,
+  z: number,
+  ry: number,
+  body: number,
+  roof: number,
+  w = 1.7,
+  floors = 1,
+): void {
+  // Storey heights are constant across the town (one miniature storey is
+  // ~0.72 units), so taller houses read as an extra floor, not a stretched
+  // box. Widths vary; proportions stay coherent.
+  const bodyH = floors === 2 ? 1.84 : 1.12
   const g = new THREE.Group()
   g.position.set(x, 1.65, z)
   g.rotation.y = ry
-  box(g, w, 1.25, w * 0.85, mat(body), 0, 0.62, 0)
-  box(g, w * 1.02, 0.16, w * 0.87, mat(C.paper), 0, 0.98, 0)
-  const roofMesh = new THREE.Mesh(new THREE.ConeGeometry(w * 0.86, 0.75, 4), mat(roof))
-  roofMesh.position.y = 1.62
+  box(g, w, bodyH, w * 0.85, mat(body), 0, bodyH / 2, 0)
+  box(g, w * 1.02, 0.16, w * 0.87, mat(C.paper), 0, bodyH - 0.14, 0)
+  const roofH = 0.62 + w * 0.08
+  const roofMesh = new THREE.Mesh(new THREE.ConeGeometry(w * 0.86, roofH, 4), mat(roof))
+  roofMesh.position.y = bodyH + roofH / 2 - 0.04
   roofMesh.rotation.y = Math.PI / 4
   roofMesh.scale.set(1, 1, 0.85)
   roofMesh.castShadow = true
   g.add(roofMesh)
   box(g, 0.34, 0.62, 0.06, mat(C.harbourRight), -w * 0.22, 0.31, w * 0.43)
-  box(g, 0.34, 0.4, 0.06, mat(C.ink), w * 0.24, 0.72, w * 0.43)
+  for (let f = 0; f < floors; f++) {
+    box(g, 0.34, 0.4, 0.06, mat(C.ink), w * 0.24, 0.56 + f * 0.72, w * 0.43)
+  }
   parent.add(g)
 }
 
@@ -230,9 +255,12 @@ export default function CoastScene3D({ animated, onFail }: CoastScene3DProps) {
     camera.position.copy(camBase)
     camera.lookAt(0, 1.2, 0)
 
-    scene.add(new THREE.HemisphereLight(0xd6f0f7, 0xf2d7a0, 0.95))
-    const sun = new THREE.DirectionalLight(0xfff1da, 2.1)
-    sun.position.set(-13, 20, 7)
+    // One key light, high from the north-west — upper left in frame, matching
+    // the sun disc in the 2D plate. The hemisphere is only a soft sky/sand
+    // bounce so the light direction stays readable in every shadow.
+    scene.add(new THREE.HemisphereLight(0xd6f0f7, 0xf2d7a0, 0.88))
+    const sun = new THREE.DirectionalLight(0xfff1da, 2.2)
+    sun.position.set(-14, 21, 6)
     sun.castShadow = true
     sun.shadow.mapSize.set(1024, 1024)
     sun.shadow.camera.left = -14
@@ -266,7 +294,14 @@ export default function CoastScene3D({ animated, onFail }: CoastScene3DProps) {
       [3.6, 3.0, 3.6],
       [-3.4, 1.6, 3.4],
     ]
-    for (const [x, z, r] of land) cyl(town, r, r * 1.03, 1.0, landMats, x, 1.15, z, 28)
+    for (const [x, z, r] of land) {
+      cyl(town, r, r * 1.03, 1.0, landMats, x, 1.15, z, 28)
+      // Wet-sand band at the waterline: a darker shoreline stripe so the
+      // coast reads against the harbour wherever the drums meet the water
+      // (including the inlet the bridge crosses).
+      const wet = cyl(town, r * 1.02, r * 1.06, 0.22, mat(C.sandRight), x, 0.74, z, 28)
+      wet.castShadow = false
+    }
     // dusty paths
     const path1 = box(town, 6.4, 0.05, 0.85, mat(C.sandLeft), 2.4, 1.67, -0.6, 0.12)
     path1.castShadow = false
@@ -309,11 +344,11 @@ export default function CoastScene3D({ animated, onFail }: CoastScene3DProps) {
     light.add(lightRoof)
 
     // Houses, workshops and the market.
-    house(town, 6.4, -4.9, -0.25, C.paper, C.violet)
-    house(town, 8.0, -3.4, 0.3, C.sand, C.harbourRight, 1.45)
-    house(town, 1.6, -4.9, 0.12, C.sand, C.violet, 1.55)
-    house(town, -0.6, -3.4, -0.4, C.paper, C.harbour, 1.35)
-    house(town, 2.6, 2.4, 0.5, C.paper, C.violetRight, 1.5)
+    house(town, 6.4, -4.9, -0.25, C.paper, C.violet, 1.7, 2)
+    house(town, 8.0, -3.4, 0.3, C.sand, C.harbourRight, 1.45, 1)
+    house(town, 1.6, -4.9, 0.12, C.sand, C.violet, 1.55, 2)
+    house(town, -0.6, -3.4, -0.4, C.paper, C.harbour, 1.35, 1)
+    house(town, 2.6, 2.4, 0.5, C.paper, C.violetRight, 1.5, 1)
     // workshop shed near the shipyard
     const shed = new THREE.Group()
     shed.position.set(-1.4, 1.65, -0.9)
@@ -375,6 +410,11 @@ export default function CoastScene3D({ animated, onFail }: CoastScene3DProps) {
     rustPatch(yard, -0.9, 1.25, 0.55, 0.2, C.rust3)
     const anode = box(yard, 0.34, 0.55, 0.14, mat(C.zinc, { emissive: C.zinc, emissiveIntensity: 0.35, metalness: 0.3, roughness: 0.4 }), 1.35, 0.75, 0.6, 0.4)
     anode.castShadow = false
+    // Working clutter beside the slipway: a crate stack and two barrels.
+    box(yard, 0.55, 0.55, 0.55, mat(C.sandRight), 2.7, 0.28, -1.3, 0.3)
+    box(yard, 0.46, 0.46, 0.46, mat(C.harbour), 2.74, 0.78, -1.28, -0.2)
+    cyl(yard, 0.24, 0.28, 0.6, mat(C.violetRight), 3.35, 0.3, -0.55, 10)
+    cyl(yard, 0.24, 0.28, 0.6, mat(C.harbourRight), 3.3, 0.3, -1.15, 10)
 
     const crane = new THREE.Group()
     crane.position.set(-4.3, 1.65, -1.1)
@@ -448,6 +488,14 @@ export default function CoastScene3D({ animated, onFail }: CoastScene3DProps) {
     floatCanoe.position.set(7.3, 0.6, 5.6)
     floatCanoe.rotation.y = 2.4
     boats.push({ group: floatCanoe, baseY: 0.6, phase: 4 })
+    // Channel buoys: small, static colour only, riding the same bob as boats.
+    for (const [bx, bz, bc, phase] of [
+      [-0.5, 7.6, C.harbourRight, 1.2],
+      [7.8, 5.2, C.violet, 3.3],
+      [0.8, 8.6, C.harbour, 5.1],
+    ] as [number, number, number, number][]) {
+      boats.push({ group: buoy(town, bx, bz, bc), baseY: 0.62, phase })
+    }
     const beach1 = canoe(town, C.violet, C.paper)
     beach1.position.set(3.2, 1.72, 4.1)
     beach1.rotation.y = 0.45

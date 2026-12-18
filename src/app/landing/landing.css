@@ -832,6 +832,24 @@
 
 /* Responsive */
 @media (max-width: 64rem) {
+  /* Masthead wraps to two rows in the tablet band (and at 200% zoom, which
+     halves the CSS width): wordmark + actions above, a scrollable nav row
+     below — the single header row would squeeze and overflow otherwise. */
+  .landing-header-inner {
+    flex-wrap: wrap;
+  }
+  .landing-nav {
+    order: 3;
+    width: 100%;
+    margin-inline-start: 0;
+    overflow-x: auto;
+    padding-bottom: 0.3rem;
+    scrollbar-width: thin;
+  }
+  .landing-nav button,
+  .landing-nav a {
+    flex: none;
+  }
   .landing-hero-grid {
     grid-template-columns: 1fr;
   }
@@ -860,25 +878,15 @@
   }
 }
 @media (max-width: 44rem) {
-  /* Navigation stays reachable on phones: a scrollable row under the wordmark. */
   .landing-header-inner {
-    flex-wrap: wrap;
     gap: 0.45rem 0.8rem;
-  }
-  .landing-nav {
-    order: 3;
-    width: 100%;
-    margin-inline-start: 0;
-    overflow-x: auto;
-    padding-bottom: 0.3rem;
-    scrollbar-width: thin;
-  }
-  .landing-nav button,
-  .landing-nav a {
-    flex: none;
   }
   .landing-header-quiet {
     display: none;
+  }
+  .landing-folio-inner {
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
   }
   .landing-folio-right {
     display: none;
