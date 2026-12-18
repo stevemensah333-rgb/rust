@@ -88,11 +88,19 @@
   .notebook-panel,
   .notebook-layout-show-notebook .notebook-panel {
     display: block;
-    position: sticky;
-    top: 0.75rem;
-    max-height: calc(100dvh - 1.5rem);
-    overflow-y: auto;
     padding: 0;
-    scrollbar-gutter: stable;
+  }
+
+  /* Pin the panel only where a whole journal fits beside the bench. The panel must
+     never become its own scroll container: Firefox inserts scrollable areas into
+     sequential focus order and scopes Tab navigation to them, which would trap
+     keyboard users away from the bench controls (shipyard keyboard-journey e2e).
+     The page scrolls instead, exactly as the stage does. */
+  @media (min-height: 64rem) {
+    .notebook-panel,
+    .notebook-layout-show-notebook .notebook-panel {
+      position: sticky;
+      top: 0.75rem;
+    }
   }
 }
