@@ -600,3 +600,30 @@ from CI on the PR (no local browser in sandbox).
   nav links are now border-box so the bar matches its 48px token, and the
   header stays single-row with a sideways-scrolling nav on short landscape
   viewports (max-height 500px) so a sideways phone keeps its game height.
+
+### Interactive field notebook (2026-12-18)
+
+Every investigation now keeps a journal built from typed, shared data
+(`src/mission/notebook.ts`): the prediction (durable graded record first),
+the trial conditions actually set up (pair, environment, temperature, dial
+time, fix choice), observations derived from the sim state the learner saw,
+the fix-trial result rows with units, explanation status from the first-try
+record, and the learner's own reflection. Content values carry their source;
+placeholder model values are flagged as model references, never presented as
+cited facts, and sections stay empty until the learner actually gets there —
+no invented evidence anywhere. `reflection` lives in MissionState (any-step
+`setReflection`, kept across resets like the prediction record) and round-
+trips checkpoints; older saves load with an empty reflection.
+
+The same Notebook component renders in three presentations: a sticky
+right-hand panel beside the bench on wide layouts (≥80rem), Bench/Notebook
+tabs on narrow screens inside the mission, and a full page at
+`#/notebook/<missionId>` reached from the hub's notebook section (now grouped
+per investigation with Open notebook links) and from the payoff card. The
+page carries the explicit .rustcoast backup (Save a backup file) and a
+Back-to-the-bench resume/revisit link; reflection saving is explicit with
+saved/error feedback. Landing, backup formats, sim and teacher flows are
+unchanged. New `e2e/notebook.spec.ts` covers the saved-run page, reflection
+round-trip + backup download, honest empty states, the hub link, wide↔phone
+mode switching with a draft reflection (no content loss), and axe at
+1366/390px. Browser evidence is the PR's CI.
