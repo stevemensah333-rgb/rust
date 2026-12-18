@@ -31,7 +31,7 @@
   cursor: pointer;
 }
 
-.notebook-tab[aria-selected='true'] {
+.notebook-tab[aria-pressed='true'] {
   background: var(--spray);
   text-decoration: underline;
   text-decoration-thickness: 3px;

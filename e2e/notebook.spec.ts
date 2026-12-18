@@ -119,13 +119,13 @@ test('changing presentation (wide panel ↔ phone tabs) loses no journal content
 
   // Phone width: the same journal lives behind the Notebook tab.
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(page.getByRole('tab', { name: 'Notebook' })).toBeVisible()
-  await page.getByRole('tab', { name: 'Notebook' }).click()
+  await expect(page.getByRole('button', { name: 'Notebook' })).toBeVisible()
+  await page.getByRole('button', { name: 'Notebook' }).click()
   await expect(panel.getByText(/You answered steel/)).toBeVisible()
   await expect(panel.getByText(/corroded first/)).toBeVisible()
   await expect(panel.getByRole('textbox', { name: 'Reflection' })).toHaveValue('Draft written at desktop width')
 
-  await page.getByRole('tab', { name: 'Bench' }).click()
+  await page.getByRole('button', { name: 'Bench' }).click()
   await expect(page.getByRole('heading', { name: 'What happened' })).toBeVisible()
 
   // Back to wide: panel again, draft intact.
