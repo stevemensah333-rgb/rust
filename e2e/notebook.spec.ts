@@ -152,3 +152,47 @@ test('no axe violations on the notebook page at desktop and phone sizes', async 
   }
 })
 
+
+test('DIAGNOSTIC2 tab cycle after placing steel', async ({ page }) => {
+  const setupState = {
+    ...observedState,
+    step: 'setup',
+    pair: null,
+    prediction: null,
+    predictionGrade: null,
+    dialYears: 0,
+    predictions: [],
+  }
+  await seedProgress(page, {
+    ...observedRecord,
+    checkpoint: { version: 2, explainQuestionIds: ['shipyard-why-steel', 'shipyard-electrons'], state: setupState },
+    predictions: [],
+  })
+  await page.goto('#/mission/shipyard')
+  await expect(page.getByRole('heading', { name: 'Lab bench' })).toBeVisible()
+  await page.getByRole('button', { name: 'Steel', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.locator('.slot-btn[data-slot="0"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel(/Left slot: steel/)).toBeVisible()
+  const seen: string[] = []
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press('Tab')
+    seen.push(
+      await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null
+        if (!el) return '(none)'
+        const label = el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 24) ?? ''
+        return `${el.tagName.toLowerCase()}|${label}|${String(el.className).slice(0, 26)}`
+      }),
+    )
+  }
+  const panelInfo = await page.evaluate(() => {
+    const panel = document.querySelector('.notebook-panel') as HTMLElement | null
+    const ta = document.querySelector('.notebook-reflection') as HTMLElement | null
+    const f = (el: HTMLElement | null, name: string) =>
+      el ? `${name}: overflowY=${getComputedStyle(el).overflowY} pos=${getComputedStyle(el).position} scrollable=${el.scrollHeight > el.clientHeight}` : `${name}: missing`
+    return `${f(panel, 'panel')} ${f(ta, 'textarea')}`
+  })
+  expect(seen, `cycle :: ${panelInfo}`).toEqual(['__diagnostic__'])
+})
