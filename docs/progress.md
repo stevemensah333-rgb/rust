@@ -406,3 +406,8 @@ The proposal §5.3 landing page is now the root route (`#/`); the town moved to 
 ### Open questions
 - Palm frond colour: the 3D palms use harbour-right (dark blue) because the palette has no green — same open question as the 2D town.
 - The wordmark sub-line hides on narrow screens to keep the header compact; confirm that reads well on phones.
+
+### Refinement (same milestone, brief-conformance pass)
+- Header navigation now matches the brief exactly — Experiments, Teacher workspace (a real route link, not a scroll), Offline / download — and stays reachable on phones as a scrollable row instead of hiding.
+- Standfirst shortened; the load action reads “Load saved progress (.rustcoast)” verbatim.
+- Rebuilt and re-measured: `dist/` 3008.6 KB, `rust-coast.html` 1511.7 KB, first-screen JS 190.8 KB gzipped. Typecheck clean, 575 unit tests pass. E2E still pending CI (no browser in the sandbox).

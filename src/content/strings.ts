@@ -333,7 +333,7 @@ export const strings = {
   landing: {
     wordmarkSub: 'Field notebook · Corrosion science',
     skipToExperiments: 'Skip to the six experiments',
-    nav: { experiments: 'Experiments', howItWorks: 'How it works', teachers: 'For teachers', offline: 'Offline & files' },
+    nav: { experiments: 'Experiments', teacher: 'Teacher workspace', offline: 'Offline / download' },
     navAria: 'Landing sections',
     footerNavAria: 'Rust Coast footer',
     yourData: 'Your data',
@@ -343,10 +343,10 @@ export const strings = {
     headlineBefore: 'Investigate a coast. Discover the science of ',
     headlineRust: 'corrosion.',
     standfirst:
-      'Rust is eating the harbour, the bridge and the boats of one small Ghanaian coastal town. Predict what will happen, run the experiment, record your evidence — then use it to protect the places people depend on.',
+      'One small West African port town is rusting away. Predict, test and record your evidence — then use the science of corrosion to protect its harbour, bridge and boats.',
     startInvestigating: 'Start investigating',
     continueInvestigation: 'Continue investigation',
-    loadProgress: 'Load saved progress',
+    loadProgress: 'Load saved progress (.rustcoast)',
     loadProgressHint: 'Open a .rustcoast file from this device. Nothing is uploaded.',
     saveProgress: 'Save progress',
     offlineReadyLine: 'Works offline after the first visit · No account · Progress stays on this device',

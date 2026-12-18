@@ -201,8 +201,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
           </a>
           <nav className="landing-nav" aria-label={t.navAria}>
             <button type="button" onClick={() => scrollTo('experiments')}>{t.nav.experiments}</button>
-            <button type="button" onClick={() => scrollTo('how')}>{t.nav.howItWorks}</button>
-            <button type="button" onClick={() => scrollTo('teachers')}>{t.nav.teachers}</button>
+            <a href={routeHref('teacher')}>{t.nav.teacher}</a>
             <button type="button" onClick={() => scrollTo('offline')}>{t.nav.offline}</button>
           </nav>
           <div className="landing-header-actions">
@@ -527,7 +526,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
           </a>
           <nav aria-label={t.footerNavAria} className="landing-footer-nav">
             <button type="button" onClick={() => scrollTo('experiments')}>{t.nav.experiments}</button>
-            <a href={routeHref('teacher')}>{t.nav.teachers}</a>
+            <a href={routeHref('teacher')}>{t.nav.teacher}</a>
             <a href={routeHref('data')}>{t.yourData}</a>
             <a href={routeHref('explore')}>{t.exploreTown}</a>
           </nav>
