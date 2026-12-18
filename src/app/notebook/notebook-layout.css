@@ -65,14 +65,20 @@
   line-height: var(--leading-display);
 }
 
-/* Wide: stage left, notebook panel right and sticky; tabs retire. */
+/* Wide: stage left, notebook panel right; tabs retire. Flex, not grid: Firefox's
+   sequential focus navigation misbehaves around grid items here (Tab from the panel
+   never wraps back to the bench tray — shipyard keyboard-journey e2e). */
 @media (min-width: 80rem) {
   .notebook-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 22.5rem;
+    display: flex;
     gap: 1rem;
-    align-items: start;
+    align-items: flex-start;
     padding: 0.75rem;
+  }
+
+  .notebook-stage {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .notebook-tabs {
@@ -88,6 +94,7 @@
   .notebook-panel,
   .notebook-layout-show-notebook .notebook-panel {
     display: block;
+    flex: 0 0 22.5rem;
     padding: 0;
   }
 
