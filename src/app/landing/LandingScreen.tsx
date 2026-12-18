@@ -4,6 +4,12 @@
 // diorama behind it. Progress actions reuse the existing validated .rustcoast
 // backup format — nothing here invents a new one, and loading always asks
 // before it replaces anything on this device.
+//
+// CANDIDATE B ("Field Guide"): an alternative art direction for the same
+// page — an editorial scientific-expedition field guide. Folio masthead,
+// roman-numeral chapters, ruled notebook paper, and the miniature presented
+// as a framed plate. All behaviour, strings and contracts are identical to
+// the merged candidate; only the markup presentation and stylesheet differ.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { AnchorIcon } from '@phosphor-icons/react/dist/csr/Anchor'
 import { ArrowRightIcon } from '@phosphor-icons/react/dist/csr/ArrowRight'
@@ -40,6 +46,8 @@ import './landing.css'
 
 const EXP_ICONS = [FlaskIcon, DropIcon, BatteryChargingIcon, ShieldCheckIcon, SparkleIcon, CoinsIcon]
 const HOW_ICONS = [LightbulbIcon, FlaskIcon, NotebookIcon, ChatCircleTextIcon, ShieldCheckIcon]
+const FILE_JOB_ICONS = [NotebookIcon, FileArrowUpIcon, GraduationCapIcon, DownloadSimpleIcon]
+const ROMAN = ['i', 'ii', 'iii', 'iv']
 
 function downloadText(text: string, fileName: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
@@ -195,14 +203,26 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
       </button>
 
       <header className="landing-header">
+        <div className="landing-folio">
+          <div className="landing-wrap landing-folio-inner">
+            <span>{t.folioLeft}</span>
+            <span className="landing-folio-right">{t.folioRight}</span>
+          </div>
+        </div>
         <div className="landing-wrap landing-header-inner">
           <a className="landing-wordmark" href={routeHref('home')}>
             <Wordmark subline />
           </a>
           <nav className="landing-nav" aria-label={t.navAria}>
-            <button type="button" onClick={() => scrollTo('experiments')}>{t.nav.experiments}</button>
-            <a href={routeHref('teacher')}>{t.nav.teacher}</a>
-            <button type="button" onClick={() => scrollTo('offline')}>{t.nav.offline}</button>
+            <button type="button" onClick={() => scrollTo('experiments')}>
+              <span className="landing-nav-num" aria-hidden="true">I.</span> {t.nav.experiments}
+            </button>
+            <a href={routeHref('teacher')}>
+              <span className="landing-nav-num" aria-hidden="true">II.</span> {t.nav.teacher}
+            </a>
+            <button type="button" onClick={() => scrollTo('offline')}>
+              <span className="landing-nav-num" aria-hidden="true">III.</span> {t.nav.offline}
+            </button>
           </nav>
           <div className="landing-header-actions">
             <a className="landing-header-quiet" href={routeHref('data')}>{t.yourData}</a>
@@ -238,7 +258,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
               <button
                 ref={loadButtonRef}
                 type="button"
-                className="landing-btn landing-btn-secondary"
+                className="landing-btn landing-btn-secondary landing-btn-file"
                 onClick={() => fileRef.current?.click()}
                 disabled={!usable}
               >
@@ -291,13 +311,23 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
             </ul>
           </div>
 
-          <CoastDiorama />
+          <div className="landing-plate">
+            <p className="landing-plate-head">
+              <span className="landing-plate-kicker">{t.plateKicker}</span>
+              <span>{t.plateTitle}</span>
+            </p>
+            <CoastDiorama />
+            <p className="landing-plate-foot" aria-hidden="true">
+              <span className="landing-scale" />
+              <span className="landing-plate-foot-note">Fig. 1 — not to scale; the rust is real enough.</span>
+            </p>
+          </div>
         </div>
       </section>
 
       <section className="landing-section landing-experiments" id="experiments">
         <div className="landing-wrap">
-          <p className="landing-kicker">01 · Experiments</p>
+          <p className="landing-kicker">Chapter I · Experiments</p>
           <h2
             id="experiments-heading"
             tabIndex={-1}
@@ -354,7 +384,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
 
       <section className="landing-section" id="how">
         <div className="landing-wrap">
-          <p className="landing-kicker">02 · The method</p>
+          <p className="landing-kicker">Chapter II · The method · the places</p>
           <h2
             id="how-heading"
             tabIndex={-1}
@@ -370,11 +400,13 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
               const Icon = HOW_ICONS[i]!
               return (
                 <li key={step.title} className="how-step">
-                  <span className="how-icon" aria-hidden="true">
-                    <Icon size={22} weight="bold" />
-                  </span>
                   <span className="how-count" aria-hidden="true">{i + 1}</span>
-                  <h3>{step.title}</h3>
+                  <h3>
+                    <span className="how-icon" aria-hidden="true">
+                      <Icon size={20} weight="bold" />
+                    </span>
+                    {step.title}
+                  </h3>
                   <p>{step.body}</p>
                 </li>
               )
@@ -404,38 +436,40 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
       </section>
 
       <section className="landing-section landing-teacher" id="teachers">
-        <div className="landing-wrap landing-teacher-panel">
-          <p className="landing-kicker landing-kicker-light">03 · For teachers</p>
-          <div className="landing-teacher-grid">
-            <div>
-              <h2
-                id="teachers-heading"
-                tabIndex={-1}
-                ref={(el) => {
-                  headingRefs.current.teachers = el
-                }}
-              >
-                {t.teacherTitle}
-              </h2>
-              <p>{t.teacherBody}</p>
-              <a className="landing-btn landing-btn-light" href={routeHref('teacher')}>
-                <GraduationCapIcon aria-hidden="true" size={20} weight="bold" /> {t.teacherCta}
-              </a>
+        <div className="landing-wrap">
+          <div className="landing-teacher-panel">
+            <p className="landing-kicker">Chapter III · For teachers</p>
+            <div className="landing-teacher-grid">
+              <div>
+                <h2
+                  id="teachers-heading"
+                  tabIndex={-1}
+                  ref={(el) => {
+                    headingRefs.current.teachers = el
+                  }}
+                >
+                  {t.teacherTitle}
+                </h2>
+                <p>{t.teacherBody}</p>
+                <a className="landing-btn landing-btn-primary" href={routeHref('teacher')}>
+                  <GraduationCapIcon aria-hidden="true" size={20} weight="bold" /> {t.teacherCta}
+                </a>
+              </div>
+              <ul className="landing-teacher-points">
+                {t.teacherPoints.map((point) => (
+                  <li key={point}>
+                    <CheckCircleIcon aria-hidden="true" size={20} weight="bold" /> <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="landing-teacher-points">
-              {t.teacherPoints.map((point) => (
-                <li key={point}>
-                  <CheckCircleIcon aria-hidden="true" size={20} weight="bold" /> <span>{point}</span>
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
       </section>
 
       <section className="landing-section landing-offline" id="offline">
         <div className="landing-wrap">
-          <p className="landing-kicker">04 · Offline &amp; files</p>
+          <p className="landing-kicker">Chapter IV · Offline · files</p>
           <h2
             id="offline-heading"
             tabIndex={-1}
@@ -463,9 +497,10 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
 
           <ul className="file-jobs">
             {t.fileJobs.map((job, i) => {
-              const Icon = [NotebookIcon, FileArrowUpIcon, GraduationCapIcon, DownloadSimpleIcon][i]!
+              const Icon = FILE_JOB_ICONS[i]!
               return (
                 <li key={job.title} className="file-job">
+                  <span className="fj-num" aria-hidden="true">{ROMAN[i]}.</span>
                   <span className="file-job-icon" aria-hidden="true">
                     <Icon size={22} weight="bold" />
                   </span>
@@ -533,7 +568,9 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
         </div>
         <div className="landing-wrap landing-footer-notes">
           <p>{t.safetyNote}</p>
+          <p>{t.footerLine}</p>
           <p>{t.footerCredits}</p>
+          <p>{t.colophon}</p>
         </div>
       </footer>
     </main>

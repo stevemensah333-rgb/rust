@@ -428,3 +428,20 @@ and reconnect (forced check, one conditional request, harmless offline),
 so the prompt appears promptly for real users too. Locally: typecheck,
 unit tests and build budgets pass; the sandbox has no browser, so the
 spec itself is verified by CI.
+
+### Candidate B — "Field Guide" alternative landing (2026-12-18, pending owner choice)
+
+At the owner's request, an alternative landing page was built on
+`arena/8b542ae2-rust` with identical functionality, palette, strings
+contract and performance budgets, but editorial field-guide art direction:
+folio masthead, roman-numeral chapters, ruled notebook paper with a margin
+rule, the harbour miniature framed as "Plate I" with scale bar, index-style
+experiment rows, ledger file-jobs, flat square buttons (no pills/shadows),
+and a colophon footer. No new assets or dependencies; the same lazy Three.js
+chunk and the same built-in 2D fallback are reused, and all handlers
+(start/continue/load/save/portable download/routing) are unchanged.
+Verification so far: typecheck, 575 unit tests and production build pass
+within budgets (first-screen JS 191.2 KB gzipped); browser e2e/axe run in
+CI on the candidate PR. The merged Candidate A (PR #9) remains on `main`
+untouched. Nothing is merged from Candidate B until the owner picks a
+winner; development then continues with the chosen candidate only.

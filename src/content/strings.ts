@@ -339,6 +339,12 @@ export const strings = {
     yourData: 'Your data',
     exploreTown: 'Explore the town',
     eyebrow: 'An interactive field notebook for corrosion science · Ages 13–18',
+    folioLeft: 'Field notebook of corrosion science',
+    folioRight: 'No. II · The harbour town',
+    plateKicker: 'Plate I',
+    plateTitle: 'The harbour town, seen from the water',
+    colophon:
+      'Set in Bricolage Grotesque and Atkinson Hyperlegible. Printed entirely in your browser — no server, no tracking.',
     /** The headline keeps “corrosion” apart so the page can set it in the rust colour: rust always means corrosion. */
     headlineBefore: 'Investigate a coast. Discover the science of ',
     headlineRust: 'corrosion.',
