@@ -28,7 +28,7 @@ describe('putRecord', () => {
     expect((await db.progress.get('p1:m1'))?.schemaVersion).toBe(SCHEMA_VERSION)
     expect((await db.classes.get('c1'))?.schemaVersion).toBe(SCHEMA_VERSION)
     expect((await db.results.get('r1'))?.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(SCHEMA_VERSION).toBe(2)
+    expect(SCHEMA_VERSION).toBe(3)
   })
 
   it('overwrites a caller-supplied schemaVersion', async () => {
@@ -43,7 +43,7 @@ describe('ensureExploreProfile', () => {
     await ensureExploreProfile()
     const p = await ensureExploreProfile()
     expect(await db.profiles.count()).toBe(1)
-    expect(p).toMatchObject({ id: 'explore', nickname: 'Explorer', classId: null, schemaVersion: 2 })
+    expect(p).toMatchObject({ id: 'explore', nickname: 'Explorer', classId: null, schemaVersion: SCHEMA_VERSION })
   })
 
   it('keeps an existing nickname', async () => {

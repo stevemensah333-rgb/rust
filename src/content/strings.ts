@@ -557,7 +557,7 @@ export const strings = {
 
   storage: {
     unavailable:
-      "This browser can't save your progress, so it will be lost when you close this page. Open Rust Coast in Chrome or Edge to keep it.",
+      "This browser can't save your progress, so it will be lost when you close this page. Export anything you need before you leave, and open Rust Coast in Chrome or Edge to keep it.",
   },
   update: { ready: 'A new version is ready. Reload to update.', reload: 'Reload' },
   backup: {
@@ -572,6 +572,9 @@ export const strings = {
     notBackup: 'This file isn\'t a Rust Coast backup. Pick the file you saved with "Back up my data".',
     newer: 'This backup comes from a newer version of Rust Coast. Update the app, then try again.',
     damaged: "This backup is damaged, so it can't be restored. Your data on this device hasn't changed.",
+    tooLarge: "This file is too large to be a Rust Coast backup. Your data on this device hasn't changed.",
+    checksumMismatch:
+      "This backup has changed since it was saved, so it can't be restored. Your data on this device hasn't changed.",
     restoreFailed: "Something went wrong, so the backup wasn't restored. Your data on this device hasn't changed.",
     unavailable: "Backup and restore need saved data, and this browser can't save. Open Rust Coast in Chrome or Edge.",
     installTip:
