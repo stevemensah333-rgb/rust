@@ -81,6 +81,16 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
       renderer.toneMapping = THREE.ACESFilmicToneMapping
       renderer.toneMappingExposure = 1.12
 
+      // Context loss: let the browser try to restore, but tell the town at
+      // once so the flat map takes over (announced, controls untouched).
+      // `dead` silences the event our own dispose fires during a mode switch.
+      let dead = false
+      const onContextLost = (e: Event) => {
+        e.preventDefault()
+        if (!dead) onFailRef.current()
+      }
+      canvas.addEventListener('webglcontextlost', onContextLost)
+
       let build: DioramaBuild | null = buildDiorama(viewsRef.current)
       onStatsRef.current?.(build.stats)
       const scene = build.scene
@@ -301,6 +311,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
       setReady(true)
 
       cleanup = () => {
+        dead = true
         stop()
         ro.disconnect()
         io.disconnect()
@@ -310,7 +321,9 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         canvas.removeEventListener('pointerup', onPointerUp)
         canvas.removeEventListener('pointercancel', onPointerUp)
         canvas.removeEventListener('wheel', onWheel)
+        canvas.removeEventListener('webglcontextlost', onContextLost)
         renderer.dispose()
+        renderer.forceContextLoss()
         build?.dispose()
         build = null
         apiRef.current = null
