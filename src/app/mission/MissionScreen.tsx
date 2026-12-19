@@ -217,7 +217,6 @@ function MissionBody({
       dispatchBench={dispatchBench}
       pair={pair}
       locked={locked}
-      reset={reset}
       onEndTutorial={endTutorial}
       onResetExperiment={resetExperiment}
       onFallbackRestart={() => {
@@ -229,10 +228,16 @@ function MissionBody({
     />
   )
   if (!NOTEBOOK_STEPS.includes(state.step)) return stage
+  // Reset renders after the notebook layout, so it is the last control in tab order:
+  // Firefox wraps Tab from a trailing text field back into the journal instead of the
+  // page start, which would cut keyboard users off from the bench (keyboard e2e).
   return (
-    <NotebookLayout notebook={buildNotebook(mission, state)} onSaveReflection={saveReflection}>
-      {stage}
-    </NotebookLayout>
+    <>
+      <NotebookLayout notebook={buildNotebook(mission, state)} onSaveReflection={saveReflection}>
+        {stage}
+      </NotebookLayout>
+      {reset}
+    </>
   )
 }
 
