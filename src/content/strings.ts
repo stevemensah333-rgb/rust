@@ -45,6 +45,18 @@ export const strings = {
     },
     turnSideways: 'Turn your phone sideways to see the town.',
   },
+  diorama: {
+    region: 'The town diorama. Drag to look around, scroll to zoom. Every place is also a button below.',
+    modeLabel: 'Town view',
+    use3d: '3D model',
+    use2d: 'Flat map',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    resetView: 'Reset view',
+    hint: 'Drag to look around · Scroll or pinch to zoom',
+    loading: 'Building the town model…',
+    fallbackNotice: 'The 3D town model could not load, so the flat map is shown instead.',
+  },
   beingBuilt: {
     title: (name: string) => `The ${name.toLowerCase()}`,
     building: 'This mission is being built. Check back soon.',

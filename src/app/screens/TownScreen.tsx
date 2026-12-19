@@ -8,7 +8,7 @@
 // next. The heading and the Places list are for screen readers (the list shows
 // itself when it has keyboard focus). Tab order: the scene, its places, the
 // edge arrows, then the Places list.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, RefObject } from 'react'
 import { strings } from '../../content/strings'
 import { town } from '../../content/town'
@@ -17,6 +17,8 @@ import { CaretDownIcon } from '@phosphor-icons/react/dist/csr/CaretDown'
 import { CaretLeftIcon } from '@phosphor-icons/react/dist/csr/CaretLeft'
 import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight'
 import { CaretUpIcon } from '@phosphor-icons/react/dist/csr/CaretUp'
+import { CubeIcon } from '@phosphor-icons/react/dist/csr/Cube'
+import { MapTrifoldIcon } from '@phosphor-icons/react/dist/csr/MapTrifold'
 import { sound } from '../../audio/sound'
 import { PAN_STEP, type PanRoom } from '../../town/pan'
 import { mentorMoment, structureViews, type StructureView } from '../../town/townState'
@@ -32,7 +34,14 @@ import { useRestore } from '../town/useRestore'
 import { restoreTarget, useTownProgress } from '../town/useTownProgress'
 import { dismissOrientation, orientationWasDismissed } from '../town/firstVisit'
 import { parseRestored } from '../router'
+import type { DioramaStats } from '../../ui/diorama/DioramaScene'
+import '../../ui/diorama/diorama.css'
 import '../../ui/town/town.css'
+
+/** The WebGL diorama, fetched only when a student opens it (the flat map needs no Three.js). */
+const DioramaScene = lazy(() =>
+  import('../../ui/diorama/DioramaScene').then((m) => ({ default: m.DioramaScene })),
+)
 
 const kindNow = (): ViewportKind => viewportKind(window.innerWidth, window.innerHeight)
 
@@ -137,9 +146,20 @@ export function TownScreen() {
   useEffect(() => () => {
     if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
   }, [])
+
+  // The town draws as the flat map (default) or the 3D diorama. The diorama fetches
+  // Three.js on demand; without WebGL it falls back to the flat map, announced once.
+  const [mode, setMode] = useState<'3d' | '2d'>('2d')
+  const [dioramaFailed, setDioramaFailed] = useState(false)
+  const [dioramaStats, setDioramaStats] = useState<DioramaStats | null>(null)
+  const onDioramaFail = useCallback(() => {
+    setDioramaFailed(true)
+    say(strings.diorama.fallbackNotice)
+  }, [say])
   const mainRef = useRef<HTMLElement>(null)
   const h1Ref = useRef<HTMLHeadingElement>(null)
   const full = kind === 'full'
+  const showDiorama = full && mode === '3d' && !dioramaFailed && progress !== null
   const height = useFillHeight(mainRef, full)
 
   const { offset, viewportRef, bind, panBy, glideTo, draggedRef, room } = usePan({ world: town.world, reducedMotion, start: START })
@@ -216,7 +236,7 @@ export function TownScreen() {
   )
 
   return (
-    <main ref={mainRef} className={full ? 'town-screen town-full' : 'town-screen town-phone'} style={full && height !== undefined ? { height } : undefined}>
+    <main ref={mainRef} className={full ? 'town-screen town-full' : 'town-screen town-phone'} data-town-view={showDiorama ? 'diorama' : 'map'} data-diorama-geometries={dioramaStats?.geometries} data-diorama-materials={dioramaStats?.materials} data-diorama-meshes={dioramaStats?.meshes} style={full && height !== undefined ? { height } : undefined}>
       <h1 ref={h1Ref} tabIndex={-1} className="sr-only">
         {strings.town.title}
       </h1>
@@ -232,36 +252,68 @@ export function TownScreen() {
             }}
             onPointerLeave={() => setNear(null)}
           >
-            <div
-              ref={viewportRef}
-              className="town-viewport"
-              role="region"
-              aria-label={strings.town.pan.region}
-              tabIndex={0}
-              {...bind}
-              onClickCapture={onClickCapture}
-              onDragStart={(e) => e.preventDefault()}
-              onScroll={(e) => {
-                // Belt and braces for browsers without overflow: clip.
-                e.currentTarget.scrollTop = 0
-                e.currentTarget.scrollLeft = 0
-              }}
-            >
-              {progress !== null && (
-                <TownScene
+            {showDiorama ? (
+              <Suspense fallback={<div className="diorama-loading" role="status">{strings.diorama.loading}</div>}>
+                <DioramaScene
                   views={views}
-                  offset={offset}
-                  restoring={restoring}
-                  onComingSoon={onComingSoon}
-                  onFocusPlace={onFocusPlace}
-                  ambient={ambient}
-                  gleamId={gleamId}
-                  onGleamDone={onGleamDone}
+                  glintId={gleamId}
+                  focusId={targetId ?? null}
+                  onFail={onDioramaFail}
+                  onStats={setDioramaStats}
                 />
-              )}
+              </Suspense>
+            ) : (
+              <div
+                ref={viewportRef}
+                className="town-viewport"
+                role="region"
+                aria-label={strings.town.pan.region}
+                tabIndex={0}
+                {...bind}
+                onClickCapture={onClickCapture}
+                onDragStart={(e) => e.preventDefault()}
+                onScroll={(e) => {
+                  // Belt and braces for browsers without overflow: clip.
+                  e.currentTarget.scrollTop = 0
+                  e.currentTarget.scrollLeft = 0
+                }}
+              >
+                {progress !== null && (
+                  <TownScene
+                    views={views}
+                    offset={offset}
+                    restoring={restoring}
+                    onComingSoon={onComingSoon}
+                    onFocusPlace={onFocusPlace}
+                    ambient={ambient}
+                    gleamId={gleamId}
+                    onGleamDone={onGleamDone}
+                  />
+                )}
+              </div>
+            )}
+            <div className="town-mode-toggle" role="group" aria-label={strings.diorama.modeLabel}>
+              <button
+                type="button"
+                className="town-mode-btn"
+                aria-pressed={mode === '3d' && !dioramaFailed}
+                disabled={dioramaFailed || undefined}
+                title={dioramaFailed ? strings.diorama.fallbackNotice : undefined}
+                onClick={() => setMode('3d')}
+              >
+                <CubeIcon aria-hidden="true" size={16} /> {strings.diorama.use3d}
+              </button>
+              <button
+                type="button"
+                className="town-mode-btn"
+                aria-pressed={mode === '2d' || dioramaFailed}
+                onClick={() => setMode('2d')}
+              >
+                <MapTrifoldIcon aria-hidden="true" size={16} /> {strings.diorama.use2d}
+              </button>
             </div>
             {mentor}
-            {EDGES.map(({ edge, dx, dy, Icon }) => (
+            {!showDiorama && EDGES.map(({ edge, dx, dy, Icon }) => (
               <button
                 key={edge}
                 type="button"

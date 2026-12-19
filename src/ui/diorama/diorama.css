@@ -1,0 +1,201 @@
+/* The 3D town diorama: canvas fills the town frame; navigation is real DOM
+   hotspots projected above their structures. Colours come from the town
+   tokens (--ink, --paper, --spray, --zinc-spark), never new hues. */
+
+.diorama {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--spray);
+}
+
+.diorama-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.diorama-canvas:active {
+  cursor: grabbing;
+}
+
+.diorama-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--spray);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+/* Hotspots stay out of the tab order and sight until the first frame places them. */
+.diorama-hotspots {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.diorama[data-ready] .diorama-hotspots {
+  visibility: visible;
+}
+
+.diorama-hotspot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 5px 12px 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  text-align: center;
+  text-decoration: none;
+  pointer-events: auto;
+  box-shadow: 0 2px 8px rgb(16 42 60 / 0.22);
+  will-change: transform;
+  transition: opacity 0.15s linear;
+}
+
+.diorama-hotspot-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.diorama-hotspot-status {
+  font-size: 0.68rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--harbour-left);
+}
+
+.diorama-hotspot.is-restored {
+  border-color: var(--harbour-left);
+}
+
+.diorama-hotspot.is-glint {
+  border-color: var(--zinc-spark);
+  box-shadow: 0 0 0 3px var(--zinc-spark), 0 2px 8px rgb(16 42 60 / 0.25);
+}
+
+.diorama-hotspot:hover {
+  background: var(--spray);
+}
+
+.diorama-hotspot:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--zinc-spark));
+  outline-offset: 2px;
+}
+
+.diorama-controls {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+  z-index: 6;
+}
+
+.diorama-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgb(16 42 60 / 0.22);
+}
+
+.diorama-btn:hover {
+  background: var(--spray);
+}
+
+.diorama-btn:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--zinc-spark));
+  outline-offset: 2px;
+}
+
+.diorama-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(249 246 237 / 0.88);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  pointer-events: none;
+  z-index: 6;
+}
+
+@media (max-width: 560px), (max-height: 480px) {
+  .diorama-hint {
+    display: none;
+  }
+}
+
+/* Flat map / 3D model switch, above either town drawing. */
+.town-mode-toggle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 7;
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(249 246 237 / 0.92);
+  border: 1.5px solid var(--ink);
+  box-shadow: 0 2px 8px rgb(16 42 60 / 0.18);
+}
+
+.town-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.town-mode-btn[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.town-mode-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.town-mode-btn:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--zinc-spark));
+  outline-offset: 2px;
+}
