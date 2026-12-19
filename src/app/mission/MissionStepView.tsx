@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type ReactNode } from 'react'
 import { characters } from '../../content/characters'
 import { dialogue } from '../../content/dialogue'
 import { quiz } from '../../content/quiz'
@@ -36,6 +36,7 @@ interface Props {
   dispatchBench: Dispatch<BenchAction>
   pair: [MetalId, MetalId] | null
   locked: BenchState | null
+  reset: ReactNode
   onEndTutorial: (type: 'next' | 'skipTutorial') => void
   onResetExperiment: () => void
   onFallbackRestart: () => void
@@ -54,6 +55,7 @@ export function MissionStepView({
   dispatchBench,
   pair,
   locked,
+  reset,
   onEndTutorial,
   onResetExperiment,
   onFallbackRestart,
@@ -127,6 +129,7 @@ export function MissionStepView({
           onRun={() => dispatch({ type: 'runFix' })}
           visualAdapter={visualAdapter}
         />
+        {reset}
       </main>
     )
   }
@@ -143,6 +146,7 @@ export function MissionStepView({
           onRetry={() => dispatch({ type: 'retry' })}
           visualAdapter={visualAdapter}
         />
+        {reset}
       </main>
     )
   }
@@ -190,6 +194,7 @@ export function MissionStepView({
             {strings.mission.next}
           </button>
         </p>
+        {reset}
       </main>
     )
   }
@@ -208,6 +213,7 @@ export function MissionStepView({
             next()
           }}
         />
+        {reset}
       </main>
     )
   }
@@ -228,7 +234,8 @@ export function MissionStepView({
             onCheck={(choiceId) => dispatch({ type: 'answer', choiceId })}
             onLookAgain={() => dispatch({ type: 'lookAgain' })}
           />
-          </main>
+          {reset}
+        </main>
       )
     }
   }
@@ -293,6 +300,7 @@ export function MissionStepView({
             />
           </Dive>
         )}
+        {state.step !== 'dive' && reset}
       </main>
     )
   }

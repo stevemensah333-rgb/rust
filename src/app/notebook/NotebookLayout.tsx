@@ -42,12 +42,16 @@ export function NotebookLayout({ notebook, onSaveReflection, children }: Props) 
         </button>
       </div>
 
-      <div className="notebook-stage">{children}</div>
-
+      {/* Panel before stage in the DOM (visual order is set in CSS): Firefox scopes
+          sequential Tab navigation to the journal subtree and wraps within it, so a
+          trailing panel traps keyboard users away from the bench (keyboard e2e).
+          Ending the document with the stage's buttons wraps correctly. */}
       <aside className="notebook-panel" aria-label={n.panelTitle}>
         <h2 className="notebook-panel-title">{n.panelTitle}</h2>
         <Notebook notebook={notebook} onSaveReflection={onSaveReflection} />
       </aside>
+
+      <div className="notebook-stage">{children}</div>
     </div>
   )
 }
