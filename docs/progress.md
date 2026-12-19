@@ -799,3 +799,24 @@ persistence) and 9 renderer-parity tests (snapshot identity, placements
 and contacts agreeing between the model and the 3D builder, reading
 identical across tiers and fallbacks). Production cost: strings + the
 picker in the style-guide bundle only (first-screen 197.1 → 197.2 KB gz).
+
+## 2026-12-19 — Performance/portability gate: ADJUST
+
+Measured gate (full table in `docs/performance-gate.md`): build budgets
+pass with headroom — `dist/` 3185.5 KB of 5 MB, portable single file
+1600.4 KB (~508 KB gz), first-screen JS 197.2 KB gz of 500 KB. Three.js
+is direct (0.180.0 with React 19.3.1) in lazy chunks totalling ~128 KB
+gz, never first-screen; R3F was rejected with reasons (same three payload
+plus a reconciler layer the imperative builders do not need). file://
+portability and offline PWA behaviour are browser-verified in CI
+(`single-file.spec.ts`, `offline.spec.ts`, zero-cross-origin fixture).
+Two gaps closed this change: the town diorama gained the context-loss
+listener the bench/landing already had, and `e2e/webgl-fallback.spec.ts`
+proves WebGL-off and runtime context loss both land on the announced flat
+map with evidence intact. Explicitly not measured: FPS, cold/cached
+load and memory on low-spec physical hardware — this sandbox has no
+browser or device, and CI renders with software GL. Verdict ADJUST:
+2D/2.5D is the guaranteed path (town defaults flat; the science never
+touches WebGL), 3D stays lazy/opt-in behind persisted quality tiers, and
+one `scripts/perf` run on target-class hardware is required before any
+3D-default promotion. Remaining product work does not depend on 3D.
