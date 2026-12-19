@@ -627,3 +627,12 @@ unchanged. New `e2e/notebook.spec.ts` covers the saved-run page, reflection
 round-trip + backup download, honest empty states, the hub link, wide↔phone
 mode switching with a draft reflection (no content loss), and axe at
 1366/390px. Browser evidence is the PR's CI.
+  CI on PR #14 passed in full (run 50421465989, 2026-12-18) after a Firefox
+  sequential-focus trap was diagnosed with temporary probe tests (since
+  removed): Gecko scopes Tab navigation to the journal subtree when the panel
+  trails the stage, looping textarea/Save/body and never wrapping back to the
+  bench tray. The panel therefore renders BEFORE the stage in DOM order
+  (flex `order` keeps it visually on the right at ≥80rem, sticky only on tall
+  viewports, and never an internal scroll container). Do not move the panel
+  after the stage without re-checking the shipyard keyboard journey in
+  Firefox — Chromium/Edge never showed the trap.
