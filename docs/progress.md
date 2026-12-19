@@ -848,3 +848,28 @@ exactly as the old exporters wrote them; 702 unit tests pass. Known
 limits documented in storage.md: opaque checkpoint/payload, legacy
 backups structural-only integrity, FNV-1a is accident detection, not
 security.
+
+## 2026-12-19 — Visible local progress workflow completed
+
+The landing page already had the repository agent's wiring (conditional
+Continue investigation, Load with preview+confirm, Save when data
+exists); this change completes the workflow around it. Restore previews
+now show safe metadata — profile names (capped list), backup date,
+latest progress date, record counts and compatibility — via the shared
+`backupPreview` in the data layer, on both the landing panel and Your
+data. Your data gains an autosave status line (last progress save time
+from the records themselves) and **Clear local data**: explicit
+confirmation with focus management matching the restore flow, wiping all
+tables plus meta in one transaction and recreating the explore profile;
+cancel returns focus to the Clear button and changes nothing. The
+notebook panel shows an autosave hint while idle (mission progress
+autosaves; the reflection saves on its button, whose saved/error states
+already existed). All states are covered: incompatible (newer), corrupted
+(damaged/checksum), wrong file, cancellation with focus return, and
+browser-storage failure (existing alert + disabled actions). Downloads
+and pickers are browser-native; no upload, account or File System Access
+requirement; the v3 file schema from the storage change is preserved
+unchanged. Tests: unit coverage for preview/clear (704 total) and e2e for
+preview lines, both landing and Your data, plus the clear cancel/confirm
+flow with keyboard focus assertions; offline behaviour is covered by the
+existing offline suite (all of this is local-file based).

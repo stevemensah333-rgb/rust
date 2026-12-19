@@ -184,6 +184,11 @@
   box-shadow: none;
 }
 
+.notebook-autosave-hint {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
 .notebook-saved {
   font-weight: 700;
   color: var(--action);

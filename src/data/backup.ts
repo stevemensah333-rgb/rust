@@ -3,6 +3,7 @@ import { strings } from '../content/strings'
 import { classroomChecksum } from '../classroom/contracts'
 import { loadTier, parseTier, type QualityTier } from '../ui/render/quality'
 import { db, type RustCoastDb } from './db'
+import { ensureExploreProfile } from './records'
 import {
   SCHEMA_VERSION,
   type ClassRecord,
@@ -253,6 +254,55 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
     await classes.bulkPut(backup.data.classes)
     await results.bulkPut(backup.data.results)
   })
+}
+
+export interface BackupPreview {
+  profiles: number
+  progress: number
+  classes: number
+  results: number
+  profileNames: string[]
+  exportedAt: string
+  lastProgressAt: number | null
+  schemaVersion: number
+}
+
+/** Safe metadata shown before a restore replaces anything: who, when, how much — never row contents. */
+export function backupPreview(backup: BackupFile): BackupPreview {
+  const { profiles, progress, classes, results } = backup.data
+  return {
+    profiles: profiles.length,
+    progress: progress.length,
+    classes: classes.length,
+    results: results.length,
+    profileNames: profiles.map((r) => r.nickname),
+    exportedAt: backup.exportedAt,
+    lastProgressAt: progress.length ? Math.max(...progress.map((r) => r.updatedAt)) : null,
+    schemaVersion: backup.schemaVersion,
+  }
+}
+
+export function previewNamesLabel(preview: BackupPreview): string {
+  const shown = preview.profileNames.slice(0, 3).join(', ')
+  const more = preview.profileNames.length > 3 ? ` ${strings.backup.previewMore(preview.profileNames.length - 3)}` : ''
+  return strings.backup.previewProfiles(shown + more)
+}
+
+/** Human date for preview lines; empty string for an unparseable stored date. */
+export function previewDateLabel(value: number | string): string {
+  const d = new Date(value)
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/** Deletes every local record (including device meta), then recreates the explore profile. */
+export async function clearAllData(database: RustCoastDb = db): Promise<void> {
+  const { profiles, progress, classes, results, meta } = database
+  await database.transaction('rw', [profiles, progress, classes, results, meta], async () => {
+    await Promise.all([profiles.clear(), progress.clear(), classes.clear(), results.clear(), meta.clear()])
+  })
+  await ensureExploreProfile(database)
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')

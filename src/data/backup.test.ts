@@ -5,8 +5,12 @@ import {
   MAX_BACKUP_CHARS,
   backupChecksum,
   backupFileName,
+  backupPreview,
+  clearAllData,
   exportBackup,
   parseBackup,
+  previewDateLabel,
+  previewNamesLabel,
   restoreBackup,
   type BackupFile,
 } from './backup'
@@ -253,6 +257,37 @@ describe('backup', () => {
       await restoreBackup(migrated.backup)
       expect(await db.profiles.get('p1')).toMatchObject({ nickname: 'Ama', schemaVersion: 3 })
     }
+  })
+
+  it('previews safe metadata: names, counts, exported date, latest progress', async () => {
+    await seed()
+    const file = parsed(await exportBackup())
+    const preview = backupPreview(file)
+    expect(preview).toMatchObject({
+      profiles: 1,
+      progress: 1,
+      classes: 1,
+      results: 1,
+      profileNames: ['Ama'],
+      exportedAt: file.exportedAt,
+      lastProgressAt: 2,
+      schemaVersion: 3,
+    })
+    expect(previewNamesLabel(preview)).toContain('Profiles: Ama')
+    expect(previewDateLabel(file.exportedAt)).toContain('2026')
+    expect(previewDateLabel('not a date')).toBe('')
+  })
+
+  it('clearAllData wipes every table and recreates only the explore profile', async () => {
+    await seed()
+    await clearAllData()
+    expect(await db.profiles.count()).toBe(1)
+    expect(await db.profiles.get('explore')).toMatchObject({ nickname: 'Explorer', classId: null })
+    expect(await db.profiles.get('p1')).toBeUndefined()
+    expect(await db.progress.count()).toBe(0)
+    expect(await db.classes.count()).toBe(0)
+    expect(await db.results.count()).toBe(0)
+    expect(await db.meta.count()).toBe(0)
   })
 
   it('backupFileName uses the local date', () => {

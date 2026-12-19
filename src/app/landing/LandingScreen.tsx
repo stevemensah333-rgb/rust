@@ -34,7 +34,16 @@ import { missions } from '../../content/missions'
 import { strings } from '../../content/strings'
 import { town } from '../../content/town'
 import type { TownStructureId } from '../../content/types'
-import { backupFileName, exportBackup, parseBackup, restoreBackup, type BackupFile } from '../../data/backup'
+import {
+  backupFileName,
+  backupPreview,
+  exportBackup,
+  parseBackup,
+  previewDateLabel,
+  previewNamesLabel,
+  restoreBackup,
+  type BackupFile,
+} from '../../data/backup'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
 import type { StorageStatus } from '../useStorageState'
 import { exploreHref, missionHref, parseRestored, routeHref } from '../router'
@@ -194,6 +203,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
     setMessage(t.portableSaved)
   }
 
+  const preview = pending ? backupPreview(pending) : null
   const counts = pending ? backupCounts(pending) : null
 
   return (
@@ -290,6 +300,16 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
                     {t.loadPanelTitle}
                   </h2>
                   <p>{t.loadPreview(counts.progress, counts.profiles)}</p>
+                  {preview && (
+                    <>
+                      <p>{previewNamesLabel(preview)}</p>
+                      <p>{strings.backup.previewExported(previewDateLabel(preview.exportedAt))}</p>
+                      {preview.lastProgressAt !== null && (
+                        <p>{strings.backup.previewLastProgress(previewDateLabel(preview.lastProgressAt))}</p>
+                      )}
+                      <p>{strings.backup.previewCompatible}</p>
+                    </>
+                  )}
                   <p>{t.loadReplaceWarning}</p>
                   <div className="landing-confirm-actions">
                     <button type="button" className="landing-btn landing-btn-primary landing-btn-small" onClick={() => void onConfirmLoad()}>

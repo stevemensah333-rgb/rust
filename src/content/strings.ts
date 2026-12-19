@@ -447,6 +447,7 @@ export const strings = {
     reflectionSaved: 'Reflection saved.',
     reflectionSaving: 'Saving…',
     reflectionError: 'Could not save your reflection. The words are still here — try saving again.',
+    autosaveHint: 'Mission progress autosaves on this device as you go. Tap Save reflection to save these words.',
     tabs: { bench: 'Bench', notebook: 'Notebook' },
     tablistLabel: 'Mission view',
     saveBackup: 'Save a backup file (.rustcoast)',
@@ -575,6 +576,19 @@ export const strings = {
     tooLarge: "This file is too large to be a Rust Coast backup. Your data on this device hasn't changed.",
     checksumMismatch:
       "This backup has changed since it was saved, so it can't be restored. Your data on this device hasn't changed.",
+    previewProfiles: (names: string) => `Profiles: ${names}`,
+    previewMore: (n: number) => `and ${n} more`,
+    previewExported: (date: string) => `Backup saved: ${date}`,
+    previewLastProgress: (date: string) => `Latest progress in backup: ${date}`,
+    previewCompatible: 'Compatible with this version of Rust Coast.',
+    autosaveReady: 'Progress autosaves on this device as you work.',
+    autosaved: (when: string) => `Progress autosaves on this device · last saved ${when}.`,
+    clearData: 'Clear local data',
+    clearConfirm:
+      'This deletes all profiles, progress, classes and results stored on this device. This cannot be undone — back up first if you might need the data.',
+    clearYes: 'Clear all data',
+    cleared: 'Local data cleared. A fresh explorer profile has been created.',
+    clearFailed: "Local data couldn't be cleared. Nothing was removed.",
     restoreFailed: "Something went wrong, so the backup wasn't restored. Your data on this device hasn't changed.",
     unavailable: "Backup and restore need saved data, and this browser can't save. Open Rust Coast in Chrome or Edge.",
     installTip:
