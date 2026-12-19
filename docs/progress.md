@@ -636,3 +636,34 @@ mode switching with a draft reflection (no content loss), and axe at
   viewports, and never an internal scroll container). Do not move the panel
   after the stage without re-checking the shipyard keyboard journey in
   Firefox — Chromium/Edge never showed the trap.
+
+## 2026-12-19 — Three.js town diorama
+
+The full-screen town gains an optional WebGL2 orthographic diorama beside the
+flat map (toggle above the town: "3D model" / "Flat map"; the flat map stays
+the default and is also the fallback). `src/ui/diorama/dioramaScene.ts` builds
+the coast procedurally from the town spec — structures at their tiles
+(shipyard quay, hull on blocks, gantry crane with a lifted plate; truss
+bridge over the river strip; pipeline along the shore to a jetty; pier with
+end hut; market houses, stalls and an umbrella), instanced palms, bollards
+and pipeline posts, the spec's canoes plus two riding at anchor, rocks and
+foam lines. Six shared geometries and 43 cached materials serve 140 meshes
+(measured); rust patches scale with each StructureView level and vanish when
+a place is solved. The builder consumes town state only and never recomputes
+progress; there is no physics, no textures and no remote assets.
+
+`DioramaScene.tsx` owns the renderer: lazy Three.js import (the landing
+miniature shares the same chunks), visibility-gated animation loop, full
+disposal on unmount or toggle-away. Navigation is DOM hotspots projected
+from the 3D anchors every frame — keyboard users reach every place by
+link/button, independent of the canvas, which is aria-hidden decoration.
+Pan by drag, zoom by wheel/pinch/buttons with clamped bounds, Reset view
+returns to the home framing; returning from a solved mission glides to the
+place with a zinc pulse. Without WebGL the flat map stays and the fallback
+is announced once in the status line. Measured bundle impact: the diorama
+chunk is 18.8 KB raw (7.6 KB gzipped); the shared lazy Three.js chunks
+(520.8 KB raw / 130.7 KB gzipped) download only when a 3D scene first opens;
+first-screen JS rose 193.7 to 195.6 KB gzipped. Scene counts are asserted
+in `dioramaScene.test.ts`; `e2e/diorama.spec.ts` covers the toggle, keyboard
+navigation, coming-soon announcements, zoom/reset controls, the return to
+the flat map, and axe — branching honestly where headless WebGL is absent.
