@@ -22,6 +22,7 @@ import { Pipeline } from '../../ui/town/structures/Pipeline'
 import { Shipyard } from '../../ui/town/structures/Shipyard'
 import { structureViews } from '../../town/townState'
 import { LabBench } from '../../ui/labbench/LabBench'
+import { MaterialsShowcase } from '../../ui/materials/MaterialsShowcase'
 import { town } from '../../content/town'
 import type { RustMask } from '../../ui/rust/rustStage'
 
@@ -513,6 +514,16 @@ export function StyleGuide() {
             voltmeter reading is worked out live by the mission electrochemistry model.
           </p>
           <LabBench prototype />
+        </section>
+
+        <section aria-labelledby="materials-lib">
+          <h2 id="materials-lib">Surface materials (prototype)</h2>
+          <p>
+            The material/effects library: named coverage states for steel, coatings, aluminium, silver
+            and copper deposits — each in its own colours — at Lite and Standard quality, with a static
+            option. The legend under the samples is the same in the 3D and flat views.
+          </p>
+          <MaterialsShowcase prototype />
         </section>
       </main>
     </div>
