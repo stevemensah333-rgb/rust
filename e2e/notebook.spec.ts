@@ -153,3 +153,59 @@ test('no axe violations on the notebook page at desktop and phone sizes', async 
 })
 
 
+
+test('DIAGNOSTIC3 focus scopes', async ({ page }) => {
+  const setupState = {
+    ...observedState,
+    step: 'setup',
+    pair: null,
+    prediction: null,
+    predictionGrade: null,
+    dialYears: 0,
+    predictions: [],
+  }
+  await seedProgress(page, {
+    ...observedRecord,
+    checkpoint: { version: 2, explainQuestionIds: ['shipyard-why-steel', 'shipyard-electrons'], state: setupState },
+    predictions: [],
+  })
+  await page.goto('#/mission/shipyard')
+  await expect(page.getByRole('heading', { name: 'Lab bench' })).toBeVisible()
+
+  const describe = () =>
+    page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null
+      if (!el) return '(none)'
+      const label = el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 20) ?? ''
+      return `${el.tagName.toLowerCase()}|${label}|${String(el.className).slice(0, 22)}`
+    })
+  const cycle = async (n: number) => {
+    const out: string[] = []
+    for (let i = 0; i < n; i++) {
+      await page.keyboard.press('Tab')
+      out.push(await describe())
+    }
+    return out
+  }
+
+  // A: clean reflection (Save aria-disabled), from the left slot.
+  await page.locator('.slot-btn[data-slot="0"]').focus()
+  const a = await cycle(14)
+
+  // B: dirty reflection (Save fully enabled), from the left slot again.
+  await page.locator('.notebook-reflection').fill('x')
+  await page.locator('.slot-btn[data-slot="0"]').focus()
+  const b = await cycle(14)
+
+  // C: from the textarea itself, and from Save itself.
+  await page.locator('.notebook-reflection').focus()
+  const c = await cycle(6)
+  await page.getByRole('button', { name: 'Save reflection' }).focus()
+  const d = await cycle(6)
+
+  const saveInfo = await page.evaluate(() => {
+    const btn = document.querySelector('.notebook-save-btn') as HTMLButtonElement | null
+    return btn ? `save disabled=${btn.disabled} aria-disabled=${btn.getAttribute('aria-disabled')} tabIndex=${btn.tabIndex}` : 'save missing'
+  })
+  expect({ a, b, c, d, saveInfo }, 'focus scopes').toEqual({ a: ['__x__'] })
+})
