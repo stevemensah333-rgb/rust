@@ -93,7 +93,22 @@ test('switching back to the flat map keeps the town usable', async ({ page }) =>
   await page.getByRole('button', { name: 'Flat map' }).click()
   await expect(page.locator('[data-pan-x]')).toBeVisible()
   await expect(page.getByRole('region', { name: 'The town. Drag or use the arrow keys to look around.' })).toBeVisible()
+  // The picked button and the drawing agree: Flat map pressed, 3D model not,
+  // and the screen says the flat map (not the diorama) is on show.
+  await expect(page.getByRole('button', { name: 'Flat map' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '3D model' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('main')).toHaveAttribute('data-town-view', 'map')
   void view
+})
+
+test('on arrival the flat map is the pressed view and the flat town is on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.addInitScript((key) => localStorage.setItem(key, '1'), ORIENTATION_DISMISSED_KEY)
+  await page.goto('#/explore')
+  await expect(page.getByRole('button', { name: 'Flat map' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '3D model' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('main')).toHaveAttribute('data-town-view', 'map')
+  await expect(page.locator('[data-pan-x]')).toBeVisible()
 })
 
 test('the diorama view has no axe violations', async ({ page }) => {

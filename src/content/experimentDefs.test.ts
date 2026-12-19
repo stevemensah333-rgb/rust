@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest'
+import { experimentDefs } from './experimentDefs'
+import { experiments } from './experiments'
+import { missions } from './missions'
+import { simulation } from './simulation'
+import type { ExperimentDefinition } from './types'
+
+const defOf = (id: string): ExperimentDefinition => {
+  const d = experimentDefs.find((x) => x.experimentId === id)
+  if (!d) throw new Error(`missing def ${id}`)
+  return d
+}
+
+describe('the six official experiments have session definitions', () => {
+  it('covers exactly the official catalogue ids, matched by number order', () => {
+    expect(experimentDefs.map((d) => d.experimentId)).toEqual(experiments.map((e) => e.id))
+    expect(new Set(experimentDefs.map((d) => d.experimentId)).size).toBe(6)
+  })
+
+  it('gives every definition variables, channels, a prediction and explanation items', () => {
+    for (const d of experimentDefs) {
+      expect(d.variables.length, `${d.experimentId} variables`).toBeGreaterThan(0)
+      expect(d.channels.length, `${d.experimentId} channels`).toBeGreaterThan(0)
+      expect(d.prediction.choices.length, `${d.experimentId} prediction choices`).toBeGreaterThan(1)
+      expect(d.explanation.length, `${d.experimentId} explanation items`).toBeGreaterThan(0)
+      expect(d.sources.length, `${d.experimentId} sources`).toBeGreaterThan(0)
+      expect(d.assumptions.length, `${d.experimentId} assumptions`).toBeGreaterThan(0)
+    }
+  })
+
+  it('keeps ids unique within each definition and channels reading only declared variables', () => {
+    for (const d of experimentDefs) {
+      expect(new Set(d.variables.map((v) => v.id)).size).toBe(d.variables.length)
+      expect(new Set(d.channels.map((c) => c.id)).size).toBe(d.channels.length)
+      const varIds = new Set(d.variables.map((v) => v.id))
+      for (const c of d.channels) {
+        for (const r of c.reads) expect(varIds.has(r), `${d.experimentId}/${c.id} reads ${r}`).toBe(true)
+      }
+      for (const item of d.explanation) {
+        expect(item.choices.some((c) => c.id === item.correctChoiceId), `${d.experimentId}/${item.id} correct choice`).toBe(true)
+        expect(item.hint.trim()).not.toBe('')
+      }
+      expect(new Set(d.prediction.choices.map((c) => c.id)).size).toBe(d.prediction.choices.length)
+    }
+  })
+
+  it('traces every variable, channel, prediction and explanation item to a source', () => {
+    for (const d of experimentDefs) {
+      const lines = [
+        ...d.variables.map((v) => v.source),
+        ...d.channels.map((c) => c.source),
+        d.prediction.source,
+        ...d.explanation.map((e) => e.source),
+        ...d.sources,
+      ]
+      for (const line of lines) {
+        expect(line.trim(), `${d.experimentId} source`).not.toBe('')
+        expect(line.startsWith('FIXTURE'), `${d.experimentId} real defs never claim fixture provenance`).toBe(false)
+      }
+    }
+  })
+
+  it('takes temperature bounds live from the sourced simulation values', () => {
+    for (const d of experimentDefs) {
+      for (const v of d.variables) {
+        if (v.kind !== 'temperature') continue
+        expect(v.min, `${d.experimentId}/${v.id} min`).toBe(simulation.temperature.minC.value)
+        expect(v.max, `${d.experimentId}/${v.id} max`).toBe(simulation.temperature.maxC.value)
+        expect(v.unit).toBe(simulation.temperature.minC.unit)
+        expect(v.source).toBe(simulation.temperature.minC.source)
+      }
+    }
+  })
+
+  it('potential-difference channels read two metals, so same-metal true-zero stays expressible', () => {
+    for (const d of experimentDefs) {
+      for (const c of d.channels) {
+        if (c.derivation !== 'potential-difference' && c.derivation !== 'galvanic-roles') continue
+        const metals = c.reads.filter((id) => d.variables.find((v) => v.id === id)?.kind === 'metal')
+        expect(metals.length, `${d.experimentId}/${c.id}`).toBe(2)
+      }
+    }
+  })
+
+  it('experiments without a sourced rate model no numeric corrosion rate', () => {
+    // Poly Coat (aluminium/polymer), Quick Silver and Silver Pennies have no
+    // sourced rate in this repo: their expectation channels must be qualitative.
+    for (const [expId, channelId] of [
+      ['poly-coat', 'barrier'],
+      ['quick-silver', 'reversal'],
+      ['silver-pennies', 'plating'],
+    ] as const) {
+      expect(channelOfUnit(expId, channelId)).toBe('—')
+    }
+    function channelOfUnit(expId: string, channelId: string): string {
+      const c = defOf(expId).channels.find((x) => x.id === channelId)
+      if (!c) throw new Error(channelId)
+      return c.unit
+    }
+  })
+})
+
+describe('application challenges stay separate linked content', () => {
+  it('the fruit-juice experiment links the shipyard mission with its own assumptions', () => {
+    const link = defOf('fruit-juice-objective').challengeLink
+    if (!link) throw new Error('expected a challenge link')
+    expect(missions.some((m) => m.id === link.challengeId)).toBe(true)
+    expect(link.relationship.trim()).not.toBe('')
+    expect(link.separateAssumptions.length).toBeGreaterThan(0)
+  })
+
+  it('no other definition claims an application challenge', () => {
+    for (const d of experimentDefs) {
+      if (d.experimentId !== 'fruit-juice-objective') expect(d.challengeLink).toBeUndefined()
+    }
+  })
+})

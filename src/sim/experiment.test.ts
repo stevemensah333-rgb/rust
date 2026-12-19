@@ -1,0 +1,476 @@
+// Domain tests for experiment sessions, written before any presentation.
+// The FIXTURE definition below is synthetic: it exists to prove the machine
+// is generic (different variable ids, same derivations). It is not a physical
+// experiment, its learner notes in tests are invented text, and nothing here
+// claims a measurement was taken.
+import { describe, expect, it } from 'vitest'
+import { experimentDefs } from '../content/experimentDefs'
+import { simulation } from '../content/simulation'
+import type { ExperimentDefinition, MetalId } from '../content/types'
+import {
+  apparatusStatus,
+  completionSummary,
+  deriveAllObservations,
+  deriveChannel,
+  displacementExpectation,
+  experimentReducer,
+  fromSessionCheckpoint,
+  initialExperimentState,
+  toSessionCheckpoint,
+  type ApparatusValue,
+  type ExperimentAction,
+  type ExperimentSessionState,
+  type Observation,
+} from './experiment'
+import { selfCorrosionRate } from './environment'
+import { galvanicCouple } from './potentials'
+
+const FIXTURE_SOURCE = 'FIXTURE: synthetic definition for domain tests only — not sourced science, not a measurement.'
+const fixtureDef: ExperimentDefinition = {
+  experimentId: 'fixture-two-metal-cell',
+  variables: [
+    { id: 'leftMetal', label: 'Left metal (fixture)', kind: 'metal', required: true, options: ['Fe', 'Cu', 'Zn'], source: FIXTURE_SOURCE },
+    { id: 'rightMetal', label: 'Right metal (fixture)', kind: 'metal', required: true, options: ['Fe', 'Cu', 'Zn'], source: FIXTURE_SOURCE },
+    { id: 'switch', label: 'Switch (fixture)', kind: 'boolean', required: true, source: FIXTURE_SOURCE },
+  ],
+  channels: [
+    { id: 'pd', label: 'Potential difference (fixture)', derivation: 'potential-difference', unit: 'V', reads: ['leftMetal', 'rightMetal', 'switch'], source: FIXTURE_SOURCE },
+    { id: 'roles', label: 'Roles (fixture)', derivation: 'galvanic-roles', unit: '—', reads: ['leftMetal', 'rightMetal', 'switch'], source: FIXTURE_SOURCE },
+    { id: 'notes', label: 'Notes (fixture)', derivation: 'learner-recorded', unit: '—', reads: ['leftMetal'], source: FIXTURE_SOURCE },
+  ],
+  prediction: {
+    id: 'fixture-anode',
+    prompt: 'Which side is the anode?',
+    choices: [
+      { id: 'A', text: 'Left' },
+      { id: 'B', text: 'Right' },
+    ],
+    grading: { kind: 'galvanic-anode', metalVars: ['leftMetal', 'rightMetal'] },
+    source: FIXTURE_SOURCE,
+  },
+  explanation: [
+    {
+      id: 'fixture-why',
+      prompt: 'Why?',
+      choices: [
+        { id: 'potentials', text: 'Different potentials' },
+        { id: 'magic', text: 'Magic' },
+      ],
+      correctChoiceId: 'potentials',
+      hint: 'Fixture hint.',
+      source: FIXTURE_SOURCE,
+    },
+  ],
+  sources: [FIXTURE_SOURCE],
+  assumptions: ['FIXTURE: proves genericity with different variable ids.'],
+}
+
+const defOf = (id: string): ExperimentDefinition => {
+  const d = experimentDefs.find((x) => x.experimentId === id)
+  if (!d) throw new Error(`missing def ${id}`)
+  return d
+}
+const channelOf = (def: ExperimentDefinition, id: string) => {
+  const c = def.channels.find((x) => x.id === id)
+  if (!c) throw new Error(`missing channel ${id}`)
+  return c
+}
+const run = (def: ExperimentDefinition, actions: ExperimentAction[], start: ExperimentSessionState = initialExperimentState(def)) =>
+  actions.reduce((s, a) => experimentReducer(s, a, def), start)
+const setVars = (entries: [string, ApparatusValue][]) =>
+  entries.map(([id, value]) => ({ type: 'setVariable', id, value }) as ExperimentAction)
+
+const exp3 = defOf('fruit-juice-objective')
+const exp3Apparatus = (over: Record<string, ApparatusValue> = {}) => ({
+  metalA: 'Fe',
+  metalB: 'Cu',
+  electrolyte: 'seawater',
+  meterConnected: true,
+  ...over,
+})
+
+describe('apparatus validity', () => {
+  it('reports every required variable that is missing, in definition order', () => {
+    expect(apparatusStatus(exp3, {}).problems).toEqual([
+      'missing:metalA',
+      'missing:metalB',
+      'missing:electrolyte',
+      'missing:meterConnected',
+    ])
+  })
+
+  it('is ready once all required variables are set validly', () => {
+    expect(apparatusStatus(exp3, exp3Apparatus())).toEqual({ ready: true, problems: [] })
+  })
+
+  it('rejects invalid setVariable actions without changing state', () => {
+    const s0 = initialExperimentState(exp3)
+    for (const a of [
+      { type: 'setVariable', id: 'nope', value: 'Fe' },
+      { type: 'setVariable', id: 'metalA', value: 'Unobtainium' },
+      { type: 'setVariable', id: 'temperatureC', value: 40 },
+      { type: 'setVariable', id: 'temperatureC', value: Number.NaN },
+      { type: 'setVariable', id: 'meterConnected', value: 'yes' },
+    ] as ExperimentAction[]) {
+      expect(experimentReducer(s0, a, exp3)).toBe(s0)
+    }
+  })
+
+  it('a variable that requires another is inapplicable (not silently kept) while the requirement fails', () => {
+    const def = defOf('poly-coat')
+    const s = run(def, setVars([
+      ['coating', 'none'],
+      ['coatingState', 'intact'],
+      ['environment', 'seawater'],
+    ]))
+    expect(apparatusStatus(def, s.apparatus).problems).toEqual(['inapplicable:coatingState'])
+    const cleared = experimentReducer(s, { type: 'setVariable', id: 'coatingState', value: null }, def)
+    expect(apparatusStatus(def, cleared.apparatus)).toEqual({ ready: true, problems: [] })
+  })
+})
+
+describe('potential difference: disconnected is not zero, and zero is a real reading', () => {
+  const pd = (apparatus: Record<string, ApparatusValue>) => deriveChannel(exp3, apparatus, channelOf(exp3, 'potential-difference'))
+  const roles = (apparatus: Record<string, ApparatusValue>) => deriveChannel(exp3, apparatus, channelOf(exp3, 'galvanic-roles'))
+
+  it('a disconnected meter is unavailable/disconnected, never a 0 V reading', () => {
+    const o = pd(exp3Apparatus({ meterConnected: false }))
+    expect(o.status).toBe('unavailable')
+    expect(o.status === 'unavailable' && o.reason).toBe('disconnected')
+  })
+
+  it('the same metal both sides is a true 0 V reading with a [0, 0] source range', () => {
+    const o = pd(exp3Apparatus({ metalA: 'Fe', metalB: 'Fe' }))
+    expect(o.status).toBe('reading')
+    if (o.status === 'reading') {
+      expect(o.value).toBe(0)
+      expect(o.range).toEqual([0, 0])
+    }
+    const r = roles(exp3Apparatus({ metalA: 'Fe', metalB: 'Fe' }))
+    expect(r.status === 'unavailable' && r.reason).toBe('below-threshold')
+  })
+
+  it('a connected Fe/Cu pair reads the sourced nominal gap and range, with series provenance', () => {
+    const couple = galvanicCouple('Fe', 'Cu')
+    const o = pd(exp3Apparatus())
+    expect(o.status).toBe('reading')
+    if (o.status === 'reading') {
+      expect(o.value).toBe(couple.nominalV)
+      expect(o.range).toEqual(couple.rangeV)
+      expect(o.unit).toBe('V')
+      expect(o.provenance.source).toContain('ACA')
+      expect(o.provenance.placeholder).toBe(false)
+    }
+    const r = roles(exp3Apparatus())
+    expect(r.status === 'reading' && r.anode).toBe('Fe')
+    expect(r.status === 'reading' && r.cathode).toBe('Cu')
+  })
+
+  it('a disputed pair still reads its gap but never names an anode (unconfirmed)', () => {
+    const app = exp3Apparatus({ metalA: 'Sn', metalB: 'Cu' })
+    expect(pd(app).status).toBe('reading')
+    const r = roles(app)
+    expect(r.status === 'unavailable' && r.reason).toBe('unconfirmed')
+  })
+
+  it('missing metal is missing-apparatus; a non-conducting electrolyte is no-electrolyte', () => {
+    expect(pd(exp3Apparatus({ metalB: undefined as unknown as ApparatusValue })).status).toBe('unavailable')
+    const dry = pd({ metalA: 'Fe', metalB: 'Cu', electrolyte: 'dryAir', meterConnected: true })
+    expect(dry.status === 'unavailable' && dry.reason).toBe('no-electrolyte')
+  })
+
+  it('derivations are deterministic: same apparatus, same observation, twice', () => {
+    const app = exp3Apparatus({ metalA: 'Zn' })
+    expect(deriveChannel(exp3, app, channelOf(exp3, 'potential-difference'))).toEqual(
+      deriveChannel(exp3, app, channelOf(exp3, 'potential-difference')),
+    )
+  })
+})
+
+describe('other experiments derivations (sourced or honestly qualitative)', () => {
+  it('corrosion exposure rate equals the sim model rate and carries ladder provenance', () => {
+    const def = defOf('corrosion-exposure')
+    const o = deriveChannel(def, { specimenMetal: 'Fe', environment: 'seawater' }, channelOf(def, 'self-rate'))
+    expect(o.status).toBe('reading')
+    if (o.status === 'reading') {
+      expect(o.value).toBe(selfCorrosionRate('Fe', { kind: 'seawater', temperatureC: simulation.temperature.referenceC.value }))
+      expect(o.unit).toBe('µm/y')
+      expect(o.provenance.placeholder).toBe(false)
+      expect(o.provenance.source).toContain('ISO 9223')
+    }
+  })
+
+  it('an unsourced dry-air rate stays flagged placeholder all the way into provenance', () => {
+    const def = defOf('corrosion-exposure')
+    const o = deriveChannel(def, { specimenMetal: 'Mg', environment: 'dryAir' }, channelOf(def, 'self-rate'))
+    expect(o.status === 'reading' && o.provenance.placeholder).toBe(true)
+    expect(o.status === 'reading' && o.provenance.source).toContain('PLACEHOLDER')
+  })
+
+  it('displacement follows series order, with disputed pairs unconfirmed', () => {
+    const def = defOf('mr-copper-miss-sulfate')
+    const ch = channelOf(def, 'displacement')
+    const value = (m: MetalId) => {
+      const o = deriveChannel(def, { specimenMetal: m }, ch)
+      return o.status === 'reading' ? String(o.value) : o.reason
+    }
+    expect(value('Zn')).toBe('displacement-expected')
+    expect(value('Cu')).toBe('no-displacement')
+    expect(value('Sn')).toBe('unconfirmed')
+    expect(displacementExpectation('Pb')).toBeNull()
+    expect(displacementExpectation('Fe')).toBe('yes')
+  })
+
+  it('poly-coat barrier is qualitative: intact shields, scratched in electrolyte exposes, dry air has no electrolyte', () => {
+    const def = defOf('poly-coat')
+    const ch = channelOf(def, 'barrier')
+    const at = (a: Record<string, ApparatusValue>) => deriveChannel(def, a, ch)
+    expect(at({ coating: 'polymer', coatingState: 'intact', environment: 'seawater' })).toMatchObject({ status: 'reading', value: 'barrier-intact' })
+    expect(at({ coating: 'polymer', coatingState: 'scratched', environment: 'seawater' })).toMatchObject({ status: 'reading', value: 'metal-exposed' })
+    const dry = at({ coating: 'polymer', coatingState: 'scratched', environment: 'dryAir' })
+    expect(dry.status === 'unavailable' && dry.reason).toBe('no-electrolyte')
+    expect(at({ coating: 'none', environment: 'seawater' })).toMatchObject({ status: 'reading', value: 'no-barrier' })
+  })
+
+  it('quick-silver and silver-pennies expectations are qualitative and disconnect-aware', () => {
+    const qs = defOf('quick-silver')
+    const rev = channelOf(qs, 'reversal')
+    expect(deriveChannel(qs, { tarnishedSilver: true, contactMetal: 'Al', electrolyte: 'freshWater' }, rev)).toMatchObject({ value: 'reversal-expected' })
+    expect(deriveChannel(qs, { tarnishedSilver: true, contactMetal: 'Cu', electrolyte: 'freshWater' }, rev)).toMatchObject({ value: 'no-reversal-expected' })
+    const missing = deriveChannel(qs, { tarnishedSilver: false, contactMetal: 'Al', electrolyte: 'freshWater' }, rev)
+    expect(missing.status === 'unavailable' && missing.reason).toBe('missing-apparatus')
+
+    const sp = defOf('silver-pennies')
+    const plating = channelOf(sp, 'plating')
+    const base = { substrateMetal: 'Cu', electrodeMetal: 'Zn', powerConnected: true, polarity: 'penny-negative' }
+    expect(deriveChannel(sp, base, plating)).toMatchObject({ value: 'deposition-expected' })
+    expect(deriveChannel(sp, { ...base, polarity: 'penny-positive' }, plating)).toMatchObject({ value: 'deposition-at-electrode-expected' })
+    expect(deriveChannel(sp, { ...base, electrodeMetal: 'Cu' }, plating)).toMatchObject({ value: 'no-deposition-expected' })
+    const off = deriveChannel(sp, { ...base, powerConnected: false }, plating)
+    expect(off.status === 'unavailable' && off.reason).toBe('disconnected')
+  })
+})
+
+describe('session state transitions (fixture definition)', () => {
+  const happy: ExperimentAction[] = [
+    ...setVars([
+      ['leftMetal', 'Fe'],
+      ['rightMetal', 'Cu'],
+      ['switch', true],
+    ]),
+    { type: 'next' },
+    { type: 'predict', choiceId: 'A' },
+    { type: 'next' },
+  ]
+
+  it('runs the full path: setup → predict → run → observe → explain → complete', () => {
+    let s = run(fixtureDef, happy)
+    expect(s.phase).toBe('run')
+    expect(s.prediction?.grade).toBe('right')
+    expect(s.predictionHistory).toHaveLength(1)
+    expect(s.observations?.map((o) => o.channelId)).toEqual(['pd', 'roles'])
+    expect(s.checkpoints.map((c) => [c.seq, c.kind])).toEqual([[1, 'trial']])
+    expect(s.checkpoints[0]!.observations).toHaveLength(2)
+    expect(completionSummary(fixtureDef, s)).toBeNull()
+
+    s = run(fixtureDef, [
+      { type: 'recordObservation', channelId: 'notes', text: 'Invented fixture note (not a measurement).' },
+      { type: 'next' },
+      { type: 'next' },
+      { type: 'answerExplain', choiceId: 'magic' },
+    ], s)
+    expect(s.phase).toBe('explain')
+    expect(s.hint).toBe('Fixture hint.')
+    expect(s.explainFirstTry).toEqual([false])
+    expect(s.learnerObservations).toHaveLength(1)
+    expect(s.learnerObservations[0]!.unit).toBe('—')
+
+    s = experimentReducer(s, { type: 'answerExplain', choiceId: 'potentials' }, fixtureDef)
+    expect(s.phase).toBe('complete')
+    expect(s.checkpoints.map((c) => c.kind)).toEqual(['trial', 'explanation', 'completion'])
+    expect(completionSummary(fixtureDef, s)).toEqual({
+      attempts: 1,
+      predictionFirstTry: { questionId: 'fixture-anode', choiceId: 'A', grade: 'right', attempt: 1 },
+      predictionFirstTryRight: true,
+      explanationFirstTryAll: false,
+      evidenceCheckpoints: 3,
+      learnerObservations: 1,
+    })
+  })
+
+  it('guards phases and choices: invalid actions leave the state untouched', () => {
+    const s0 = initialExperimentState(fixtureDef)
+    expect(experimentReducer(s0, { type: 'next' }, fixtureDef)).toBe(s0) // apparatus not ready
+    expect(experimentReducer(s0, { type: 'predict', choiceId: 'A' }, fixtureDef)).toBe(s0) // wrong phase
+    expect(experimentReducer(s0, { type: 'retry' }, fixtureDef)).toBe(s0) // nothing to retry yet
+    const predicting = run(fixtureDef, [...setVars([['leftMetal', 'Fe'], ['rightMetal', 'Cu'], ['switch', true]]), { type: 'next' }])
+    expect(experimentReducer(predicting, { type: 'setVariable', id: 'leftMetal', value: 'Zn' }, fixtureDef)).toBe(predicting) // apparatus locked
+    expect(experimentReducer(predicting, { type: 'predict', choiceId: 'LEFT' }, fixtureDef)).toBe(predicting) // unknown choice
+    expect(experimentReducer(predicting, { type: 'next' }, fixtureDef)).toBe(predicting) // no prediction yet
+    const running = run(fixtureDef, happy)
+    expect(experimentReducer(running, { type: 'recordObservation', channelId: 'pd', text: 'derived channels are not learner-recorded' }, fixtureDef)).toBe(running)
+    expect(experimentReducer(running, { type: 'recordObservation', channelId: 'notes', text: '   ' }, fixtureDef)).toBe(running)
+    expect(experimentReducer(running, { type: 'answerExplain', choiceId: 'potentials' }, fixtureDef)).toBe(running)
+  })
+
+  it('retry keeps the evidence trail and first-try records, and freezes earlier checkpoints against later trials', () => {
+    let s = run(fixtureDef, [...happy, { type: 'next' }, { type: 'next' }, { type: 'answerExplain', choiceId: 'potentials' }])
+    expect(s.phase).toBe('complete')
+    const frozen = JSON.parse(JSON.stringify(s.checkpoints[0])) as unknown
+    s = experimentReducer(s, { type: 'retry' }, fixtureDef)
+    expect(s.phase).toBe('setup')
+    expect(s.attempt).toBe(2)
+    expect(s.apparatus).toEqual({})
+    expect(s.predictionHistory).toHaveLength(1)
+    s = run(fixtureDef, [
+      ...setVars([['leftMetal', 'Zn'], ['rightMetal', 'Cu'], ['switch', true]]),
+      { type: 'next' },
+      { type: 'predict', choiceId: 'B' },
+      { type: 'next' },
+    ], s)
+    expect(s.predictionHistory.map((p) => p.grade)).toEqual(['right', 'wrong'])
+    expect(s.checkpoints[0]).toEqual(frozen)
+    expect(s.checkpoints.map((c) => c.seq)).toEqual([1, 2, 3, 4])
+  })
+
+  it('replaying the same actions yields the identical state (determinism)', () => {
+    const path: ExperimentAction[] = [
+      ...happy,
+      { type: 'recordObservation', channelId: 'notes', text: 'Replayed fixture note.' },
+      { type: 'next' },
+      { type: 'next' },
+      { type: 'answerExplain', choiceId: 'potentials' },
+    ]
+    expect(run(fixtureDef, path)).toEqual(run(fixtureDef, path))
+  })
+
+  it('restart returns a fresh session including records', () => {
+    const s = run(fixtureDef, happy)
+    expect(experimentReducer(s, { type: 'restart' }, fixtureDef)).toEqual(initialExperimentState(fixtureDef))
+  })
+})
+
+describe('prediction grading at trial time', () => {
+  it('a disputed pair grades ungraded, never right or wrong', () => {
+    const s = run(exp3, [
+      ...setVars([
+        ['metalA', 'Sn'],
+        ['metalB', 'Cu'],
+        ['electrolyte', 'freshWater'],
+        ['meterConnected', true],
+      ]),
+      { type: 'next' },
+      { type: 'predict', choiceId: 'A' },
+      { type: 'next' },
+    ])
+    expect(s.prediction?.grade).toBe('ungraded')
+  })
+
+  it('fastest-environment grading follows the sourced rates', () => {
+    const def = defOf('corrosion-exposure')
+    const setup = [...setVars([['specimenMetal', 'Fe'], ['environment', 'seawater']]), { type: 'next' } as ExperimentAction]
+    const right = run(def, [...setup, { type: 'predict', choiceId: 'splash' }, { type: 'next' }])
+    expect(right.prediction?.grade).toBe('right')
+    const wrong = run(def, [...setup, { type: 'predict', choiceId: 'seawater' }, { type: 'next' }])
+    expect(wrong.prediction?.grade).toBe('wrong')
+  })
+})
+
+describe('checkpoint round-trip, damage and migration', () => {
+  const completed = () =>
+    run(fixtureDef, [
+      ...setVars([
+        ['leftMetal', 'Fe'],
+        ['rightMetal', 'Cu'],
+        ['switch', true],
+      ]),
+      { type: 'next' },
+      { type: 'predict', choiceId: 'A' },
+      { type: 'next' },
+      { type: 'next' },
+      { type: 'next' },
+      { type: 'answerExplain', choiceId: 'potentials' },
+    ])
+
+  it('a saved session resumes exactly, mid-flow and complete', () => {
+    const mid = run(fixtureDef, [
+      ...setVars([
+        ['leftMetal', 'Fe'],
+        ['rightMetal', 'Cu'],
+        ['switch', true],
+      ]),
+      { type: 'next' },
+    ])
+    expect(fromSessionCheckpoint(toSessionCheckpoint(mid), fixtureDef)).toEqual(mid)
+    const done = completed()
+    expect(fromSessionCheckpoint(toSessionCheckpoint(done), fixtureDef)).toEqual(done)
+  })
+
+  it('tampered or foreign checkpoints load as damaged (null), not as guesses', () => {
+    const good = toSessionCheckpoint(completed())
+    const tampered = (mutate: (c: never) => void) => {
+      const c = JSON.parse(JSON.stringify(good)) as never
+      mutate(c)
+      return fromSessionCheckpoint(c, fixtureDef)
+    }
+    expect(tampered((c: { experimentId: string }) => (c.experimentId = 'other'))).toBeNull()
+    expect(tampered((c: { state: { apparatus: Record<string, unknown> } }) => (c.state.apparatus.ghost = 'Fe'))).toBeNull()
+    expect(tampered((c: { state: { explainDone: boolean } }) => (c.state.explainDone = false))).toBeNull()
+    expect(tampered((c: { version: number }) => (c.version = 99))).toBeNull()
+    expect(fromSessionCheckpoint(null, fixtureDef)).toBeNull()
+    expect(fromSessionCheckpoint({ version: 2, experimentId: 'fruit-juice-objective', state: good.state }, fixtureDef)).toBeNull()
+  })
+
+  it('migrates the v1 fixture format (no history/learner/checkpoints) to v2', () => {
+    const running = run(fixtureDef, [
+      ...setVars([
+        ['leftMetal', 'Fe'],
+        ['rightMetal', 'Cu'],
+        ['switch', true],
+      ]),
+      { type: 'next' },
+      { type: 'predict', choiceId: 'A' },
+      { type: 'next' },
+    ])
+    const v1 = {
+      version: 1,
+      experimentId: fixtureDef.experimentId,
+      state: {
+        experimentId: fixtureDef.experimentId,
+        phase: 'observe',
+        attempt: 1,
+        apparatus: running.apparatus,
+        prediction: running.prediction,
+        observations: running.observations,
+        explainIndex: 0,
+        explainFirstTry: [true],
+        explainDone: false,
+        hint: null,
+      },
+    }
+    const loaded = fromSessionCheckpoint(v1, fixtureDef)
+    expect(loaded?.phase).toBe('observe')
+    expect(loaded?.predictionHistory).toEqual([running.prediction])
+    expect(loaded?.learnerObservations).toEqual([])
+    expect(loaded?.checkpoints).toHaveLength(1)
+    expect(loaded?.checkpoints[0]).toMatchObject({ seq: 1, attempt: 1, kind: 'trial', phase: 'observe' })
+    expect(loaded?.checkpoints[0]?.observations).toHaveLength(2)
+    // And the migrated state itself round-trips as v2.
+    expect(fromSessionCheckpoint(toSessionCheckpoint(loaded!), fixtureDef)).toEqual(loaded)
+  })
+
+  it('learner-recorded channels never appear among derived observations', () => {
+    const def = defOf('mr-copper-miss-sulfate')
+    const derived = deriveAllObservations(def, { specimenMetal: 'Zn' })
+    expect(derived.map((o: Observation) => o.channelId)).toEqual(['displacement'])
+    const o = deriveChannel(def, { specimenMetal: 'Zn' }, channelOf(def, 'observed-change'))
+    expect(o.status).toBe('unavailable')
+    expect(o.provenance.kind).toBe('learner-recorded')
+  })
+
+  it('fixture learner channel provenance is marked fixture, never sourced-model', () => {
+    const o = deriveChannel(fixtureDef, { leftMetal: 'Fe', rightMetal: 'Cu', switch: true }, channelOf(fixtureDef, 'notes'))
+    expect(o.provenance.kind).toBe('fixture')
+    expect(o.provenance.source).toContain('FIXTURE')
+  })
+})

@@ -1,0 +1,146 @@
+# Scientific experiment session domain
+
+The pure TypeScript domain behind the six official cKit experiments,
+implemented and tested before any presentation work. Written 2026-12-19.
+
+## Where things live
+
+| Piece | File | Notes |
+|---|---|---|
+| Catalogue (number, title, question, town link, availability) | `src/content/experiments.ts` | Unchanged; the stable official ids come from here |
+| Session definitions (variables, channels, prediction, explanation, sources, assumptions) | `src/content/experimentDefs.ts`, types in `src/content/types.ts` | Typed content, validated by `experimentDefs.test.ts` |
+| Session machine, derivations, checkpoint format | `src/sim/experiment.ts` | Pure: no rendering, no DOM, no storage (enforced by `src/sim/boundary.test.ts`) |
+| Persistence glue | `src/data/experimentSessions.ts` | Device-local `meta` records; see Deviation below |
+
+Conventions follow the existing sim/mission code: a typed-action reducer
+(`experimentReducer`, like `benchReducer`/`missionReducer`), sourced values
+from `src/content/simulation.ts` only, strict checkpoint validation with
+migration (like `fromCheckpoint`), and `RangeError`-free user actions —
+invalid actions leave the state untouched, as in `flow.ts`/`bench.ts`.
+
+## The session
+
+Phases: `setup → predict → run → observe → explain → complete`, with
+`retry` (new attempt; evidence trail and first-try records kept) and
+`restart` (fresh session). Entering `run` grades the prediction against the
+sourced model, freezes the derived observations, and appends the first
+evidence checkpoint; finishing the explanations appends an `explanation`
+checkpoint, and completion a `completion` checkpoint. Checkpoints are
+immutable snapshots: a later trial never rewrites an earlier checkpoint
+(tested).
+
+Prediction grading is by rule, per definition: galvanic anode (from the
+galvanic series), fastest environment (from the sourced carbon-steel rates),
+displacement (from series order vs copper), or channel-value (choice equals
+the derived qualitative expectation). Anything the sources cannot settle —
+disputed pairs, below-threshold gaps, missing apparatus — grades
+`ungraded`, never right or wrong. Assessment at completion
+(`completionSummary`) reports attempts, first-try prediction grade,
+first-try explanation success, checkpoint count and learner-observation
+count; presentation decides what to show.
+
+## Observations: sourced, deterministic, and honest about gaps
+
+`deriveChannel` returns either a `reading` (value, unit, optional source
+range, provenance) or `unavailable` with one of `missing-apparatus`,
+`disconnected`, `no-electrolyte`, `below-threshold`, `unconfirmed`,
+`invalid`. **Unavailable is never reported as 0.** A genuine 0 V (same metal
+in both slots) is a reading with range `[0, 0]`, distinguishable from a
+disconnected meter in tests.
+
+Determinism: no clock and no randomness anywhere in the domain. Potential
+differences are the galvanic-series midpoint and source range (no display
+jitter — the mission bench's jitter stays a bench concern). Corrosion rates
+come only from `selfCorrosionRate` over the sourced ISO 9223 / EN 1993-5
+ladder, and provenance carries each underlying value's `source` string and
+`placeholder` flag — an unsourced metal rate (for example magnesium in dry
+air) arrives at the learner explicitly flagged `PLACEHOLDER`, exactly as
+`simulation.ts` records it.
+
+Per experiment, derivations read apparatus variables by kind (metals,
+boolean, environment, options, temperature — ids are defined per experiment
+and never hardcoded):
+
+| Experiment | Derived channels | Basis |
+|---|---|---|
+| 1 Corrosion Exposure | self-corrosion rate (µm/y), electrolyte presence | Sourced ladder (`selfCorrosionRate`), NPL electrolyte rule |
+| 2 Mr. Copper and Miss Sulfate | displacement expectation | Series order vs Cu; disputed Sn/Pb-vs-Cu pairs are `unconfirmed`; no rate/timescale claimed |
+| 3 Fruit Juice Objective | potential difference (V + range), anode/cathode roles | `galvanicCouple`; same-metal true zero; disconnected ≠ 0 |
+| 4 Poly Coat | electrolyte presence, coating barrier (qualitative) | Coatings-domain rule; no Al/polymer rate exists in the repo, so none is reported |
+| 5 Quick Silver | electrolyte presence, tarnish-reversal expectation (qualitative) | Proposal §6 procedure; no kinetics sourced, warmth not quantified |
+| 6 Silver Pennies | plating-circuit expectation (qualitative, disconnect-aware) | Proposal §6 procedure; no deposition rate/thickness modelled |
+
+Learner-recorded channels (what the learner saw) are stored and validated —
+channel, attempt, text, optional numeric value, forced unit — but never
+measured or derived by the domain.
+
+## Application challenges are separate
+
+Missions are application challenges, linked from definitions as content
+only (`challengeLink`). Currently only Fruit Juice Objective links the
+shipyard mission, and its `separateAssumptions` record that the mission's
+design life, budget, anode sizes and steel allowance are story/game values
+(DNV-RP-B401 sets no design-life length). Experiment sessions never read
+mission state and mission outcomes never change experiment readings; town
+links in the catalogue are settings, not challenges, and carry no link.
+
+## Persistence, migration, and the deviation
+
+Sessions save as versioned checkpoints
+(`{version, experimentId, state}` — v2 current) in the existing `meta`
+table under `experimentSession:<profileId>:<experimentId>` keys, with the
+same per-key save queue as mission saves. Load validates strictly
+(unknown variables, bad units, broken cross-field invariants →
+`damaged: true` and a fresh session, mirroring mission loading) and
+sessions resume mid-flow on reload.
+
+**Deviation from the backup schema (documented, deliberate):** sessions are
+device-local working state in `meta`, like other meta records, and are
+**not** included in `.rustcoast` backups. Restoring a backup on a new
+device restores mission progress but not in-progress experiment sessions;
+on the same device, sessions survive a restore (meta is untouched by
+restore) and are removed by Clear local data (which clears meta). The
+existing Dexie schema (v3) and backup format (v3) are unchanged — no new
+table, no backup version bump — because `meta` already fit a keyed,
+unknown-valued, device-only record. If sessions ever need to travel inside
+backups, that is a deliberate v4 change, not a silent one.
+
+Checkpoint v1 (a fixture format created for migration tests; it never
+shipped) lacks `predictionHistory`, `learnerObservations` and
+`checkpoints`; migration fills them (history from the single prediction,
+a trial checkpoint summarising the frozen observations). The v1 fixture in
+`src/sim/experiment.test.ts` is synthetic test data, not a shipped format
+and not a physical measurement.
+
+## Tests and fixtures
+
+- `src/sim/experiment.test.ts` — state transitions, phase/choice guards,
+  invalid-apparatus handling, disconnected-vs-zero, unconfirmed handling,
+  placeholder propagation, determinism (including full replay), checkpoint
+  immutability across retries, round-trip, damage rejection, v1 migration.
+  Its `FIXTURE` definition is synthetic with different variable ids to prove
+  genericity; fixture provenance is marked `fixture`, never `sourced-model`.
+- `src/content/experimentDefs.test.ts` — the six official ids, unique
+  ids/read references, a source on every line, temperature bounds taken
+  live from `simulation.temperature`, challenge-link integrity, and no
+  numeric rate modelled where none is sourced.
+- `src/data/experimentSessions.test.ts` — save/resume, per-profile and
+  per-experiment keying, damaged-load behaviour, v1 migration on load, and
+  Clear-local-data wiping sessions with meta.
+
+## Limitations (honest list)
+
+- No presentation yet: definitions exist for all six experiments, but only
+  Experiment 3 has a running bench today (the shipyard mission bench is its
+  foundation, as the catalogue already states). Experiments 1, 2, 4, 5 and 6
+  have domain sessions and no bench UI.
+- Qualitative derivations (Poly Coat barrier, Quick Silver reversal,
+  Silver Pennies plating) encode the proposal §6 school procedures as
+  expectations with stated assumptions; they produce no numbers.
+- Fruit-juice electrolyte is modelled with the fresh-water/seawater
+  options; the sourced galvanic gap does not depend on electrolyte choice
+  in this model. Peroxide conditions (Experiment 1's original procedure)
+  and warm-electrolyte effects (Experiment 5) are not modelled quantitatively.
+- Environment rates are the carbon-steel ladder applied to every metal —
+  the modelling assumption already recorded in `simulation.ts` — and
+  long-term µm/year rates, not lesson-timescale observations.

@@ -21,6 +21,7 @@ import { CubeIcon } from '@phosphor-icons/react/dist/csr/Cube'
 import { MapTrifoldIcon } from '@phosphor-icons/react/dist/csr/MapTrifold'
 import { sound } from '../../audio/sound'
 import { PAN_STEP, type PanRoom } from '../../town/pan'
+import { townViewFor } from '../../town/viewMode'
 import { mentorMoment, structureViews, type StructureView } from '../../town/townState'
 import { viewportKind, type ViewportKind } from '../../town/viewport'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
@@ -159,7 +160,10 @@ export function TownScreen() {
   const mainRef = useRef<HTMLElement>(null)
   const h1Ref = useRef<HTMLHeadingElement>(null)
   const full = kind === 'full'
-  const showDiorama = full && mode === '3d' && !dioramaFailed && progress !== null
+  // One decision for the picked button, the pressed states and the drawing on
+  // screen (town/viewMode.ts), so "Flat map" can never show the 3D model.
+  const viewDecision = townViewFor(mode, dioramaFailed)
+  const showDiorama = full && viewDecision.view === 'diorama' && progress !== null
   const height = useFillHeight(mainRef, full)
 
   const { offset, viewportRef, bind, panBy, glideTo, draggedRef, room } = usePan({ world: town.world, reducedMotion, start: START })
@@ -297,8 +301,8 @@ export function TownScreen() {
               <button
                 type="button"
                 className="town-mode-btn"
-                aria-pressed={mode === '3d' && !dioramaFailed}
-                disabled={dioramaFailed || undefined}
+                aria-pressed={viewDecision.model3dPressed}
+                disabled={viewDecision.model3dDisabled || undefined}
                 title={dioramaFailed ? strings.diorama.fallbackNotice : undefined}
                 onClick={() => setMode('3d')}
               >
@@ -307,7 +311,7 @@ export function TownScreen() {
               <button
                 type="button"
                 className="town-mode-btn"
-                aria-pressed={mode === '2d' || dioramaFailed}
+                aria-pressed={viewDecision.flatMapPressed}
                 onClick={() => setMode('2d')}
               >
                 <MapTrifoldIcon aria-hidden="true" size={16} /> {strings.diorama.use2d}

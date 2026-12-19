@@ -873,3 +873,46 @@ unchanged. Tests: unit coverage for preview/clear (704 total) and e2e for
 preview lines, both landing and Your data, plus the clear cancel/confirm
 flow with keyboard focus assertions; offline behaviour is covered by the
 existing offline suite (all of this is local-file based).
+
+## 2026-12-19 — Pure experiment session domain; town view toggle locked by construction
+
+The scientific experiment domain is implemented and unit-tested before any
+presentation, following src/sim conventions (pure TypeScript, sourced
+values, no DOM/storage — the boundary test covers the new file). Stable
+official ids come from the existing catalogue; typed definitions in
+`src/content/experimentDefs.ts` (apparatus variables, observation channels,
+prediction and explanation items, sources, assumptions) cover all six
+experiments. `src/sim/experiment.ts` is the session machine: typed actions,
+apparatus validity with `missing:`/`invalid:`/`inapplicable:` problems,
+phases setup→predict→run→observe→explain→complete, graded predictions
+(unconfirmed/disputed pairs grade `ungraded`, never right/wrong), evidence
+checkpoints frozen at trial time and never rewritten by later attempts,
+retry keeping the evidence trail and first-try records, and a completion
+summary for assessment. Observations are deterministic and sourced through
+the existing sim functions with live provenance (including placeholder
+flags); disconnected, missing-apparatus, no-electrolyte, below-threshold
+and unconfirmed are distinct unavailable states — never a 0 reading — while
+a same-metal pair is a true 0 V reading. No corrosion rate is invented:
+Experiments 4–6 expectation channels are qualitative with stated
+assumptions (no sourced Al/polymer, tarnish-kinetics or plating numbers
+exist in the repo), and the defs test locks that. Application challenges
+stay separate linked content: only Fruit Juice Objective links the
+shipyard mission, with the mission's design-life/budget/allowance recorded
+as its own assumptions; sessions never read mission state. Persistence
+reuses the existing device-local `meta` table with versioned checkpoints
+(v2; v1 fixture migrates), strict load validation and resume mid-flow —
+a documented deviation: sessions are not carried in `.rustcoast` backups,
+so Dexie and backup schemas stay at v3 (docs/experiment-domain.md). Tests:
+46 new (domain incl. a synthetic FIXTURE definition proving genericity,
+content defs, persistence, town view) — 750 total, no presentation added
+for experiments 1, 2, 4, 5, 6 yet.
+
+Also fixed: the town's 3D model / flat map toggle. The picked mode, both
+buttons' pressed states and the drawing on screen now come from one pure
+decision (`townViewFor` in `src/town/viewMode.ts`) instead of three
+separately computed expressions, so the selected button and the visible
+town cannot disagree; unit tests lock the full mapping table (including
+the WebGL-failure fallback: flat map shown and pressed, 3D disabled) and
+e2e now asserts pressed states plus `data-town-view` on arrival and after
+switching back. (The bench/materials/landing toggles were audited in
+passing and already map label→view correctly; left untouched.)
