@@ -21,6 +21,7 @@ import { Pier } from '../../ui/town/structures/Pier'
 import { Pipeline } from '../../ui/town/structures/Pipeline'
 import { Shipyard } from '../../ui/town/structures/Shipyard'
 import { structureViews } from '../../town/townState'
+import { LabBench } from '../../ui/labbench/LabBench'
 import { town } from '../../content/town'
 import type { RustMask } from '../../ui/rust/rustStage'
 
@@ -503,6 +504,15 @@ export function StyleGuide() {
             <h3 className="rc-panel-title">Ruled paper, double-ruled frame</h3>
             <p>The panel treatment from the landing page, shared with app screens.</p>
           </div>
+        </section>
+
+        <section aria-labelledby="lab-bench">
+          <h2 id="lab-bench">Laboratory bench (prototype)</h2>
+          <p>
+            The reusable bench: one set of controls drives the 3D close-up and the flat drawing, and the
+            voltmeter reading is worked out live by the mission electrochemistry model.
+          </p>
+          <LabBench prototype />
         </section>
       </main>
     </div>
