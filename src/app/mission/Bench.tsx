@@ -325,6 +325,7 @@ export function Bench({ mission, bench, dispatch, years, sky, controls, coach, r
 
       {controls && <div className="bench-controls">{controls}</div>}
 
+
       {drag && (
         <div className="drag-ghost" aria-hidden="true" style={{ left: drag.x, top: drag.y }}>
           <IsoBlock w={22} d={10} h={70} tones={METAL_TONES[drag.metal]} outlined title={name(drag.metal)} />

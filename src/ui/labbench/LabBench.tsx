@@ -12,6 +12,8 @@ import { lazy, Suspense, useState } from 'react'
 import { CubeIcon } from '@phosphor-icons/react/dist/csr/Cube'
 import { MapTrifoldIcon } from '@phosphor-icons/react/dist/csr/MapTrifold'
 import { strings } from '../../content/strings'
+import { DropletMoment } from '../dropdetail/DropletMoment'
+import { circuitClosed } from '../../mission/bench'
 import { Bench2D } from './Bench2D'
 import { BenchControls } from './BenchControls'
 import { useLabBench } from './useLabBench'
@@ -75,6 +77,8 @@ export function LabBench({ prototype = false }: { prototype?: boolean }) {
           <Bench2D bench={bench} />
         )}
       </div>
+
+      <DropletMoment slots={bench.state.slots} closed={circuitClosed(bench.state)} />
 
       <BenchControls bench={bench} />
     </div>

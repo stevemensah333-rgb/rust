@@ -8,8 +8,8 @@ import { EXPLORE_PROFILE_ID } from '../../data/records'
 import { type BenchAction, type BenchState, circuitClosed } from '../../mission/bench'
 import { type FixSelection, type MissionAction, type MissionState } from '../../mission/flow'
 import { furthest, tutorialStep, type TutorialStep } from '../../mission/tutorial'
-import { dialForDays, DAYS_PER_YEAR, galvanicCouple, yearsAtDial } from '../../sim'
-import { AtomView } from '../../ui/atoms/AtomView'
+import { dialForDays, DAYS_PER_YEAR, yearsAtDial } from '../../sim'
+import { DropletDiagramPanel } from '../../ui/dropdetail/DropletMoment'
 import { Dive } from '../../ui/dive/Dive'
 import { Sky, useReducedMotion } from '../../ui/sky/SkyLayer'
 import { Bench } from './Bench'
@@ -292,12 +292,7 @@ export function MissionStepView({
               dropBtn.current?.focus()
             }}
           >
-            <AtomView
-              anode={galvanicCouple(pair[0], pair[1]).anode ?? pair[0]}
-              cathode={galvanicCouple(pair[0], pair[1]).cathode}
-              reducedMotion={reducedMotion}
-              label={strings.atomView.label}
-            />
+            <DropletDiagramPanel slots={pair} closed={circuitClosed(bench)} />
           </Dive>
         )}
         {state.step !== 'dive' && reset}

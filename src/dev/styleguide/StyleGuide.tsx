@@ -6,7 +6,6 @@ import { contrastRatio, wcag } from '../../styles/contrast'
 import { PAINT_MIN_DE, PAINT_MIN_HUE, PAINT_MUST_DIFFER, PAINT_TONES, PALETTE, TEXT_PAIRS } from '../../styles/palette'
 import { VISIONS, cvdDistance, hueGap } from '../../styles/cvd'
 import { Bust, type Expression } from '../../ui/characters/Bust'
-import { AtomView } from '../../ui/atoms/AtomView'
 import { Dive } from '../../ui/dive/Dive'
 import { Drop } from '../../ui/drop/Drop'
 import { IsoBlock } from '../../ui/iso/IsoBlock'
@@ -22,6 +21,7 @@ import { Pipeline } from '../../ui/town/structures/Pipeline'
 import { Shipyard } from '../../ui/town/structures/Shipyard'
 import { structureViews } from '../../town/townState'
 import { LabBench } from '../../ui/labbench/LabBench'
+import { DropletDiagramPanel } from '../../ui/dropdetail/DropletMoment'
 import { MaterialsShowcase } from '../../ui/materials/MaterialsShowcase'
 import { town } from '../../content/town'
 import type { RustMask } from '../../ui/rust/rustStage'
@@ -69,7 +69,6 @@ export function StyleGuide() {
   }
   const [showStructures, setShowStructures] = useState(true)
   const diveDrop = useRef<HTMLButtonElement>(null)
-  const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const closeDive = () => {
     setDive((d) => ({ ...d, open: false }))
     diveDrop.current?.focus()
@@ -333,8 +332,8 @@ export function StyleGuide() {
           </div>
         </section>
         <section aria-labelledby="dive-demo">
-          <h2 id="dive-demo">Atom view and dive</h2>
-          <p>Tap the drop to dive in. The demo shows iron corroding next to copper. Escape or the back button returns here.</p>
+          <h2 id="dive-demo">Inside the drop diagram and dive</h2>
+          <p>Tap the drop to dive in. The demo shows the labelled cell inside the drop: steel corroding next to copper, electrons through the wire, ions through the water. Escape or the back button returns here.</p>
           <button
             type="button"
             ref={diveDrop}
@@ -360,7 +359,7 @@ export function StyleGuide() {
             </button>
           </p>
           <Dive from={dive.from} open={dive.open} onClose={closeDive}>
-            <AtomView key={String(openCircuit)} anode="Fe" cathode={openCircuit ? null : 'Cu'} reducedMotion={reduceMotion} label="Inside the drop: iron dissolves at the anode, electrons run through the wire to the copper cathode." />
+            <DropletDiagramPanel key={String(openCircuit)} slots={['Fe', 'Cu']} closed={!openCircuit} />
           </Dive>
         </section>
         <section aria-labelledby="town">
@@ -524,6 +523,20 @@ export function StyleGuide() {
             option. The legend under the samples is the same in the 3D and flat views.
           </p>
           <MaterialsShowcase prototype />
+        </section>
+
+        <section aria-labelledby="inside-the-drop">
+          <h2 id="inside-the-drop">Inside the drop (teaching moment)</h2>
+          <p>
+            The diagram panel as it appears inside the dive dialog, shown here with steel and
+            copper already in the water and both wires clipped: anode, cathode, metallic pathway
+            and electrolyte, with pause, skip and reduced-motion stillness. In the lab it follows
+            whatever pair is actually standing in the beakers. (The expanding drop itself is on
+            the laboratory bench above.)
+          </p>
+          <div className="droplet-panel is-skipped">
+            <DropletDiagramPanel slots={['Fe', 'Cu']} closed />
+          </div>
         </section>
       </main>
     </div>
