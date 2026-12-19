@@ -4,8 +4,7 @@
 // is decoration (aria-hidden) — every state it shows is also in the controls.
 import { circuitClosed } from '../../mission/bench'
 import { strings } from '../../content/strings'
-import { BENCH_METALS, METAL_HEX, contactFor } from './benchModel'
-import type { LabBenchApi } from './useLabBench'
+import { BENCH_METALS, METAL_HEX, contactFor, type BenchPresentationProps } from './benchModel'
 
 const INK = '#102a3c'
 const PAPER = '#f9f6ed'
@@ -33,8 +32,7 @@ function StripShape({ x, metal, y = 118, h = 196, ghost = false }: { x: number; 
   )
 }
 
-export function Bench2D({ bench }: { bench: LabBenchApi }) {
-  const { state, inspectId, reading } = bench
+export function Bench2D({ state, inspectId, reading }: BenchPresentationProps) {
   const closed = circuitClosed(state)
   const held = state.held
 

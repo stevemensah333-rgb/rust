@@ -83,6 +83,23 @@ export function seededRngForPair(a: MetalId, b: MetalId): () => number {
   }
 }
 
+/**
+ * The presentation-adapter contract: the single immutable snapshot both the
+ * 3D and flat bench render. Science (the reading, contact states, item
+ * placement) is computed here, in the model layer, never per renderer — a
+ * presentation-only view of {state, inspectId, reading}.
+ */
+export interface BenchPresentationProps {
+  state: BenchState
+  inspectId: BenchItemId | null
+  reading: number | null
+}
+
+/** Builds the adapter snapshot for a bench state. Identical for every tier. */
+export function benchPresentationFor(state: BenchState, inspectId: BenchItemId | null): BenchPresentationProps {
+  return { state, inspectId, reading: benchReading(state) }
+}
+
 /** The circuit's reading in volts, or null when the circuit is open. */
 export function benchReading(state: BenchState): number | null {
   if (!circuitClosed(state)) return null

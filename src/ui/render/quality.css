@@ -1,0 +1,68 @@
+/* The display-quality picker: native radios in pill labels. Presentation
+   only — the chosen tier never changes controls, evidence or readings. */
+
+.render-quality {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.render-quality-label {
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: var(--space-1);
+}
+
+.render-quality-options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+}
+
+.render-quality-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.render-quality-option input {
+  accent-color: var(--action);
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+.render-quality-option:has(input:checked) {
+  background: var(--spray);
+}
+
+.render-quality-option:has(input:focus-visible) {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.render-quality-option:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.render-quality-hint {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
