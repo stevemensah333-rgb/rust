@@ -49,6 +49,10 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
     buffer: Buffer.from(backupText),
   })
   await expect(page.getByText('This replaces all progress on this device with the backup. Continue?')).toBeFocused()
+  // The confirmation previews safe metadata before anything is replaced.
+  await expect(page.getByText(/Profiles: Explorer/)).toBeVisible()
+  await expect(page.getByText(/Backup saved:/)).toBeVisible()
+  await expect(page.getByText(/Compatible with this version of Rust Coast/)).toBeVisible()
   await page.getByRole('button', { name: 'Replace my data' }).click()
   await expect(page.getByRole('status')).toHaveText('Your data is restored.')
   await expect(page.getByRole('status')).toBeFocused()
@@ -122,4 +126,23 @@ test("when the browser won't keep storage, nothing alarms and backup stays easy 
   await page.getByRole('link', { name: 'Your data' }).click()
   await expect(page.getByText('Your browser may clear saved data if the device runs low on space')).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('clearing local data asks first; cancel keeps everything, confirm wipes', async ({ page }) => {
+  await page.goto('/#/data')
+  await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
+  await expect(page.getByText(/Progress autosaves on this device/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Clear local data' }).click()
+  await expect(page.getByText(/This deletes all profiles/)).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: 'Clear local data' })).toBeFocused()
+  await expect(page.locator('.coast-stat').filter({ hasText: 'Student profiles' })).toContainText('1')
+
+  await page.getByRole('button', { name: 'Clear local data' }).click()
+  await page.getByRole('button', { name: 'Clear all data' }).click()
+  await expect(page.getByRole('status')).toHaveText('Local data cleared. A fresh explorer profile has been created.')
+  await expect(page.getByRole('status')).toBeFocused()
+  await expect(page.locator('.coast-stat').filter({ hasText: 'Student profiles' })).toContainText('1')
+  await expect(page.locator('.coast-stat').filter({ hasText: 'Mission records' })).toContainText('0')
 })

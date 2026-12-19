@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { strings } from '../../content/strings'
 import { db } from '../../data/db'
-import { backupFileName, exportBackup, parseBackup, restoreBackup, type BackupFile } from '../../data/backup'
+import {
+  backupFileName,
+  backupPreview,
+  clearAllData,
+  exportBackup,
+  parseBackup,
+  previewDateLabel,
+  previewNamesLabel,
+  restoreBackup,
+  type BackupFile,
+} from '../../data/backup'
 import { readPersistence } from '../../data/persistence'
 import { shouldSuggestInstall } from '../../data/storage'
 import { saveTier } from '../../ui/render/quality'
@@ -15,6 +25,7 @@ interface DataSummary {
   progress: number
   classes: number
   results: number
+  lastSavedAt: number | null
 }
 
 function suggestInstall(): boolean {
@@ -37,6 +48,7 @@ function download(text: string, fileName: string) {
 export function DataScreen({ storage }: { storage: StorageStatus }) {
   const [message, setMessage] = useState('')
   const [pending, setPending] = useState<BackupFile | null>(null)
+  const [pendingClear, setPendingClear] = useState(false)
   const [summary, setSummary] = useState<DataSummary | null>(null)
   const [summaryLoading, setSummaryLoading] = useState(true)
   const [summaryRefresh, setSummaryRefresh] = useState(0)
@@ -51,10 +63,16 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
     }
     let live = true
     setSummaryLoading(true)
-    Promise.all([db.profiles.count(), db.progress.count(), db.classes.count(), db.results.count()])
-      .then(([profiles, progress, classes, results]) => {
+    Promise.all([db.profiles.count(), db.classes.count(), db.results.count(), db.progress.toArray()])
+      .then(([profiles, classes, results, progressRows]) => {
         if (live) {
-          setSummary({ profiles, progress, classes, results })
+          setSummary({
+            profiles,
+            progress: progressRows.length,
+            classes,
+            results,
+            lastSavedAt: progressRows.length ? Math.max(...progressRows.map((r) => r.updatedAt)) : null,
+          })
           setSummaryLoading(false)
         }
       })
@@ -80,10 +98,12 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
     }
   }, [usable])
   const confirmRef = useRef<HTMLParagraphElement>(null)
+  const clearRef = useRef<HTMLParagraphElement>(null)
+  const clearButtonRef = useRef<HTMLButtonElement>(null)
   const statusRef = useRef<HTMLParagraphElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   // Where focus goes once the question closes (its buttons disappear with it).
-  const focusAfterClose = useRef<'status' | 'file' | null>(null)
+  const focusAfterClose = useRef<'status' | 'file' | 'clear' | null>(null)
 
   // Keyboard and screen-reader users land on the question when it opens,
   // and on the result (or back on the file picker) when it closes.
@@ -92,11 +112,16 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
       confirmRef.current?.focus()
       return
     }
+    if (pendingClear) {
+      clearRef.current?.focus()
+      return
+    }
     const target = focusAfterClose.current
     focusAfterClose.current = null
     if (target === 'status') statusRef.current?.focus()
     if (target === 'file') fileRef.current?.focus()
-  }, [pending])
+    if (target === 'clear') clearButtonRef.current?.focus()
+  }, [pending, pendingClear])
 
   async function onBackUp() {
     try {
@@ -147,6 +172,30 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
     setPending(null)
   }
 
+  function onClearRequest() {
+    setPending(null)
+    setPendingClear(true)
+  }
+
+  async function onConfirmClear() {
+    try {
+      await clearAllData()
+      setMessage(t.cleared)
+      setSummaryRefresh((n) => n + 1)
+    } catch {
+      setMessage(t.clearFailed)
+    }
+    focusAfterClose.current = 'status'
+    setPendingClear(false)
+  }
+
+  function onCancelClear() {
+    focusAfterClose.current = 'clear'
+    setPendingClear(false)
+  }
+
+  const preview = pending ? backupPreview(pending) : null
+
   return (
     <PageLayout title={t.title} intro={t.intro} className="data-page">
       {suggestInstall() && <p className="coast-notice">{t.installTip}</p>}
@@ -165,6 +214,11 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
           </dl>
         ) : (
           <p className="coast-notice">{storage === 'pending' || summaryLoading ? t.summaryLoading : t.summaryUnavailable}</p>
+        )}
+        {usable && summary && (
+          <p className="coast-help">
+            {summary.lastSavedAt !== null ? t.autosaved(previewDateLabel(summary.lastSavedAt)) : t.autosaveReady}
+          </p>
         )}
       </section>
 
@@ -186,15 +240,45 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
               aria-label={t.restore}
             />
           </label>
+          <button
+            ref={clearButtonRef}
+            type="button"
+            className="coast-btn coast-btn--quiet"
+            onClick={onClearRequest}
+            disabled={!usable}
+          >
+            {t.clearData}
+          </button>
         </div>
         {pending && (
           <div className="coast-notice" role="group" aria-labelledby="restore-confirm-title">
             <p id="restore-confirm-title" ref={confirmRef} tabIndex={-1}>
               {t.confirm}
             </p>
+            {preview && (
+              <div className="backup-preview">
+                <p>{previewNamesLabel(preview)}</p>
+                <p>{t.previewExported(previewDateLabel(preview.exportedAt))}</p>
+                {preview.lastProgressAt !== null && (
+                  <p>{t.previewLastProgress(previewDateLabel(preview.lastProgressAt))}</p>
+                )}
+                <p>{t.previewCompatible}</p>
+              </div>
+            )}
             <div className="coast-actions">
               <button type="button" className="coast-btn" onClick={onConfirm}>{t.confirmYes}</button>
               <button type="button" className="coast-btn coast-btn--quiet" onClick={onCancel}>{t.cancel}</button>
+            </div>
+          </div>
+        )}
+        {pendingClear && (
+          <div className="coast-notice" role="group" aria-labelledby="clear-confirm-title">
+            <p id="clear-confirm-title" ref={clearRef} tabIndex={-1}>
+              {t.clearConfirm}
+            </p>
+            <div className="coast-actions">
+              <button type="button" className="coast-btn" onClick={() => void onConfirmClear()}>{t.clearYes}</button>
+              <button type="button" className="coast-btn coast-btn--quiet" onClick={onCancelClear}>{t.cancel}</button>
             </div>
           </div>
         )}

@@ -83,6 +83,8 @@ test('load saved progress checks the file, previews it, then restores only on co
     buffer: Buffer.from(readFileSync(await download.path(), 'utf8')),
   })
   await expect(page.getByText(/This backup holds/)).toBeVisible()
+  await expect(page.getByText(/Profiles: Explorer/)).toBeVisible()
+  await expect(page.getByText(/Backup saved:/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Replace with this backup' })).toBeVisible()
   await page.getByRole('button', { name: 'Replace with this backup' }).click()
   await expect(page.locator('p.landing-status')).toContainText('Your saved progress is loaded.')

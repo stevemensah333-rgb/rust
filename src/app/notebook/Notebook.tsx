@@ -198,6 +198,7 @@ export function Notebook({ notebook, onSaveReflection }: Props) {
           {saveState === 'error' && (
             <span role="alert" className="notebook-error">{n.reflectionError}</span>
           )}
+          {saveState === 'idle' && <span className="notebook-autosave-hint">{n.autosaveHint}</span>}
         </div>
       </section>
     </div>
