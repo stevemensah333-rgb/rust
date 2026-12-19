@@ -11,42 +11,75 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
   ])
   expect(download.suggestedFilename()).toMatch(/^rust-coast-backup-\d{4}-\d{2}-\d{2}\.rustcoast$/)
 
-  // Change the explore nickname in the file, so we can see the restore stick.
-  const backup = JSON.parse(readFileSync(await download.path(), 'utf8'))
-  backup.data.profiles[0].nickname = 'Restored Ama'
+  const exploreNickname = () =>
+    page.evaluate(
+      () =>
+        new Promise<string>((resolve, reject) => {
+          const open = indexedDB.open('rust-coast')
+          open.onerror = () => reject(open.error)
+          open.onsuccess = () => {
+            const get = open.result.transaction('profiles').objectStore('profiles').get('explore')
+            get.onsuccess = () => resolve(get.result.nickname)
+            get.onerror = () => reject(get.error)
+          }
+        }),
+    )
+
+  const backupText = readFileSync(await download.path(), 'utf8')
+  const backup = JSON.parse(backupText)
+  const originalNickname = backup.data.profiles[0].nickname as string
+
+  // A v3 backup edited after export fails its checksum: nothing is restored
+  // and the current data is untouched.
+  const tampered = JSON.parse(backupText)
+  tampered.data.profiles[0].nickname = 'Restored Ama'
   await page.getByLabel('Restore from a file').setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(backup)),
+    buffer: Buffer.from(JSON.stringify(tampered)),
   })
-  // Screen-reader users must land on the question, not be left on the file input.
+  await expect(page.getByRole('status')).toContainText('has changed since it was saved')
+  expect(await exploreNickname()).toBe(originalNickname)
+
+  // The pristine file restores: the confirmation question takes focus, and
+  // the result takes it back when the question closes.
+  await page.getByLabel('Restore from a file').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(backupText),
+  })
   await expect(page.getByText('This replaces all progress on this device with the backup. Continue?')).toBeFocused()
   await page.getByRole('button', { name: 'Replace my data' }).click()
   await expect(page.getByRole('status')).toHaveText('Your data is restored.')
-  // The confirm button is gone, so focus must land on the result, not fall back to the page.
   await expect(page.getByRole('status')).toBeFocused()
+
+  // Legacy (v2-shaped) files carry no checksum, so an edited legacy backup
+  // still restores — the pre-v3 contract old files rely on.
+  const legacy = JSON.parse(backupText)
+  legacy.schemaVersion = 2
+  delete legacy.checksum
+  delete legacy.settings
+  for (const table of ['profiles', 'progress', 'classes', 'results'] as const) {
+    for (const row of legacy.data[table]) row.schemaVersion = 2
+  }
+  legacy.data.profiles[0].nickname = 'Restored Ama'
+  await page.getByLabel('Restore from a file').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(legacy)),
+  })
+  await page.getByRole('button', { name: 'Replace my data' }).click()
+  await expect(page.getByRole('status')).toHaveText('Your data is restored.')
 
   await page.reload()
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
-  const nickname = await page.evaluate(
-    () =>
-      new Promise<string>((resolve, reject) => {
-        const open = indexedDB.open('rust-coast')
-        open.onerror = () => reject(open.error)
-        open.onsuccess = () => {
-          const get = open.result.transaction('profiles').objectStore('profiles').get('explore')
-          get.onsuccess = () => resolve(get.result.nickname)
-          get.onerror = () => reject(get.error)
-        }
-      }),
-  )
-  expect(nickname).toBe('Restored Ama')
+  expect(await exploreNickname()).toBe('Restored Ama')
 
   // Cancelling returns focus to the file picker.
   await page.getByLabel('Restore from a file').setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(backup)),
+    buffer: Buffer.from(JSON.stringify(legacy)),
   })
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByLabel('Restore from a file')).toBeFocused()
