@@ -667,3 +667,26 @@ first-screen JS rose 193.7 to 195.6 KB gzipped. Scene counts are asserted
 in `dioramaScene.test.ts`; `e2e/diorama.spec.ts` covers the toggle, keyboard
 navigation, coming-soon announcements, zoom/reset controls, the return to
 the flat map, and axe — branching honestly where headless WebGL is absent.
+
+## 2026-12-19 — Reusable 3D laboratory bench (prototype)
+
+`src/ui/labbench/` adds a fixed-camera close-up virtual bench built from
+reusable procedural parts — beakers with orange electrolyte and tick rings,
+sample strips with top caps, a digital voltmeter with a canvas-texture
+screen and red/black jacks, drooping clip leads with jaws, a battery, and a
+layered coated sample (steel/zinc/paint, stepped at the edge with one
+scratch of rust) — under one BENCH_DIMS size table with cached materials
+(measured: 11 geometries / 42 materials / 79 meshes). It is presented in the
+dev style guide beside a flat SVG bench; both presentations share one set of
+accessible HTML controls (inventory, beaker slots, clip toggles, voltmeter
+observation) driven by the mission bench reducer, with a select-item →
+select-target flow so touch and keyboard never need dragging. Item states
+(selected: lifted with a zinc ring; placed; inspecting) and contact states
+(none/clipped/valid — leads turn zinc-live only on a closed circuit) derive
+from the single BenchState, and placement eases into its socket (the snap),
+instantly under reduced motion. Readings come from the sim's
+voltmeterReading with a pair-seeded RNG: stable per pair, null while the
+circuit is open, nothing invented; the section is labelled prototype. The
+bench ships dev-only for now (style-guide entry, following the PR #13
+pattern); production bundle impact is the labbench strings only
+(first-screen 195.6 to 195.9 KB gzipped). The mission bench is untouched.
