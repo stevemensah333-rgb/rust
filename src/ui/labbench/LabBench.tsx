@@ -1,64 +1,89 @@
-// The reusable laboratory bench, composed: a presentation stage (3D close-up or
-// flat drawing) over one shared set of accessible controls, all driven by the
-// mission bench model. Mount it anywhere a bench is needed:
+// The reusable laboratory bench, composed behind the rendering adapter
+// boundary: one bench state (the pure mission model via useLabBench) is
+// wrapped once into the BenchPresentationProps snapshot, and exactly one
+// presentation adapter renders it at a time — the lazy Three.js close-up or
+// the flat drawing — chosen through the accessible quality settings
+// (2D / Lite 3D / Standard / budget-gated High). Switching tier mounts a
+// fresh presenter and disposes the old one; the bench state, evidence and
+// reading live above the presentations and are untouched by the switch.
 //
-//   <LabBench />            — prototype note hidden (mission-ready)
-//   <LabBench prototype />  — labelled prototype presentation (style guide)
-//
-// The 3D view loads Three.js lazily and falls back to the flat bench, announced
-// once, if WebGL is unavailable. Scene counts are reported as data attributes on
-// the wrapper (data-labbench-geometries/materials/meshes) once built.
-import { lazy, Suspense, useState } from 'react'
-import { CubeIcon } from '@phosphor-icons/react/dist/csr/Cube'
-import { MapTrifoldIcon } from '@phosphor-icons/react/dist/csr/MapTrifold'
+// The tier preference persists (separately from reduced motion). When WebGL
+// is unavailable or its context is lost, presentationFor demotes to the
+// flat view with a visible notice — the HTML controls below never change.
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { strings } from '../../content/strings'
-import { DropletMoment } from '../dropdetail/DropletMoment'
 import { circuitClosed } from '../../mission/bench'
+import { DropletMoment } from '../dropdetail/DropletMoment'
+import {
+  QUALITY_SETTINGS,
+  highPermitted,
+  loadTier,
+  presentationFor,
+  saveTier,
+  type FallbackReason,
+  type QualityTier,
+} from '../render/quality'
+import { QualitySettings } from '../render/QualitySettings'
 import { Bench2D } from './Bench2D'
 import { BenchControls } from './BenchControls'
+import { benchPresentationFor } from './benchModel'
 import { useLabBench } from './useLabBench'
 import type { LabBenchStats } from './labbenchScene'
 import './labbench.css'
 
 const Bench3D = lazy(() => import('./Bench3D').then((m) => ({ default: m.Bench3D })))
 
+/** One-shot WebGL2 probe; the context is released immediately after testing. */
+function probeWebGL2(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2')
+    if (!gl) return false
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function LabBench({ prototype = false }: { prototype?: boolean }) {
   const bench = useLabBench()
-  const [mode, setMode] = useState<'3d' | '2d'>('3d')
-  const [failed, setFailed] = useState(false)
+  const [tier, setTier] = useState<QualityTier>(() => loadTier())
+  const [webglOk] = useState(probeWebGL2)
+  const [failReason, setFailReason] = useState<FallbackReason | null>(null)
   const [stats, setStats] = useState<LabBenchStats | null>(null)
-  const show3d = mode === '3d' && !failed
+
+  const decision = presentationFor(tier, { webglAvailable: webglOk, contextLost: failReason === 'context-lost' })
+  const show3d = decision.presentation === '3d'
+  const presentation = benchPresentationFor(bench.state, bench.inspectId)
+  const rt = strings.render
+
+  useEffect(() => {
+    saveTier(tier)
+  }, [tier])
+
+  const changeTier = (next: QualityTier) => {
+    // Choosing a tier again is the retry after a context loss: remount fresh.
+    setFailReason(null)
+    setTier(next)
+  }
 
   return (
     <div
       className="labbench"
       data-labbench-view={show3d ? '3d' : '2d'}
+      data-labbench-quality={tier}
       data-labbench-geometries={stats?.geometries}
       data-labbench-materials={stats?.materials}
       data-labbench-meshes={stats?.meshes}
     >
       <div className="labbench-toolbar">
-        <div className="labbench-mode-toggle" role="group" aria-label={strings.labbench.modeLabel}>
-          <button
-            type="button"
-            className="labbench-mode-btn"
-            aria-pressed={show3d}
-            disabled={failed || undefined}
-            title={failed ? strings.labbench.fallbackNotice : undefined}
-            onClick={() => setMode('3d')}
-          >
-            <CubeIcon aria-hidden="true" size={16} /> {strings.labbench.use3d}
-          </button>
-          <button type="button" className="labbench-mode-btn" aria-pressed={!show3d} onClick={() => setMode('2d')}>
-            <MapTrifoldIcon aria-hidden="true" size={16} /> {strings.labbench.use2d}
-          </button>
-        </div>
+        <QualitySettings tier={tier} onChange={changeTier} highPermitted={tier === 'high' || highPermitted(stats)} />
         {prototype && <p className="labbench-prototype">{strings.labbench.prototype}</p>}
       </div>
 
-      {failed && (
+      {decision.reason && (
         <p className="labbench-fallback" role="status">
-          {strings.labbench.fallbackNotice}
+          {decision.reason === 'context-lost' ? rt.contextLost : rt.webglUnavailable}
         </p>
       )}
 
@@ -66,15 +91,15 @@ export function LabBench({ prototype = false }: { prototype?: boolean }) {
         {show3d ? (
           <Suspense fallback={<div className="labbench-loading" role="status">{strings.labbench.loading3d}</div>}>
             <Bench3D
-              state={bench.state}
-              inspectId={bench.inspectId}
-              reading={bench.reading}
-              onFail={() => setFailed(true)}
+              key={tier}
+              {...presentation}
+              quality={QUALITY_SETTINGS[tier]}
+              onFail={(reason) => setFailReason(reason)}
               onStats={setStats}
             />
           </Suspense>
         ) : (
-          <Bench2D bench={bench} />
+          <Bench2D {...presentation} />
         )}
       </div>
 

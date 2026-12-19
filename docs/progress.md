@@ -764,3 +764,38 @@ trap now cycles through all its controls so Pause/Skip are keyboard
 reachable; Escape, focus return to the drop, and the reduced-motion fade
 are unchanged. The inline expanding-drop version remains on the reusable
 LabBench for other labs to adopt.
+
+## 2026-12-19 — Rendering adapter boundary and quality tiers
+
+`src/ui/render/quality.ts` is the pure boundary domain: simulation and
+experiment state stay in their pure modules, and presentations consume the
+same snapshots and actions. A quality tier changes only presentation cost:
+2D (flat), Lite 3D (DPR cap 1, no shadows), Standard 3D (DPR cap 2, 1024px
+shadows, antialiasing; the conservative default), and High 3D (2048px
+shadows) which stays locked in the UI until a measured Standard scene
+reports stats inside the shared budget (16 geometries / 48 materials /
+120 meshes). The picker (`QualitySettings`) is a native radio fieldset;
+the choice persists in localStorage under its own key, separate from the
+reduced-motion media query, and loading/saving never throws.
+
+The reusable LabBench is the first full adopter. Both bench presentations
+now consume the one `BenchPresentationProps` snapshot built by
+`benchPresentationFor` (state + inspectId + the model-derived reading) —
+Bench2D no longer takes the whole hook API, and neither renderer computes
+science. Exactly one scene is mounted at a time; switching tier remounts
+the lazy 3D presenter with the new settings and disposes the old renderer
+(including forceContextLoss), while bench state, evidence and readings
+live above the presentations and are untouched. Bench3D now renders on
+demand (frames only while the snapshot changed recently, the selection
+ring pulses, or a resize/restore forces one; idle frames are skipped),
+keeps its hidden/off-screen pauses, and handles context loss: the canvas
+event prevents default, reports up, and `presentationFor` demotes to the
+flat bench with a visible notice — re-choosing a tier retries. WebGL
+absence is probed the same way. No scientific feature depends on tier.
+
+Checks: 11 quality-domain tests (settings/caps, presentation decision
+matrix incl. context-lost and no-WebGL, High budget gate, hostile-storage
+persistence) and 9 renderer-parity tests (snapshot identity, placements
+and contacts agreeing between the model and the 3D builder, reading
+identical across tiers and fallbacks). Production cost: strings + the
+picker in the style-guide bundle only (first-screen 197.1 → 197.2 KB gz).

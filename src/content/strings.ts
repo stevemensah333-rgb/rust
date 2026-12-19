@@ -183,6 +183,21 @@ export const strings = {
     diagramLabel: (anode: string, cathode: string) =>
       `Diagram of a galvanic cell. ${anode} (the anode) on the left and ${cathode} (the cathode) on the right stand in electrolyte and are joined by a wire above: electrons flow through the wire from anode to cathode, while positive ions move through the electrolyte towards the cathode and negative ions towards the anode.`,
   },
+  render: {
+    // The rendering adapter boundary's quality settings. A tier changes only
+    // presentation cost (pixels, shadows) — never the science, the controls,
+    // the evidence or the assessment, which are identical in every tier.
+    label: 'Display quality',
+    tier2d: '2D (flat)',
+    tierLite: 'Lite 3D',
+    tierStandard: 'Standard 3D',
+    tierHigh: 'High 3D',
+    highLocked: 'High unlocks after a Standard scene runs within the performance budget.',
+    contextLost:
+      'The 3D view lost its graphics context, so the flat view is shown instead. Your experiment is unchanged.',
+    webglUnavailable:
+      '3D is not available here (WebGL unavailable), so the flat view is shown instead. Your experiment is unchanged.',
+  },
   beingBuilt: {
     title: (name: string) => `The ${name.toLowerCase()}`,
     building: 'This mission is being built. Check back soon.',

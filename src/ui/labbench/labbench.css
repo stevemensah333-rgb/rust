@@ -16,40 +16,6 @@
   gap: 8px 16px;
 }
 
-.labbench-mode-toggle {
-  display: inline-flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1.5px solid var(--line-strong);
-}
-
-.labbench-mode-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.labbench-mode-btn[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.labbench-mode-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .labbench-prototype {
   margin: 0;
   max-width: 34rem;
@@ -173,8 +139,7 @@
 .labbench-item:focus-visible,
 .labbench-slot:focus-visible,
 .labbench-clip:focus-visible,
-.labbench-reset:focus-visible,
-.labbench-mode-btn:focus-visible {
+.labbench-reset:focus-visible {
   outline: var(--focus-width, 3px) solid var(--focus, #14507b);
   outline-offset: 2px;
 }
