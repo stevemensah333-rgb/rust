@@ -1,0 +1,921 @@
+// The scientific experiment session domain: one learner's run through one
+// official experiment, as pure TypeScript with no rendering and no storage
+// access (the boundary every src/sim file keeps). Definitions come from
+// typed content (src/content/experimentDefs.ts); this file owns the state
+// machine, the apparatus validity rules, the observation derivations and the
+// checkpoint format sessions are saved with.
+//
+// Principles the tests lock in:
+// - Deterministic: no clock, no randomness. The same definition, apparatus
+//   and actions always produce the same readings and checkpoints.
+// - Sourced: every numeric reading is computed by existing sim functions
+//   from src/content/simulation.ts values, and carries that value's source
+//   (and placeholder flag) as provenance. No rate is invented here.
+// - Honest gaps: a disconnected circuit, a missing specimen, no electrolyte,
+//   a below-threshold gap and an unconfirmed pair are distinct unavailable
+//   states — never a reading of 0. A true 0 (same metal both sides) is a
+//   reading, and stays distinguishable from all of those.
+// - Separate challenges: application challenges (missions) are linked from
+//   definitions as content only. Nothing here reads or writes mission state.
+import { simulation } from '../content/simulation'
+import type {
+  ApparatusVariableDef,
+  EnvironmentKind,
+  ExperimentDefinition,
+  MetalId,
+  ObservationChannelDef,
+  PredictionGrading,
+  SimulationValues,
+} from '../content/types'
+import { hasElectrolyte, selfCorrosionRate, type Environment } from './environment'
+import { galvanicCouple, isUnconfirmedPair } from './potentials'
+import { nominal } from './values'
+
+export type ApparatusValue = string | number | boolean
+
+export type ExperimentPhase = 'setup' | 'predict' | 'run' | 'observe' | 'explain' | 'complete'
+
+/** Why a channel has no reading. Always distinct from a reading of 0. */
+export type UnavailableReason =
+  | 'missing-apparatus'
+  | 'disconnected'
+  | 'no-electrolyte'
+  | 'below-threshold'
+  | 'unconfirmed'
+  | 'invalid'
+
+export interface ObservationProvenance {
+  kind: 'sourced-model' | 'learner-recorded' | 'fixture'
+  source: string
+  placeholder: boolean
+}
+
+export type Observation =
+  | {
+      status: 'reading'
+      channelId: string
+      value: number | string
+      unit: string
+      /** Source range of the reading, where the sourced value is a range. */
+      range?: [number, number]
+      anode?: MetalId | null
+      cathode?: MetalId | null
+      provenance: ObservationProvenance
+    }
+  | {
+      status: 'unavailable'
+      channelId: string
+      reason: UnavailableReason
+      unit: string
+      provenance: ObservationProvenance
+    }
+
+/** A frozen copy of one derived observation, kept in an evidence checkpoint. */
+export interface ObservationSummary {
+  channelId: string
+  status: 'reading' | 'unavailable'
+  value: number | string | null
+  unit: string
+  reason: UnavailableReason | null
+  source: string
+  placeholder: boolean
+}
+
+export interface PredictionRecord {
+  questionId: string
+  choiceId: string
+  grade: 'right' | 'wrong' | 'ungraded'
+  attempt: number
+}
+
+/** An observation the learner recorded (for learner-recorded channels). Stored, never measured by the domain. */
+export interface LearnerObservation {
+  channelId: string
+  attempt: number
+  text: string
+  value: number | null
+  unit: string
+}
+
+/** One immutable entry in the session's evidence trail. */
+export interface EvidenceCheckpoint {
+  seq: number
+  attempt: number
+  phase: ExperimentPhase
+  kind: 'trial' | 'explanation' | 'completion'
+  observations: ObservationSummary[]
+}
+
+export interface ExperimentSessionState {
+  experimentId: string
+  phase: ExperimentPhase
+  attempt: number
+  apparatus: Record<string, ApparatusValue>
+  /** This attempt's prediction, graded when the trial runs; null before predicting. */
+  prediction: PredictionRecord | null
+  /** Every graded prediction across attempts; the first entry is the first attempt's. */
+  predictionHistory: PredictionRecord[]
+  /** Derived observations frozen when the trial ran; null until then. */
+  observations: Observation[] | null
+  learnerObservations: LearnerObservation[]
+  explainIndex: number
+  explainFirstTry: boolean[]
+  explainDone: boolean
+  hint: string | null
+  checkpoints: EvidenceCheckpoint[]
+}
+
+export type ExperimentAction =
+  /** Sets (or with null, clears) one apparatus variable. Setup phase only. */
+  | { type: 'setVariable'; id: string; value: ApparatusValue | null }
+  | { type: 'next' }
+  | { type: 'predict'; choiceId: string }
+  | { type: 'recordObservation'; channelId: string; text: string; value?: number | null }
+  | { type: 'answerExplain'; choiceId: string }
+  /** New attempt: apparatus resets, evidence trail and first-try records are kept. */
+  | { type: 'retry' }
+  /** Fresh session, records included (for example after a damaged save). */
+  | { type: 'restart' }
+
+const METALS: readonly MetalId[] = ['Mg', 'Al', 'Zn', 'Sn', 'Pb', 'Cu', 'Fe']
+const ENVIRONMENTS: readonly EnvironmentKind[] = ['dryAir', 'soil', 'freshWater', 'seawater', 'splash']
+const PHASES: readonly ExperimentPhase[] = ['setup', 'predict', 'run', 'observe', 'explain', 'complete']
+
+const isMetal = (v: unknown): v is MetalId => typeof v === 'string' && (METALS as readonly string[]).includes(v)
+const isEnvironment = (v: unknown): v is EnvironmentKind =>
+  typeof v === 'string' && (ENVIRONMENTS as readonly string[]).includes(v)
+
+export function initialExperimentState(def: ExperimentDefinition): ExperimentSessionState {
+  return {
+    experimentId: def.experimentId,
+    phase: 'setup',
+    attempt: 1,
+    apparatus: {},
+    prediction: null,
+    predictionHistory: [],
+    observations: null,
+    learnerObservations: [],
+    explainIndex: 0,
+    explainFirstTry: def.explanation.map(() => true),
+    explainDone: def.explanation.length === 0,
+    hint: null,
+    checkpoints: [],
+  }
+}
+
+function variableDef(def: ExperimentDefinition, id: string): ApparatusVariableDef | undefined {
+  return def.variables.find((v) => v.id === id)
+}
+
+/** Whether a value fits a variable's kind, options and bounds. */
+export function validValue(varDef: ApparatusVariableDef, value: unknown): boolean {
+  switch (varDef.kind) {
+    case 'metal':
+      return isMetal(value) && (varDef.options === undefined || varDef.options.includes(value))
+    case 'environment':
+      return isEnvironment(value) && (varDef.options === undefined || varDef.options.includes(value))
+    case 'option':
+      return typeof value === 'string' && (varDef.options === undefined || varDef.options.includes(value))
+    case 'boolean':
+      return typeof value === 'boolean'
+    case 'temperature':
+      return (
+        typeof value === 'number' &&
+        Number.isFinite(value) &&
+        (varDef.min === undefined || value >= varDef.min) &&
+        (varDef.max === undefined || value <= varDef.max)
+      )
+  }
+}
+
+export interface ApparatusStatus {
+  ready: boolean
+  /** Stable problem codes in definition order: `missing:<id>`, `invalid:<id>`, `inapplicable:<id>`. */
+  problems: string[]
+}
+
+/**
+ * Whether the apparatus can run a trial. A variable that `requires` another
+ * variable's value is only required while that requirement holds; set while
+ * it does not, it is reported inapplicable rather than silently kept.
+ */
+export function apparatusStatus(def: ExperimentDefinition, apparatus: Record<string, ApparatusValue>): ApparatusStatus {
+  const problems: string[] = []
+  for (const v of def.variables) {
+    const applicable = v.requires === undefined || apparatus[v.requires.varId] === v.requires.equals
+    const set = v.id in apparatus
+    if (set && !applicable) problems.push(`inapplicable:${v.id}`)
+    else if (set && !validValue(v, apparatus[v.id])) problems.push(`invalid:${v.id}`)
+    else if (!set && applicable && v.required) problems.push(`missing:${v.id}`)
+  }
+  return { ready: problems.length === 0, problems }
+}
+
+// -- Derivations -------------------------------------------------------------
+// Each derivation reads the variables its channel lists, by variable kind:
+// metals in listed order, then the boolean, the environment, the options in
+// listed order, and the temperature. Definitions name their own ids; nothing
+// here hardcodes an experiment's variable names.
+
+interface Reads {
+  metals: (MetalId | null)[]
+  connected: boolean | null
+  environment: EnvironmentKind | null
+  options: (string | null)[]
+  temperatureC: number | null
+}
+
+function readsOf(def: ExperimentDefinition, apparatus: Record<string, ApparatusValue>, channel: ObservationChannelDef): Reads {
+  const vars = channel.reads.map((id) => variableDef(def, id))
+  const valueOf = (kind: ApparatusVariableDef['kind']) =>
+    channel.reads.filter((_id, i) => vars[i]?.kind === kind).map((id) => apparatus[id])
+  const metals = valueOf('metal').map((v) => (isMetal(v) ? v : null))
+  const envRaw = valueOf('environment')[0]
+  const boolRaw = valueOf('boolean')[0]
+  const tempRaw = valueOf('temperature')[0]
+  return {
+    metals,
+    connected: typeof boolRaw === 'boolean' ? boolRaw : null,
+    environment: isEnvironment(envRaw) ? envRaw : null,
+    options: valueOf('option').map((v) => (typeof v === 'string' ? v : null)),
+    temperatureC: typeof tempRaw === 'number' && Number.isFinite(tempRaw) ? tempRaw : null,
+  }
+}
+
+function unavailable(channel: ObservationChannelDef, reason: UnavailableReason, provenance: ObservationProvenance): Observation {
+  return { status: 'unavailable', channelId: channel.id, reason, unit: channel.unit, provenance }
+}
+
+function reading(
+  channel: ObservationChannelDef,
+  value: number | string,
+  provenance: ObservationProvenance,
+  extra?: { range?: [number, number]; anode?: MetalId | null; cathode?: MetalId | null },
+): Observation {
+  return { status: 'reading', channelId: channel.id, value, unit: channel.unit, ...extra, provenance }
+}
+
+/** Provenance for qualitative derivations: the channel's own traceability line. */
+function channelProvenance(channel: ObservationChannelDef): ObservationProvenance {
+  return {
+    kind: channel.source.startsWith('FIXTURE') ? 'fixture' : 'sourced-model',
+    source: channel.source,
+    placeholder: false,
+  }
+}
+
+/** Provenance taken live from simulation values, placeholder flags included. */
+function sourcedProvenance(parts: { source: string; placeholder?: boolean }[]): ObservationProvenance {
+  return {
+    kind: 'sourced-model',
+    source: parts.map((p) => p.source).join('; '),
+    placeholder: parts.some((p) => p.placeholder === true),
+  }
+}
+
+function derivePotentialDifference(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+): Observation {
+  const r = readsOf(def, apparatus, channel)
+  const [a, b] = r.metals
+  if (!a || !b) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  // An electrolyte variable, when the channel reads one, must be present and conducting.
+  const envVarId = channel.reads.find((id) => variableDef(def, id)?.kind === 'environment')
+  if (envVarId !== undefined) {
+    if (r.environment === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+    if (!hasElectrolyte({ kind: r.environment, temperatureC: 25 }, values)) {
+      return unavailable(channel, 'no-electrolyte', sourcedProvenance([values.noElectrolyteIn]))
+    }
+  }
+  if (r.connected !== true) return unavailable(channel, 'disconnected', channelProvenance(channel))
+  const couple = galvanicCouple(a, b, values)
+  return reading(channel, couple.nominalV, sourcedProvenance([values.potentialsV[a], values.potentialsV[b]]), {
+    range: couple.rangeV,
+  })
+}
+
+function deriveGalvanicRoles(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+): Observation {
+  const r = readsOf(def, apparatus, channel)
+  const [a, b] = r.metals
+  if (!a || !b) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  const envVarId = channel.reads.find((id) => variableDef(def, id)?.kind === 'environment')
+  if (envVarId !== undefined) {
+    if (r.environment === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+    if (!hasElectrolyte({ kind: r.environment, temperatureC: 25 }, values)) {
+      return unavailable(channel, 'no-electrolyte', sourcedProvenance([values.noElectrolyteIn]))
+    }
+  }
+  if (r.connected !== true) return unavailable(channel, 'disconnected', channelProvenance(channel))
+  const provenance = sourcedProvenance([values.potentialsV[a], values.potentialsV[b]])
+  // Sources disagreeing on the order outranks the threshold: we will not name an anode the sources dispute.
+  if (isUnconfirmedPair(a, b, values)) return unavailable(channel, 'unconfirmed', provenance)
+  const couple = galvanicCouple(a, b, values)
+  if (couple.anode === null) return unavailable(channel, 'below-threshold', provenance)
+  return reading(channel, couple.anode, provenance, { anode: couple.anode, cathode: couple.cathode })
+}
+
+function deriveSelfCorrosionRate(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+): Observation {
+  const r = readsOf(def, apparatus, channel)
+  const metal = r.metals[0] ?? null
+  if (!metal || r.environment === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  const temperatureC = r.temperatureC ?? values.temperature.referenceC.value
+  if (temperatureC < values.temperature.minC.value || temperatureC > values.temperature.maxC.value) {
+    return unavailable(channel, 'invalid', sourcedProvenance([values.temperature.minC, values.temperature.maxC]))
+  }
+  const env: Environment = { kind: r.environment, temperatureC }
+  const rate = values.environmentRateUmPerYear[r.environment]
+  return reading(
+    channel,
+    selfCorrosionRate(metal, env, values),
+    sourcedProvenance([values.dryAirRateUmPerYear[metal], rate, values.temperature.referenceC]),
+  )
+}
+
+/** The displacement expectation for a specimen against copper: 'yes' | 'no' | null when unconfirmed. */
+export function displacementExpectation(metal: MetalId, values: SimulationValues = simulation): 'yes' | 'no' | null {
+  if (metal === 'Cu') return 'no'
+  if (isUnconfirmedPair(metal, 'Cu', values)) return null
+  return nominal(values.potentialsV[metal]) < nominal(values.potentialsV.Cu) ? 'yes' : 'no'
+}
+
+function deriveDisplacement(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+): Observation {
+  const r = readsOf(def, apparatus, channel)
+  const metal = r.metals[0] ?? null
+  if (!metal) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  const provenance = sourcedProvenance([values.potentialsV[metal], values.potentialsV.Cu])
+  if (metal === 'Cu') return reading(channel, 'no-displacement', provenance)
+  if (isUnconfirmedPair(metal, 'Cu', values)) return unavailable(channel, 'unconfirmed', provenance)
+  return reading(channel, displacementExpectation(metal, values) === 'yes' ? 'displacement-expected' : 'no-displacement-expected', provenance)
+}
+
+function deriveElectrolytePresence(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+): Observation {
+  const r = readsOf(def, apparatus, channel)
+  if (r.environment === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  return reading(channel, hasElectrolyte({ kind: r.environment, temperatureC: 25 }, values) ? 'present' : 'absent', channelProvenance(channel))
+}
+
+function deriveCoatingBarrier(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+): Observation {
+  const r = readsOf(def, apparatus, channel)
+  const [coating, coatingState] = r.options
+  if (coating === null || coating === undefined) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  if (coating === 'none') return reading(channel, 'no-barrier', channelProvenance(channel))
+  if (coating !== 'polymer') return unavailable(channel, 'invalid', channelProvenance(channel))
+  if (coatingState === null || coatingState === undefined) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  if (coatingState === 'intact') return reading(channel, 'barrier-intact', channelProvenance(channel))
+  if (coatingState !== 'scratched') return unavailable(channel, 'invalid', channelProvenance(channel))
+  if (r.environment === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  if (!hasElectrolyte({ kind: r.environment, temperatureC: 25 }, values)) {
+    return unavailable(channel, 'no-electrolyte', sourcedProvenance([values.noElectrolyteIn]))
+  }
+  return reading(channel, 'metal-exposed', channelProvenance(channel))
+}
+
+function deriveTarnishReversal(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+): Observation {
+  const r = readsOf(def, apparatus, channel)
+  const metal = r.metals[0] ?? null
+  if (r.connected !== true || metal === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  if (r.environment === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  if (!hasElectrolyte({ kind: r.environment, temperatureC: 25 }, values)) {
+    return unavailable(channel, 'no-electrolyte', sourcedProvenance([values.noElectrolyteIn]))
+  }
+  return reading(channel, metal === 'Al' ? 'reversal-expected' : 'no-reversal-expected', channelProvenance(channel))
+}
+
+function derivePlatingCircuit(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+): Observation {
+  void values
+  const r = readsOf(def, apparatus, channel)
+  if (r.metals.some((m) => m === null)) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  const polarity = r.options[0] ?? null
+  if (polarity === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  if (r.connected !== true) return unavailable(channel, 'disconnected', channelProvenance(channel))
+  // The electrode is the first metal the channel reads (electrodeMetal before substrateMetal in the def).
+  const electrode = r.metals[0]
+  if (electrode !== 'Zn') return reading(channel, 'no-deposition-expected', channelProvenance(channel))
+  if (polarity === 'penny-negative') return reading(channel, 'deposition-expected', channelProvenance(channel))
+  if (polarity === 'penny-positive') return reading(channel, 'deposition-at-electrode-expected', channelProvenance(channel))
+  return unavailable(channel, 'invalid', channelProvenance(channel))
+}
+
+/** Derives one channel's observation from the apparatus. Learner-recorded channels are never derived. */
+export function deriveChannel(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues = simulation,
+): Observation {
+  switch (channel.derivation) {
+    case 'potential-difference':
+      return derivePotentialDifference(def, apparatus, channel, values)
+    case 'galvanic-roles':
+      return deriveGalvanicRoles(def, apparatus, channel, values)
+    case 'self-corrosion-rate':
+      return deriveSelfCorrosionRate(def, apparatus, channel, values)
+    case 'displacement-expectation':
+      return deriveDisplacement(def, apparatus, channel, values)
+    case 'electrolyte-presence':
+      return deriveElectrolytePresence(def, apparatus, channel, values)
+    case 'coating-barrier':
+      return deriveCoatingBarrier(def, apparatus, channel, values)
+    case 'tarnish-reversal-expectation':
+      return deriveTarnishReversal(def, apparatus, channel, values)
+    case 'plating-circuit':
+      return derivePlatingCircuit(def, apparatus, channel, values)
+    case 'learner-recorded':
+      return unavailable(channel, 'invalid', {
+        kind: channel.source.startsWith('FIXTURE') ? 'fixture' : 'learner-recorded',
+        source: channel.source,
+        placeholder: false,
+      })
+  }
+}
+
+/** Every derived channel's observation, in definition order. Learner-recorded channels are excluded. */
+export function deriveAllObservations(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  values: SimulationValues = simulation,
+): Observation[] {
+  return def.channels
+    .filter((c) => c.derivation !== 'learner-recorded')
+    .map((c) => deriveChannel(def, apparatus, c, values))
+}
+
+// -- Prediction grading --------------------------------------------------------
+
+function metalVarValue(def: ExperimentDefinition, apparatus: Record<string, ApparatusValue>, varId: string): MetalId | null {
+  if (variableDef(def, varId)?.kind !== 'metal') return null
+  const v = apparatus[varId]
+  return isMetal(v) ? v : null
+}
+
+function gradeByRule(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  choiceId: string,
+  grading: PredictionGrading,
+  values: SimulationValues,
+): 'right' | 'wrong' | 'ungraded' {
+  switch (grading.kind) {
+    case 'not-graded':
+      return 'ungraded'
+    case 'galvanic-anode': {
+      const a = metalVarValue(def, apparatus, grading.metalVars[0])
+      const b = metalVarValue(def, apparatus, grading.metalVars[1])
+      if (!a || !b || a === b || isUnconfirmedPair(a, b, values)) return 'ungraded'
+      const { anode } = galvanicCouple(a, b, values)
+      if (anode === null) return 'ungraded'
+      if (choiceId === 'A') return a === anode ? 'right' : 'wrong'
+      if (choiceId === 'B') return b === anode ? 'right' : 'wrong'
+      return 'ungraded'
+    }
+    case 'fastest-environment': {
+      const metal = metalVarValue(def, apparatus, grading.metalVar)
+      if (!metal) return 'ungraded'
+      const env: Environment = { kind: 'dryAir', temperatureC: values.temperature.referenceC.value }
+      const rates = def.prediction.choices
+        .filter((c) => isEnvironment(c.id))
+        .map((c) => ({ id: c.id, rate: selfCorrosionRate(metal, { ...env, kind: c.id as EnvironmentKind }, values) }))
+      if (rates.length === 0) return 'ungraded'
+      const max = Math.max(...rates.map((r) => r.rate))
+      const fastest = rates.filter((r) => r.rate === max)
+      if (fastest.length !== 1) return 'ungraded'
+      return choiceId === fastest[0]!.id ? 'right' : 'wrong'
+    }
+    case 'displacement': {
+      const metal = metalVarValue(def, apparatus, grading.metalVar)
+      if (!metal) return 'ungraded'
+      const expected = displacementExpectation(metal, values)
+      if (expected === null) return 'ungraded'
+      return choiceId === expected ? 'right' : 'wrong'
+    }
+    case 'channel-value': {
+      const channel = def.channels.find((c) => c.id === grading.channelId)
+      if (!channel) return 'ungraded'
+      const obs = deriveChannel(def, apparatus, channel, values)
+      if (obs.status !== 'reading' || typeof obs.value !== 'string') return 'ungraded'
+      return obs.value === choiceId ? 'right' : 'wrong'
+    }
+  }
+}
+
+// -- Evidence checkpoints ------------------------------------------------------
+
+function summarize(observations: Observation[]): ObservationSummary[] {
+  return observations.map((o) =>
+    o.status === 'reading'
+      ? {
+          channelId: o.channelId,
+          status: o.status,
+          value: o.value,
+          unit: o.unit,
+          reason: null,
+          source: o.provenance.source,
+          placeholder: o.provenance.placeholder,
+        }
+      : {
+          channelId: o.channelId,
+          status: o.status,
+          value: null,
+          unit: o.unit,
+          reason: o.reason,
+          source: o.provenance.source,
+          placeholder: o.provenance.placeholder,
+        },
+  )
+}
+
+function appendCheckpoint(
+  state: ExperimentSessionState,
+  kind: EvidenceCheckpoint['kind'],
+  phase: ExperimentPhase,
+): EvidenceCheckpoint[] {
+  return [
+    ...state.checkpoints,
+    {
+      seq: state.checkpoints.length + 1,
+      attempt: state.attempt,
+      phase,
+      kind,
+      observations: summarize(state.observations ?? []),
+    },
+  ]
+}
+
+// -- The session reducer --------------------------------------------------------
+
+function runTrial(state: ExperimentSessionState, def: ExperimentDefinition, values: SimulationValues): ExperimentSessionState {
+  if (state.prediction === null) return state
+  const grade = gradeByRule(def, state.apparatus, state.prediction.choiceId, def.prediction.grading, values)
+  const graded: PredictionRecord = { ...state.prediction, grade }
+  const observations = deriveAllObservations(def, state.apparatus, values)
+  const withTrial: ExperimentSessionState = {
+    ...state,
+    phase: 'run',
+    prediction: graded,
+    predictionHistory: [...state.predictionHistory, graded],
+    observations,
+  }
+  return { ...withTrial, checkpoints: appendCheckpoint(withTrial, 'trial', 'run') }
+}
+
+function completeSession(state: ExperimentSessionState): ExperimentSessionState {
+  return { ...state, phase: 'complete', hint: null, checkpoints: appendCheckpoint(state, 'completion', 'complete') }
+}
+
+function next(state: ExperimentSessionState, def: ExperimentDefinition, values: SimulationValues): ExperimentSessionState {
+  switch (state.phase) {
+    case 'setup':
+      return apparatusStatus(def, state.apparatus).ready ? { ...state, phase: 'predict' } : state
+    case 'predict':
+      return runTrial(state, def, values)
+    case 'run':
+      return { ...state, phase: 'observe' }
+    case 'observe': {
+      if (state.explainDone) return completeSession(state)
+      return { ...state, phase: 'explain' }
+    }
+    default:
+      return state
+  }
+}
+
+function answerExplain(state: ExperimentSessionState, choiceId: string, def: ExperimentDefinition): ExperimentSessionState {
+  const item = def.explanation[state.explainIndex]
+  if (!item || !item.choices.some((c) => c.id === choiceId)) return state
+  if (choiceId !== item.correctChoiceId) {
+    return {
+      ...state,
+      hint: item.hint,
+      explainFirstTry: state.explainFirstTry.map((ok, i) => (i === state.explainIndex ? false : ok)),
+    }
+  }
+  const last = state.explainIndex + 1 >= def.explanation.length
+  if (!last) return { ...state, hint: null, explainIndex: state.explainIndex + 1 }
+  const explained: ExperimentSessionState = { ...state, hint: null, explainDone: true }
+  const withExplanation: ExperimentSessionState = {
+    ...explained,
+    checkpoints: appendCheckpoint(explained, 'explanation', 'explain'),
+  }
+  return completeSession(withExplanation)
+}
+
+export function experimentReducer(
+  state: ExperimentSessionState,
+  action: ExperimentAction,
+  def: ExperimentDefinition,
+  values: SimulationValues = simulation,
+): ExperimentSessionState {
+  switch (action.type) {
+    case 'setVariable': {
+      if (state.phase !== 'setup') return state
+      const varDef = variableDef(def, action.id)
+      if (!varDef) return state
+      if (action.value === null) {
+        if (!(action.id in state.apparatus)) return state
+        const apparatus = { ...state.apparatus }
+        delete apparatus[action.id]
+        return { ...state, apparatus }
+      }
+      if (!validValue(varDef, action.value)) return state
+      return { ...state, apparatus: { ...state.apparatus, [action.id]: action.value } }
+    }
+    case 'next':
+      return next(state, def, values)
+    case 'predict': {
+      if (state.phase !== 'predict') return state
+      if (!def.prediction.choices.some((c) => c.id === action.choiceId)) return state
+      return {
+        ...state,
+        prediction: { questionId: def.prediction.id, choiceId: action.choiceId, grade: 'ungraded', attempt: state.attempt },
+      }
+    }
+    case 'recordObservation': {
+      if (state.phase !== 'run' && state.phase !== 'observe') return state
+      const channel = def.channels.find((c) => c.id === action.channelId)
+      if (!channel || channel.derivation !== 'learner-recorded') return state
+      if (action.text.trim() === '') return state
+      const value = action.value ?? null
+      if (value !== null && !Number.isFinite(value)) return state
+      return {
+        ...state,
+        learnerObservations: [
+          ...state.learnerObservations,
+          { channelId: channel.id, attempt: state.attempt, text: action.text, value, unit: channel.unit },
+        ],
+      }
+    }
+    case 'answerExplain':
+      return state.phase === 'explain' ? answerExplain(state, action.choiceId, def) : state
+    case 'retry': {
+      if (state.phase === 'setup' || state.phase === 'predict') return state
+      return {
+        ...state,
+        phase: 'setup',
+        attempt: state.attempt + 1,
+        apparatus: {},
+        prediction: null,
+        observations: null,
+        explainIndex: 0,
+        hint: null,
+      }
+    }
+    case 'restart':
+      return initialExperimentState(def)
+  }
+}
+
+export interface ExperimentCompletion {
+  attempts: number
+  /** The first attempt's graded prediction, or null when no trial has run. */
+  predictionFirstTry: PredictionRecord | null
+  predictionFirstTryRight: boolean
+  explanationFirstTryAll: boolean
+  evidenceCheckpoints: number
+  learnerObservations: number
+}
+
+/** The completion record for a finished session; null until the session completes. */
+export function completionSummary(def: ExperimentDefinition, state: ExperimentSessionState): ExperimentCompletion | null {
+  void def
+  if (state.phase !== 'complete') return null
+  const first = state.predictionHistory[0] ?? null
+  return {
+    attempts: state.attempt,
+    predictionFirstTry: first,
+    predictionFirstTryRight: first?.grade === 'right',
+    explanationFirstTryAll: state.explainDone && state.explainFirstTry.every(Boolean),
+    evidenceCheckpoints: state.checkpoints.length,
+    learnerObservations: state.learnerObservations.length,
+  }
+}
+
+// -- Checkpoint format: serialise, validate, migrate ---------------------------
+// v2 (current): the full session state, evidence checkpoints included.
+// v1 (fixture only, created for migration tests — it never shipped): the same
+// state without predictionHistory, learnerObservations or checkpoints.
+// Anything else, or any state that fails validation, loads as damaged (null)
+// rather than being guessed at.
+
+export const SESSION_CHECKPOINT_VERSION = 2
+
+export interface ExperimentSessionCheckpoint {
+  version: 2
+  experimentId: string
+  state: ExperimentSessionState
+}
+
+export function toSessionCheckpoint(state: ExperimentSessionState): ExperimentSessionCheckpoint {
+  return { version: 2, experimentId: state.experimentId, state: JSON.parse(JSON.stringify(state)) as ExperimentSessionState }
+}
+
+type Obj = Record<string, unknown>
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isStr = (v: unknown): v is string => typeof v === 'string'
+
+function validPredictionRecord(p: unknown, def: ExperimentDefinition): p is PredictionRecord {
+  return (
+    isObj(p) &&
+    p.questionId === def.prediction.id &&
+    isStr(p.choiceId) &&
+    def.prediction.choices.some((c) => c.id === p.choiceId) &&
+    (p.grade === 'right' || p.grade === 'wrong' || p.grade === 'ungraded') &&
+    isNum(p.attempt) &&
+    Number.isInteger(p.attempt) &&
+    p.attempt >= 1
+  )
+}
+
+function validProvenance(p: unknown): boolean {
+  return (
+    isObj(p) &&
+    (p.kind === 'sourced-model' || p.kind === 'learner-recorded' || p.kind === 'fixture') &&
+    isStr(p.source) &&
+    p.source.trim() !== '' &&
+    typeof p.placeholder === 'boolean'
+  )
+}
+
+function validObservation(o: unknown, def: ExperimentDefinition): o is Observation {
+  if (!isObj(o) || !isStr(o.channelId)) return false
+  const channel = def.channels.find((c) => c.id === o.channelId)
+  if (!channel || channel.derivation === 'learner-recorded') return false
+  if (o.unit !== channel.unit || !validProvenance(o.provenance)) return false
+  if (o.status === 'reading') {
+    return (isNum(o.value) || isStr(o.value)) && (o.range === undefined || (Array.isArray(o.range) && o.range.length === 2 && o.range.every(isNum)))
+  }
+  if (o.status === 'unavailable') {
+    return (
+      o.reason === 'missing-apparatus' ||
+      o.reason === 'disconnected' ||
+      o.reason === 'no-electrolyte' ||
+      o.reason === 'below-threshold' ||
+      o.reason === 'unconfirmed' ||
+      o.reason === 'invalid'
+    )
+  }
+  return false
+}
+
+function validSummary(s: unknown, def: ExperimentDefinition): s is ObservationSummary {
+  return (
+    isObj(s) &&
+    isStr(s.channelId) &&
+    def.channels.some((c) => c.id === s.channelId) &&
+    (s.status === 'reading' || s.status === 'unavailable') &&
+    (s.value === null || isNum(s.value) || isStr(s.value)) &&
+    isStr(s.unit) &&
+    (s.reason === null || isStr(s.reason)) &&
+    isStr(s.source) &&
+    typeof s.placeholder === 'boolean'
+  )
+}
+
+function validState(s: Obj, def: ExperimentDefinition): boolean {
+  if (!isObj(s.apparatus)) return false
+  for (const [id, value] of Object.entries(s.apparatus)) {
+    const varDef = variableDef(def, id)
+    if (!varDef || !validValue(varDef, value)) return false
+  }
+  const ok =
+    s.experimentId === def.experimentId &&
+    typeof s.phase === 'string' &&
+    (PHASES as readonly string[]).includes(s.phase) &&
+    isNum(s.attempt) &&
+    Number.isInteger(s.attempt) &&
+    s.attempt >= 1 &&
+    (s.prediction === null || validPredictionRecord(s.prediction, def)) &&
+    Array.isArray(s.predictionHistory) &&
+    s.predictionHistory.every((p) => validPredictionRecord(p, def)) &&
+    (s.observations === null || (Array.isArray(s.observations) && s.observations.every((o) => validObservation(o, def)))) &&
+    Array.isArray(s.learnerObservations) &&
+    s.learnerObservations.every(
+      (o) =>
+        isObj(o) &&
+        isStr(o.channelId) &&
+        def.channels.some((c) => c.id === o.channelId && c.derivation === 'learner-recorded') &&
+        isNum(o.attempt) &&
+        o.attempt >= 1 &&
+        isStr(o.text) &&
+        (o.value === null || isNum(o.value)) &&
+        isStr(o.unit),
+    ) &&
+    isNum(s.explainIndex) &&
+    Number.isInteger(s.explainIndex) &&
+    s.explainIndex >= 0 &&
+    s.explainIndex < Math.max(1, def.explanation.length) &&
+    Array.isArray(s.explainFirstTry) &&
+    s.explainFirstTry.length === def.explanation.length &&
+    s.explainFirstTry.every((b) => typeof b === 'boolean') &&
+    typeof s.explainDone === 'boolean' &&
+    (s.hint === null || isStr(s.hint)) &&
+    Array.isArray(s.checkpoints) &&
+    s.checkpoints.every(
+      (c) =>
+        isObj(c) &&
+        isNum(c.seq) &&
+        Number.isInteger(c.seq) &&
+        c.seq >= 1 &&
+        isNum(c.attempt) &&
+        c.attempt >= 1 &&
+        typeof c.phase === 'string' &&
+        (PHASES as readonly string[]).includes(c.phase) &&
+        (c.kind === 'trial' || c.kind === 'explanation' || c.kind === 'completion') &&
+        Array.isArray(c.observations) &&
+        c.observations.every((o) => validSummary(o, def)),
+    )
+  if (!ok) return false
+  const seqs = (s.checkpoints as { seq: number }[]).map((c) => c.seq)
+  if (!seqs.every((n, i) => i === 0 || n > seqs[i - 1]!)) return false
+  // Cross-field agreement, as in the mission checkpoint loader.
+  if (s.phase === 'complete' && !(s.explainDone || def.explanation.length === 0)) return false
+  if (s.phase === 'explain' && s.explainDone) return false
+  // Observations freeze when the trial runs, so every later phase carries them.
+  if (s.phase !== 'setup' && s.phase !== 'predict' && s.observations === null) return false
+  return true
+}
+
+/** Upgrades a v1 fixture checkpoint to the v2 shape, or null when it cannot be recognised. */
+function migrateV1(state: Obj): Obj | null {
+  if (!isObj(state)) return null
+  const observations = Array.isArray(state.observations) ? state.observations : []
+  return {
+    ...state,
+    predictionHistory: state.prediction === null || state.prediction === undefined ? [] : [state.prediction],
+    learnerObservations: [],
+    checkpoints:
+      observations.length > 0
+        ? [
+            {
+              seq: 1,
+              attempt: typeof state.attempt === 'number' ? state.attempt : 1,
+              phase: typeof state.phase === 'string' ? state.phase : 'observe',
+              kind: 'trial',
+              observations: observations.map((o) =>
+                isObj(o) && o.status === 'reading'
+                  ? { channelId: o.channelId, status: 'reading', value: o.value, unit: o.unit, reason: null, source: isObj(o.provenance) && isStr(o.provenance.source) ? o.provenance.source : '', placeholder: isObj(o.provenance) ? o.provenance.placeholder === true : false }
+                  : isObj(o)
+                    ? { channelId: o.channelId, status: 'unavailable', value: null, unit: o.unit, reason: typeof o.reason === 'string' ? o.reason : 'invalid', source: isObj(o.provenance) && isStr(o.provenance.source) ? o.provenance.source : '', placeholder: isObj(o.provenance) ? o.provenance.placeholder === true : false }
+                    : null,
+              ),
+            },
+          ]
+        : [],
+    hint: typeof state.hint === 'string' ? state.hint : null,
+  }
+}
+
+/** The saved session state, migrated to the current version, or null when missing/damaged/from another experiment. */
+export function fromSessionCheckpoint(raw: unknown, def: ExperimentDefinition): ExperimentSessionState | null {
+  if (!isObj(raw) || !isObj(raw.state) || raw.experimentId !== def.experimentId) return null
+  let state: Obj
+  if (raw.version === 2) {
+    state = raw.state
+  } else if (raw.version === 1) {
+    const migrated = migrateV1(raw.state)
+    if (!migrated) return null
+    state = migrated
+  } else {
+    return null
+  }
+  if (!validState(state, def)) return null
+  return state as unknown as ExperimentSessionState
+}

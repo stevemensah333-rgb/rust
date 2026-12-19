@@ -113,3 +113,19 @@ other types.
 - The 10M-char backup cap is generous for a classroom device; a backup
   approaching it would come from results payloads, whose producers should
   keep them small.
+
+## Experiment session records (device-local, added 2026-12-19)
+
+Experiment sessions (the pure domain in `src/sim/experiment.ts`, see
+`docs/experiment-domain.md`) persist in the existing device-only `meta`
+table under `experimentSession:<profileId>:<experimentId>` keys, holding a
+versioned checkpoint envelope (`{version, experimentId, state}`, v2
+current). This is a deliberate deviation from the backup-carried tables:
+sessions are working state, **not** part of `.rustcoast` backups, so the
+Dexie schema stays at v3 and the backup format stays at v3. Consequences:
+a backup restored on a new device restores mission progress but not
+in-progress experiment sessions; on the same device sessions survive a
+restore (`meta` is untouched by restore) and are wiped by Clear local
+data (which clears `meta`). Loading validates the checkpoint strictly and
+migrates v1 fixture checkpoints to v2; a damaged checkpoint loads as a
+fresh session flagged damaged, mirroring mission loading.

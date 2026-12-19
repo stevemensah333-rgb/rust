@@ -227,3 +227,114 @@ export interface TownSpec {
     waves: { x: number; y: number }[]
   }
 }
+
+// -- Official experiments: the pure session domain's typed content ----------
+// The six official experiments (experiments.ts) carry the catalogue entry;
+// these definitions carry what a session of each experiment needs: the
+// apparatus variables a learner sets, the observation channels the domain
+// derives, the prediction and explanation items, and where every claim
+// comes from. The session machine lives in src/sim/experiment.ts and never
+// imports this file's data; definitions are handed to it as values.
+
+/** What kind of thing an apparatus variable lets the learner choose. */
+export type ApparatusVariableKind = 'metal' | 'environment' | 'temperature' | 'boolean' | 'option'
+
+export interface ApparatusVariableDef {
+  /** Stable id within the experiment (for example 'metalA'). Sessions store values under this id. */
+  id: string
+  label: string
+  kind: ApparatusVariableKind
+  /** Must be set before the trial can run (subject to `requires` applicability). */
+  required: boolean
+  /**
+   * Allowed values: MetalId[] for 'metal', EnvironmentKind[] for 'environment',
+   * option ids for 'option'. Absent for 'temperature' and 'boolean'.
+   */
+  options?: readonly string[]
+  /** Inclusive bounds for 'temperature' variables, in `unit`. Sourced where the def is written. */
+  min?: number
+  max?: number
+  unit?: string
+  /** This variable applies only when another variable holds this value (for example a scratch state needs a coating). */
+  requires?: { varId: string; equals: string }
+  source: string
+}
+
+/** How an observation channel's reading is derived from the apparatus. */
+export type ObservationDerivationKind =
+  | 'potential-difference'
+  | 'galvanic-roles'
+  | 'self-corrosion-rate'
+  | 'displacement-expectation'
+  | 'electrolyte-presence'
+  | 'coating-barrier'
+  | 'tarnish-reversal-expectation'
+  | 'plating-circuit'
+  | 'learner-recorded'
+
+export interface ObservationChannelDef {
+  id: string
+  label: string
+  derivation: ObservationDerivationKind
+  /** Unit of numeric readings ('V', 'µm/y'); '—' for qualitative channels. No reading is ever unitless-by-accident. */
+  unit: string
+  /** Apparatus variable ids the derivation reads, in the order the derivation for this kind expects. */
+  reads: readonly string[]
+  source: string
+  /** The modelling assumption behind a qualitative derivation, where no sourced number exists. */
+  assumption?: string
+}
+
+/** How a prediction is graded against the sourced model. 'not-graded' only records the choice. */
+export type PredictionGrading =
+  | { kind: 'galvanic-anode'; metalVars: [string, string] }
+  | { kind: 'fastest-environment'; metalVar: string }
+  | { kind: 'displacement'; metalVar: string; referenceMetal: MetalId }
+  /** Correct when the choice id equals the channel's derived reading value; ungraded when unavailable. */
+  | { kind: 'channel-value'; channelId: string }
+  | { kind: 'not-graded' }
+
+export interface PredictionDef {
+  id: string
+  prompt: string
+  choices: { id: string; text: string }[]
+  grading: PredictionGrading
+  source: string
+}
+
+export interface ExplanationItemDef {
+  id: string
+  prompt: string
+  choices: { id: string; text: string }[]
+  correctChoiceId: string
+  hint: string
+  source: string
+}
+
+/**
+ * A link to an application challenge (a mission). The challenge is separate
+ * content with its own scientific assumptions: the experiment session never
+ * reads mission state, and the challenge never changes experiment readings.
+ */
+export interface ApplicationChallengeLink {
+  /** Mission id in missions.ts. */
+  challengeId: string
+  relationship: string
+  /** Assumptions that belong to the challenge alone (story values, budgets, design life). */
+  separateAssumptions: string[]
+}
+
+export interface ExperimentDefinition {
+  /** The official experiment id from experiments.ts. Stable: sessions and saves refer to it. */
+  experimentId: string
+  variables: ApparatusVariableDef[]
+  channels: ObservationChannelDef[]
+  prediction: PredictionDef
+  explanation: ExplanationItemDef[]
+  /** Where the def's science comes from (see also each variable/channel source). */
+  sources: string[]
+  /** Modelling assumptions and honest limits of this def (what the model does not claim). */
+  assumptions: string[]
+  /** Optional linked application challenge, kept scientifically separate. */
+  challengeLink?: ApplicationChallengeLink
+}
