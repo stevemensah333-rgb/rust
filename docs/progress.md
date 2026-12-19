@@ -820,3 +820,31 @@ browser or device, and CI renders with software GL. Verdict ADJUST:
 touches WebGL), 3D stays lazy/opt-in behind persisted quality tiers, and
 one `scripts/perf` run on target-class hardware is required before any
 3D-default promotion. Remaining product work does not depend on 3D.
+
+## 2026-12-19 — Storage formats documented; backup schema v3 (checksum + settings)
+
+`docs/storage.md` now records the actual formats from source: Dexie
+IndexedDB (`rust-coast`, DB v1→v2→v3), the `.rustcoast` backup JSON
+(content-checked, `.json` legacy files still load), and the teacher
+formats (class pack / student results, classroom file v1 with FNV-1a
+checksums and 100k-char caps) — distinguished by their `format` fields,
+never filenames. Gaps found and closed with a minimal compatible change:
+backups had no integrity check and no size limit, so v3 adds a required
+FNV-1a checksum over the canonical file content, a 10M-char cap checked
+before parsing, and an optional `settings.renderTier` that restore
+reapplies. `SCHEMA_VERSION` 2 → 3 with a stamp-only Dexie v3 upgrade;
+backup migration 1 → 2 → 3 computes the checksum over migrated content,
+and old files on disk are never modified. Teacher formats unchanged
+(already checksummed/capped, stay v1). Restore re-verifies the checksum
+inside `restoreBackup` before its single transaction, so corrupted or
+tampered files cannot alter current data; the confirmation dialog and
+distinct error messages (not-a-backup / newer / damaged / too-large /
+checksum-changed) are unchanged in flow. The storage-unavailable alert
+now says to export before leaving. Autosave was verified already flushes
+on `pagehide` and unmount. Tests: 7 new (v3 checksum round-trip, tamper
+rejection at parse and at restore, oversize, bad settings tier, v2
+fixture migration, Dexie v2→v3) using hand-built v1/v2 fixtures shaped
+exactly as the old exporters wrote them; 702 unit tests pass. Known
+limits documented in storage.md: opaque checkpoint/payload, legacy
+backups structural-only integrity, FNV-1a is accident detection, not
+security.

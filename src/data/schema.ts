@@ -2,7 +2,7 @@
 // schemaVersion so older data can be migrated or rejected clearly (spec §11).
 import type { MetalId } from '../content/types'
 
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 export interface Versioned {
   schemaVersion: number

@@ -4,6 +4,7 @@ import { db } from '../../data/db'
 import { backupFileName, exportBackup, parseBackup, restoreBackup, type BackupFile } from '../../data/backup'
 import { readPersistence } from '../../data/persistence'
 import { shouldSuggestInstall } from '../../data/storage'
+import { saveTier } from '../../ui/render/quality'
 import type { StorageStatus } from '../useStorageState'
 import { PageLayout } from '../PageLayout'
 
@@ -129,6 +130,9 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
     if (!pending) return
     try {
       await restoreBackup(pending)
+      // A v3 backup may carry the display-quality preference; apply it now
+      // (it takes effect the next time a 3D-capable bench mounts).
+      if (pending.settings?.renderTier) saveTier(pending.settings.renderTier)
       setMessage(t.restored)
       setSummaryRefresh((n) => n + 1)
     } catch {

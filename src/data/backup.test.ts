@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { strings } from '../content/strings'
-import { BACKUP_FORMAT, backupFileName, exportBackup, parseBackup, restoreBackup, type BackupFile } from './backup'
+import {
+  BACKUP_FORMAT,
+  MAX_BACKUP_CHARS,
+  backupChecksum,
+  backupFileName,
+  exportBackup,
+  parseBackup,
+  restoreBackup,
+  type BackupFile,
+} from './backup'
 import { db } from './db'
 import { putRecord } from './records'
 import { SCHEMA_VERSION } from './schema'
@@ -168,7 +177,81 @@ describe('backup', () => {
     if (migrated.ok) {
       expect(migrated.backup.schemaVersion).toBe(SCHEMA_VERSION)
       expect(migrated.backup.data.profiles[0]?.schemaVersion).toBe(SCHEMA_VERSION)
-      expect(migrated.backup.data.classes[0]).toMatchObject({ schemaVersion: 2, missionIds: [], hintsEnabled: true })
+      expect(migrated.backup.data.classes[0]).toMatchObject({ schemaVersion: SCHEMA_VERSION, missionIds: [], hintsEnabled: true })
+    }
+  })
+
+  it('exports a v3 file with a verifiable checksum and the render setting', async () => {
+    await seed()
+    const file = JSON.parse(await exportBackup()) as BackupFile
+    expect(file.schemaVersion).toBe(3)
+    expect(file.checksum).toBe(backupChecksum(file))
+    expect(file.settings?.renderTier).toBeDefined()
+    expect(parseBackup(JSON.stringify(file)).ok).toBe(true)
+  })
+
+  it('rejects a tampered v3 backup with checksumMismatch, before any restore', async () => {
+    await seed()
+    const file = JSON.parse(await exportBackup())
+    file.data.profiles[0].nickname = 'Mallory'
+    expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.checksumMismatch })
+
+    const stripped = JSON.parse(await exportBackup())
+    delete stripped.checksum
+    expect(parseBackup(JSON.stringify(stripped))).toEqual({ ok: false, error: strings.backup.checksumMismatch })
+  })
+
+  it('restoreBackup itself re-verifies the checksum and leaves data untouched', async () => {
+    await seed()
+    const before = await snapshot()
+    const tampered = parsed(await exportBackup())
+    tampered.data.profiles[0] = { ...tampered.data.profiles[0]!, nickname: 'Mallory' }
+    await expect(restoreBackup(tampered)).rejects.toThrow('checksum mismatch')
+    expect(await snapshot()).toEqual(before)
+  })
+
+  it('rejects an oversized file with tooLarge before parsing', () => {
+    expect(parseBackup('x'.repeat(MAX_BACKUP_CHARS + 1))).toEqual({ ok: false, error: strings.backup.tooLarge })
+  })
+
+  it('rejects a backup whose settings carry an unknown tier', async () => {
+    await seed()
+    const file = JSON.parse(await exportBackup())
+    file.settings = { renderTier: 'ultra' }
+    // Recompute so only the settings validation can reject it.
+    file.checksum = backupChecksum(file)
+    expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.damaged })
+  })
+
+  it('migrates a version 2 backup (the previous export shape) to v3', async () => {
+    // Shaped exactly as the v2 exporter wrote: records stamped 2, classes
+    // with missionIds/hintsEnabled, no checksum, no settings.
+    const v2 = {
+      format: BACKUP_FORMAT,
+      schemaVersion: 2,
+      exportedAt: new Date(2).toISOString(),
+      data: {
+        profiles: [{ id: 'p1', nickname: 'Ama', classId: 'c1', createdAt: 1, schemaVersion: 2 }],
+        progress: [
+          {
+            id: 'p1:shipyard', profileId: 'p1', missionId: 'shipyard', status: 'solved', stars: 2,
+            checkpoint: { step: 'run' }, predictions: [{ questionId: 'shipyard-anode', correct: true, answer: 'Fe' }],
+            updatedAt: 5, schemaVersion: 2,
+          },
+        ],
+        classes: [{ id: 'c1', name: '9B', nicknames: ['Ama'], missionIds: ['shipyard'], hintsEnabled: false, createdAt: 3, schemaVersion: 2 }],
+        results: [{ id: 'r1', classId: 'c1', nickname: 'Ama', importedAt: 4, payload: { a: 1 }, schemaVersion: 2 }],
+      },
+    }
+    const migrated = parseBackup(JSON.stringify(v2))
+    expect(migrated.ok).toBe(true)
+    if (migrated.ok) {
+      expect(migrated.backup.schemaVersion).toBe(3)
+      expect(migrated.backup.checksum).toBe(backupChecksum(migrated.backup))
+      expect(migrated.backup.data.progress[0]).toMatchObject({ schemaVersion: 3, stars: 2, checkpoint: { step: 'run' } })
+      expect(migrated.backup.data.classes[0]).toMatchObject({ missionIds: ['shipyard'], hintsEnabled: false })
+      await restoreBackup(migrated.backup)
+      expect(await db.profiles.get('p1')).toMatchObject({ nickname: 'Ama', schemaVersion: 3 })
     }
   })
 

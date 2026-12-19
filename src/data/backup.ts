@@ -1,5 +1,7 @@
 import { missions } from '../content/missions'
 import { strings } from '../content/strings'
+import { classroomChecksum } from '../classroom/contracts'
+import { loadTier, parseTier, type QualityTier } from '../ui/render/quality'
 import { db, type RustCoastDb } from './db'
 import {
   SCHEMA_VERSION,
@@ -12,16 +14,50 @@ import {
 
 export const BACKUP_FORMAT = 'rust-coast-backup'
 
+export interface BackupSettings {
+  /** The display-quality preference at export time; absent in backups before v3. */
+  renderTier?: QualityTier
+}
+
 export interface BackupFile {
   format: typeof BACKUP_FORMAT
   schemaVersion: number
   exportedAt: string
+  /** Optional device settings carried with the backup (v3+). */
+  settings?: BackupSettings
+  /** FNV-1a over {schemaVersion, exportedAt, data, settings} (v3+; absent in v1/v2). */
+  checksum?: string
   data: {
     profiles: Profile[]
     progress: MissionProgress[]
     classes: ClassRecord[]
     results: ResultRecord[]
   }
+}
+
+/** Refuse absurd files before parsing: a whole-device backup is far smaller. */
+export const MAX_BACKUP_CHARS = 10_000_000
+
+/**
+ * The backup integrity checksum: the classroom files' canonical FNV-1a
+ * (docs/storage.md). The JSON round-trip makes DB rows and parsed files
+ * canonicalize identically (undefined fields drop out on both sides).
+ */
+export function backupChecksum(b: {
+  schemaVersion: number
+  exportedAt: string
+  data: BackupFile['data']
+  settings?: BackupSettings
+}): string {
+  const roundTripped = JSON.parse(
+    JSON.stringify({
+      schemaVersion: b.schemaVersion,
+      exportedAt: b.exportedAt,
+      data: b.data,
+      ...(b.settings ? { settings: b.settings } : {}),
+    }),
+  ) as unknown
+  return classroomChecksum(roundTripped)
 }
 
 export type ParseResult = { ok: true; backup: BackupFile } | { ok: false; error: string }
@@ -49,6 +85,22 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
       results: b.data.results.map((r) => ({ ...r, schemaVersion: 2 })),
     },
   }),
+  2: (b) => {
+    // v3 changed no record fields; it adds the checksum (computed here over
+    // the migrated content so restore can verify every era uniformly) and
+    // the optional settings block. Legacy files carry no settings.
+    const stamped: BackupFile = {
+      ...b,
+      schemaVersion: 3,
+      data: {
+        profiles: b.data.profiles.map((r) => ({ ...r, schemaVersion: 3 })),
+        progress: b.data.progress.map((r) => ({ ...r, schemaVersion: 3 })),
+        classes: b.data.classes.map((r) => ({ ...r, schemaVersion: 3 })),
+        results: b.data.results.map((r) => ({ ...r, schemaVersion: 3 })),
+      },
+    }
+    return { ...stamped, checksum: backupChecksum(stamped) }
+  },
 }
 
 function migrateBackup(b: BackupFile): BackupFile {
@@ -67,6 +119,7 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
     format: BACKUP_FORMAT,
     schemaVersion: SCHEMA_VERSION,
     exportedAt: now.toISOString(),
+    settings: { renderTier: loadTier() },
     data: {
       profiles: await database.profiles.toArray(),
       progress: await database.progress.toArray(),
@@ -74,6 +127,7 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
       results: await database.results.toArray(),
     },
   }
+  file.checksum = backupChecksum(file)
   return JSON.stringify(file, null, 2)
 }
 
@@ -121,6 +175,7 @@ const ROW_CHECKS: Record<DataTableName, (r: Row) => boolean> = {
 
 /** Reads a backup file's text. Never touches the database. */
 export function parseBackup(text: string): ParseResult {
+  if (text.length > MAX_BACKUP_CHARS) return { ok: false, error: strings.backup.tooLarge }
   let raw: unknown
   try {
     raw = JSON.parse(text)
@@ -158,6 +213,24 @@ export function parseBackup(text: string): ParseResult {
       }
     }
   }
+  if (raw.settings !== undefined) {
+    const settings = raw.settings
+    if (
+      !isObject(settings) ||
+      Object.keys(settings).length !== 1 ||
+      parseTier(settings.renderTier as string) === null
+    ) {
+      return { ok: false, error: strings.backup.damaged }
+    }
+  }
+  // Integrity: v3 files must carry a matching checksum. v1/v2 files predate
+  // it and rely on the structural checks above (see docs/storage.md).
+  if (
+    (raw.schemaVersion as number) >= 3 &&
+    (typeof raw.checksum !== 'string' || raw.checksum !== backupChecksum(raw as unknown as BackupFile))
+  ) {
+    return { ok: false, error: strings.backup.checksumMismatch }
+  }
   try {
     return { ok: true, backup: migrateBackup(raw as unknown as BackupFile) }
   } catch {
@@ -167,6 +240,11 @@ export function parseBackup(text: string): ParseResult {
 
 /** Replaces all four data tables with the backup, in one transaction: all or nothing. */
 export async function restoreBackup(backup: BackupFile, database: RustCoastDb = db): Promise<void> {
+  // Defense in depth: re-verify integrity before touching any table, so a
+  // tampered or hand-assembled object can never alter current data.
+  if (backup.checksum !== undefined && backup.checksum !== backupChecksum(backup)) {
+    throw new Error('backup checksum mismatch')
+  }
   const { profiles, progress, classes, results } = database
   await database.transaction('rw', [profiles, progress, classes, results], async () => {
     await Promise.all([profiles.clear(), progress.clear(), classes.clear(), results.clear()])

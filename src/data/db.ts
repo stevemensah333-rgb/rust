@@ -36,6 +36,23 @@ export class RustCoastDb extends Dexie {
           })
         }
       })
+    this.version(3)
+      .stores({
+        profiles: 'id, classId',
+        progress: 'id, profileId, missionId',
+        classes: 'id',
+        results: 'id, classId, nickname',
+        meta: 'key',
+      })
+      .upgrade(async (tx) => {
+        // v3 changed no fields; rows are restamped so later checks can tell
+        // pre-v3 rows apart. (Backups v3 add a checksum + optional settings.)
+        for (const tableName of ['profiles', 'progress', 'classes', 'results'] as const) {
+          await tx.table(tableName).toCollection().modify((row: Record<string, unknown>) => {
+            row.schemaVersion = 3
+          })
+        }
+      })
   }
 }
 
