@@ -1,0 +1,210 @@
+/* The field notebook: notebook paper with a ruled margin, readable text, and honest
+   tables. Shared by the full page and the in-mission panel; the layout around it differs
+   (see notebook-layout.css in the mission screen), the journal never does. */
+
+.notebook {
+  box-sizing: border-box;
+  padding: 1rem 1.25rem 1.25rem 3rem;
+  color: var(--ink);
+  font-size: var(--step-0);
+  line-height: 1.55;
+  background:
+    linear-gradient(90deg, transparent 2.35rem, rgb(200 99 42 / 0.4) 2.35rem, rgb(200 99 42 / 0.4) calc(2.35rem + 2px), transparent calc(2.35rem + 2px)),
+    var(--notebook);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.notebook-sheet .notebook {
+  border-radius: 16px;
+  box-shadow: 0 3px 14px rgb(16 42 60 / 0.08);
+}
+
+.notebook-status {
+  margin: 0 0 0.5rem;
+}
+
+.notebook-status-chip {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  font-weight: 700;
+}
+
+.notebook section {
+  margin-top: 1.35rem;
+}
+
+.notebook h3 {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  line-height: var(--leading-display);
+}
+
+.notebook h4 {
+  margin: 0.9rem 0 0.35rem;
+  font-size: var(--step-0);
+}
+
+.notebook p {
+  margin: 0.35rem 0;
+}
+
+.notebook-quote {
+  font-style: italic;
+}
+
+.notebook-empty {
+  color: var(--ink-soft);
+}
+
+.notebook-note {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.notebook-verdict {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.notebook-verdict-ok {
+  color: var(--action);
+}
+
+.notebook-verdict-not {
+  color: var(--danger, #8a3a1c);
+}
+
+.notebook-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.notebook-table th,
+.notebook-table td {
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.notebook-table th {
+  width: 42%;
+  font-weight: 700;
+}
+
+.notebook-source {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.notebook-observations,
+.notebook-explanations {
+  margin: 0.35rem 0;
+  padding-left: 1.25rem;
+}
+
+.notebook-observations li,
+.notebook-explanations li {
+  margin: 0.3rem 0;
+}
+
+.notebook-explanation-status {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.notebook-reflection {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 6.5rem;
+  padding: 0.65rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.notebook-reflection:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.notebook-reflection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+
+.notebook-save-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--harbour);
+  color: var(--paper);
+  font: inherit;
+  font-size: var(--step-0);
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.notebook-save-btn:hover:not(:disabled) {
+  background: var(--action);
+}
+
+.notebook-save-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.notebook-save-btn[aria-disabled='true'] {
+  color: var(--ink-soft);
+  background: #f4f6f6;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.notebook-saved {
+  font-weight: 700;
+  color: var(--action);
+}
+
+.notebook-error {
+  font-weight: 700;
+  color: var(--danger, #8a3a1c);
+}
+
+.notebook-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .notebook {
+    padding-left: 2rem;
+    background:
+      linear-gradient(90deg, transparent 1.45rem, rgb(200 99 42 / 0.4) 1.45rem, rgb(200 99 42 / 0.4) calc(1.45rem + 2px), transparent calc(1.45rem + 2px)),
+      var(--notebook);
+  }
+}

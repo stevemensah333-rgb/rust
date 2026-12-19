@@ -39,6 +39,25 @@ describe('mission progress', () => {
     expect((await db.progress.get('explore:shipyard'))?.status).toBe('in-progress')
   })
 
+  it('round-trips the reflection text', async () => {
+    const withWords: MissionState = { ...busy, reflection: 'The zinc disappeared first.' }
+    await saveMission('explore', withWords, 0)
+    const { state, damaged } = await loadMission('explore', mission)
+    expect(damaged).toBe(false)
+    expect(state.reflection).toBe('The zinc disappeared first.')
+  })
+
+  it('a checkpoint saved before reflection existed loads with an empty reflection', () => {
+    const { reflection: _dropped, ...rest } = busy
+    const legacy = { version: 2, explainQuestionIds: mission.explainQuestionIds, state: rest }
+    expect(fromCheckpoint(legacy, mission)?.reflection).toBe('')
+  })
+
+  it('a checkpoint with a non-string reflection is damaged, not silently kept', () => {
+    const raw = { version: 2, explainQuestionIds: mission.explainQuestionIds, state: { ...busy, reflection: 42 } }
+    expect(fromCheckpoint(raw, mission)).toBeNull()
+  })
+
   it('loads a result saved before anode life was recorded, as not recorded', () => {
     const old = { lossUm: 10, level: 0.01, survives: true, failedAtYears: null, cost: 80, withinBudget: true }
     const state = fromCheckpoint({ version: 1, state: { ...busy, step: 'outcome', outcome: old } }, mission)

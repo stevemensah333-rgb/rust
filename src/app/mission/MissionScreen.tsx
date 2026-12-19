@@ -6,9 +6,11 @@ import { db } from '../../data/db'
 import { EXPLORE_PROFILE_ID } from '../../data/records'
 import type { ClassRecord } from '../../data/schema'
 import { benchPair, benchReducer, emptyBench, lockedBench, type BenchState } from '../../mission/bench'
-import { computeStars, initialState, missionReducer, type MissionAction, type MissionState } from '../../mission/flow'
+import { computeStars, initialState, missionReducer, type MissionAction, type MissionState, type Step } from '../../mission/flow'
 import { loadMission, markTutorialDone, saveMission } from '../../mission/progress'
 import { createMissionSaver } from '../../mission/saver'
+import { buildNotebook } from '../../mission/notebook'
+import { NotebookLayout } from '../notebook/NotebookLayout'
 import { routeHref, studentHref } from '../router'
 import { ResetControl } from './ResetControl'
 import { MissionStepView } from './MissionStepView'
@@ -198,7 +200,12 @@ function MissionBody({
     document.querySelector<HTMLElement>('main h1')?.focus()
   }, [screenKey, state.step])
 
-  return (
+  // The field notebook sits beside the bench from set-up onwards; the brief scene and the
+  // practice tutorial keep the stage to themselves.
+  const saveReflection = async (text: string) => {
+    dispatch({ type: 'setReflection', text })
+  }
+  const stage = (
     <MissionStepView
       mission={mission}
       profileId={profileId}
@@ -221,4 +228,14 @@ function MissionBody({
       reopened={reopened}
     />
   )
+  if (!NOTEBOOK_STEPS.includes(state.step)) return stage
+  return (
+    <NotebookLayout notebook={buildNotebook(mission, state)} onSaveReflection={saveReflection}>
+      {stage}
+    </NotebookLayout>
+  )
 }
+
+const NOTEBOOK_STEPS: readonly Step[] = [
+  'setup', 'predict', 'run', 'observe', 'dive', 'explain', 'fix', 'outcome', 'payoff',
+]

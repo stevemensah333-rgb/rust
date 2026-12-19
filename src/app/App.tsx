@@ -3,7 +3,7 @@ import { missions } from '../content/missions'
 import { strings } from '../content/strings'
 import { town } from '../content/town'
 import { unlockOnGesture } from '../audio/sound'
-import { parseMissionProfileId, routeHref, studentHref, type Route } from './router'
+import { parseMissionProfileId, parseNotebookProfileId, routeHref, studentHref, type Route } from './router'
 import { TopBar } from './TopBar'
 import { UpdatePrompt } from './UpdatePrompt'
 import { StorageWarning } from './StorageWarning'
@@ -14,10 +14,12 @@ import { DataScreen } from './screens/DataScreen'
 import { StudentScreen } from './screens/StudentScreen'
 import { TeacherScreen } from './screens/TeacherScreen'
 import { TownScreen } from './screens/TownScreen'
-import { useMissionId, useRoute } from './useRoute'
+import { useMissionId, useNotebookId, useRoute } from './useRoute'
 
 // The mission screen carries the dive, the atom view and Motion, so it loads only when a mission opens.
 const MissionScreen = lazy(() => import('./mission/MissionScreen').then((m) => ({ default: m.MissionScreen })))
+// The notebook page reads mission state, so it shares the mission's lazy chunk.
+const NotebookScreen = lazy(() => import('./notebook/NotebookScreen').then((m) => ({ default: m.NotebookScreen })))
 
 const SCREENS: Record<Exclude<Route, 'data'>, (props: { storage: ReturnType<typeof useStorageState> }) => React.JSX.Element> = {
   home: LandingScreen,
@@ -29,6 +31,7 @@ const SCREENS: Record<Exclude<Route, 'data'>, (props: { storage: ReturnType<type
 export default function App() {
   const route = useRoute()
   const missionId = useMissionId()
+  const notebookId = useNotebookId()
   const storage = useStorageState()
   const missionProfileId = parseMissionProfileId(window.location.hash)
   const missionReturnHref = missionProfileId === 'explore' ? routeHref('explore') : studentHref(missionProfileId)
@@ -39,7 +42,7 @@ export default function App() {
   // Inside a mission the screen is the mission's own (with its own way back); everywhere else, the bar.
   const inMission = missionId !== null && unbuilt === undefined
   // The landing page carries its own header (V2 §5.3); everywhere else the bar is the way home.
-  const onLanding = missionId === null && route === 'home'
+  const onLanding = missionId === null && notebookId === null && route === 'home'
 
   // Sound can start only after a gesture; the first press anywhere unlocks it.
   useEffect(() => unlockOnGesture(), [])
@@ -51,7 +54,7 @@ export default function App() {
       return
     }
     rootRef.current?.querySelector<HTMLElement>('h1')?.focus()
-  }, [route, missionId])
+  }, [route, missionId, notebookId])
 
   return (
     <div ref={rootRef} data-storage={storage}>
@@ -63,7 +66,7 @@ export default function App() {
           <a href={missionReturnHref}>{missionReturnLabel}</a>
         </nav>
       ) : onLanding ? null : (
-        <TopBar route={missionId === null ? route : null} refreshKey={`${route}:${missionId ?? ''}`} />
+        <TopBar route={missionId === null && notebookId === null ? route : null} refreshKey={`${route}:${missionId ?? ''}:${notebookId ?? ''}`} />
       )}
       {unbuilt ? (
         <BeingBuiltScreen structure={unbuilt} />
@@ -76,6 +79,16 @@ export default function App() {
           }
         >
           <MissionScreen missionId={missionId} profileId={missionProfileId} />
+        </Suspense>
+      ) : notebookId !== null ? (
+        <Suspense
+          fallback={
+            <main>
+              <p role="status">{strings.mission.loading}</p>
+            </main>
+          }
+        >
+          <NotebookScreen missionId={notebookId} profileId={parseNotebookProfileId(window.location.hash)} />
         </Suspense>
       ) : route === 'data' ? (
         <DataScreen storage={storage} />

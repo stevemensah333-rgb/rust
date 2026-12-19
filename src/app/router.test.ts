@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exploreHref, missionHref, parseMissionId, parseMissionProfileId, parseRestored, parseRoute, parseStudentSection, readStudentProfileParam, routeHref, studentHref, studentSectionHref } from './router'
+import { exploreHref, missionHref, notebookHref, parseMissionId, parseMissionProfileId, parseNotebookId, parseNotebookProfileId, parseRestored, parseRoute, parseStudentSection, readStudentProfileParam, routeHref, studentHref, studentSectionHref } from './router'
 
 describe('parseRoute', () => {
   // V2 §5.3: the root is the landing page; the town moved to `#/explore`.
@@ -96,5 +96,36 @@ describe('student hub sections', () => {
   it('builds hub links on the student route', () => {
     expect(studentSectionHref('experiments')).toBe('#/student?section=experiments')
     expect(parseRoute('#/student?section=notebook')).toBe('student')
+  })
+})
+
+describe('notebook route', () => {
+  it.each([
+    ['#/notebook/shipyard', 'shipyard'],
+    ['#/notebook/shipyard/', 'shipyard'],
+    ['#/Notebook/Shipyard', 'shipyard'],
+    ['#/notebook/shipyard?profile=student:abc', 'shipyard'],
+    ['#/notebook', null],
+    ['#/notebook/', null],
+    ['#/mission/shipyard', null],
+    ['#/student?section=notebook', null],
+    ['#/', null],
+  ])('parseNotebookId(%s)', (hash, id) => {
+    expect(parseNotebookId(hash)).toBe(id)
+  })
+
+  it('builds notebook links, carrying a class profile like mission links do', () => {
+    expect(notebookHref('shipyard')).toBe('#/notebook/shipyard')
+    expect(notebookHref('shipyard', 'explore')).toBe('#/notebook/shipyard')
+    expect(notebookHref('shipyard', 'student:abc')).toBe('#/notebook/shipyard?profile=student%3Aabc')
+    expect(parseNotebookId(notebookHref('shipyard', 'student:abc'))).toBe('shipyard')
+  })
+
+  it('reads only namespaced class profiles, and only on notebook routes', () => {
+    expect(parseNotebookProfileId('#/notebook/shipyard?profile=student:abc')).toBe('student:abc')
+    expect(parseNotebookProfileId('#/notebook/shipyard?profile=explore')).toBe('explore')
+    expect(parseNotebookProfileId('#/notebook/shipyard')).toBe('explore')
+    expect(parseNotebookProfileId('#/student?profile=student:abc')).toBe('explore')
+    expect(parseNotebookProfileId('#/notebook/shipyard?profile=student:' + 'x'.repeat(200))).toBe('explore')
   })
 })

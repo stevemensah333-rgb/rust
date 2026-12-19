@@ -398,7 +398,7 @@ test('predicting steel is marked right', async ({ page }) => {
 test('a wrong explanation shows the hint and stays; the right one moves on', async ({ page }) => {
   await openObserve(page)
   await page.getByRole('button', { name: 'Explain it' }).click()
-  const q1 = page.getByText('Why did the steel corrode and not the copper?')
+  const q1 = page.locator('.notebook-stage').getByText('Why did the steel corrode and not the copper?')
   await expect(q1).toBeVisible()
   await page.getByRole('radio', { name: 'Copper is a stronger metal' }).check()
   await page.getByRole('button', { name: 'Check' }).click()
@@ -406,7 +406,7 @@ test('a wrong explanation shows the hint and stays; the right one moves on', asy
   await expect(q1).toBeVisible()
   await page.getByRole('radio', { name: /^Steel is more active/ }).check()
   await page.getByRole('button', { name: 'Check' }).click()
-  await expect(page.getByText('How do the electrons get from the steel to the copper?')).toBeVisible()
+  await expect(page.locator('.notebook-stage').getByText('How do the electrons get from the steel to the copper?')).toBeVisible()
   await expect(page.getByText('Look at which metal the electrons left in the drop.')).toHaveCount(0)
   await page.getByRole('radio', { name: /^Through the metal wire/ }).check()
   await page.getByRole('button', { name: 'Check' }).click()
@@ -470,7 +470,7 @@ test('look again from a wrong answer reaches the drop and returns to the same qu
   await page.getByRole('button', { name: 'Back to the bench' }).click()
   await page.getByRole('button', { name: 'Explain it' }).click()
   await expect(page.getByText('Question 2 of 2')).toBeVisible()
-  await expect(page.getByText('How do the electrons get from the steel to the copper?')).toBeVisible()
+  await expect(page.locator('.notebook-stage').getByText('How do the electrons get from the steel to the copper?')).toBeVisible()
 })
 
 test('a wrong answer given again is announced again', async ({ page }) => {
@@ -1212,7 +1212,7 @@ async function playMission(page: Page, who: Actor, startFromTown = false) {
   await who.press(page.getByRole('button', { name: 'Explain it' }))
 
   // Explain: a wrong answer first, so the hint shows, then the right ones.
-  await expect(page.getByText('Why did the steel corrode and not the copper?')).toBeVisible()
+  await expect(page.locator('.notebook-stage').getByText('Why did the steel corrode and not the copper?')).toBeVisible()
   await who.pick(page.getByRole('radio', { name: 'Copper is a stronger metal' }))
   await who.press(page.getByRole('button', { name: 'Check' }))
   await expect(page.getByRole('status').filter({ hasText: 'Look at which metal the electrons left in the drop.' })).toBeVisible()

@@ -22,7 +22,7 @@ import { ResultCard } from './ResultCard'
 import { ScenePlayer } from './ScenePlayer'
 import { TimeDial } from './TimeDial'
 import { Tutorial } from './Tutorial'
-import { exploreHref, studentHref } from '../router'
+import { exploreHref, notebookHref, studentHref } from '../router'
 import { missionVisualAdapterFor } from './MissionVisual'
 
 interface Props {
@@ -111,6 +111,7 @@ export function MissionStepView({
         damaged={damaged}
         startAtCard={reopened}
         onPlayAgain={onResetExperiment}
+        notebookHref={notebookHref(mission.id, profileId)}
         visualAdapter={visualAdapter}
       />
     )

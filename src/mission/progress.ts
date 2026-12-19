@@ -125,6 +125,8 @@ export function fromCheckpoint(raw: unknown, mission: Mission): MissionState | n
     nullOr(s.hint, (h) => typeof h === 'string') &&
     validFix(s.fix) &&
     nullOr(s.outcome, validOutcome) &&
+    // Reflection arrived after version 2 shipped: older saves lack it and load as empty.
+    (s.reflection === undefined || typeof s.reflection === 'string') &&
     Array.isArray(s.predictions) &&
     s.predictions.every(
       (p) =>
@@ -135,7 +137,10 @@ export function fromCheckpoint(raw: unknown, mission: Mission): MissionState | n
     )
   if (!ok) return null
   // Every field was checked above, so the shape is a MissionState. Now check that the fields agree.
-  const state = s as unknown as MissionState
+  const state: MissionState = {
+    ...(s as unknown as MissionState),
+    reflection: typeof s.reflection === 'string' ? s.reflection : '',
+  }
   // Checked against the questions the record was saved with; matched to today's questions below.
   const questions = savedIds.length
   if (state.explainFirstTry.length !== questions) return null
