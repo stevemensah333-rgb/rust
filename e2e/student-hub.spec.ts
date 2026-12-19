@@ -39,8 +39,8 @@ test('the hub shows recent investigations, the six-lab catalogue and saved evide
   for (const title of TITLES) {
     await expect(page.locator('.hub-lab').getByRole('heading', { name: new RegExp(title) })).toBeVisible()
   }
-  await expect(page.getByText('Being built next').first()).toBeVisible()
-  await expect(page.getByText('Designed · not built yet').first()).toBeVisible()
+  await expect(page.getByText('Lab bench ready · specialist bench in design').first()).toBeVisible()
+  await expect(page.getByText('Lab bench ready · specialist bench planned').first()).toBeVisible()
   await expect(page.getByRole('link', { name: /Poly Coat/ })).toHaveCount(0)
   await expect(page.locator('.hub-lab').getByRole('link', { name: 'Continue The shipyard' })).toBeVisible()
 
