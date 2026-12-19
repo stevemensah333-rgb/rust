@@ -39,7 +39,11 @@ test('the 3D model toggle swaps the flat map for the diorama, or falls back hone
   }
   await expect(page.getByRole('button', { name: '3D model' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('town-diorama').locator('canvas')).toBeVisible()
-  // The scene reports its measured compactness on <main>.
+  // The scene reports its measured compactness on <main> once built (after the lazy
+  // Three.js chunk arrives), so poll for the numbers rather than reading them once.
+  await expect
+    .poll(async () => Number(await page.locator('main').getAttribute('data-diorama-geometries')))
+    .toBeGreaterThan(0)
   const geometries = Number(await page.locator('main').getAttribute('data-diorama-geometries'))
   const materials = Number(await page.locator('main').getAttribute('data-diorama-materials'))
   expect(geometries).toBeGreaterThan(0)
