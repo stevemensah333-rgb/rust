@@ -45,10 +45,10 @@ test('the 3D model toggle swaps the flat map for the diorama, or falls back hone
   // The scene reports its measured compactness on <main> once built (after the lazy
   // Three.js chunk arrives), so poll for the numbers rather than reading them once.
   await expect
-    .poll(async () => Number(await page.locator('main').getAttribute('data-diorama-geometries')), { timeout: 20_000 })
+    .poll(async () => Number(await page.locator('main').getAttribute('data-town-diorama-geometries')), { timeout: 20_000 })
     .toBeGreaterThan(0)
-  const geometries = Number(await page.locator('main').getAttribute('data-diorama-geometries'))
-  const materials = Number(await page.locator('main').getAttribute('data-diorama-materials'))
+  const geometries = Number(await page.locator('main').getAttribute('data-town-diorama-geometries'))
+  const materials = Number(await page.locator('main').getAttribute('data-town-diorama-materials'))
   expect(geometries).toBeGreaterThan(0)
   expect(geometries).toBeLessThanOrEqual(8)
   expect(materials).toBeGreaterThan(0)
