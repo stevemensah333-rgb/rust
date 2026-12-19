@@ -8,53 +8,48 @@
 // fixed paths — pausable, skippable, frozen under reduced motion and while
 // the page is hidden. The diagram is complete and labelled in its static
 // state; there is no molecular-dynamics theatre here.
-import { useEffect, useId, useRef, useState } from 'react'
+//
+// Two presentations share the one panel: the inline expansion used by the
+// reusable LabBench, and the content of the mission's "Inside the drop"
+// dive dialog (Dive.tsx).
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { strings } from '../../content/strings'
 import type { MetalId } from '../../content/types'
 import { METAL_HEX } from '../labbench/benchModel'
 import { useReducedMotion } from '../sky/SkyLayer'
-import { dropletDiagram, flowActive, type DropletDiagram } from './dropletModel'
+import { anodeEquation, dropletDiagram, flowActive, type DropletDiagram } from './dropletModel'
 import './dropdetail.css'
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const metalName = (m: MetalId) => strings.bench.metals[m]
 
-// Diagram geometry (viewBox 520x330). The anode always stands left, the
-// cathode right; the metallic pathway crosses the top, the electrolyte bath
-// fills the bottom.
-const ANODE_X = 140
-const CATHODE_X = 380
-const BAR_W = 38
-const BAR_TOP = 84
-const BAR_BOTTOM = 262
-const WIRE_Y = 58
-const BATH = { x: 48, y: 176, w: 424, h: 104 }
-const WIRE_PATH = `M${ANODE_X} ${BAR_TOP} V${WIRE_Y} H${CATHODE_X} V${BAR_TOP}`
-const POS_PATH = `M${ANODE_X + BAR_W / 2 + 12} 222 H${CATHODE_X - BAR_W / 2 - 12}`
-const NEG_PATH = `M${CATHODE_X - BAR_W / 2 - 12} 250 H${ANODE_X + BAR_W / 2 + 12}`
-
-interface Props {
-  /** The metals standing in the beakers, left and right. */
-  slots: readonly [MetalId | null, MetalId | null]
-  /** Whether both wires are clipped on (the metallic pathway is shut). */
-  closed: boolean
-  /** False only for a dry build with no electrolyte. */
-  electrolyte?: boolean
+export function dropletTitle(d: DropletDiagram): string {
+  const t = strings.droplet
+  if (d.kind === 'empty') return t.emptyTitle
+  return d.kind === 'cell' ? t.openTitle(cap(metalName(d.anode)), cap(metalName(d.cathode))) : t.title
 }
 
-export function DropletMoment({ slots, closed, electrolyte = true }: Props) {
+interface PanelProps {
+  slots: readonly [MetalId | null, MetalId | null]
+  closed: boolean
+  electrolyte?: boolean
+  /** Rendered in the heading row after the title (the inline version's Close button). */
+  headerExtra?: ReactNode
+  /** Receives the heading element (the inline version focuses it on open). */
+  titleRef?: Ref<HTMLHeadingElement>
+}
+
+/** The diagram, its controls and its explanation — complete without any motion. */
+export function DropletDiagramPanel({ slots, closed, electrolyte = true, headerExtra, titleRef }: PanelProps) {
   const t = strings.droplet
   const diagram = dropletDiagram(slots, closed, electrolyte)
   const reduced = useReducedMotion()
-  const [open, setOpen] = useState(false)
   const [paused, setPaused] = useState(false)
   const [skipped, setSkipped] = useState(false)
   const uid = useId().replace(/:/g, '')
   const svgRef = useRef<SVGSVGElement>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const headingRef = useRef<HTMLHeadingElement>(null)
   const active = flowActive(diagram)
-  const playing = open && active && !paused && !skipped && !reduced
+  const playing = active && !paused && !skipped && !reduced
   const playingRef = useRef(playing)
   playingRef.current = playing
 
@@ -64,7 +59,7 @@ export function DropletMoment({ slots, closed, electrolyte = true }: Props) {
     if (!svg) return
     if (playing) svg.unpauseAnimations()
     else svg.pauseAnimations()
-  }, [playing, open, diagram.kind])
+  }, [playing, diagram.kind])
 
   // Nothing moves while the page is hidden.
   useEffect(() => {
@@ -78,23 +73,80 @@ export function DropletMoment({ slots, closed, electrolyte = true }: Props) {
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
 
+  return (
+    <div className="droplet-panel-body">
+      <div className="droplet-panel-head">
+        <h3 ref={titleRef} tabIndex={-1} className="droplet-panel-title">
+          {dropletTitle(diagram)}
+        </h3>
+        {headerExtra}
+      </div>
+
+      {diagram.kind !== 'empty' && !reduced && (
+        <div className="droplet-controls">
+          <button
+            type="button"
+            className="droplet-btn"
+            aria-pressed={paused || skipped}
+            onClick={() => {
+              setSkipped(false)
+              setPaused((v) => !v)
+            }}
+          >
+            {paused || skipped ? t.playFlow : t.pauseFlow}
+          </button>
+          <button
+            type="button"
+            className="droplet-btn"
+            disabled={skipped || undefined}
+            onClick={() => {
+              setSkipped(true)
+              setPaused(true)
+            }}
+          >
+            {t.skipAnimation}
+          </button>
+          {diagram.kind === 'cell' && (
+            <span className="droplet-flow-status" role="status">
+              {playing ? t.flowPlaying : t.flowHeld}
+            </span>
+          )}
+        </div>
+      )}
+      {diagram.kind !== 'empty' && reduced && <p className="droplet-note">{t.reducedNote}</p>}
+
+      {diagram.kind === 'empty' ? (
+        <p className="droplet-explain">{t.emptyBody}</p>
+      ) : (
+        <>
+          <DropletDiagramSvg uid={uid} diagram={diagram} flowing={active} svgRef={svgRef} />
+          <DropletExplanation diagram={diagram} />
+        </>
+      )}
+    </div>
+  )
+}
+
+interface MomentProps extends PanelProps {}
+
+/** The inline version: a droplet trigger that expands into the panel. */
+export function DropletMoment({ slots, closed, electrolyte = true }: MomentProps) {
+  const t = strings.droplet
+  const reduced = useReducedMotion()
+  const [open, setOpen] = useState(false)
+  const uid = useId().replace(/:/g, '')
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const diagram = dropletDiagram(slots, closed, electrolyte)
+
   useEffect(() => {
     if (open) headingRef.current?.focus()
   }, [open])
 
   const close = () => {
     setOpen(false)
-    setPaused(false)
-    setSkipped(false)
     triggerRef.current?.focus()
   }
-
-  const panelTitle =
-    diagram.kind === 'empty'
-      ? t.emptyTitle
-      : diagram.kind === 'cell'
-        ? t.openTitle(cap(metalName(diagram.anode)), cap(metalName(diagram.cathode)))
-        : t.title
 
   return (
     <div className="droplet-moment">
@@ -116,64 +168,20 @@ export function DropletMoment({ slots, closed, electrolyte = true }: Props) {
       {open && (
         <section
           id={`${uid}-panel`}
-          className={`droplet-panel${reduced ? ' is-reduced' : ''}${skipped ? ' is-skipped' : ''}`}
-          aria-label={panelTitle}
+          className={`droplet-panel${reduced ? ' is-reduced' : ''}`}
+          aria-label={dropletTitle(diagram)}
         >
-          <div className="droplet-panel-head">
-            <h3 ref={headingRef} tabIndex={-1} className="droplet-panel-title">
-              {panelTitle}
-            </h3>
-            <button type="button" className="droplet-btn" onClick={close}>
-              {t.close}
-            </button>
-          </div>
-
-          {diagram.kind !== 'empty' && !reduced && (
-            <div className="droplet-controls">
-              <button
-                type="button"
-                className="droplet-btn"
-                aria-pressed={paused || skipped}
-                onClick={() => {
-                  setSkipped(false)
-                  setPaused((v) => !v)
-                }}
-              >
-                {paused || skipped ? t.playFlow : t.pauseFlow}
+          <DropletDiagramPanel
+            slots={slots}
+            closed={closed}
+            electrolyte={electrolyte}
+            titleRef={headingRef}
+            headerExtra={
+              <button type="button" className="droplet-btn" onClick={close}>
+                {t.close}
               </button>
-              <button
-                type="button"
-                className="droplet-btn"
-                disabled={skipped || undefined}
-                onClick={() => {
-                  setSkipped(true)
-                  setPaused(true)
-                }}
-              >
-                {t.skipAnimation}
-              </button>
-              {diagram.kind === 'cell' && (
-                <span className="droplet-flow-status" role="status">
-                  {playing ? t.flowPlaying : t.flowHeld}
-                </span>
-              )}
-            </div>
-          )}
-          {diagram.kind !== 'empty' && reduced && <p className="droplet-note">{t.reducedNote}</p>}
-
-          {diagram.kind === 'empty' ? (
-            <p className="droplet-explain">{t.emptyBody}</p>
-          ) : (
-            <>
-              <DropletDiagramSvg
-                uid={uid}
-                diagram={diagram}
-                flowing={active}
-                svgRef={svgRef}
-              />
-              <DropletExplanation diagram={diagram} />
-            </>
-          )}
+            }
+          />
         </section>
       )}
     </div>
@@ -206,6 +214,20 @@ function DropletVisual({ uid }: { uid: string }) {
     </svg>
   )
 }
+
+// Diagram geometry (viewBox 520x330). The anode always stands left, the
+// cathode right; the metallic pathway crosses the top, the electrolyte bath
+// fills the bottom.
+const ANODE_X = 140
+const CATHODE_X = 380
+const BAR_W = 38
+const BAR_TOP = 84
+const BAR_BOTTOM = 262
+const WIRE_Y = 58
+const BATH = { x: 48, y: 176, w: 424, h: 104 }
+const WIRE_PATH = `M${ANODE_X} ${BAR_TOP} V${WIRE_Y} H${CATHODE_X} V${BAR_TOP}`
+const POS_PATH = `M${ANODE_X + BAR_W / 2 + 12} 222 H${CATHODE_X - BAR_W / 2 - 12}`
+const NEG_PATH = `M${CATHODE_X - BAR_W / 2 - 12} 250 H${ANODE_X + BAR_W / 2 + 12}`
 
 function DropletDiagramSvg({
   uid,
@@ -417,6 +439,12 @@ function DropletExplanation({ diagram }: { diagram: Exclude<DropletDiagram, { ki
         </li>
       </ul>
       <p>{t.anodeLoses(anode)}</p>
+      <p className="droplet-equation">
+        <strong>{t.atAnode}:</strong> {anodeEquation(diagram.anode)}
+      </p>
+      <p className="droplet-equation">
+        <strong>{t.atCathode}:</strong> {t.cathodeEquation}
+      </p>
       <p>{t.electronsTravel}</p>
       <p>{t.cathodeUses(cathode)}</p>
       <p>{t.ionsComplete}</p>

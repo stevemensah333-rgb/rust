@@ -59,12 +59,23 @@
 
 .droplet-panel {
   margin-block-start: var(--space-3);
+  animation: droplet-expand 0.55s ease-out;
+}
+
+.droplet-panel-body {
   padding: var(--space-4);
   background: var(--surface);
   border: var(--border-control);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lift);
-  animation: droplet-expand 0.55s ease-out;
+}
+
+/* Inside the full-screen dive dialog the card scrolls if the screen is short. */
+.dive .droplet-panel-body {
+  width: min(94vw, 44rem);
+  max-height: calc(100dvh - 6.5rem);
+  overflow-y: auto;
+  margin-block-start: 3.5rem;
 }
 
 .droplet-panel.is-skipped {
@@ -236,6 +247,10 @@
 
 .droplet-explain p {
   margin: 0 0 var(--space-2);
+}
+
+.droplet-equation {
+  font-weight: 600;
 }
 
 .droplet-legend {

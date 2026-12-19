@@ -16,6 +16,7 @@ interface Props {
 export function Dive({ from, open, onClose, children }: Props) {
   const reduce = useReducedMotion()
   const back = useRef<HTMLButtonElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
 
   const onCloseRef = useRef(onClose)
   useEffect(() => {
@@ -31,9 +32,18 @@ export function Dive({ from, open, onClose, children }: Props) {
         e.stopPropagation()
         onCloseRef.current()
       } else if (e.key === 'Tab') {
-        // The dive is modal and has one control: keep focus on it.
+        // Modal: cycle Tab through the dialog's controls (Back, and the
+        // diagram's Pause/Skip when the content provides them).
+        const root = dialog.current
+        if (!root) return
+        const items = [...root.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+        if (items.length === 0) return
         e.preventDefault()
-        back.current?.focus()
+        const i = items.indexOf(document.activeElement as HTMLElement)
+        const next = e.shiftKey
+          ? items[(i <= 0 ? items.length : i) - 1]!
+          : items[(i + 1) % items.length]!
+        next.focus()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -66,6 +76,7 @@ export function Dive({ from, open, onClose, children }: Props) {
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={dialog}
           className="dive"
           role="dialog"
           aria-modal="true"

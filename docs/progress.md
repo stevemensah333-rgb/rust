@@ -750,3 +750,17 @@ legend, focus moves to the panel on open and back to the drop on close, and
 the SVG itself has a text equivalent. 11 new unit tests pin the roles,
 directions and no-cell states. Production cost: the component in the
 mission bundle only (first-screen 196.6 → 197.3 KB gzipped).
+
+### Correction (same day, after first CI run)
+
+The first cut also put an inline trigger on the mission bench, which
+collided with the mission's existing "Look inside the drop" dive button
+(33 e2e failures). The moment now lives where the product already looks
+inside the drop: the diagram panel is the content of the mission's dive
+dialog, replacing the canvas atom animation (AtomView and its model are
+deleted; their sourced ion charges and half-equations carry over into
+`dropletModel.anodeEquation` and the panel text). The dive dialog's focus
+trap now cycles through all its controls so Pause/Skip are keyboard
+reachable; Escape, focus return to the drop, and the reduced-motion fade
+are unchanged. The inline expanding-drop version remains on the reusable
+LabBench for other labs to adopt.

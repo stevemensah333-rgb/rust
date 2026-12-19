@@ -72,6 +72,17 @@ export function dropletDiagram(
   }
 }
 
+/** Charge on the ion each metal forms as it dissolves (M → Mⁿ⁺ + ne⁻). */
+// Valences from the E° couples table in docs/science-sources.md §1 (Mg²⁺, Al³⁺, Zn²⁺, Fe²⁺, Sn²⁺, Pb²⁺, Cu²⁺)
+const ION_CHARGE: Record<MetalId, number> = { Mg: 2, Al: 3, Zn: 2, Fe: 2, Sn: 2, Pb: 2, Cu: 2 }
+const SUPERSCRIPTS = '⁰¹²³⁴'
+
+/** The anode half-equation for a metal, e.g. Fe → Fe²⁺ + 2e⁻. */
+export function anodeEquation(metal: MetalId): string {
+  const n = ION_CHARGE[metal]
+  return `${metal} → ${metal}${SUPERSCRIPTS[n]}⁺ + ${n}e⁻`
+}
+
 /** Carriers actually flow only in a closed cell with electrolyte present. */
 export function flowActive(d: DropletDiagram): boolean {
   return d.kind === 'cell' && d.closed

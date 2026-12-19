@@ -177,6 +177,9 @@ export const strings = {
     sameMetal: (metal: string) => `Both strips are ${metal}. With the same metal at both ends there is no anode and no cathode, so this pair runs no galvanic cell.`,
     tooClose: (a: string, b: string) => `${a} and ${b} are too close together in the activity series for the bench model to call either one the anode.`,
     dryBody: 'There is no electrolyte here. Without salt water there is no ionic pathway, so the cell cannot run even with the metals joined.',
+    atAnode: 'At the anode',
+    atCathode: 'At the cathode',
+    cathodeEquation: 'O₂ + 2H₂O + 4e⁻ → 4OH⁻',
     diagramLabel: (anode: string, cathode: string) =>
       `Diagram of a galvanic cell. ${anode} (the anode) on the left and ${cathode} (the cathode) on the right stand in electrolyte and are joined by a wire above: electrons flow through the wire from anode to cathode, while positive ions move through the electrolyte towards the cathode and negative ions towards the anode.`,
   },
@@ -683,20 +686,6 @@ export const strings = {
     safetyNote: 'Rust Coast is a virtual laboratory. Real chemistry always belongs in a supervised classroom.',
     footerLine: 'No accounts. No tracking. Nothing leaves this device.',
     footerCredits: 'Fonts and icons are open licensed — see Credits in the project repository.',
-  },
-  atomView: {
-    label: "The corrosion cell inside a drop of salt water",
-    anode: "Anode",
-    cathode: "Cathode",
-    cathodeReaction: "O₂ + 2H₂O + 4e⁻ → 4OH⁻",
-    anodeReaction: (symbol: string, charge: number) => `${symbol} → ${symbol}${charge === 1 ? "" : "⁰¹²³⁴"[charge]}⁺ + ${charge}e⁻`,
-    metals: { Mg: "magnesium", Al: "aluminium", Zn: "zinc", Fe: "iron", Sn: "tin", Pb: "lead", Cu: "copper" },
-    live: {
-      running: (metal: string) =>
-        `Atoms of ${metal} at the anode give up electrons and drift into the water as ions. The electrons run through the wire to the cathode. There they join oxygen and water to make hydroxide.`,
-      open: (metal: string) => `The circuit is open, so no electrons flow through the wire to the other metal. The ${metal} still corrodes slowly on its own in salt water.`,
-      still: (metal: string) => `A still picture: ${metal} ions leave the anode, electrons move through the wire, and hydroxide forms at the cathode.`,
-    },
   },
   fix: {
     title: 'Fix the boat',

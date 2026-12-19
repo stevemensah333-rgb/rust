@@ -10,7 +10,6 @@ import { voltmeterReading } from '../../sim'
 import { IsoBlock } from '../../ui/iso/IsoBlock'
 import { RustPlate } from '../../ui/rust/RustPlate'
 import type { RustMask } from '../../ui/rust/rustStage'
-import { DropletMoment } from '../../ui/dropdetail/DropletMoment'
 import { KIT, METAL_TONES } from './metalTones'
 import { Voltmeter } from './Voltmeter'
 import './bench.css'
@@ -326,7 +325,6 @@ export function Bench({ mission, bench, dispatch, years, sky, controls, coach, r
 
       {controls && <div className="bench-controls">{controls}</div>}
 
-      <DropletMoment slots={bench.slots} closed={closed} />
 
       {drag && (
         <div className="drag-ghost" aria-hidden="true" style={{ left: drag.x, top: drag.y }}>

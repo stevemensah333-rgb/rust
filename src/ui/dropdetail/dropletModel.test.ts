@@ -3,7 +3,7 @@
 // metallic pathway, ions through the electrolyte (positive towards the
 // cathode, negative towards the anode) — and honest no-cell states.
 import { describe, expect, it } from 'vitest'
-import { FLOWS, dropletDiagram, flowActive } from './dropletModel'
+import { FLOWS, anodeEquation, dropletDiagram, flowActive } from './dropletModel'
 
 describe('dropletDiagram roles come from the galvanic model', () => {
   it('steel with copper: steel is the anode, whichever side it stands on', () => {
@@ -47,6 +47,19 @@ describe('honest no-cell states', () => {
 
   it('without electrolyte the cell cannot run', () => {
     expect(dropletDiagram(['Fe', 'Cu'], true, false)).toMatchObject({ kind: 'dry', pair: ['Fe', 'Cu'] })
+  })
+})
+
+describe('anode half-equations', () => {
+  it('divalent metals lose two electrons', () => {
+    expect(anodeEquation('Fe')).toBe('Fe → Fe²⁺ + 2e⁻')
+    expect(anodeEquation('Cu')).toBe('Cu → Cu²⁺ + 2e⁻')
+    expect(anodeEquation('Mg')).toBe('Mg → Mg²⁺ + 2e⁻')
+    expect(anodeEquation('Zn')).toBe('Zn → Zn²⁺ + 2e⁻')
+  })
+
+  it('aluminium loses three', () => {
+    expect(anodeEquation('Al')).toBe('Al → Al³⁺ + 3e⁻')
   })
 })
 
