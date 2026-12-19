@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import type * as THREE from 'three'
 import { strings } from '../../content/strings'
 import type { StructureView } from '../../town/townState'
+import { sound } from '../../audio/sound'
 import { useReducedMotion } from '../sky/SkyLayer'
 import { buildDiorama, WORLD, type DioramaBuild } from './dioramaScene'
 
@@ -25,6 +26,7 @@ interface Props {
   /** Structure to centre on (returning from its mission). */
   focusId: string | null
   onFail: () => void
+  onComingSoon?: (view: StructureView) => void
   onStats?: (stats: DioramaStats) => void
 }
 
@@ -41,7 +43,7 @@ const HOME = { x: 104, z: 78, half: 150 } as const
 const MIN_HALF = 34
 const MAX_HALF = 200
 
-export function DioramaScene({ views, glintId, focusId, onFail, onStats }: Props) {
+export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, onStats }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const spotRefs = useRef(new Map<string, HTMLElement>())
@@ -338,21 +340,23 @@ export function DioramaScene({ views, glintId, focusId, onFail, onStats }: Props
   }
 
   return (
-    <div className="diorama" ref={hostRef} data-testid="town-diorama" data-ready={ready || undefined}>
-      <canvas ref={canvasRef} className="diorama-canvas" aria-hidden="true" />
-      <div className="diorama-hotspots">
+    <div className="town-diorama" ref={hostRef} data-testid="town-diorama" data-ready={ready || undefined}>
+      <canvas ref={canvasRef} className="town-diorama-canvas" aria-hidden="true" />
+      <div className="town-diorama-hotspots">
         {views.map((view) => {
           const { structure, name, status, label, href } = view
-          const cls = `diorama-hotspot${status === 'solved' ? ' is-restored' : ''}${glintId === structure.id ? ' is-glint' : ''}`
+          const cls = `town-diorama-hotspot${status === 'solved' ? ' is-restored' : ''}${glintId === structure.id ? ' is-glint' : ''}`
+          // The visible label is the accessible name (no aria-label override), so the
+          // status line shows only the status, not "<name>. <status>" a second time.
+          const statusText = status === 'solved' ? strings.town.restored(name) : label.replace(`${name}. `, '')
           const body = (
             <>
-              <span className="diorama-hotspot-dot" aria-hidden="true" />
-              <span className="diorama-hotspot-name">{name}</span>
-              <span className="diorama-hotspot-status">{status === 'solved' ? strings.town.restored(name) : label}</span>
+              <span className="town-diorama-hotspot-name">{name}</span>
+              <span className="town-diorama-hotspot-status">{statusText}</span>
             </>
           )
           return href ? (
-            <a key={structure.id} href={href} className={cls} aria-label={label} ref={setSpot(structure.id)}>
+            <a key={structure.id} href={href} className={cls} onClick={() => sound.play('click')} ref={setSpot(structure.id)}>
               {body}
             </a>
           ) : (
@@ -360,7 +364,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onStats }: Props
               key={structure.id}
               type="button"
               className={cls}
-              aria-label={`${name} — ${strings.town.comingSoon}`}
+              onClick={() => onComingSoon?.(view)}
               ref={setSpot(structure.id) as never}
             >
               {body}
@@ -368,18 +372,18 @@ export function DioramaScene({ views, glintId, focusId, onFail, onStats }: Props
           )
         })}
       </div>
-      <div className="diorama-controls">
-        <button type="button" className="diorama-btn" onClick={() => apiRef.current?.zoom(0.8)} aria-label={strings.diorama.zoomIn}>
+      <div className="town-diorama-controls">
+        <button type="button" className="town-diorama-btn" onClick={() => apiRef.current?.zoom(0.8)} aria-label={strings.diorama.zoomIn}>
           +
         </button>
-        <button type="button" className="diorama-btn" onClick={() => apiRef.current?.zoom(1.25)} aria-label={strings.diorama.zoomOut}>
+        <button type="button" className="town-diorama-btn" onClick={() => apiRef.current?.zoom(1.25)} aria-label={strings.diorama.zoomOut}>
           −
         </button>
-        <button type="button" className="diorama-btn" onClick={() => apiRef.current?.reset()} aria-label={strings.diorama.resetView}>
+        <button type="button" className="town-diorama-btn" onClick={() => apiRef.current?.reset()} aria-label={strings.diorama.resetView}>
           ⌂
         </button>
       </div>
-      <p className="diorama-hint" aria-hidden="true">
+      <p className="town-diorama-hint" aria-hidden="true">
         {strings.diorama.hint}
       </p>
     </div>

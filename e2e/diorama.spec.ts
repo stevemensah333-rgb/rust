@@ -52,12 +52,13 @@ test('keyboard users can leave the diorama for a mission without the canvas', as
   const view = await openTownModel(page)
   test.skip(view === 'map', 'WebGL unavailable in this browser; the flat map journey is covered by town.spec.ts')
   const diorama = page.getByTestId('town-diorama')
-  const shipyard = diorama.getByRole('link', { name: /^Shipyard\. / })
+  const shipyard = diorama.getByRole('link', { name: /^Shipyard / })
   await expect(shipyard).toBeVisible()
   await shipyard.focus()
   await expect(shipyard).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page.locator('main')).toContainText('Lab bench')
+  await expect(page).toHaveURL(/#\/mission\/shipyard/)
+  await expect(page.getByRole('button', { name: 'Next' })).toBeVisible()
 })
 
 test('coming-soon places in the diorama announce instead of navigating', async ({ page }) => {

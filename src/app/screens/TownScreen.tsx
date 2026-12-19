@@ -236,7 +236,7 @@ export function TownScreen() {
   )
 
   return (
-    <main ref={mainRef} className={full ? 'town-screen town-full' : 'town-screen town-phone'} data-town-view={showDiorama ? 'diorama' : 'map'} data-diorama-geometries={dioramaStats?.geometries} data-diorama-materials={dioramaStats?.materials} data-diorama-meshes={dioramaStats?.meshes} style={full && height !== undefined ? { height } : undefined}>
+    <main ref={mainRef} className={full ? 'town-screen town-full' : 'town-screen town-phone'} data-town-view={showDiorama ? 'diorama' : 'map'} data-town-diorama-geometries={dioramaStats?.geometries} data-town-diorama-materials={dioramaStats?.materials} data-town-diorama-meshes={dioramaStats?.meshes} style={full && height !== undefined ? { height } : undefined}>
       <h1 ref={h1Ref} tabIndex={-1} className="sr-only">
         {strings.town.title}
       </h1>
@@ -253,12 +253,13 @@ export function TownScreen() {
             onPointerLeave={() => setNear(null)}
           >
             {showDiorama ? (
-              <Suspense fallback={<div className="diorama-loading" role="status">{strings.diorama.loading}</div>}>
+              <Suspense fallback={<div className="town-diorama-loading" role="status">{strings.diorama.loading}</div>}>
                 <DioramaScene
                   views={views}
                   glintId={gleamId}
                   focusId={targetId ?? null}
                   onFail={onDioramaFail}
+                  onComingSoon={onComingSoon}
                   onStats={setDioramaStats}
                 />
               </Suspense>
