@@ -63,6 +63,11 @@ export function Notebook({ notebook, onSaveReflection }: Props) {
 
   const dirty = draft !== notebook.reflection
   const save = async () => {
+    // Nothing new to write: the words on screen are the saved ones, so just say so.
+    if (!dirty || saving) {
+      setSaveState('saved')
+      return
+    }
     submittedRef.current = draft
     setSaving(true)
     setSaveState('idle')
@@ -176,10 +181,13 @@ export function Notebook({ notebook, onSaveReflection }: Props) {
           }}
         />
         <div className="notebook-reflection-actions">
+          {/* Focusable even when clean (aria-disabled, not disabled): a disabled button
+              would make the textarea the last stop, and Firefox's Tab wrap from a
+              trailing text field loops back to it instead of the page start. */}
           <button
             type="button"
             className="notebook-save-btn"
-            disabled={!dirty || saving}
+            aria-disabled={!dirty || saving}
             onClick={() => void save()}
           >
             {saving ? n.reflectionSaving : n.reflectionSave}

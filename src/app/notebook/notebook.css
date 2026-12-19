@@ -177,12 +177,11 @@
   box-shadow: var(--focus-ring);
 }
 
-.notebook-save-btn:disabled {
+.notebook-save-btn[aria-disabled='true'] {
   color: var(--ink-soft);
   background: #f4f6f6;
   border-style: dashed;
   box-shadow: none;
-  cursor: not-allowed;
 }
 
 .notebook-saved {
