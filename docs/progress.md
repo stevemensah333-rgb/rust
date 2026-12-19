@@ -690,3 +690,35 @@ circuit is open, nothing invented; the section is labelled prototype. The
 bench ships dev-only for now (style-guide entry, following the PR #13
 pattern); production bundle impact is the labbench strings only
 (first-screen 195.6 to 195.9 KB gzipped). The mission bench is untouched.
+
+## 2026-12-19 — Material/effects library for procedural scenes (prototype)
+
+`src/ui/materials/` is a small library for Rust Coast's procedural scenes.
+`surfaceState.ts` turns named domain inputs into deterministic visual params:
+a metal with a corrosion coverage (the stripLevels/corrosionLevel 0..1), a
+deposit (copper on steel), a coated steel using the sim's own Coating type
+(paint/zinc/tin film with its scratch areaFraction as the exposed share), or
+glass/electrolyte. Each reaction keeps its own colours — iron oxide alone is
+orange (rust ramp, pits, then flaking only past 62% coverage); aluminium
+dulls to a near-white alumina veil, silver tarnishes dark grey, zinc blooms
+white-grey, copper darkens brown-mauve, and copper deposits stay metallic
+copper. Nothing is driven by elapsed time. One seeded pattern generator
+(patternBlobs) feeds both the 3D canvas masks and the flat SVG, so both
+presentations show the same pattern for the same named state.
+
+`materialFactory.ts` builds cached MeshStandardMaterials from those params:
+small generated canvas colour+roughness masks (Standard) or vertex-colour
+tinted plates (Lite), with basic roughness/metalness variation. `effects.ts`
+provides the quality tiers (Lite 3D: pixelRatio 1, no shadows, 26 bubbles,
+12-segment water, 64px masks, vertex plates; Standard: capped pixel ratio,
+1024 shadows, 90 bubbles, 26-segment water, 128px masks), a visibility-
+gated ticker (while hidden it does not advance — unit-tested, and the
+showcase also stops its RAF), sparse recycled bubbles, and stylised lapping
+water. No fluid sim, bloom, SSAO, noise filters or external textures.
+`MaterialsShowcase` presents the comparative grid (6 families × clean/early/
+moderate/advanced) in the dev style guide with Lite/Standard and Static
+toggles, reduced-motion freezing, a WebGL fallback to the flat samples, and
+one labelled legend carrying the same observation meaning in both views.
+Mission scenes are untouched; production impact is the materials strings
+only (first-screen 195.9 to 196.6 KB gzipped). 26 new unit tests cover the
+state mapping, factory and ticker.
