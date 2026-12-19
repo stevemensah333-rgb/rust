@@ -722,3 +722,31 @@ one labelled legend carrying the same observation meaning in both views.
 Mission scenes are untouched; production impact is the materials strings
 only (first-screen 195.9 to 196.6 KB gzipped). 26 new unit tests cover the
 state mapping, factory and ticker.
+
+## 2026-12-19 — Inside the drop: the droplet teaching moment
+
+`src/ui/dropdetail/` is the signature moment: a drop of electrolyte that,
+only on an explicit "Look inside the drop" press, expands (a CSS circular
+reveal from the drop, with one local highlight) into a labelled diagram of
+the hidden cell in the current lab setup. It is wired into both the reusable
+LabBench and the mission bench, and shown preset (steel/copper, clipped) in
+the dev style guide. It is never a loading screen and never autoplays.
+
+`dropletModel.ts` derives everything from the bench's domain state via the
+sim's galvanicCouple: the more active metal is the anode, the nobler the
+cathode. Electrons travel anode → cathode through the metallic pathway
+only; positive ions move through the electrolyte towards the cathode and
+negative ions towards the anode (the same directions the shipyard quiz
+teaches). Honest states are drawn too: fewer than two metals, the same
+metal twice, a pair too close to call (tin/copper, under the 50 mV
+threshold), a disputed pair flagged unconfirmed (lead/copper), an open
+circuit with a visibly broken wire, and a dry build with no electrolyte.
+Carrier motion is declarative SVG animateMotion along fixed paths — no
+molecular dynamics, no generic atom theatre, no shader. Pause and Skip
+buttons freeze the flow; skipped/reduced-motion/hidden-page all hold the
+diagram still at its fully labelled static state (reduced motion turns the
+expansion into a fade). The panel carries a text explanation and a symbol
+legend, focus moves to the panel on open and back to the drop on close, and
+the SVG itself has a text equivalent. 11 new unit tests pin the roles,
+directions and no-cell states. Production cost: the component in the
+mission bundle only (first-screen 196.6 → 197.3 KB gzipped).

@@ -22,6 +22,7 @@ import { Pipeline } from '../../ui/town/structures/Pipeline'
 import { Shipyard } from '../../ui/town/structures/Shipyard'
 import { structureViews } from '../../town/townState'
 import { LabBench } from '../../ui/labbench/LabBench'
+import { DropletMoment } from '../../ui/dropdetail/DropletMoment'
 import { MaterialsShowcase } from '../../ui/materials/MaterialsShowcase'
 import { town } from '../../content/town'
 import type { RustMask } from '../../ui/rust/rustStage'
@@ -524,6 +525,17 @@ export function StyleGuide() {
             option. The legend under the samples is the same in the 3D and flat views.
           </p>
           <MaterialsShowcase prototype />
+        </section>
+
+        <section aria-labelledby="inside-the-drop">
+          <h2 id="inside-the-drop">Inside the drop (teaching moment)</h2>
+          <p>
+            The signature moment, shown here with steel and copper already in the water and both
+            wires clipped: the drop expands on request into the labelled cell — anode, cathode,
+            metallic pathway and electrolyte — with pause, skip and reduced-motion stillness. In
+            the lab it follows whatever pair is actually standing in the beakers.
+          </p>
+          <DropletMoment slots={['Fe', 'Cu']} closed />
         </section>
       </main>
     </div>
