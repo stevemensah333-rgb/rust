@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exploreHref, missionHref, notebookHref, parseMissionId, parseMissionProfileId, parseNotebookId, parseNotebookProfileId, parseRestored, parseRoute, parseStudentSection, readStudentProfileParam, routeHref, studentHref, studentSectionHref } from './router'
+import { experimentHref, exploreHref, missionHref, notebookHref, parseExperimentId, parseExperimentProfileId, parseMissionId, parseMissionProfileId, parseNotebookId, parseNotebookProfileId, parseRestored, parseRoute, parseStudentSection, readStudentProfileParam, routeHref, studentHref, studentSectionHref } from './router'
 
 describe('parseRoute', () => {
   // V2 §5.3: the root is the landing page; the town moved to `#/explore`.
@@ -127,5 +127,35 @@ describe('notebook route', () => {
     expect(parseNotebookProfileId('#/notebook/shipyard')).toBe('explore')
     expect(parseNotebookProfileId('#/student?profile=student:abc')).toBe('explore')
     expect(parseNotebookProfileId('#/notebook/shipyard?profile=student:' + 'x'.repeat(200))).toBe('explore')
+  })
+})
+
+describe('experiment routes', () => {
+  it.each([
+    ['#/experiment/fruit-juice-objective', 'fruit-juice-objective'],
+    ['#/experiment/quick-silver', 'quick-silver'],
+    ['#/experiment/Corrosion-Exposure/', 'corrosion-exposure'],
+    ['#/experiment/fruit-juice-objective?profile=student:abc', 'fruit-juice-objective'],
+    ['#/experiment', null],
+    ['#/experiment/', null],
+    ['#/mission/shipyard', null],
+    ['#/', null],
+  ])('parseExperimentId(%s) → %s', (hash, id) => {
+    expect(parseExperimentId(hash)).toBe(id)
+  })
+
+  it('builds experiment links, carrying a class profile like mission links', () => {
+    expect(experimentHref('quick-silver')).toBe('#/experiment/quick-silver')
+    expect(experimentHref('quick-silver', 'explore')).toBe('#/experiment/quick-silver')
+    expect(experimentHref('quick-silver', 'student:abc')).toBe('#/experiment/quick-silver?profile=student%3Aabc')
+    expect(parseExperimentId(experimentHref('quick-silver', 'student:abc'))).toBe('quick-silver')
+  })
+
+  it('reads only namespaced class profiles, and only on experiment routes', () => {
+    expect(parseExperimentProfileId('#/experiment/quick-silver?profile=student:abc')).toBe('student:abc')
+    expect(parseExperimentProfileId('#/experiment/quick-silver?profile=explore')).toBe('explore')
+    expect(parseExperimentProfileId('#/experiment/quick-silver')).toBe('explore')
+    expect(parseExperimentProfileId('#/explore?profile=student:abc')).toBe('explore')
+    expect(parseExperimentProfileId('#/experiment/quick-silver?profile=student:' + 'x'.repeat(200))).toBe('explore')
   })
 })

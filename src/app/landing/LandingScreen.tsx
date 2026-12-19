@@ -46,7 +46,7 @@ import {
 } from '../../data/backup'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
 import type { StorageStatus } from '../useStorageState'
-import { exploreHref, missionHref, parseRestored, routeHref } from '../router'
+import { experimentHref, exploreHref, missionHref, parseRestored, routeHref } from '../router'
 import { useTownProgress } from '../town/useTownProgress'
 import { CoastDiorama } from './CoastDiorama'
 import { backupCounts, continueHref, hasSavedProgress } from './landingProgress'
@@ -387,11 +387,19 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
                         <a className="landing-btn landing-btn-primary landing-btn-small" href={missionHref('shipyard')}>
                           {exp.benchAction} <ArrowRightIcon aria-hidden="true" size={16} weight="bold" />
                         </a>
+                        <a className="landing-btn landing-btn-small" href={experimentHref(exp.id)}>
+                          {strings.lab.openLab} <ArrowRightIcon aria-hidden="true" size={16} weight="bold" />
+                        </a>
                       </>
                     ) : (
-                      <p className="exp-status">
-                        <ClockIcon aria-hidden="true" size={16} weight="bold" /> {exp.statusLine}
-                      </p>
+                      <>
+                        <p className="exp-status">
+                          <ClockIcon aria-hidden="true" size={16} weight="bold" /> {exp.statusLine}
+                        </p>
+                        <a className="landing-btn landing-btn-small" href={experimentHref(exp.id)}>
+                          {strings.lab.openLab} <ArrowRightIcon aria-hidden="true" size={16} weight="bold" />
+                        </a>
+                      </>
                     )}
                   </div>
                 </li>

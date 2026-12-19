@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { parseMissionId, parseNotebookId, parseRoute, type Route } from './router'
+import { parseExperimentId, parseMissionId, parseNotebookId, parseRoute, type Route } from './router'
 
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseRoute(window.location.hash))
@@ -27,6 +27,17 @@ export function useNotebookId(): string | null {
   const [id, setId] = useState(() => parseNotebookId(window.location.hash))
   useEffect(() => {
     const onChange = () => setId(parseNotebookId(window.location.hash))
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+  return id
+}
+
+/** The experiment id when the hash is an experiment route, otherwise null. */
+export function useExperimentId(): string | null {
+  const [id, setId] = useState(() => parseExperimentId(window.location.hash))
+  useEffect(() => {
+    const onChange = () => setId(parseExperimentId(window.location.hash))
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])

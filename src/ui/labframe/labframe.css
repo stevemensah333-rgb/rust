@@ -1,0 +1,461 @@
+/* The shared experiment lab frame. Wide screens: bench and stage panel as the
+   primary column with the evidence notebook as a side panel. Narrow screens:
+   Bench/Notebook toggle buttons (one presentation at a time), the panel
+   before the stage in the DOM so sequential Tab order reaches the bench
+   controls (the Firefox journal-subtree lesson from the mission notebook). */
+
+.labframe {
+  box-sizing: border-box;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0.75rem;
+  color: var(--ink);
+}
+
+.labframe *,
+.labframe *::before,
+.labframe *::after {
+  box-sizing: border-box;
+}
+
+.labframe-kicker {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0.25rem 0;
+}
+
+.labframe-objective h1 {
+  margin: 0.2rem 0;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+}
+
+.labframe-question {
+  margin: 0.2rem 0;
+  font-size: 1.05rem;
+}
+
+.labframe-town {
+  margin: 0.2rem 0;
+  opacity: 0.85;
+}
+
+.labframe-damaged {
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  padding: 0.6rem 0.8rem;
+}
+
+.labframe-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.labframe-tool,
+.labframe-step,
+.labframe-clear {
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.labframe-tool:disabled,
+.labframe-step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.labframe-tool:focus-visible,
+.labframe-step:focus-visible,
+.labframe-clear:focus-visible,
+.labframe-primary:focus-visible,
+.labframe-tab:focus-visible,
+.labframe-stage-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.labframe-primary {
+  min-height: 44px;
+  padding: 0.55rem 1.1rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--action);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Stage navigation: a concise numbered run the learner can always see. */
+.labframe-stages {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0.25rem;
+  padding: 0;
+}
+
+.labframe-stage-btn {
+  min-height: 40px;
+  padding: 0.45rem 0.8rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.labframe-stage-btn.is-current {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.labframe-stage-btn.is-done {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.labframe-stage-hint {
+  margin: 0.25rem 0;
+  opacity: 0.9;
+}
+
+.labframe-feedback {
+  min-height: 1.4em;
+  margin: 0.25rem 0 0.5rem;
+  font-weight: 700;
+}
+
+.labframe-feedback:empty {
+  font-weight: 400;
+}
+
+/* Bench/Notebook toggle: narrow screens only (wide shows both). */
+.labframe-tabs {
+  display: none;
+}
+
+.labframe-body {
+  display: block;
+}
+
+.labframe-notebook {
+  display: none;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  padding: 0.8rem;
+}
+
+.labframe-show-notebook .labframe-notebook {
+  display: block;
+}
+
+.labframe-show-notebook .labframe-stage {
+  display: none;
+}
+
+.labframe-notebook-title {
+  margin-top: 0;
+}
+
+.labframe-bench {
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  padding: 0.8rem;
+  margin-bottom: 0.75rem;
+}
+
+.labframe-bench-clock {
+  margin: 0.5rem 0 0;
+  font-weight: 700;
+}
+
+.labframe-bench-empty {
+  margin: 0.4rem 0 0;
+}
+
+.labframe-schematic {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+}
+
+.labframe-tile {
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.7rem;
+  min-width: 9rem;
+  background: var(--backdrop, var(--paper));
+}
+
+.labframe-tile-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.labframe-tile-value {
+  display: block;
+}
+
+.labframe-panel {
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  padding: 0.8rem;
+}
+
+.labframe-panel-hint {
+  margin-top: 0;
+  opacity: 0.9;
+}
+
+.labframe-needed {
+  font-weight: 700;
+}
+
+.labframe-var {
+  border: 0;
+  margin: 0 0 0.9rem;
+  padding: 0;
+}
+
+.labframe-var legend {
+  font-weight: 700;
+  padding: 0;
+  margin-bottom: 0.35rem;
+}
+
+.labframe-var fieldset:disabled,
+.labframe-var:disabled {
+  opacity: 0.55;
+}
+
+.labframe-var-note {
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+.labframe-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  align-items: center;
+}
+
+.labframe-option,
+.labframe-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0.3rem 0.5rem;
+  border: var(--outline) solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.labframe-option:has(input:checked),
+.labframe-check:has(input:checked) {
+  border-color: var(--ink);
+}
+
+.labframe-option input,
+.labframe-check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
+.labframe-temp input,
+.labframe-recorder input {
+  min-height: 44px;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.labframe-error {
+  display: block;
+  margin-top: 0.3rem;
+  font-weight: 700;
+}
+
+.labframe-simtime-now {
+  font-weight: 700;
+  margin: 0.3rem 0;
+}
+
+.labframe-observations,
+.labframe-checkpoints,
+.labframe-summary {
+  margin: 0.4rem 0;
+  padding-left: 1.3rem;
+}
+
+.labframe-observation {
+  margin-bottom: 0.55rem;
+}
+
+.labframe-source {
+  display: block;
+  font-size: 0.78rem;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+.labframe-recorder {
+  border-top: var(--outline) solid var(--line);
+  margin-top: 0.9rem;
+  padding-top: 0.6rem;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.labframe-recorder label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.labframe-recorded {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.labframe-hint-text {
+  font-weight: 600;
+}
+
+.labframe-checkpoint {
+  margin-bottom: 0.7rem;
+}
+
+.labframe-notebook-body ul {
+  margin: 0.3rem 0 0.8rem;
+  padding-left: 1.3rem;
+}
+
+.labframe-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(16 42 60 / 0.45);
+  display: grid;
+  place-items: center;
+  z-index: 40;
+  padding: 1rem;
+}
+
+.labframe-confirm {
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  max-width: 26rem;
+  padding: 1rem;
+  box-shadow: 0 8px 30px rgb(16 42 60 / 0.35);
+}
+
+.labframe-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 0.8rem;
+}
+
+.labframe-confirm-actions button {
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.labframe-confirm-actions button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Wide: bench-first stage column beside a sticky evidence notebook. */
+@media (min-width: 56rem) {
+  .labframe-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    gap: 0.9rem;
+    align-items: start;
+  }
+
+  .labframe-notebook {
+    display: block;
+    position: sticky;
+    top: 0.75rem;
+    max-height: calc(100vh - 1.5rem);
+    overflow-y: auto;
+    order: 2;
+  }
+
+  .labframe-stage {
+    order: 1;
+    display: block;
+  }
+
+  .labframe-show-notebook .labframe-stage {
+    display: block;
+  }
+}
+
+/* Narrow: one column, Bench/Notebook toggle decides what is on screen. */
+@media (max-width: 55.99rem) {
+  .labframe-tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0.5rem 0 0.75rem;
+  }
+
+  .labframe-tab {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border: var(--outline) solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .labframe-tab[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+}

@@ -15,6 +15,10 @@
 //   a below-threshold gap and an unconfirmed pair are distinct unavailable
 //   states — never a reading of 0. A true 0 (same metal both sides) is a
 //   reading, and stays distinguishable from all of those.
+// - Simulated time: state.simulatedMinutes is the trial's simulated elapsed
+//   time (a recorded condition, set before the trial and frozen into evidence
+//   checkpoints). It is never real waiting and never changes a reading —
+//   readings are model values, stated instantly.
 // - Separate challenges: application challenges (missions) are linked from
 //   definitions as content only. Nothing here reads or writes mission state.
 import { simulation } from '../content/simulation'
@@ -103,6 +107,8 @@ export interface EvidenceCheckpoint {
   attempt: number
   phase: ExperimentPhase
   kind: 'trial' | 'explanation' | 'completion'
+  /** Simulated elapsed time set for the trial (minutes): a recorded condition, not real time. */
+  simulatedMinutes: number
   observations: ObservationSummary[]
 }
 
@@ -111,6 +117,8 @@ export interface ExperimentSessionState {
   phase: ExperimentPhase
   attempt: number
   apparatus: Record<string, ApparatusValue>
+  /** Simulated elapsed time for this attempt's trial, in minutes (0 until set). */
+  simulatedMinutes: number
   /** This attempt's prediction, graded when the trial runs; null before predicting. */
   prediction: PredictionRecord | null
   /** Every graded prediction across attempts; the first entry is the first attempt's. */
@@ -128,6 +136,8 @@ export interface ExperimentSessionState {
 export type ExperimentAction =
   /** Sets (or with null, clears) one apparatus variable. Setup phase only. */
   | { type: 'setVariable'; id: string; value: ApparatusValue | null }
+  /** Sets the trial's simulated elapsed time (minutes). Setup phase only. */
+  | { type: 'setSimulatedMinutes'; minutes: number }
   | { type: 'next' }
   | { type: 'predict'; choiceId: string }
   | { type: 'recordObservation'; channelId: string; text: string; value?: number | null }
@@ -151,6 +161,7 @@ export function initialExperimentState(def: ExperimentDefinition): ExperimentSes
     phase: 'setup',
     attempt: 1,
     apparatus: {},
+    simulatedMinutes: 0,
     prediction: null,
     predictionHistory: [],
     observations: null,
@@ -574,6 +585,7 @@ function appendCheckpoint(
       attempt: state.attempt,
       phase,
       kind,
+      simulatedMinutes: state.simulatedMinutes,
       observations: summarize(state.observations ?? []),
     },
   ]
@@ -657,6 +669,11 @@ export function experimentReducer(
       if (!validValue(varDef, action.value)) return state
       return { ...state, apparatus: { ...state.apparatus, [action.id]: action.value } }
     }
+    case 'setSimulatedMinutes': {
+      if (state.phase !== 'setup') return state
+      if (!Number.isFinite(action.minutes) || action.minutes < 0) return state
+      return { ...state, simulatedMinutes: Math.floor(action.minutes) }
+    }
     case 'next':
       return next(state, def, values)
     case 'predict': {
@@ -691,6 +708,7 @@ export function experimentReducer(
         phase: 'setup',
         attempt: state.attempt + 1,
         apparatus: {},
+        simulatedMinutes: 0,
         prediction: null,
         observations: null,
         explainIndex: 0,
@@ -710,6 +728,8 @@ export interface ExperimentCompletion {
   explanationFirstTryAll: boolean
   evidenceCheckpoints: number
   learnerObservations: number
+  /** Simulated elapsed time of the completed attempt, in minutes. */
+  simulatedMinutes: number
 }
 
 /** The completion record for a finished session; null until the session completes. */
@@ -724,26 +744,28 @@ export function completionSummary(def: ExperimentDefinition, state: ExperimentSe
     explanationFirstTryAll: state.explainDone && state.explainFirstTry.every(Boolean),
     evidenceCheckpoints: state.checkpoints.length,
     learnerObservations: state.learnerObservations.length,
+    simulatedMinutes: state.simulatedMinutes,
   }
 }
 
 // -- Checkpoint format: serialise, validate, migrate ---------------------------
-// v2 (current): the full session state, evidence checkpoints included.
+// v3 (current): the full session state incl. simulatedMinutes, evidence checkpoints included.
+// v2: as v3 but without simulatedMinutes (filled 0 on migration).
 // v1 (fixture only, created for migration tests — it never shipped): the same
 // state without predictionHistory, learnerObservations or checkpoints.
 // Anything else, or any state that fails validation, loads as damaged (null)
 // rather than being guessed at.
 
-export const SESSION_CHECKPOINT_VERSION = 2
+export const SESSION_CHECKPOINT_VERSION = 3
 
 export interface ExperimentSessionCheckpoint {
-  version: 2
+  version: 3
   experimentId: string
   state: ExperimentSessionState
 }
 
 export function toSessionCheckpoint(state: ExperimentSessionState): ExperimentSessionCheckpoint {
-  return { version: 2, experimentId: state.experimentId, state: JSON.parse(JSON.stringify(state)) as ExperimentSessionState }
+  return { version: 3, experimentId: state.experimentId, state: JSON.parse(JSON.stringify(state)) as ExperimentSessionState }
 }
 
 type Obj = Record<string, unknown>
@@ -822,6 +844,8 @@ function validState(s: Obj, def: ExperimentDefinition): boolean {
     isNum(s.attempt) &&
     Number.isInteger(s.attempt) &&
     s.attempt >= 1 &&
+    isNum(s.simulatedMinutes) &&
+    s.simulatedMinutes >= 0 &&
     (s.prediction === null || validPredictionRecord(s.prediction, def)) &&
     Array.isArray(s.predictionHistory) &&
     s.predictionHistory.every((p) => validPredictionRecord(p, def)) &&
@@ -856,6 +880,8 @@ function validState(s: Obj, def: ExperimentDefinition): boolean {
         c.seq >= 1 &&
         isNum(c.attempt) &&
         c.attempt >= 1 &&
+        isNum(c.simulatedMinutes) &&
+        c.simulatedMinutes >= 0 &&
         typeof c.phase === 'string' &&
         (PHASES as readonly string[]).includes(c.phase) &&
         (c.kind === 'trial' || c.kind === 'explanation' || c.kind === 'completion') &&
@@ -903,16 +929,29 @@ function migrateV1(state: Obj): Obj | null {
   }
 }
 
+/** Fills simulatedMinutes (added in v3) with 0 through a v2-shaped state. */
+function fillSimulatedMinutes(state: Obj): Obj {
+  return {
+    ...state,
+    simulatedMinutes: 0,
+    checkpoints: Array.isArray(state.checkpoints)
+      ? state.checkpoints.map((c) => (isObj(c) ? { ...c, simulatedMinutes: 0 } : c))
+      : state.checkpoints,
+  }
+}
+
 /** The saved session state, migrated to the current version, or null when missing/damaged/from another experiment. */
 export function fromSessionCheckpoint(raw: unknown, def: ExperimentDefinition): ExperimentSessionState | null {
   if (!isObj(raw) || !isObj(raw.state) || raw.experimentId !== def.experimentId) return null
   let state: Obj
-  if (raw.version === 2) {
+  if (raw.version === 3) {
     state = raw.state
+  } else if (raw.version === 2) {
+    state = fillSimulatedMinutes(raw.state)
   } else if (raw.version === 1) {
     const migrated = migrateV1(raw.state)
     if (!migrated) return null
-    state = migrated
+    state = fillSimulatedMinutes(migrated)
   } else {
     return null
   }
