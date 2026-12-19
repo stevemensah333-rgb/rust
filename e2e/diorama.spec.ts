@@ -19,7 +19,10 @@ async function openTownModel(page: Page): Promise<'diorama' | 'map'> {
   await page.getByRole('button', { name: '3D model' }).click()
   await expect
     .poll(async () => {
-      if (await page.getByTestId('town-diorama').isVisible().catch(() => false)) return 'diorama'
+      // The shell paints before Three.js arrives; data-ready marks the built scene
+      // (and, just before it, the reported geometry/material counts).
+      const host = page.getByTestId('town-diorama')
+      if ((await host.isVisible().catch(() => false)) && (await host.getAttribute('data-ready').catch(() => null)) !== null) return 'diorama'
       const status = await page.locator('main p[role="status"]').first().innerText().catch(() => '')
       if (status.includes(FALLBACK)) return 'map'
       return 'pending'
@@ -42,7 +45,7 @@ test('the 3D model toggle swaps the flat map for the diorama, or falls back hone
   // The scene reports its measured compactness on <main> once built (after the lazy
   // Three.js chunk arrives), so poll for the numbers rather than reading them once.
   await expect
-    .poll(async () => Number(await page.locator('main').getAttribute('data-diorama-geometries')))
+    .poll(async () => Number(await page.locator('main').getAttribute('data-diorama-geometries')), { timeout: 20_000 })
     .toBeGreaterThan(0)
   const geometries = Number(await page.locator('main').getAttribute('data-diorama-geometries'))
   const materials = Number(await page.locator('main').getAttribute('data-diorama-materials'))
