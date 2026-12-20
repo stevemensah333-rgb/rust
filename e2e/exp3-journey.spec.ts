@@ -107,7 +107,8 @@ async function exp3Journey(
   await labLink.click()
   await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
   await expect(page).toHaveURL(/profile=student%3A/)
-  const profileId = new URL(page.url()).searchParams.get('profile')
+  // The profile param rides in the URL hash (#/experiment/<id>?profile=...), not the query string.
+  const profileId = new URLSearchParams(new URL(page.url()).hash.split('?')[1] ?? '').get('profile')
   expect(profileId).toBeTruthy()
   if (tier === '2d') {
     await expect(page.getByTestId('labbench-2d')).toBeVisible()
@@ -320,6 +321,30 @@ test('Exp3 mid-flow apparatus and trial survive an offline reload', async ({ pag
   await fieldset(page, 'Sample strip').getByLabel(/magnesium/i).check()
   await page.getByLabel(/both meter clips attached/i).check()
   await fieldset(page, 'Lead arrangement').getByLabel(/guide setup/i).check()
+
+  // Autosave is queued async: wait until the checkpoint durably holds the
+  // full apparatus, or the offline reload can race the write and lose it.
+  await expect.poll(async () =>
+    page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open('rust-coast')
+        open.onsuccess = () => resolve(open.result)
+        open.onerror = () => reject(open.error)
+      })
+      try {
+        return await new Promise<boolean>((resolve, reject) => {
+          const req = db.transaction('meta', 'readonly').objectStore('meta').get('experimentSession:explore:fruit-juice-objective')
+          req.onsuccess = () => {
+            const app = (req.result as { value?: { state?: { apparatus?: Record<string, unknown> } } } | undefined)?.value?.state?.apparatus
+            resolve(app?.sampleStrip === 'Mg' && app?.clipsAttached === true && app?.leadOrientation === 'guide')
+          }
+          req.onerror = () => reject(req.error)
+        })
+      } finally {
+        db.close()
+      }
+    }),
+  ).toBe(true)
 
   await context.setOffline(true)
   await page.reload()
