@@ -62,7 +62,9 @@ test('Exp1 journey: predict, run the early look, complete ACME, then compare wat
   await expect(page.getByRole('cell', { name: 'Visible rust' })).toBeVisible()
 
   // The frozen first-attempt evidence survives the retry: the notebook still
-  // shows the peroxide+salt early look beside the new water trial.
+  // shows the peroxide+salt early look beside the new water trial. (The
+  // Bench/Notebook tab bar is the mobile layout; desktop shows the aside.)
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Notebook', exact: true }).click()
   await expect(page.locator('.labframe-checkpoints')).toContainText('Extensive visible reaction and disintegration in the example')
   await expect(page.locator('.labframe-checkpoints')).toContainText('Visible rust')
