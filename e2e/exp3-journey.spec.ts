@@ -107,6 +107,8 @@ async function exp3Journey(
   await labLink.click()
   await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
   await expect(page).toHaveURL(/profile=student%3A/)
+  const profileId = new URL(page.url()).searchParams.get('profile')
+  expect(profileId).toBeTruthy()
   if (tier === '2d') {
     await expect(page.getByTestId('labbench-2d')).toBeVisible()
     await expect(page.getByTestId('labbench-3d')).toHaveCount(0)
@@ -240,7 +242,9 @@ async function exp3Journey(
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 
   // --- Export the student results file; the Exp3 record rides along. ---
-  await page.goto('/#/student')
+  // (Bare /#/student is the profile picker with nobody selected — export
+  // would silently no-op. Return via the profile-carrying student URL.)
+  await page.goto(`/#/student?profile=${encodeURIComponent(profileId!)}`)
   await expect(page.getByRole('heading', { level: 1, name: 'Student' })).toBeVisible()
   const [resultDownload] = await Promise.all([
     page.waitForEvent('download'),
