@@ -1098,3 +1098,27 @@ clean; **822 unit tests**; build within budgets (dist 3519.1 KB,
 dist-single 1767.4 KB, first-screen 223.0 KB gz). CI run 50641367713
 passes (21m51s — the four-attempt journey lengthens the job; still
 inside the 30-minute cap).
+
+## 2026-12-20 — Experiment 4 Poly Coat: official soda-can implementation (PR #33)
+
+Replaced the generic coating-barrier def with the cKit guide model
+(pp. 23–28): lined vs bare soda-can aluminium across six environments
+(water, cola, vinegar, strong acid, strong base, copper sulfate+salt),
+twelve qualitative recorded outcomes (lined shielded in mild liquids;
+strong acid/base vigorous with liner left behind; copper sulfate
+deposits copper — explicitly not rust). New `polycoat-reaction`
+derivation and reusable `choice-in` grading (either strong environment
+is the vigorous prediction). Nine-item explanation: oxide passivation,
+oxide-vs-polymer distinction, slow weak-acid disturbance, amphoteric
+attack, hydrogen gas interpretation, liner-remains mechanism,
+copper-not-rust, pH-not-everything, and a fictional-panel protective
+choice framed as the game model. Comparative SVG bench (sample cards +
+six environment vessels) driven only by recorded checkpoint codes via
+`polyCoatView`; no concentrations, mixing instructions, reenactment or
+rates anywhere. Third teacher lesson plan shipped; science-sources
+Topic 8 records the basis. Cascade regression tests moved to a local
+fixture def (no shipped def keeps a `requires` pair after the redesign).
+Gates: typecheck clean; **832 unit tests** (domain matrix, six-trial
+sessions, reset/round-trip, completion; bench attribution/traits);
+build within budgets (dist 3563.0 KB, dist-single 1789.4 KB,
+first-screen 227.3 KB gz). CI run 50646497405 passes (20m0s).

@@ -98,7 +98,7 @@ describe('the six official experiments have session definitions', () => {
     // Poly Coat (aluminium/polymer), Quick Silver and Silver Pennies have no
     // sourced rate in this repo: their expectation channels must be qualitative.
     for (const [expId, channelId] of [
-      ['poly-coat', 'barrier'],
+      ['poly-coat', 'reaction-observation'],
       ['quick-silver', 'reversal'],
       ['silver-pennies', 'plating'],
     ] as const) {

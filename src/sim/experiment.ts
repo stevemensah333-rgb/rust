@@ -601,6 +601,45 @@ function deriveSteelWool(
   return reading(channel, value, channelProvenance(channel))
 }
 
+/** Guide Exp4 qualitative outcomes: sample surface (lined/bare) × environment. */
+const POLYCOAT_CODES: Record<string, Record<string, string>> = {
+  bare: {
+    water: 'can-bare-water',
+    cola: 'can-bare-cola',
+    vinegar: 'can-bare-vinegar',
+    strongAcid: 'can-bare-strong-acid',
+    strongBase: 'can-bare-strong-base',
+    copperSulfateSalt: 'can-bare-copper-salt',
+  },
+  lined: {
+    water: 'can-lined-water',
+    cola: 'can-lined-cola',
+    vinegar: 'can-lined-vinegar',
+    strongAcid: 'can-lined-strong-acid',
+    strongBase: 'can-lined-strong-base',
+    copperSulfateSalt: 'can-lined-copper-salt',
+  },
+}
+
+/**
+ * Exp4's qualitative guide observations. The polymer liner shields the
+ * aluminium in mild environments; strong acid/base attack vigorously in
+ * both sample states (amphoteric behaviour), leaving the liner behind
+ * when it was present. Codes are the guide's representative outcomes —
+ * never a rate.
+ */
+function derivePolyCoat(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+): Observation {
+  const [sample, environment] = readsOf(def, apparatus, channel).options
+  if (!sample || !environment) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  const code = POLYCOAT_CODES[sample]?.[environment]
+  if (!code) return unavailable(channel, 'invalid', channelProvenance(channel))
+  return reading(channel, code, channelProvenance(channel))
+}
+
 export function deriveChannel(
   def: ExperimentDefinition,
   apparatus: Record<string, ApparatusValue>,
@@ -611,6 +650,8 @@ export function deriveChannel(
   switch (channel.derivation) {
     case 'potential-difference':
       return derivePotentialDifference(def, apparatus, channel, values)
+    case 'polycoat-reaction':
+      return derivePolyCoat(def, apparatus, channel)
     case 'steel-wool-early':
       return deriveSteelWool(def, apparatus, channel, 'early', simulatedMinutes)
     case 'steel-wool-late':
@@ -681,6 +722,10 @@ function gradeByRule(
       if (choiceId === 'A') return a === anode ? 'right' : 'wrong'
       if (choiceId === 'B') return b === anode ? 'right' : 'wrong'
       return 'ungraded'
+    }
+    case 'choice-in': {
+      if (!def.prediction.choices.some((c) => c.id === choiceId)) return 'ungraded'
+      return grading.choiceIds.includes(choiceId) ? 'right' : 'wrong'
     }
     case 'medium-most-changed': {
       // Guide Exp1: by 24 hours the peroxide+salt wool darkened/disintegrated in the guide example.

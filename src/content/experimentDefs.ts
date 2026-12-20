@@ -9,15 +9,12 @@
 // the repo has no sourced number (experiments 5 and 6 kinetics, polymer
 // coatings on aluminium), the channel is qualitative or learner-recorded and
 // the def says so in `assumptions`.
-import { simulation } from './simulation'
 import type {
   ApparatusVariableDef,
   EnvironmentKind,
   ExperimentDefinition,
   MetalId,
 } from './types'
-
-const ENVIRONMENTS: readonly EnvironmentKind[] = ['dryAir', 'soil', 'freshWater', 'seawater', 'splash']
 
 const SERIES =
   'Simulation values potentialsV (ACA flowing-seawater galvanic series, V vs SCE) in src/content/simulation.ts; docs/science-sources.md §1'
@@ -32,18 +29,8 @@ const GUIDE_EXP2 =
   'cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change'
 const GUIDE_EXP3 =
   'cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV'
-
-/** Temperature bounds are the galvanic series' measured range, taken live from the sourced values. */
-const temperatureVar = (id: string, label: string, required: boolean): ApparatusVariableDef => ({
-  id,
-  label,
-  kind: 'temperature',
-  required,
-  min: simulation.temperature.minC.value,
-  max: simulation.temperature.maxC.value,
-  unit: simulation.temperature.minC.unit,
-  source: simulation.temperature.minC.source,
-})
+const GUIDE_EXP4 =
+  'cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates'
 
 const metalVar = (id: string, label: string, options: readonly MetalId[], required = true): ApparatusVariableDef => ({
   id,
@@ -682,116 +669,290 @@ export const experimentDefs: ExperimentDefinition[] = [
     experimentId: 'poly-coat',
     variables: [
       {
-        id: 'coating',
-        label: 'Coating',
+        id: 'sample',
+        label: 'Can sample surface',
         kind: 'option',
         required: true,
-        options: ['none', 'polymer'],
-        source: 'Coatings domain (src/sim/coatings.ts): a coating hides the metal; a scratch exposes it.',
+        options: ['lined', 'bare'],
+        source: `${GUIDE_EXP4}; the polymer liner is the can's applied internal coating, the bare sample is the liner-removed control`,
       },
       {
-        id: 'coatingState',
-        label: 'Coating condition',
+        id: 'environment',
+        label: 'Environment',
         kind: 'option',
         required: true,
-        options: ['intact', 'scratched'],
-        requires: { varId: 'coating', equals: 'polymer' },
-        source: 'Coatings domain (src/sim/coatings.ts): intact hides the metal, a scratch exposes it.',
+        options: ['water', 'cola', 'vinegar', 'strongAcid', 'strongBase', 'copperSulfateSalt'],
+        source: `${GUIDE_EXP4}; virtual environments only — no concentrations or mixing quantities are given or needed`,
       },
-      environmentVar('environment', 'Environment', ENVIRONMENTS),
-      temperatureVar('temperatureC', 'Temperature', false),
     ],
     channels: [
       {
-        id: 'electrolyte',
-        label: 'Electrolyte present',
-        derivation: 'electrolyte-presence',
+        id: 'reaction-observation',
+        label: 'What happens to the aluminium',
+        derivation: 'polycoat-reaction',
         unit: '—',
-        reads: ['environment'],
-        source: ELECTROLYTE_RULE,
-      },
-      {
-        id: 'barrier',
-        label: 'Can the environment reach the aluminium',
-        derivation: 'coating-barrier',
-        unit: '—',
-        reads: ['coating', 'coatingState', 'environment'],
-        source: 'Coatings domain rule (src/sim/coatings.ts): an intact coating isolates the metal from the electrolyte; a scratch exposes it.',
-        assumption:
-          'Qualitative barrier model only. No aluminium/polymer corrosion rate is sourced in this repo, so none is modelled or reported.',
-      },
-      {
-        id: 'layer-inspection',
-        label: 'What you saw on the layer',
-        derivation: 'learner-recorded',
-        unit: '—',
-        reads: ['coating', 'coatingState'],
-        source: 'Learner observation recorded at the bench; the domain stores and validates it, it does not measure it.',
+        reads: ['sample', 'environment'],
+        source: GUIDE_EXP4,
+        assumption: 'Recorded at the trial run under comparable simulated conditions; the guide table gives representative outcomes, so no checkpoint time-dependence is modelled.',
       },
     ],
     prediction: {
-      id: 'poly-coat-barrier',
-      prompt: 'With the coating as set, what reaches the aluminium?',
+      id: 'polycoat-most-vigorous',
+      prompt: 'With the polymer liner removed (bare aluminium), which environment will make it react most vigorously?',
       choices: [
-        { id: 'barrier-intact', text: 'Nothing — the intact layer keeps the environment off the metal' },
-        { id: 'metal-exposed', text: 'The environment reaches the metal where the layer is breached or missing' },
-        { id: 'no-barrier', text: 'There is no layer at all' },
+        { id: 'water', text: 'Water' },
+        { id: 'cola', text: 'Cola' },
+        { id: 'vinegar', text: 'Vinegar' },
+        { id: 'strongAcid', text: 'Strong acid' },
+        { id: 'strongBase', text: 'Strong base' },
+        { id: 'copperSulfateSalt', text: 'Copper sulfate + salt' },
       ],
-      grading: { kind: 'channel-value', channelId: 'barrier' },
-      source: 'Coatings domain rule (src/sim/coatings.ts)',
+      grading: { kind: 'choice-in', choiceIds: ['strongAcid', 'strongBase'] },
+      source: `${GUIDE_EXP4}; vigorous bubbling reaction in strong acid and strong base alike (amphoteric aluminium)`,
     },
     explanation: [
       {
-        id: 'poly-coat-why-environment',
+        id: 'polycoat-oxide-water',
         kind: 'single',
-        prompt: 'Why does the environment still matter under a scratched coat?',
+        prompt: 'Bare aluminium in plain water showed little detectable reaction. Why?',
         choices: [
-          { id: 'electrolyte-needed', text: 'Corrosion needs an electrolyte; where the scratch lets one in, the metal can corrode.' },
-          { id: 'always-dry', text: 'A coat makes the environment irrelevant.' },
-          { id: 'sunlight', text: 'Only sunlight matters.' },
+          {
+            id: 'oxide-film',
+            text: 'A thin natural aluminium oxide film on the surface (passivation) shields the metal in plain water.',
+          },
+          {
+            id: 'never-reacts',
+            text: 'Aluminium cannot react with water or anything dissolved in it, ever.',
+            feedback: 'Your other trials disprove “ever”: strong acid, strong base and copper sulfate all attacked the same bare aluminium. In plain water the oxide film holds — change the environment and it does not.',
+          },
+          {
+            id: 'liner-water',
+            text: 'The polymer liner was protecting it in the water trial.',
+            feedback: 'That sample was bare — the liner had been removed. Plain-water protection here is aluminium’s own oxide film, which is a different layer from the applied polymer (next question).',
+          },
         ],
-        correctChoiceId: 'electrolyte-needed',
-        hint: 'Compare the scratched coat in salt water with the same coat in dry air.',
-        feedbackCorrect: 'Right — where the scratch lets electrolyte in, corrosion can run.',
-        feedbackIncorrect: 'Not quite — the coat only helps until electrolyte reaches the metal.',
-        source: ELECTROLYTE_RULE,
+        correctChoiceId: 'oxide-film',
+        hint: 'The sample was bare, yet calm in water. What invisible-to-the-eye layer does aluminium grow itself?',
+        feedbackCorrect: 'Right — passivation: aluminium’s own thin oxide film shields it in plain water.',
+        feedbackIncorrect: 'Not quite — think about the film aluminium grows on itself, not the applied liner.',
+        source: GUIDE_EXP4,
       },
       {
-        id: 'poly-coat-intact',
+        id: 'polycoat-oxide-vs-polymer',
         kind: 'single',
-        prompt: 'What does an intact polymer layer change?',
+        prompt: 'The oxide film and the polymer liner both protect aluminium. How do they differ?',
         choices: [
-          { id: 'isolates', text: 'It isolates the aluminium from water and salts, so the corrosion reaction cannot run there.' },
-          { id: 'cools', text: 'It cools the metal down.' },
-          { id: 'reverses', text: 'It reverses the metal’s position in the galvanic series.' },
+          {
+            id: 'layers-differ',
+            text: 'The oxide is a thin natural film the aluminium grows itself; the polymer liner is an applied plastic coating from making the can.',
+          },
+          {
+            id: 'layers-same',
+            text: 'They are the same layer: the polymer liner is just the oxide with a different name.',
+            feedback: 'Different origins, different materials: the oxide grows on exposed aluminium (even a bare sample has it), while the liner is manufactured plastic applied inside the can. Removing the liner leaves the oxide behind.',
+          },
+          {
+            id: 'liner-natural',
+            text: 'The polymer liner grows naturally on aluminium; the oxide is painted on at the factory.',
+            feedback: 'Backwards: oxide is the natural growth; polymer liner is the factory-applied plastic. That is why the bare control still shows passivation in water.',
+          },
         ],
-        correctChoiceId: 'isolates',
-        hint: 'Think about what has to arrive before aluminium can corrode.',
-        feedbackCorrect: 'Right — an intact layer keeps water and salts off the metal.',
-        feedbackIncorrect: 'Not quite — think about what must arrive before aluminium can corrode.',
-        source: 'Coatings domain rule (src/sim/coatings.ts)',
+        correctChoiceId: 'layers-differ',
+        hint: 'One layer aluminium makes itself; the other is put there when the can is made.',
+        feedbackCorrect: 'Right — natural oxide passivation versus an applied polymer barrier: two different protections.',
+        feedbackIncorrect: 'Not quite — keep the natural film and the applied plastic separate.',
+        source: GUIDE_EXP4,
       },
       {
-        id: 'poly-coat-exposure',
-        kind: 'multiple',
-        prompt: 'In which setups can an electrolyte reach the aluminium? Choose all that apply.',
+        id: 'polycoat-mild-slow',
+        kind: 'single',
+        prompt: 'In cola and vinegar the bare sample changed slowly and subtly. What does “slow” mean here?',
         choices: [
-          { id: 'scratched-seawater', text: 'Scratched coat in salt water' },
-          { id: 'intact-seawater', text: 'Intact coat in salt water' },
-          { id: 'scratched-dry', text: 'Scratched coat in dry air' },
-          { id: 'none-fresh', text: 'No coat in fresh water' },
+          {
+            id: 'slow-disturb',
+            text: 'The weak acids slowly disturb the oxide film, so change creeps rather than bursts — slower is not the same as “never”.',
+          },
+          {
+            id: 'no-effect',
+            text: 'Cola and vinegar do nothing at all to aluminium.',
+            feedback: 'The guide observations record a slow, subtle change — an effect, just a gradual one. “Little detectable” (water) and “slow/subtle” (cola/vinegar) are different results.',
+          },
+          {
+            id: 'sugar-reacts',
+            text: 'The sugar in cola is what attacks the aluminium.',
+            feedback: 'Vinegar has no sugar yet shows the same slow change — the common factor is weak acidity disturbing the oxide film, not sugar.',
+          },
         ],
-        correctChoiceIds: ['scratched-seawater', 'none-fresh'],
-        hint: 'The coat only protects where it is intact — and corrosion still needs an electrolyte.',
-        feedbackCorrect: 'Right — a breach (or no coat) plus an electrolyte reaches the metal; intact coat or dry air does not.',
-        feedbackIncorrect: 'Not quite — look for a breach together with an electrolyte.',
-        source: 'Coatings domain rule (src/sim/coatings.ts); electrolyte rule (NPL Guide No. 5)',
+        correctChoiceId: 'slow-disturb',
+        hint: 'Compare the three mild liquids: water (little detectable), cola and vinegar (slow/subtle).',
+        feedbackCorrect: 'Right — weak acids disturb passivation slowly; the film slows attack instead of stopping it forever.',
+        feedbackIncorrect: 'Not quite — slow/subtle change was actually observed; it is not “nothing”.',
+        source: GUIDE_EXP4,
+      },
+      {
+        id: 'polycoat-amphoteric',
+        kind: 'single',
+        prompt: 'Both strong acid and strong base attacked the aluminium vigorously. What does that tell you?',
+        choices: [
+          {
+            id: 'amphoteric',
+            text: 'Aluminium (and its oxide) is amphoteric: strong acid and strong base can both break down its protection and react with the metal.',
+          },
+          {
+            id: 'acids-only',
+            text: 'Only acids can attack metals, so the strong-base result must have been a mistake.',
+            feedback: 'Both strong trials bubbled vigorously in the guide observations — that is the amphoteric pattern to explain, not an error to discard. Bases attack aluminium too.',
+          },
+          {
+            id: 'base-nothing',
+            text: 'Strong base protects aluminium the way water does.',
+            feedback: 'The strong-base trial was vigorous, with bubbling and possible heat — the opposite of protected. Only the mild environments were calm.',
+          },
+        ],
+        correctChoiceId: 'amphoteric',
+        hint: 'The same metal, attacked from both ends of the pH scale.',
+        feedbackCorrect: 'Right — amphoteric aluminium is attacked in strong acid and in strong base alike.',
+        feedbackIncorrect: 'Not quite — both extremes attacked it; that two-sided attack is the point.',
+        source: GUIDE_EXP4,
+      },
+      {
+        id: 'polycoat-hydrogen',
+        kind: 'single',
+        prompt: 'The strong acid/base samples fizzed vigorously with bubbles. What is the gas?',
+        choices: [
+          {
+            id: 'hydrogen',
+            text: 'Hydrogen gas, produced as the aluminium itself reacts once its oxide protection is gone.',
+          },
+          {
+            id: 'oxygen',
+            text: 'Oxygen bubbles split from the water by the reaction.',
+            feedback: 'Bubbles are not automatically oxygen. Here the bubbling is hydrogen released as aluminium reacts in strong acid/base (as in Experiment 1, judge the gas by the chemistry, not by the fizz alone).',
+          },
+          {
+            id: 'steam',
+            text: 'Steam, because the samples boiled.',
+            feedback: 'Possible warmth was noted, not boiling — and steam would condense, not stream steadily as bubbles. The sustained bubbling is hydrogen from the aluminium reacting.',
+          },
+        ],
+        correctChoiceId: 'hydrogen',
+        hint: 'The metal is being consumed in strong acid/base. What gas do metals like this release as they react?',
+        feedbackCorrect: 'Right — vigorous bubbling in the strong trials is hydrogen gas from the reacting aluminium.',
+        feedbackIncorrect: 'Not quite — the sustained bubbles are hydrogen produced by the reacting metal.',
+        source: GUIDE_EXP4,
+      },
+      {
+        id: 'polycoat-liner-remains',
+        kind: 'single',
+        prompt: 'In the strong trials with a liner, the polymer film could be left behind as the sample reacted. Why?',
+        choices: [
+          {
+            id: 'polymer-resists',
+            text: 'The polymer resists those liquids while the aluminium beneath/around it reacts away, so the film remains — a barrier only protects while it separates metal from liquid.',
+          },
+          {
+            id: 'liner-dissolves-first',
+            text: 'The liner dissolves first and the aluminium reacts only afterwards.',
+            feedback: 'Backwards: the guide pattern is the opposite — aluminium reacts vigorously and can be left as a bare polymer film. The polymer is the survivor here.',
+          },
+          {
+            id: 'liner-stronger-metal',
+            text: '“Left behind” means the liner became a stronger metal than aluminium.',
+            feedback: 'The liner stays plastic film; it does not turn into metal. What changed is the aluminium around it reacted away, exposing the film that was already there.',
+          },
+        ],
+        correctChoiceId: 'polymer-resists',
+        hint: 'Which material survives strong acid/base better in this comparison — aluminium or the polymer film?',
+        feedbackCorrect: 'Right — the polymer remains while aluminium reacts; barriers protect only where they stay intact.',
+        feedbackIncorrect: 'Not quite — the aluminium reacts away; the resistant polymer film is what remains.',
+        source: GUIDE_EXP4,
+      },
+      {
+        id: 'polycoat-copper-not-rust',
+        kind: 'single',
+        prompt: 'In copper sulfate + salt, the bare sample gained a reddish-brown coating. What is it?',
+        choices: [
+          {
+            id: 'copper-deposit',
+            text: 'Deposited copper metal from the copper sulfate — not rust. The sample is aluminium; rust is an iron corrosion product.',
+          },
+          {
+            id: 'aluminium-rust',
+            text: 'Aluminium rust, proving aluminium rusts just like iron.',
+            feedback: 'Rust is specifically iron oxide. This sample contains no iron — the reddish coating is copper deposited from the solution as the aluminium reacts. Corrosion is not always rust.',
+          },
+          {
+            id: 'paint-film',
+            text: 'The polymer liner showing through, stained by the liquid.',
+            feedback: 'That trial was bare aluminium — no liner. The coating grew during the trial from the copper sulfate, which is deposited copper metal.',
+          },
+        ],
+        correctChoiceId: 'copper-deposit',
+        hint: 'Where could a reddish-brown metal coating come from, if the sample itself has no iron?',
+        feedbackCorrect: 'Right — deposited copper, visually separate from rust; aluminium does not form iron rust.',
+        feedbackIncorrect: 'Not quite — no iron, no rust: the coating is copper deposited from the solution.',
+        source: GUIDE_EXP4,
+      },
+      {
+        id: 'polycoat-not-just-ph',
+        kind: 'single',
+        prompt: 'Copper sulfate + salt is neither a strong acid nor a strong base, yet the bare sample reacted and gained copper. What does that warn against?',
+        choices: [
+          {
+            id: 'ph-not-everything',
+            text: 'pH strength alone does not decide every outcome — deposition chemistry can attack and coat a metal in a mild, salty solution too.',
+          },
+          {
+            id: 'strongest-always',
+            text: 'Only the strongest acid or base can ever affect a metal; mild solutions are always harmless.',
+            feedback: 'Copper sulfate + salt is the counterexample in your own trials: not strongly acidic/basic, yet the bare aluminium reacted and was coated with copper.',
+          },
+          {
+            id: 'salt-inert',
+            text: 'Salts in solution are always inert and never take part in reactions.',
+            feedback: 'Here the salt solution supplied the copper ions that deposited on the aluminium. Dissolved substances participate — ions are reactants, not spectators by default.',
+          },
+        ],
+        correctChoiceId: 'ph-not-everything',
+        hint: 'Rank the six again: which mild liquid still attacked bare aluminium?',
+        feedbackCorrect: 'Right — environment chemistry matters beyond pH strength; copper-sulfate deposition is its own route.',
+        feedbackIncorrect: 'Not quite — a mild salt solution reacted too; pH alone does not predict everything.',
+        source: GUIDE_EXP4,
+      },
+      {
+        id: 'polycoat-protect-panel',
+        kind: 'single',
+        prompt: 'A fictional aluminium panel will live outdoors in water and salty spray. Using this experiment’s model, which plan is best justified?',
+        choices: [
+          {
+            id: 'protect-intact-maintain',
+            text: 'Rely on an intact barrier coating (and the oxide beneath it), inspect it, and repair breaks — protection lasts only where the barrier stays continuous. (Game model, not engineering advice.)',
+          },
+          {
+            id: 'protect-once-forever',
+            text: 'Apply any coating once; afterwards the panel is protected forever, whatever happens to the surface.',
+            feedback: 'The liner trials show the limit: protection works while the layer separates metal from liquid. Scratches and breaks reopen the path — continuity and maintenance are the point.',
+          },
+          {
+            id: 'protect-bare-fine',
+            text: 'Leave it bare: aluminium’s oxide means environments never matter.',
+            feedback: 'Bare aluminium was calm only in plain water. Cola/vinegar dulled it slowly, strong acid/base attacked it vigorously, and copper sulfate coated it — outdoors means salty wet exposure, where a bare surface is not the justified choice.',
+          },
+        ],
+        correctChoiceId: 'protect-intact-maintain',
+        hint: 'Which plan keeps a barrier between metal and salty water — and keeps checking that barrier?',
+        feedbackCorrect: 'Right — intact barrier plus upkeep keeps the electrolyte off the metal; breaks are where attack restarts. Real panels need standards-based coating systems beyond this game.',
+        feedbackIncorrect: 'Not quite — protection depends on a continuous barrier that is maintained, not on one application or on bare metal.',
+        source: GUIDE_EXP4,
       },
     ],
-    sources: ['Coatings domain (src/sim/coatings.ts)', ELECTROLYTE_RULE],
+    sources: [GUIDE_EXP4],
     assumptions: [
-      'Aluminium substrate and polymer coating type are fixed by this def (proposal §6); coating thickness and polymer chemistry are not modelled.',
-      'No numeric rate for coated aluminium is reported: the repo’s sourced rates cover carbon steel, zinc and zinc coatings on steel.',
+      'Soda-can aluminium with its polymer liner (as supplied) versus a bare, liner-removed control, compared across the guide’s six environments (water; cola; vinegar; strong acid; strong base; copper sulfate with salt).',
+      'Observations reproduce the guide’s representative outcomes (teacher guide pp. 23–28); they are example results under comparable conditions, not rates, mass losses or guarantees for every sample.',
+      'Virtual bench only: the interface gives no concentrations, quantities or mixing/handling procedure, and strong acid/base reactions (bubbling, possible heat, hydrogen) are shown as observations to interpret, never as a physical reenactment.',
+      '“Strong acid”/“Strong base” are the guide’s HCl/NaOH environments named generically; no concentration is modelled.',
+      'The polymer barrier is modelled as intact or removed (clean/damaged comparison is a labelled extension idea, not a core state); the protective-choice item is a simplified classroom model, not engineering advice.',
     ],
   },
   {
