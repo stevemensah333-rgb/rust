@@ -92,7 +92,7 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   await expect(page.locator('.labframe-recap')).toContainText('0.55 V')
   await expect(page.locator('.labframe-recap')).toContainText('steel')
   // Optional circuit diagram: the text equivalent is always there; the picture toggles.
-  await expect(page.locator('.labframe-diagram-points')).toContainText(/ions carry the charge through the juice/i)
+  await expect(page.locator('.labframe-diagram-points')).toContainText(/charge moves through the liquid as ions/i)
   await expect(page.getByTestId('fruit-cell-diagram-svg')).toHaveCount(0)
   await page.getByRole('button', { name: 'Show the circuit diagram' }).click()
   await expect(page.getByTestId('fruit-cell-diagram-svg')).toBeVisible()
