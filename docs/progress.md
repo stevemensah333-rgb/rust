@@ -1014,3 +1014,36 @@ Coverage and limits, stated plainly:
   come only from domain observations (no meter numbers in render code —
   confirmed by grep), glass/disconnected/true-zero stay three distinct
   states in both evidence table and live announcements.
+
+## 2026-12-20 — Experiment 1 official implementation: guide-shaped steel-wool comparison (PR #30)
+
+Replaced Exp1's numeric µm/year ladder with the cKit teacher-guide model
+(guide pp. 3–8; proposal §6): four identical virtual steel-wool containers
+(water, salt water, hydrogen peroxide alone, peroxide+salt) compared at the
+guide checkpoints — early look at 15+ simulated minutes, later look at 24
+simulated hours (1440). Checkpoint looks are gated on simulated time and
+report unavailable (`too-early`) before their checkpoint; wording
+reproduces the guide example table verbatim as example outcomes, never a
+corrosion rate (the sourced ladder remains for mission/coatings/galvanic,
+which use it legitimately). Prediction is required before any trial runs
+and is graded against the guide's most-changed container (peroxide+salt by
+24 h). The six-item explanation teaches ACME (anode, cathode, metallic
+pathway, electrolyte), anode/cathode sites distributed across one wool
+piece, dissolved ions strengthening the electrolyte pathway, oxygen as a
+reactant, and why peroxide bubbles are not proof of hydrogen (peroxide may
+release oxygen bubbles — the wool, not the fizz, is the corrosion
+evidence). No real-world mixing procedure is given anywhere; the
+peroxide+salt container is virtual-bench only. Domain tests cover all four
+liquids × both checkpoints, gating boundaries (14/15 min, 1439/1440 min),
+missing/invalid liquids, prediction-required trials, grading, and
+retry/resume evidence trails. A new Chromium-scoped
+`e2e/exp1-journey.spec.ts` (in `testMatch`, verified with `--list`) walks
+predict → early look → ACME → complete → retry → water at 24 h → notebook
+comparison.
+
+Gates: `npm run typecheck` clean; `npm test` **815 passed**; `npm run build`
+within budgets — `dist/` 3480.0 KB / 5120 KB, `dist-single/rust-coast.html`
+1747.7 KB / 5120 KB, first-screen JS 220.3 KB gzip / 500 KB. CI run
+50627078930 failed twice on the new journey's UI assumptions (retry-confirm
+label is 'Yes, continue'; the Notebook tab exists only in the mobile
+layout), fixed in `3fd4837` and `eb06b9e`; run 50631544902 passes.
