@@ -52,7 +52,7 @@ test('Exp1 journey: predict, run the early look, complete ACME, then compare wat
 
   // --- Attempt 2 (compare): plain water at the 24-hour checkpoint. ---
   await page.getByRole('button', { name: 'Try again (new attempt)' }).click()
-  await page.getByRole('button', { name: 'Yes, start again' }).click()
+  await page.getByRole('button', { name: 'Yes, continue' }).click()
   await fieldset(page, 'Liquid in the container').getByLabel('Water', { exact: true }).check()
   await page.getByRole('button', { name: 'Add 1 day' }).click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
