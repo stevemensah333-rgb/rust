@@ -1,17 +1,20 @@
 // Experiment 4 virtual bench: soda-can aluminium samples (with the polymer
 // liner as supplied, or bare with the liner removed) compared across the
-// six guide environments. Appearance comes only from recorded domain
-// evidence (see polyCoatView.ts): a combination never run draws pristine.
-// During setup the sample cards and environment vessels are the real radio
-// controls for the 'sample' and 'environment' apparatus variables; later
-// they are inspection figures. This component computes no outcome.
-import { useId, useMemo } from 'react'
+// six guide environments, plus an optional labelled cross-section of the
+// can wall (polymer liner / oxide film / aluminium metal). Every appearance
+// comes only from recorded domain evidence (see polyCoatView.ts): a
+// combination never run draws pristine, and its recorded simulated
+// checkpoint time is shown. During setup the sample cards and environment
+// vessels are the real radio controls; later they are inspection figures.
+// This component computes no outcome.
+import { useId, useMemo, useState } from 'react'
 import type { ExperimentDefinition } from '../../content/types'
 import { strings } from '../../content/strings'
 import type { ExperimentAction, ExperimentSessionState } from '../../sim/experiment'
-import { observationValueText } from './format'
+import { formatSimulatedMinutes, observationValueText } from './format'
 import {
   polyCoatTraits,
+  recordedPolyCoatCount,
   recordedPolyCoatLooks,
   POLYCOAT_ENVIRONMENTS,
   POLYCOAT_SAMPLES,
@@ -21,6 +24,10 @@ import {
 } from './polyCoatView'
 
 const t = strings.lab
+
+const INK = '#102a3c'
+const HEAT = '#9c4a38'
+const COPPER = '#b87333'
 
 const BUBBLES: readonly [number, number, number][] = [
   [48, 86, 2.4],
@@ -56,9 +63,9 @@ function CanSample({ traits, lined, inLiquid }: { traits: PolyCoatTraits; lined:
       )}
       {traits.copperDeposit && (
         <>
-          <ellipse cx="60" cy="76" rx="12" ry="6" fill="#b87333" opacity="0.9" />
-          <ellipse cx="60" cy="96" rx="12" ry="6" fill="#b87333" opacity="0.85" />
-          <ellipse cx="60" cy="114" rx="11" ry="5" fill="#b87333" opacity="0.8" />
+          <ellipse cx="60" cy="76" rx="12" ry="6" fill={COPPER} opacity="0.9" />
+          <ellipse cx="60" cy="96" rx="12" ry="6" fill={COPPER} opacity="0.85" />
+          <ellipse cx="60" cy="114" rx="11" ry="5" fill={COPPER} opacity="0.8" />
         </>
       )}
       {showFilm && (
@@ -79,7 +86,7 @@ function CanSample({ traits, lined, inLiquid }: { traits: PolyCoatTraits; lined:
           />
         ))}
       {traits.heat && (
-        <g fill="none" stroke="var(--rust-2)" strokeWidth="2" strokeLinecap="round" opacity="0.85" className="labframe-poly-heat">
+        <g fill="none" stroke={HEAT} strokeWidth="2" strokeLinecap="round" opacity="0.8" className="labframe-poly-heat">
           <path d="M44 46 q4-6 0-12 q-4-6 0-12" />
           <path d="M60 48 q4-6 0-12 q-4-6 0-12" />
           <path d="M76 46 q4-6 0-12 q-4-6 0-12" />
@@ -94,6 +101,171 @@ function CanSample({ traits, lined, inLiquid }: { traits: PolyCoatTraits; lined:
       )}
     </svg>
   )
+}
+
+/**
+ * Optional cross-section of the can wall for one recorded combination:
+ * polymer liner (applied barrier), oxide film (natural passivation) and
+ * aluminium metal, with deposited copper shown as its own band. Layer
+ * states follow the recorded traits; the HTML legend beside/below carries
+ * each layer's function so nothing is picture-only.
+ */
+function CanCrossSection({
+  traits,
+  lined,
+  envName,
+  stateLine,
+}: {
+  traits: PolyCoatTraits
+  lined: boolean
+  envName: string
+  stateLine: string
+}) {
+  const [open, setOpen] = useState(false)
+  const uid = useId().replace(/:/g, '')
+  const showFilm = lined || traits.linerRemains
+  const oxideBroken = traits.vigorous
+  const oxideDull = traits.dull && !oxideBroken
+  const layerX = 150
+  const layerW = 250
+  const linerY = 92
+  const oxideY = showFilm ? linerY + 32 : linerY
+  const metalY = oxideY + 16
+  const metalH = traits.linerRemains ? 34 : 56
+  return (
+    <figure className="labframe-diagram labframe-poly-cross">
+      <figcaption>
+        <strong>{t.polyCrossTitle}.</strong> {t.polyCrossAlt}
+      </figcaption>
+      <button
+        type="button"
+        className="labframe-tool"
+        aria-expanded={open}
+        aria-controls={`${uid}-svg`}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {open ? t.polyCrossHide : t.polyCrossShow}
+      </button>
+      <ul className="labframe-diagram-points">
+        <li>{t.polyLayerLiner}</li>
+        <li>{t.polyLayerOxide}</li>
+        <li>{t.polyLayerMetal}</li>
+        <li>{t.polyLayerCopper}</li>
+      </ul>
+      <p className="labframe-poly-cross-state">
+        <strong>{envName}:</strong> {stateLine}
+      </p>
+      {open && (
+        <svg
+          id={`${uid}-svg`}
+          data-testid="polycoat-cross-section-svg"
+          viewBox="0 0 560 300"
+          role="img"
+          aria-label={t.polyCrossAlt}
+          className="labframe-diagram-svg"
+        >
+          {/* virtual environment band */}
+          <rect x="40" y="16" width="480" height="44" rx="6" fill="#b7d0dc" opacity="0.5" stroke={INK} strokeWidth="1.5" />
+          <text x="58" y="44" fontSize={16} fontWeight={700} fill={INK}>
+            {envName} (virtual)
+          </text>
+          {traits.heat && (
+            <g fill="none" stroke={HEAT} strokeWidth="2" strokeLinecap="round" opacity="0.85" className="labframe-poly-heat">
+              <path d="M468 52 q5-7 0-13 q-5-6 0-12" />
+              <path d="M488 52 q5-7 0-13 q-5-6 0-12" />
+              <path d="M508 52 q5-7 0-13 q-5-6 0-12" />
+            </g>
+          )}
+
+          {/* polymer liner layer */}
+          {showFilm && (
+            <>
+              <rect
+                x={layerX}
+                y={linerY}
+                width={layerW}
+                height="24"
+                rx="3"
+                fill="#efe6cf"
+                stroke="#8a7a63"
+                strokeWidth="1.5"
+                strokeDasharray={traits.linerRemains ? '6 4' : undefined}
+              />
+              <text x={layerX + layerW + 16} y={linerY + 17} fontSize={14} fontWeight={700} fill={INK}>
+                Polymer liner
+              </text>
+              {traits.linerRemains && (
+                <text x={layerX + layerW + 16} y={linerY + 34} fontSize={12} fill={INK}>
+                  (left behind)
+                </text>
+              )}
+            </>
+          )}
+
+          {/* oxide layer: intact, thinned, or broken into segments */}
+          {oxideBroken ? (
+            <g fill="#7d8b94">
+              <rect x={layerX} y={oxideY} width="70" height="10" rx="2" />
+              <rect x={layerX + 92} y={oxideY} width="58" height="10" rx="2" />
+              <rect x={layerX + layerW - 78} y={oxideY} width="78" height="10" rx="2" />
+            </g>
+          ) : (
+            <rect
+              x={layerX}
+              y={oxideY + (oxideDull ? 2 : 0)}
+              width={layerW}
+              height={oxideDull ? 6 : 10}
+              rx="2"
+              fill="#7d8b94"
+              opacity={oxideDullOp(oxideDull)}
+            />
+          )}
+          <text x={layerX + layerW + 16} y={oxideY + 10} fontSize={14} fontWeight={700} fill={INK}>
+            Oxide film{oxideBroken ? ' (broken)' : oxideDull ? ' (disturbed)' : ''}
+          </text>
+
+          {/* aluminium metal, with deposited-copper band where recorded */}
+          <rect x={layerX} y={metalY} width={layerW} height={metalH} rx="3" fill="#b8c7d0" stroke={INK} strokeWidth="1.5" />
+          {traits.copperDeposit && (
+            <>
+              <rect x={layerX} y={metalY} width={layerW} height="14" fill={COPPER} opacity="0.9" />
+              <text x={layerX + layerW + 16} y={metalY + 12} fontSize={14} fontWeight={700} fill={INK}>
+                Deposited copper
+              </text>
+            </>
+          )}
+          <text x={layerX + layerW + 16} y={metalY + (traits.copperDeposit ? 32 : 20)} fontSize={14} fontWeight={700} fill={INK}>
+            Aluminium
+          </text>
+          {traits.linerRemains && (
+            <g stroke="#8a7a63" strokeWidth="1.5" strokeDasharray="4 4">
+              <line x1={layerX + 30} y1={linerY + 24} x2={layerX + 30} y2={oxideY} />
+              <line x1={layerX + layerW - 30} y1={linerY + 24} x2={layerX + layerW - 30} y2={oxideY} />
+            </g>
+          )}
+
+          {traits.vigorous &&
+            BUBBLES.map(([x, y, r], i) => (
+              <circle
+                key={i}
+                cx={layerX + 30 + x * 1.6}
+                cy={70 - (y - 74) * 0.4}
+                r={r + 0.6}
+                fill="#eaf4f8"
+                stroke="#8fb2c4"
+                strokeWidth="0.8"
+                className="labframe-exp1-bubble"
+                style={{ animationDelay: `${i * 0.3}s` }}
+              />
+            ))}
+        </svg>
+      )}
+    </figure>
+  )
+}
+
+function oxideDullOp(dull: boolean): number {
+  return dull ? 0.6 : 1
 }
 
 export function PolyCoatBench({
@@ -113,27 +285,33 @@ export function PolyCoatBench({
   const selectedSample = state.apparatus['sample'] as PolyCoatSample | undefined
   const selectedEnv = state.apparatus['environment'] as PolyCoatEnvironment | undefined
   const displaySample: PolyCoatSample = selectedSample === 'bare' ? 'bare' : 'lined'
+  const recordedCount = recordedPolyCoatCount(looks)
 
   const optionLabel = (id: string): string => (t.options as Record<string, string>)[id] ?? id
-  const textFor = (sample: PolyCoatSample, env: PolyCoatEnvironment): string => {
-    const code = looks[sample][env]
-    return code !== undefined ? observationValueText(code) : t.steelNotRecorded
+  const withWhen = (sample: PolyCoatSample, env: PolyCoatEnvironment): string | undefined => {
+    const look = looks[sample][env]
+    if (!look) return undefined
+    return `${observationValueText(look.code)} (${t.polyRecordedAt(formatSimulatedMinutes(look.minutes))})`
   }
   const statusFor = (env: PolyCoatEnvironment): string => {
-    const code = looks[displaySample][env]
-    if (code !== undefined) return observationValueText(code)
+    const recorded = withWhen(displaySample, env)
+    if (recorded !== undefined) return recorded
     return looks.lined[env] === undefined && looks.bare[env] === undefined ? t.steelNotTested : t.steelNotRecorded
   }
   const listLine = (env: PolyCoatEnvironment): string => {
     if (looks.lined[env] === undefined && looks.bare[env] === undefined) return t.steelNotTested
-    return `${t.polyLinedShort}: ${textFor('lined', env)} · ${t.polyBareShort}: ${textFor('bare', env)}`
+    return `${t.polyLinedShort}: ${withWhen('lined', env) ?? t.steelNotRecorded} · ${t.polyBareShort}: ${withWhen('bare', env) ?? t.steelNotRecorded}`
   }
+
+  const crossEnv: PolyCoatEnvironment =
+    selectedEnv ?? POLYCOAT_ENVIRONMENTS.find((e) => looks[displaySample][e] !== undefined) ?? 'water'
 
   return (
     <div className="labframe-poly">
       <p role="note" className="labframe-exp1-caption">
         {t.polyCoatCaption}
       </p>
+      <p className="labframe-poly-progress">{t.polyProgress(recordedCount, 12)}</p>
       <fieldset className="labframe-var labframe-poly-var">
         <legend>{sampleVar?.label}</legend>
         <div className="labframe-poly-samples">
@@ -175,7 +353,7 @@ export function PolyCoatBench({
         <legend>{environmentVar?.label}</legend>
         <div className="labframe-poly-grid">
           {POLYCOAT_ENVIRONMENTS.map((env) => {
-            const code = looks[displaySample][env]
+            const code = looks[displaySample][env]?.code
             const traits = polyCoatTraits(code)
             const isChosen = selectedEnv === env
             const statusId = `${uid}-poly-${env}`
@@ -221,6 +399,12 @@ export function PolyCoatBench({
           })}
         </div>
       </fieldset>
+      <CanCrossSection
+        traits={polyCoatTraits(looks[displaySample][crossEnv]?.code)}
+        lined={displaySample === 'lined'}
+        envName={optionLabel(crossEnv)}
+        stateLine={statusFor(crossEnv)}
+      />
       <h3 className="labframe-exp1-list-title">{t.polyListTitle}</h3>
       <ul className="labframe-exp1-list">
         {POLYCOAT_ENVIRONMENTS.map((env) => (

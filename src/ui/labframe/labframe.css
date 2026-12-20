@@ -781,3 +781,13 @@ label.labframe-exp1-vessel {
     transform: translateY(-3px);
   }
 }
+
+/* Exp4 cross-section figure + trial progress (labels also live in HTML text). */
+.labframe-poly-progress {
+  font-weight: 700;
+  margin: 0 0 0.6rem;
+}
+
+.labframe-poly-cross-state {
+  margin: 0.4rem 0 0.2rem;
+}

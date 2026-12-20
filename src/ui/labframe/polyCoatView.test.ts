@@ -4,7 +4,7 @@
 // belong to the domain tests.
 import { describe, expect, it } from 'vitest'
 import type { EvidenceCheckpoint, ExperimentSessionState, ObservationSummary } from '../../sim/experiment'
-import { polyCoatTraits, recordedPolyCoatLooks } from './polyCoatView'
+import { polyCoatTraits, recordedPolyCoatCount, recordedPolyCoatLooks } from './polyCoatView'
 
 const summary = (value: string | null): ObservationSummary => ({
   channelId: 'reaction-observation',
@@ -16,12 +16,12 @@ const summary = (value: string | null): ObservationSummary => ({
   placeholder: false,
 })
 
-const checkpoint = (seq: number, code: string | null): EvidenceCheckpoint => ({
+const checkpoint = (seq: number, code: string | null, minutes = 0): EvidenceCheckpoint => ({
   seq,
   attempt: 1,
   phase: 'run',
   kind: 'trial',
-  simulatedMinutes: 0,
+  simulatedMinutes: minutes,
   observations: [summary(code)],
 })
 
@@ -41,8 +41,27 @@ describe('recordedPolyCoatLooks attributes codes to their exact trial', () => {
       checkpoint(4, 'can-bare-copper-salt'),
       checkpoint(5, 'can-bare-water'),
     ]))
-    expect(looks.lined).toEqual({ water: 'can-lined-water', strongAcid: 'can-lined-strong-acid' })
-    expect(looks.bare).toEqual({ strongAcid: 'can-bare-strong-acid', copperSulfateSalt: 'can-bare-copper-salt', water: 'can-bare-water' })
+    expect(looks.lined).toEqual({
+      water: { code: 'can-lined-water', minutes: 0 },
+      strongAcid: { code: 'can-lined-strong-acid', minutes: 0 },
+    })
+    expect(looks.bare).toEqual({
+      strongAcid: { code: 'can-bare-strong-acid', minutes: 0 },
+      copperSulfateSalt: { code: 'can-bare-copper-salt', minutes: 0 },
+      water: { code: 'can-bare-water', minutes: 0 },
+    })
+  })
+
+  it('keeps the simulated checkpoint time of the latest recording, and counts recorded trials', () => {
+    const looks = recordedPolyCoatLooks(stateWith([
+      checkpoint(1, 'can-bare-cola', 60),
+      checkpoint(2, 'can-bare-cola', 1440),
+      checkpoint(3, 'can-lined-strong-base', 30),
+    ]))
+    expect(looks.bare.cola).toEqual({ code: 'can-bare-cola', minutes: 1440 })
+    expect(looks.lined.strongBase).toEqual({ code: 'can-lined-strong-base', minutes: 30 })
+    expect(recordedPolyCoatCount(looks)).toBe(2)
+    expect(recordedPolyCoatCount(recordedPolyCoatLooks(stateWith([])))).toBe(0)
   })
 
   it('ignores unavailable and unknown codes', () => {

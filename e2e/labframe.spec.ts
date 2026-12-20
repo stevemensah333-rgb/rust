@@ -233,6 +233,7 @@ test('poly-coat: bare sample in strong acid reacts vigorously; liner comparison 
   await expect(page.getByLabel('Bare aluminium (liner removed)', { exact: true })).toBeChecked()
   await page.locator('[data-env="strongAcid"]').click()
   await expect(page.getByLabel('Strong acid', { exact: true })).toBeChecked()
+  await page.getByRole('button', { name: 'Add 1 day' }).click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await expect(page.getByRole('heading', { name: 'Your prediction' })).toBeVisible()
   await page.getByLabel('Strong acid', { exact: true }).check()
@@ -240,7 +241,12 @@ test('poly-coat: bare sample in strong acid reacts vigorously; liner comparison 
   await expect(page.getByRole('cell', { name: 'Vigorous bubbling reaction and possible heat' })).toBeVisible()
   // The bench vessel records the vigorous bare trial; the list keeps lined unrecorded for that environment.
   await expect(page.locator('[data-env="strongAcid"][data-sample="bare"][data-vigorous="true"]')).toBeVisible()
-  await expect(page.locator('.labframe-exp1-list')).toContainText('Strong acid — With liner: Not recorded yet · Bare: Vigorous bubbling reaction and possible heat')
+  await expect(page.locator('.labframe-exp1-list')).toContainText('Strong acid — With liner: Not recorded yet · Bare: Vigorous bubbling reaction and possible heat (recorded at 1 day simulated time)')
+  await expect(page.getByText('Recorded trials: 1 of 12')).toBeVisible()
+  // Cross-section: HTML legend carries each layer's function; the SVG follows the recorded trial.
+  await page.getByRole('button', { name: 'Show cross-section' }).click()
+  await expect(page.getByTestId('polycoat-cross-section-svg')).toBeVisible()
+  await expect(page.locator('.labframe-poly-cross-state')).toContainText('Vigorous bubbling reaction and possible heat (recorded at 1 day simulated time)')
 })
 
 test('qualitative readings show words, not derivation codes', async ({ page }) => {
