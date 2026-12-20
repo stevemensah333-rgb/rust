@@ -98,6 +98,12 @@ test('Exp4 journey: vigorous bare trial, cross-section, ten-item explanation, li
   await page.getByLabel('Confirm the PIN').fill('2468')
   await page.getByRole('button', { name: 'Set PIN and continue' }).click()
   await expect(page.getByRole('heading', { name: 'No classes yet' })).toBeVisible({ timeout: 30_000 })
+  // The lessons section renders inside the has-classes workspace branch.
+  await page.getByRole('button', { name: 'Create a class' }).click()
+  await page.getByLabel('Class name').fill('Harbour Year 9')
+  await page.getByLabel('Student nicknames or initials').fill('Ama\nKofi')
+  await page.getByRole('button', { name: 'Save class' }).click()
+  await expect(page.getByRole('status')).toContainText('Harbour Year 9 was saved')
   await expect(page.getByRole('heading', { name: 'Lesson plans' })).toBeVisible()
   await page.getByText(/Poly Coat: aluminium, oxide passivation/).click()
   await expect(page.getByRole('heading', { name: 'Safety notes' })).toBeVisible()
