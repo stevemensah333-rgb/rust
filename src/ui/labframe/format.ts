@@ -1,0 +1,45 @@
+// Presentation formatting for the lab frame: simulated elapsed time and
+// reading values. Pure presentation — no science lives here. Simulated time
+// is the trial condition recorded in the domain (minutes); formatting it for
+// display changes nothing about the readings.
+
+const MINUTE = 1
+const HOUR = 60
+const DAY = 1440
+const WEEK = 10080
+
+/** The stepper increments the simulated-time control offers, in minutes. */
+export const SIM_TIME_STEPS: readonly { minutes: number; label: 'minute' | 'tenMinutes' | 'hour' | 'day' | 'week' }[] = [
+  { minutes: MINUTE, label: 'minute' },
+  { minutes: 10, label: 'tenMinutes' },
+  { minutes: HOUR, label: 'hour' },
+  { minutes: DAY, label: 'day' },
+  { minutes: WEEK, label: 'week' },
+]
+
+function unit(n: number, word: string): string {
+  return n === 1 ? `1 ${word}` : `${n} ${word}s`
+}
+
+/** Humanises a simulated duration: 90 → "1 hour 30 minutes", 0 → "0 minutes". */
+export function formatSimulatedMinutes(totalMinutes: number): string {
+  const m = Math.max(0, Math.floor(Number.isFinite(totalMinutes) ? totalMinutes : 0))
+  if (m === 0) return '0 minutes'
+  const weeks = Math.floor(m / WEEK)
+  const days = Math.floor((m % WEEK) / DAY)
+  const hours = Math.floor((m % DAY) / HOUR)
+  const minutes = m % HOUR
+  return [
+    weeks > 0 ? unit(weeks, 'week') : '',
+    days > 0 ? unit(days, 'day') : '',
+    hours > 0 ? unit(hours, 'hour') : '',
+    minutes > 0 ? unit(minutes, 'minute') : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** Reading values without invented precision: 0.325 stays "0.325", 42.5 stays "42.5". */
+export function formatReadingValue(value: number): string {
+  return String(Math.round(value * 1000) / 1000)
+}

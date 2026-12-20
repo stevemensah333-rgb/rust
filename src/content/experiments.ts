@@ -1,12 +1,13 @@
 // The six official cKit experiments, as designed in the V2 proposal §6.
-// Titles, questions and town links come from that specification; no procedure
-// steps, quantities or results are added here. Availability is honest: only the
-// galvanic bench that exists today (the shipyard mission) can be opened. Every
-// other entry is a preview of designed work, never a playable claim.
+// Titles, questions and town links come from that specification. Every entry
+// opens in the shared experiment lab (src/ui/labframe) over its pure domain
+// session; `status` describes the specialist bench behind the entry:
+// `bench-ready` additionally links the matching mission bench that exists
+// today. A lab entry is never presented as that specialist bench.
 
 /**
- * - `bench-ready`: the underlying bench runs today, so the entry links to it.
- * - `in-design`: a core experiment, next to be built and tested.
+ * - `bench-ready`: the specialist mission bench behind this entry runs today.
+ * - `in-design`: a core experiment whose specialist bench is next to be built.
  * - `planned`: fully designed in the proposal, built after the core three.
  */
 export type ExperimentStatus = 'bench-ready' | 'in-design' | 'planned'
@@ -43,7 +44,7 @@ export const experiments: Experiment[] = [
     townLink: 'Waterfront steel fittings · shipyard and bridge',
     benchSummary: 'Compare steel wool in water, salt water and two peroxide jars, then look again later.',
     status: 'in-design',
-    statusLine: 'Being built next',
+    statusLine: 'Lab bench ready · specialist bench in design',
   },
   {
     number: 2,
@@ -53,7 +54,7 @@ export const experiments: Experiment[] = [
     townLink: 'The workshop · choosing one metal over another',
     benchSummary: 'Put six metals into blue copper sulfate and watch which ones change, and how fast.',
     status: 'planned',
-    statusLine: 'Designed · not built yet',
+    statusLine: 'Lab bench ready · specialist bench planned',
   },
   {
     number: 3,
@@ -75,7 +76,7 @@ export const experiments: Experiment[] = [
     townLink: 'Market goods and workshop coatings',
     benchSummary: 'Test coated aluminium samples in six different environments and inspect the layer afterwards.',
     status: 'in-design',
-    statusLine: 'Being built next',
+    statusLine: 'Lab bench ready · specialist bench in design',
   },
   {
     number: 5,
@@ -85,7 +86,7 @@ export const experiments: Experiment[] = [
     townLink: 'Market and household workshop · restoring tarnished silver',
     benchSummary: 'Bring tarnished silver into contact with aluminium in a warm electrolyte and compare with a control.',
     status: 'planned',
-    statusLine: 'Designed · not built yet',
+    statusLine: 'Lab bench ready · specialist bench planned',
   },
   {
     number: 6,
@@ -95,6 +96,6 @@ export const experiments: Experiment[] = [
     townLink: 'The plating workshop · coating a penny with zinc',
     benchSummary: 'Use power, a zinc electrode and two wires to coat a copper penny — and test what happens when the wires swap.',
     status: 'planned',
-    statusLine: 'Designed · not built yet',
+    statusLine: 'Lab bench ready · specialist bench planned',
   },
 ]

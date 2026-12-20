@@ -295,6 +295,7 @@ describe('session state transitions (fixture definition)', () => {
       explanationFirstTryAll: false,
       evidenceCheckpoints: 3,
       learnerObservations: 1,
+      simulatedMinutes: 0,
     })
   })
 
@@ -472,5 +473,55 @@ describe('checkpoint round-trip, damage and migration', () => {
     const o = deriveChannel(fixtureDef, { leftMetal: 'Fe', rightMetal: 'Cu', switch: true }, channelOf(fixtureDef, 'notes'))
     expect(o.provenance.kind).toBe('fixture')
     expect(o.provenance.source).toContain('FIXTURE')
+  })
+})
+
+describe('simulated time (a recorded trial condition, never real waiting)', () => {
+  const toRun = (minutes: number) =>
+    run(fixtureDef, [
+      ...setVars([
+        ['leftMetal', 'Fe'],
+        ['rightMetal', 'Cu'],
+        ['switch', true],
+      ]),
+      { type: 'setSimulatedMinutes', minutes },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'A' },
+      { type: 'next' },
+    ])
+
+  it('records the set simulated time in the trial checkpoint and the completion summary', () => {
+    const running = toRun(90)
+    expect(running.checkpoints[0]?.simulatedMinutes).toBe(90)
+    const done = run(fixtureDef, [{ type: 'next' }, { type: 'next' }, { type: 'answerExplain', choiceId: 'potentials' }], running)
+    expect(completionSummary(fixtureDef, done)?.simulatedMinutes).toBe(90)
+  })
+
+  it('rejects negative and non-finite times, and setting the clock outside setup', () => {
+    const s0 = initialExperimentState(fixtureDef)
+    expect(experimentReducer(s0, { type: 'setSimulatedMinutes', minutes: -5 }, fixtureDef)).toBe(s0)
+    expect(experimentReducer(s0, { type: 'setSimulatedMinutes', minutes: Number.NaN }, fixtureDef)).toBe(s0)
+    const predicting = run(fixtureDef, [...setVars([['leftMetal', 'Fe'], ['rightMetal', 'Cu'], ['switch', true]]), { type: 'next' }])
+    expect(experimentReducer(predicting, { type: 'setSimulatedMinutes', minutes: 30 }, fixtureDef)).toBe(predicting)
+  })
+
+  it('retry resets the clock for the new attempt but the frozen checkpoint keeps its value', () => {
+    const running = toRun(90)
+    const retried = experimentReducer({ ...running, phase: 'observe' }, { type: 'retry' }, fixtureDef)
+    expect(retried.simulatedMinutes).toBe(0)
+    expect(retried.checkpoints[0]?.simulatedMinutes).toBe(90)
+  })
+
+  it('migrates a v2 checkpoint (no simulatedMinutes anywhere) to v3 with zeros', () => {
+    const v3 = toSessionCheckpoint(toRun(45))
+    const v2 = JSON.parse(JSON.stringify(v3)) as { version: number; state: { simulatedMinutes: number; checkpoints: { simulatedMinutes: number }[] } }
+    v2.version = 2
+    delete (v2.state as unknown as Record<string, unknown>).simulatedMinutes
+    for (const c of v2.state.checkpoints) delete (c as unknown as Record<string, unknown>).simulatedMinutes
+    const loaded = fromSessionCheckpoint(v2, fixtureDef)
+    expect(loaded?.simulatedMinutes).toBe(0)
+    expect(loaded?.checkpoints[0]?.simulatedMinutes).toBe(0)
+    // The migrated state round-trips as the current version.
+    expect(fromSessionCheckpoint(toSessionCheckpoint(loaded!), fixtureDef)?.simulatedMinutes).toBe(0)
   })
 })

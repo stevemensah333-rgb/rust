@@ -87,7 +87,10 @@ links in the catalogue are settings, not challenges, and carry no link.
 ## Persistence, migration, and the deviation
 
 Sessions save as versioned checkpoints
-(`{version, experimentId, state}` — v2 current) in the existing `meta`
+(`{version, experimentId, state}` — v3 current; v3 added `simulatedMinutes`,
+the trial's simulated elapsed time, a recorded condition frozen into each
+evidence checkpoint — never real waiting, never affecting a reading; v1/v2
+checkpoints migrate with 0) in the existing `meta`
 table under `experimentSession:<profileId>:<experimentId>` keys, with the
 same per-key save queue as mission saves. Load validates strictly
 (unknown variables, bad units, broken cross-field invariants →
@@ -127,13 +130,22 @@ and not a physical measurement.
 - `src/data/experimentSessions.test.ts` — save/resume, per-profile and
   per-experiment keying, damaged-load behaviour, v1 migration on load, and
   Clear-local-data wiping sessions with meta.
+- `e2e/labframe.spec.ts` — the frame in a browser: empty state, invalid
+  advance with a stated reason, the full valid flow, keyboard-only input,
+  mobile Bench/Notebook tabs, undo, reset confirmation and focus, resume
+  after reload. Frame pure helpers (`format.ts`, `benchMapping.ts`) have
+  their own unit tests beside the components.
 
 ## Limitations (honest list)
 
-- No presentation yet: definitions exist for all six experiments, but only
-  Experiment 3 has a running bench today (the shipyard mission bench is its
-  foundation, as the catalogue already states). Experiments 1, 2, 4, 5 and 6
-  have domain sessions and no bench UI.
+- Presentation exists as the shared lab frame (`src/ui/labframe/`,
+  `#/experiment/<id>`): objective, stage navigation, HTML apparatus controls,
+  the chosen 2D/3D bench adapters for the galvanic bench (generic schematic
+  otherwise), observations with simulated-time controls, evidence notebook,
+  hints, undo and confirmed reset/retry. Specialist bespoke benches for
+  Experiments 1, 2, 4, 5 and 6 do not exist yet — the catalogue's status
+  lines say so — and only Experiment 3 additionally links its mission bench
+  (the shipyard application challenge).
 - Qualitative derivations (Poly Coat barrier, Quick Silver reversal,
   Silver Pennies plating) encode the proposal §6 school procedures as
   expectations with stated assumptions; they produce no numbers.

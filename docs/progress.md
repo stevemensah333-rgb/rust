@@ -916,3 +916,37 @@ the WebGL-failure fallback: flat map shown and pressed, 3D disabled) and
 e2e now asserts pressed states plus `data-town-view` on arrival and after
 switching back. (The bench/materials/landing toggles were audited in
 passing and already map label→view correctly; left untouched.)
+
+## 2026-12-19 — Shared lab frame around the experiment domain
+
+The presentation frame the domain was waiting for (`src/ui/labframe/`,
+route `#/experiment/<id>`, linked from every landing catalogue card): wide
+screens put the bench and stage panel first with the evidence notebook as a
+sticky side panel; narrow screens use Bench/Notebook toggle buttons
+(panel-before-stage DOM order, as in the mission notebook). Objective from
+the catalogue, a five-stage navigation that explains locked/finished stages
+instead of silently ignoring clicks, and a contextual hint line + Hint
+button. Apparatus/inventory controls are generated from each definition's
+variables as HTML radios/checkboxes/number inputs — tap and keyboard alike,
+nothing canvas-only, nothing draggable-required. Invalid advances state
+the reason (the domain's own `missing:`/`invalid:` problems, "choose a
+prediction first", temperature bounds) in a polite status line and inline
+errors; the bench drawings are decoration with every state also present as
+text (empty-bench state included). The galvanic bench reuses the chosen
+2D/3D presentation adapters through the existing quality tiers (reading
+from the domain's frozen observation, never the mission jitter model);
+other experiments get a generic schematic bench driven by the same state.
+Simulated time is a domain trial condition (checkpoint v3, v1/v2 migrate):
+a stepper sets simulated elapsed minutes, recorded in evidence checkpoints
+and labelled as simulated — readings never wait on it and completion never
+depends on it. Completion comes only from domain evidence (trial +
+explanations). Undo is a frame-level state-history pop (Ctrl/Cmd+Z outside
+text fields); reset and retry are confirmed with focus-managed dialogs
+(cancel returns focus and changes nothing). Sessions autosave on every
+change and resume mid-flow or complete after reload. No chemistry was added
+to the frame: eligibility/mapping in `benchMapping.ts` is structural, and
+all readings/grades come from `src/sim/experiment.ts`. Tests: 780 unit
+(30 new incl. simulated-time domain behaviour, formatting and bench
+mapping) plus a new e2e suite covering empty state, invalid advance, the
+full valid flow, keyboard-only play, mobile tabs, undo, reset confirmation
+and resume. Budgets fine (first-screen 204.6 KB gz; labframe lazy).

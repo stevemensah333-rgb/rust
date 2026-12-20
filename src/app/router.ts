@@ -58,6 +58,25 @@ export function parseMissionId(hash: string): string | null {
   return m ? m[1]!.toLowerCase() : null
 }
 
+/** '#/experiment/fruit-juice-objective' → 'fruit-juice-objective'. Null when not an experiment route. */
+export function parseExperimentId(hash: string): string | null {
+  const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '')
+  const m = /^experiment\/([^/]+)$/i.exec(path)
+  return m ? m[1]!.toLowerCase() : null
+}
+
+export function experimentHref(experimentId: string, profileId = 'explore'): string {
+  const href = `#/experiment/${encodeURIComponent(experimentId)}`
+  return profileId === 'explore' ? href : `${href}?profile=${encodeURIComponent(profileId)}`
+}
+
+/** An experiment profile comes from the student route; every other or invalid value stays in Explore. */
+export function parseExperimentProfileId(hash: string): string {
+  if (parseExperimentId(hash) === null) return 'explore'
+  const profileId = hashQuery(hash).get('profile')
+  return profileId !== null && profileId.startsWith('student:') && profileId.length <= 180 ? profileId : 'explore'
+}
+
 /** '#/notebook/shipyard' → 'shipyard'. Null when the hash is not a notebook route or the id is empty. */
 export function parseNotebookId(hash: string): string | null {
   const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '')

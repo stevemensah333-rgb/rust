@@ -1,0 +1,935 @@
+// The shared experiment lab frame: objective, stage navigation, prediction,
+// apparatus/inventory controls, the bench (the chosen 2D/3D adapters where
+// the definition is the galvanic bench, a generic schematic otherwise),
+// observations with simulated-time controls, the evidence notebook, hints,
+// undo/reset, and explanation/assessment — all driven by the pure session
+// domain in src/sim/experiment.ts. This file contains no chemistry: every
+// reading, grade and rule comes from the domain and the typed definition.
+//
+// Every physical action is an HTML control (radios, checkboxes, buttons,
+// inputs) with a visible label; the bench drawings are decoration whose
+// states are all also present as text. Invalid advances never silently
+// no-op from the learner's point of view: the frame says why, using the
+// domain's own apparatus-status problems. Completion comes only from the
+// domain (trial evidence + explanations), never from clicking through.
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
+import { missions } from '../../content/missions'
+import { strings } from '../../content/strings'
+import type { Experiment } from '../../content/experiments'
+import type { ApparatusVariableDef, EnvironmentKind, ExperimentDefinition, MetalId, ObservationChannelDef } from '../../content/types'
+import { saveExperimentSession } from '../../data/experimentSessions'
+import {
+  apparatusStatus,
+  completionSummary,
+  experimentReducer,
+  type ApparatusValue,
+  type ExperimentAction,
+  type ExperimentPhase,
+  type ExperimentSessionState,
+} from '../../sim/experiment'
+import { missionHref } from '../../app/router'
+import { Bench2D } from '../labbench/Bench2D'
+import {
+  QUALITY_SETTINGS,
+  highPermitted,
+  loadTier,
+  presentationFor,
+  saveTier,
+  type FallbackReason,
+  type QualityTier,
+} from '../render/quality'
+import { QualitySettings } from '../render/QualitySettings'
+import type { LabBenchStats } from '../labbench/labbenchScene'
+import { galvanicBenchFor, galvanicReading } from './benchMapping'
+import { SIM_TIME_STEPS, formatReadingValue, formatSimulatedMinutes } from './format'
+import '../labbench/labbench.css'
+import './labframe.css'
+
+const Bench3D = lazy(() => import('../labbench/Bench3D').then((m) => ({ default: m.Bench3D })))
+
+const t = strings.lab
+
+const STAGES: { key: string; label: string; phase: ExperimentPhase }[] = [
+  { key: 'setup', label: t.stages.setup, phase: 'setup' },
+  { key: 'predict', label: t.stages.predict, phase: 'predict' },
+  { key: 'run', label: t.stages.run, phase: 'run' },
+  { key: 'explain', label: t.stages.explain, phase: 'explain' },
+  { key: 'complete', label: t.stages.complete, phase: 'complete' },
+]
+const stageIndexOf = (phase: ExperimentPhase): number =>
+  phase === 'setup' ? 0 : phase === 'predict' ? 1 : phase === 'run' || phase === 'observe' ? 2 : phase === 'explain' ? 3 : 4
+
+/** One-shot WebGL2 probe; the context is released immediately after testing. */
+function probeWebGL2(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2')
+    if (!gl) return false
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Display label for a chosen apparatus value. Presentation only. */
+function valueLabel(varDef: ApparatusVariableDef, value: ApparatusValue): string {
+  if (varDef.kind === 'metal') return strings.bench.metals[value as MetalId] ?? String(value)
+  if (varDef.kind === 'environment') return (t.env as Record<string, string>)[value as EnvironmentKind] ?? String(value)
+  if (varDef.kind === 'temperature') return `${value} ${varDef.unit ?? ''}`.trim()
+  if (varDef.kind === 'boolean') return value === true ? varDef.label : ''
+  const known = (t.options as Record<string, string>)[String(value)]
+  if (known) return known
+  const words = String(value).replace(/-/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** Display text for an observation value: metal ids read as metal names, numbers trimmed. */
+function observationValueText(value: string | number | null): string {
+  if (value === null) return ''
+  if (typeof value === 'number') return formatReadingValue(value)
+  return (strings.bench.metals as Record<string, string>)[value] ?? value
+}
+
+interface FrameApi {
+  def: ExperimentDefinition
+  state: ExperimentSessionState
+  dispatch: (action: ExperimentAction) => boolean
+  say: (text: string) => void
+}
+
+export function LabFrame({
+  exp,
+  def,
+  profileId,
+  initial,
+  damaged,
+}: {
+  exp: Experiment
+  def: ExperimentDefinition
+  profileId: string
+  initial: ExperimentSessionState
+  damaged: boolean
+}) {
+  const [state, setState] = useState(initial)
+  const [past, setPast] = useState<ExperimentSessionState[]>([])
+  const [feedback, setFeedback] = useState('')
+  const [view, setView] = useState<'bench' | 'notebook'>('bench')
+  const [confirmKind, setConfirmKind] = useState<'reset' | 'retry' | null>(null)
+  const triggerRef = useRef<HTMLElement | null>(null)
+  const sayFrame = useRef<number | null>(null)
+
+  // A status line only speaks when its text changes, so clear then set next frame.
+  const say = (text: string) => {
+    if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
+    setFeedback('')
+    sayFrame.current = requestAnimationFrame(() => setFeedback(text))
+  }
+  useEffect(
+    () => () => {
+      if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
+    },
+    [],
+  )
+
+  // Resume state is saved on every change (the domain checkpoint, validated on load).
+  useEffect(() => {
+    void saveExperimentSession(profileId, state).catch(() => say(t.saveFailed))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, profileId])
+
+  const dispatch = (action: ExperimentAction): boolean => {
+    const next = experimentReducer(state, action, def)
+    if (next === state) return false
+    setPast((p) => [...p.slice(-49), state])
+    setState(next)
+    return true
+  }
+  const api: FrameApi = { def, state, dispatch, say }
+
+  const undo = () => {
+    const prev = past[past.length - 1]
+    if (!prev) return
+    setPast(past.slice(0, -1))
+    setState(prev)
+    setFeedback('')
+  }
+  const openConfirm = (kind: 'reset' | 'retry', trigger: HTMLElement) => {
+    triggerRef.current = trigger
+    setConfirmKind(kind)
+  }
+  const closeConfirm = () => {
+    setConfirmKind(null)
+    triggerRef.current?.focus()
+  }
+  const confirmAction = () => {
+    if (confirmKind === 'reset') dispatch({ type: 'restart' })
+    else if (confirmKind === 'retry') dispatch({ type: 'retry' })
+    setConfirmKind(null)
+    setPast([])
+    triggerRef.current?.focus()
+  }
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey)) return
+    // Text fields keep their own undo.
+    if ((e.target as HTMLElement).closest('input, textarea, select')) return
+    e.preventDefault()
+    undo()
+  }
+
+  const hintHere = () => {
+    if (state.phase === 'setup') {
+      const problems = apparatusStatus(def, state.apparatus).problems
+      say(problems.length ? t.stillNeeded(problemLabels(def, problems)) : t.stageHint.setup)
+    } else if (state.phase === 'explain') {
+      say(state.hint ?? t.stageHint.explain)
+    } else if (state.phase === 'run' || state.phase === 'observe') {
+      say(def.assumptions[0] ?? t.stageHint[state.phase])
+    } else {
+      say(t.stageHint[state.phase])
+    }
+  }
+
+  return (
+    <main className={`labframe${view === 'notebook' ? ' labframe-show-notebook' : ''}`} onKeyDown={onKeyDown}>
+      <header className="labframe-objective">
+        <p className="labframe-kicker">{t.objective}</p>
+        <h1>
+          Experiment {exp.number}: {exp.title}
+        </h1>
+        <p className="labframe-question">{exp.question}</p>
+        <p className="labframe-town">{exp.townLink}</p>
+        {damaged && <p className="labframe-damaged" role="status">{t.damaged}</p>}
+        <div className="labframe-toolbar">
+          <button type="button" className="labframe-tool" onClick={undo} disabled={past.length === 0 || undefined}>
+            {t.undo}
+          </button>
+          <button type="button" className="labframe-tool" onClick={hintHere}>
+            {t.hintShow}
+          </button>
+          <button
+            type="button"
+            className="labframe-tool"
+            onClick={(e) => openConfirm('reset', e.currentTarget)}
+          >
+            {t.reset}
+          </button>
+        </div>
+      </header>
+
+      <StageNav api={api} />
+      <p className="labframe-stage-hint">{t.stageHint[state.phase]}</p>
+      <p className="labframe-feedback" role="status">
+        {feedback}
+      </p>
+
+      <div className="labframe-tabs" role="group" aria-label={t.tablistLabel}>
+        <button type="button" className="labframe-tab" aria-pressed={view === 'bench'} onClick={() => setView('bench')}>
+          {t.tabs.bench}
+        </button>
+        <button type="button" className="labframe-tab" aria-pressed={view === 'notebook'} onClick={() => setView('notebook')}>
+          {t.tabs.notebook}
+        </button>
+      </div>
+
+      {/* Notebook before the stage in the DOM (visual order is set in CSS):
+          sequential Tab order must reach the stage controls, never trap in the panel. */}
+      <div className="labframe-body">
+        <aside className="labframe-notebook" aria-label={t.notebookTitle}>
+          <h2 className="labframe-notebook-title">{t.notebookTitle}</h2>
+          <NotebookPanel def={def} state={state} />
+        </aside>
+        <div className="labframe-stage">
+          <BenchStage def={def} state={state} />
+          <StagePanel api={api} onRetry={(el) => openConfirm('retry', el)} />
+        </div>
+      </div>
+
+      {confirmKind !== null && (
+        <ConfirmDialog
+          kind={confirmKind}
+          onConfirm={confirmAction}
+          onCancel={closeConfirm}
+        />
+      )}
+    </main>
+  )
+}
+
+/** Human labels for apparatus-status problem codes (`missing:metalA` → the variable's label). */
+function problemLabels(def: ExperimentDefinition, problems: string[]): string {
+  return problems
+    .map((code) => {
+      const id = code.split(':')[1] ?? code
+      return def.variables.find((v) => v.id === id)?.label ?? id
+    })
+    .join(', ')
+}
+
+function StageNav({ api }: { api: FrameApi }) {
+  const { def, state, say } = api
+  const current = stageIndexOf(state.phase)
+  const onPick = (idx: number) => {
+    if (idx === current) return
+    if (idx < current) {
+      say(t.stageDoneNote)
+      return
+    }
+    if (state.phase === 'setup') {
+      say(t.stillNeeded(problemLabels(def, apparatusStatus(def, state.apparatus).problems)))
+    } else if (state.phase === 'predict') {
+      say(t.predictFirst)
+    } else {
+      say(t.stageLockedGeneric)
+    }
+  }
+  return (
+    <nav aria-label={t.stageNavLabel}>
+      <ol className="labframe-stages">
+        {STAGES.map((s, i) => (
+          <li key={s.key}>
+            <button
+              type="button"
+              className={`labframe-stage-btn${i === current ? ' is-current' : ''}${i < current ? ' is-done' : ''}`}
+              aria-current={i === current ? 'step' : undefined}
+              onClick={() => onPick(i)}
+            >
+              {s.label}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+function StagePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElement) => void }) {
+  const { state } = api
+  switch (state.phase) {
+    case 'setup':
+      return <SetupPanel api={api} />
+    case 'predict':
+      return <PredictPanel api={api} />
+    case 'run':
+    case 'observe':
+      return <ObservePanel api={api} />
+    case 'explain':
+      return <ExplainPanel api={api} />
+    case 'complete':
+      return <CompletePanel api={api} onRetry={onRetry} />
+  }
+}
+
+/** Advances one legal domain transition, or says why advancing is not yet possible. */
+function advance(api: FrameApi): void {
+  const { def, state, dispatch, say } = api
+  const was = state.phase
+  if (dispatch({ type: 'next' })) {
+    if (was === 'predict') say(t.trialRun)
+    return
+  }
+  if (state.phase === 'setup') {
+    const problems = apparatusStatus(def, state.apparatus).problems
+    say(problems.length ? t.stillNeeded(problemLabels(def, problems)) : t.stageHint.setup)
+  } else if (state.phase === 'predict') {
+    say(t.predictFirst)
+  }
+}
+
+function SetupPanel({ api }: { api: FrameApi }) {
+  const { def, state } = api
+  const uid = useId().replace(/:/g, '')
+  const problems = apparatusStatus(def, state.apparatus).problems
+  return (
+    <section className="labframe-panel" aria-labelledby={`${uid}-setup`}>
+      <h2 id={`${uid}-setup`}>{t.apparatusTitle}</h2>
+      <p className="labframe-panel-hint">{t.apparatusHint}</p>
+      {problems.length > 0 && <p className="labframe-needed">{t.stillNeeded(problemLabels(def, problems))}</p>}
+      {def.variables.map((v) => {
+        const applicable = v.requires === undefined || state.apparatus[v.requires.varId] === v.requires.equals
+        const reqLabel = v.requires ? def.variables.find((x) => x.id === v.requires!.varId)?.label ?? v.requires.varId : ''
+        return (
+          <fieldset key={v.id} className="labframe-var" disabled={!applicable || undefined}>
+            <legend>{v.label}</legend>
+            {!applicable && <p className="labframe-var-note">{t.appliesWhen(v.label, reqLabel)}</p>}
+            <VariableControl api={api} varDef={v} uid={uid} />
+          </fieldset>
+        )
+      })}
+      <SimulatedTimeControls api={api} />
+      <p>
+        <button type="button" className="labframe-primary" onClick={() => advance(api)}>
+          {t.nextSetup}
+        </button>
+      </p>
+    </section>
+  )
+}
+
+function VariableControl({ api, varDef, uid }: { api: FrameApi; varDef: ApparatusVariableDef; uid: string }) {
+  const { state, dispatch } = api
+  const value = state.apparatus[varDef.id]
+  if (varDef.kind === 'boolean') {
+    return (
+      <label className="labframe-check">
+        <input
+          type="checkbox"
+          name={`${uid}-${varDef.id}`}
+          checked={value === true}
+          onChange={(e) => dispatch({ type: 'setVariable', id: varDef.id, value: e.target.checked })}
+        />{' '}
+        {varDef.label}
+      </label>
+    )
+  }
+  if (varDef.kind === 'temperature') {
+    return <TemperatureInput api={api} varDef={varDef} uid={uid} />
+  }
+  const options = varDef.options ?? []
+  return (
+    <div className="labframe-options">
+      {options.map((opt) => (
+        <label key={opt} className="labframe-option">
+          <input
+            type="radio"
+            name={`${uid}-${varDef.id}`}
+            value={opt}
+            checked={value === opt}
+            onChange={() => dispatch({ type: 'setVariable', id: varDef.id, value: opt })}
+          />{' '}
+          {valueLabel(varDef, opt)}
+        </label>
+      ))}
+      {value !== undefined && (
+        <button
+          type="button"
+          className="labframe-clear"
+          onClick={() => dispatch({ type: 'setVariable', id: varDef.id, value: null })}
+        >
+          {t.clearChoice}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function TemperatureInput({ api, varDef, uid }: { api: FrameApi; varDef: ApparatusVariableDef; uid: string }) {
+  const { state, dispatch } = api
+  const committed = typeof state.apparatus[varDef.id] === 'number' ? (state.apparatus[varDef.id] as number) : null
+  const [text, setText] = useState(committed === null ? '' : String(committed))
+  const [error, setError] = useState('')
+  const lastSent = useRef<number | null>(committed)
+  // Undo/reset/load changes the committed value behind our back: adopt it.
+  useEffect(() => {
+    if (committed !== lastSent.current) {
+      lastSent.current = committed
+      setText(committed === null ? '' : String(committed))
+      setError('')
+    }
+  }, [committed])
+  const min = varDef.min ?? -Infinity
+  const max = varDef.max ?? Infinity
+  const onChange = (raw: string) => {
+    setText(raw)
+    if (raw.trim() === '') {
+      lastSent.current = null
+      setError('')
+      dispatch({ type: 'setVariable', id: varDef.id, value: null })
+      return
+    }
+    const n = Number(raw)
+    if (!Number.isFinite(n) || n < min || n > max) {
+      setError(t.temperatureInvalid(varDef.min ?? 0, varDef.max ?? 0, varDef.unit ?? ''))
+      return
+    }
+    setError('')
+    lastSent.current = n
+    dispatch({ type: 'setVariable', id: varDef.id, value: n })
+  }
+  return (
+    <div className="labframe-temp">
+      <label>
+        {varDef.label}{' '}
+        <input
+          id={`${uid}-${varDef.id}`}
+          type="number"
+          inputMode="decimal"
+          min={varDef.min}
+          max={varDef.max}
+          step="any"
+          value={text}
+          onChange={(e) => onChange(e.target.value)}
+        />{' '}
+        {varDef.unit ?? ''}
+      </label>
+      {error && (
+        <span className="labframe-error" role="alert">
+          {error}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function SimulatedTimeControls({ api }: { api: FrameApi }) {
+  const { state, dispatch } = api
+  return (
+    <fieldset className="labframe-var labframe-simtime">
+      <legend>{t.simTimeTitle}</legend>
+      <p className="labframe-var-note">{t.simTimeNote}</p>
+      <p className="labframe-simtime-now">{t.simTimeSet(formatSimulatedMinutes(state.simulatedMinutes))}</p>
+      <div className="labframe-options">
+        {SIM_TIME_STEPS.map((s) => (
+          <button
+            key={s.label}
+            type="button"
+            className="labframe-step"
+            onClick={() => dispatch({ type: 'setSimulatedMinutes', minutes: state.simulatedMinutes + s.minutes })}
+          >
+            {t.simTimeAdd(t.simTimeSteps[s.label])}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="labframe-step"
+          disabled={state.simulatedMinutes === 0 || undefined}
+          onClick={() => dispatch({ type: 'setSimulatedMinutes', minutes: 0 })}
+        >
+          {t.simTimeReset}
+        </button>
+      </div>
+    </fieldset>
+  )
+}
+
+function PredictPanel({ api }: { api: FrameApi }) {
+  const { def, state, dispatch } = api
+  const uid = useId().replace(/:/g, '')
+  return (
+    <section className="labframe-panel" aria-labelledby={`${uid}-predict`}>
+      <h2 id={`${uid}-predict`}>{t.predictTitle}</h2>
+      <p className="labframe-panel-hint">{t.predictNote}</p>
+      <fieldset className="labframe-var">
+        <legend>{def.prediction.prompt}</legend>
+        <div className="labframe-options">
+          {def.prediction.choices.map((c) => (
+            <label key={c.id} className="labframe-option">
+              <input
+                type="radio"
+                name={`${uid}-prediction`}
+                value={c.id}
+                checked={state.prediction?.choiceId === c.id}
+                onChange={() => dispatch({ type: 'predict', choiceId: c.id })}
+              />{' '}
+              {c.text}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <p>
+        <button type="button" className="labframe-primary" onClick={() => advance(api)}>
+          {t.runTrial}
+        </button>
+      </p>
+    </section>
+  )
+}
+
+function ObservePanel({ api }: { api: FrameApi }) {
+  const { def, state } = api
+  const uid = useId().replace(/:/g, '')
+  const learnerChannels = def.channels.filter((c) => c.derivation === 'learner-recorded')
+  return (
+    <section className="labframe-panel" aria-labelledby={`${uid}-observe`}>
+      <h2 id={`${uid}-observe`}>{t.observationsTitle}</h2>
+      {state.observations === null || state.observations.length === 0 ? (
+        <p>{t.observationsEmpty}</p>
+      ) : (
+        <ul className="labframe-observations">
+          {state.observations.map((o) => {
+            const label = def.channels.find((c) => c.id === o.channelId)?.label ?? o.channelId
+            return (
+              <li key={o.channelId} className="labframe-observation">
+                <strong>{label}:</strong>{' '}
+                {o.status === 'reading' ? (
+                  <>
+                    {observationValueText(o.value)}
+                    {o.unit !== '—' ? ` ${o.unit}` : ''}
+                    {o.range ? ` (${t.rangeText(formatReadingValue(o.range[0]), formatReadingValue(o.range[1]))})` : ''}
+                    <span className="labframe-source">
+                      {t.readingFrom}: {o.provenance.source}
+                    </span>
+                  </>
+                ) : (
+                  <>{t.unavailable[o.reason]}</>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {learnerChannels.map((ch) => (
+        <LearnerRecorder key={ch.id} api={api} channel={ch} uid={uid} />
+      ))}
+      <p>
+        <button type="button" className="labframe-primary" onClick={() => advance(api)}>
+          {state.phase === 'run' ? t.nextObserve : t.nextExplain}
+        </button>
+      </p>
+    </section>
+  )
+}
+
+function LearnerRecorder({ api, channel, uid }: { api: FrameApi; channel: ObservationChannelDef; uid: string }) {
+  const { state, dispatch, say } = api
+  const [text, setText] = useState('')
+  const [valueText, setValueText] = useState('')
+  const [error, setError] = useState('')
+  const mine = state.learnerObservations.filter((o) => o.channelId === channel.id && o.attempt === state.attempt)
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (text.trim() === '') {
+      setError(t.recordEmptyWarn)
+      return
+    }
+    let value: number | null = null
+    if (valueText.trim() !== '') {
+      const n = Number(valueText)
+      if (!Number.isFinite(n)) {
+        setError(t.valueBad)
+        return
+      }
+      value = n
+    }
+    setError('')
+    if (dispatch({ type: 'recordObservation', channelId: channel.id, text: text.trim(), value })) {
+      setText('')
+      setValueText('')
+      say(t.recorded)
+    }
+  }
+  return (
+    <form className="labframe-recorder" onSubmit={submit}>
+      <h3>{t.recordTitle}</h3>
+      <label>
+        {channel.label} — {t.recordTextLabel}{' '}
+        <input
+          id={`${uid}-obs-${channel.id}`}
+          type="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          aria-invalid={error !== '' || undefined}
+        />
+      </label>
+      <label>
+        {t.recordValueLabel}
+        {channel.unit !== '—' ? ` (${channel.unit})` : ''}{' '}
+        <input
+          id={`${uid}-obsval-${channel.id}`}
+          type="number"
+          inputMode="decimal"
+          step="any"
+          value={valueText}
+          onChange={(e) => setValueText(e.target.value)}
+        />
+      </label>
+      {error && (
+        <span className="labframe-error" role="alert">
+          {error}
+        </span>
+      )}
+      <button type="submit" className="labframe-tool">
+        {t.recordButton}
+      </button>
+      {mine.length > 0 && (
+        <ul className="labframe-recorded">
+          {mine.map((o, i) => (
+            <li key={i}>
+              {o.text}
+              {o.value !== null ? ` — ${formatReadingValue(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''}` : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+    </form>
+  )
+}
+
+function ExplainPanel({ api }: { api: FrameApi }) {
+  const { def, state, dispatch } = api
+  const uid = useId().replace(/:/g, '')
+  const item = def.explanation[state.explainIndex]
+  const [choice, setChoice] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  if (!item) return null
+  const check = (e: FormEvent) => {
+    e.preventDefault()
+    if (choice === null) {
+      setError(t.chooseAnswerFirst)
+      return
+    }
+    setError('')
+    dispatch({ type: 'answerExplain', choiceId: choice })
+    setChoice(null)
+  }
+  return (
+    <section className="labframe-panel" aria-labelledby={`${uid}-explain`}>
+      <h2 id={`${uid}-explain`}>{t.explainTitle}</h2>
+      <form onSubmit={check}>
+        <fieldset className="labframe-var">
+          <legend>{item.prompt}</legend>
+          <div className="labframe-options">
+            {item.choices.map((c) => (
+              <label key={c.id} className="labframe-option">
+                <input
+                  type="radio"
+                  name={`${uid}-explain`}
+                  value={c.id}
+                  checked={choice === c.id}
+                  onChange={() => setChoice(c.id)}
+                />{' '}
+                {c.text}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {state.hint && (
+          <p className="labframe-hint-text">
+            {t.hintLabel}: {state.hint}
+          </p>
+        )}
+        {error && (
+          <span className="labframe-error" role="alert">
+            {error}
+          </span>
+        )}
+        <p>
+          <button type="submit" className="labframe-primary">
+            {t.checkAnswer}
+          </button>
+        </p>
+      </form>
+    </section>
+  )
+}
+
+function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElement) => void }) {
+  const { def, state } = api
+  const uid = useId().replace(/:/g, '')
+  const summary = completionSummary(def, state)
+  const link = def.challengeLink
+  const challengeTitle = link ? missions.find((m) => m.id === link.challengeId)?.title ?? link.challengeId : null
+  return (
+    <section className="labframe-panel" aria-labelledby={`${uid}-complete`}>
+      <h2 id={`${uid}-complete`}>{t.completeTitle}</h2>
+      {summary && (
+        <ul className="labframe-summary">
+          <li>{t.summaryAttempts(summary.attempts)}</li>
+          <li>
+            {t.summaryPrediction(t.grades[summary.predictionFirstTry?.grade ?? 'ungraded'])}
+          </li>
+          <li>{summary.explanationFirstTryAll ? t.summaryExplainAll : t.summaryExplainNotAll}</li>
+          <li>{t.summarySimTime(formatSimulatedMinutes(summary.simulatedMinutes))}</li>
+        </ul>
+      )}
+      {link && challengeTitle && (
+        <div className="labframe-challenge">
+          <h3>{t.challengeLinkNote}</h3>
+          <p>{link.relationship}</p>
+          <p>{t.challengeLinkBody}</p>
+          <p>
+            <a href={missionHref(link.challengeId)}>{t.openChallenge(challengeTitle)}</a>
+          </p>
+        </div>
+      )}
+      <p>
+        <button type="button" className="labframe-primary" onClick={(e) => onRetry(e.currentTarget)}>
+          {t.retry}
+        </button>
+      </p>
+    </section>
+  )
+}
+
+function BenchStage({ def, state }: { def: ExperimentDefinition; state: ExperimentSessionState }) {
+  const mapping = useMemo(() => galvanicBenchFor(def, state.apparatus), [def, state.apparatus])
+  const reading = galvanicReading(def, state)
+  const empty = def.variables.every((v) => state.apparatus[v.id] === undefined)
+  return (
+    <section className="labframe-bench" aria-label={t.onTheBench}>
+      {mapping ? (
+        <GalvanicBench mapping={mapping} reading={reading} />
+      ) : (
+        <SchematicBench def={def} state={state} />
+      )}
+      <p className="labframe-bench-clock">{t.simulatedClockChip(formatSimulatedMinutes(state.simulatedMinutes))}</p>
+      {empty && (
+        <p className="labframe-bench-empty">
+          <strong>{t.benchEmpty}</strong> {t.benchEmptyHint}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function GalvanicBench({
+  mapping,
+  reading,
+}: {
+  mapping: NonNullable<ReturnType<typeof galvanicBenchFor>>
+  reading: number | null
+}) {
+  const [tier, setTier] = useState<QualityTier>(() => loadTier())
+  const [webglOk] = useState(probeWebGL2)
+  const [failReason, setFailReason] = useState<FallbackReason | null>(null)
+  const [stats, setStats] = useState<LabBenchStats | null>(null)
+  useEffect(() => {
+    saveTier(tier)
+  }, [tier])
+  const changeTier = (next: QualityTier) => {
+    setFailReason(null)
+    setTier(next)
+  }
+  const decision = presentationFor(tier, { webglAvailable: webglOk, contextLost: failReason === 'context-lost' })
+  const props = { state: mapping.bench, inspectId: null, reading }
+  return (
+    <div className="labframe-bench-adapter">
+      <QualitySettings tier={tier} onChange={changeTier} highPermitted={tier === 'high' || highPermitted(stats)} />
+      {decision.reason && (
+        <p className="labframe-fallback" role="status">
+          {decision.reason === 'context-lost' ? strings.render.contextLost : strings.render.webglUnavailable}
+        </p>
+      )}
+      {decision.presentation === '3d' ? (
+        <Suspense fallback={<div className="labbench-loading" role="status">{strings.labbench.loading3d}</div>}>
+          <Bench3D
+            key={tier}
+            {...props}
+            quality={QUALITY_SETTINGS[tier]}
+            onFail={(reason) => setFailReason(reason)}
+            onStats={setStats}
+          />
+        </Suspense>
+      ) : (
+        <Bench2D {...props} />
+      )}
+    </div>
+  )
+}
+
+/** The generic schematic bench for experiments the galvanic adapters do not draw. */
+function SchematicBench({ def, state }: { def: ExperimentDefinition; state: ExperimentSessionState }) {
+  return (
+    <ul className="labframe-schematic">
+      {def.variables.map((v) => {
+        const value = state.apparatus[v.id]
+        return (
+          <li key={v.id} className="labframe-tile">
+            <span className="labframe-tile-label">{v.label}</span>
+            <span className="labframe-tile-value">{value === undefined ? t.nothingSet : valueLabel(v, value)}</span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function NotebookPanel({ def, state }: { def: ExperimentDefinition; state: ExperimentSessionState }) {
+  const channelLabel = (id: string) => def.channels.find((c) => c.id === id)?.label ?? id
+  return (
+    <div className="labframe-notebook-body">
+      {state.checkpoints.length === 0 ? (
+        <p>{t.notebookEmpty}</p>
+      ) : (
+        <ol className="labframe-checkpoints">
+          {state.checkpoints.map((c) => (
+            <li key={c.seq} className="labframe-checkpoint">
+              <strong>
+                {t.checkpointNames[c.kind]} · {t.attemptLabel(c.attempt)} · {t.simTimeInCheckpoint(formatSimulatedMinutes(c.simulatedMinutes))}
+              </strong>
+              {c.observations.length > 0 && (
+                <ul>
+                  {c.observations.map((o, i) => (
+                    <li key={i}>
+                      {channelLabel(o.channelId)}:{' '}
+                      {o.status === 'reading'
+                        ? `${observationValueText(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''}`
+                        : t.unavailable[o.reason ?? 'invalid']}
+                      <span className="labframe-source">{o.source}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {state.predictionHistory.length > 0 && (
+        <>
+          <h3>{t.predictionRecord}</h3>
+          <ul>
+            {state.predictionHistory.map((p, i) => (
+              <li key={i}>
+                {t.attemptLabel(p.attempt)}: {t.grades[p.grade]}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {state.learnerObservations.length > 0 && (
+        <>
+          <h3>{t.learnerObsTitle}</h3>
+          <ul>
+            {state.learnerObservations.map((o, i) => (
+              <li key={i}>
+                {t.attemptLabel(o.attempt)} — {o.text}
+                {o.value !== null ? ` (${formatReadingValue(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''})` : ''}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h3>{t.sourcesTitle}</h3>
+      <ul>
+        {def.sources.map((s, i) => (
+          <li key={i}>{s}</li>
+        ))}
+      </ul>
+      <h3>{t.assumptionsTitle}</h3>
+      <ul>
+        {def.assumptions.map((s, i) => (
+          <li key={i}>{s}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function ConfirmDialog({ kind, onConfirm, onCancel }: { kind: 'reset' | 'retry'; onConfirm: () => void; onCancel: () => void }) {
+  const title = kind === 'reset' ? t.resetConfirmTitle : t.retryConfirmTitle
+  const body = kind === 'reset' ? t.resetConfirmBody : t.retryConfirmBody
+  const noRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    noRef.current?.focus()
+  }, [])
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') onCancel()
+  }
+  return (
+    <div className="labframe-confirm-overlay" onKeyDown={onKeyDown}>
+      <div className="labframe-confirm" role="alertdialog" aria-modal="true" aria-label={title}>
+        <h2>{title}</h2>
+        <p>{body}</p>
+        <div className="labframe-confirm-actions">
+          <button type="button" ref={noRef} onClick={onCancel}>
+            {t.confirmNo}
+          </button>
+          <button type="button" className="labframe-primary" onClick={onConfirm}>
+            {t.confirmYes}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
