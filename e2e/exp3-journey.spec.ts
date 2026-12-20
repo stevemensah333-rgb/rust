@@ -290,7 +290,7 @@ async function exp3Journey(
     await teacher.getByRole('button', { name: 'Import results' }).click()
     await expect(teacher.getByRole('status')).toContainText('Student results imported.')
     await expect(teacher.getByRole('heading', { name: 'Experiment lab' })).toBeVisible()
-    await expect(teacher.getByText(/Fruit Juice Objective/)).toBeVisible()
+    await expect(teacher.getByText(/Ama — Fruit Juice Objective/)).toBeVisible()
     await expect(teacher.getByText(/completed in the lab/)).toBeVisible()
     await expect(teacher.getByText(/explanation needed retries/)).toBeVisible()
     await expectNoAxeViolations(teacher, 'Teacher experiment results')
