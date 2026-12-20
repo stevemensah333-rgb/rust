@@ -114,7 +114,8 @@ test('mobile: Bench/Notebook tabs switch panels, and a rate reading shows its so
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('Splash zone', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
-  await expect(page.getByText(/42\.5 µm\/y/)).toBeVisible()
+  await expect(page.getByRole('cell', { name: '42.5' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'µm/y' }).first()).toBeVisible()
 })
 
 test('undo removes the last apparatus choice; reset needs confirmation and cancel keeps the session', async ({ page }) => {
@@ -155,7 +156,7 @@ test('poly-coat: changing the coating clears the condition instead of deadlockin
 test('qualitative readings show words, not derivation codes', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/mr-copper-miss-sulfate')
-  await fieldset(page, 'Metal specimen').getByLabel(/iron/i).check()
+  await fieldset(page, 'Metal specimen').getByLabel(/steel/i).check()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel(/Yes — copper will be pushed out/).check()
   await page.getByRole('button', { name: 'Run trial' }).click()

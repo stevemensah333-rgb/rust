@@ -934,19 +934,24 @@ function GalvanicBench({
           {decision.reason === 'context-lost' ? strings.render.contextLost : strings.render.webglUnavailable}
         </p>
       )}
-      {decision.presentation === '3d' ? (
-        <Suspense fallback={<div className="labbench-loading" role="status">{strings.labbench.loading3d}</div>}>
-          <Bench3D
-            key={tier}
-            {...props}
-            quality={QUALITY_SETTINGS[tier]}
-            onFail={(reason) => setFailReason(reason)}
-            onStats={setStats}
-          />
-        </Suspense>
-      ) : (
-        <Bench2D {...props} />
-      )}
+      {/* The adapters position themselves absolutely; they need the same
+          positioned stage the mission bench gives them, or they overlay
+          (and intercept clicks from) the frame's own controls. */}
+      <div className="labbench-stage">
+        {decision.presentation === '3d' ? (
+          <Suspense fallback={<div className="labbench-loading" role="status">{strings.labbench.loading3d}</div>}>
+            <Bench3D
+              key={tier}
+              {...props}
+              quality={QUALITY_SETTINGS[tier]}
+              onFail={(reason) => setFailReason(reason)}
+              onStats={setStats}
+            />
+          </Suspense>
+        ) : (
+          <Bench2D {...props} />
+        )}
+      </div>
     </div>
   )
 }
