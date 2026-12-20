@@ -178,7 +178,7 @@ test('keyboard: radios and buttons work with focus + Space/Enter, no pointer nee
   await expect(page.locator('.labframe-feedback')).toContainText('Still needed:')
 })
 
-test('mobile: Bench/Notebook tabs switch panels, and a rate reading shows its sourced unit', async ({ page }) => {
+test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observations appear at the checkpoints', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('#/experiment/corrosion-exposure')
   await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
@@ -189,13 +189,16 @@ test('mobile: Bench/Notebook tabs switch panels, and a rate reading shows its so
   await expect(page.getByRole('button', { name: 'Continue to prediction' })).toBeHidden()
 
   await page.getByRole('button', { name: 'Bench', exact: true }).click()
-  await fieldset(page, 'Specimen metal').getByLabel(/steel/i).check()
-  await fieldset(page, 'Condition').getByLabel(/salt water/i).check()
+  await fieldset(page, 'Liquid in the container').getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
+  // The simulated clock is set on the bench, before predicting (guide checkpoints: 15–20 min, 24 h).
+  await page.getByRole('button', { name: 'Add 1 hour' }).click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
-  await page.getByLabel('Splash zone', { exact: true }).check()
+  await page.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
-  await expect(page.getByRole('cell', { name: '42.5' })).toBeVisible()
-  await expect(page.getByRole('cell', { name: 'µm/y' }).first()).toBeVisible()
+  // At 1 simulated hour the early look shows the guide's extensive reaction, while the
+  // 24-hour look is honestly unavailable (too early) — never a zero, never a rate.
+  await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: /Not yet — this checkpoint needs more simulated time/ })).toBeVisible()
 })
 
 test('undo removes the last apparatus choice; reset needs confirmation and cancel keeps the session', async ({ page }) => {

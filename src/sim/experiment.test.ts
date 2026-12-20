@@ -22,7 +22,6 @@ import {
   type ExperimentSessionState,
   type Observation,
 } from './experiment'
-import { selfCorrosionRate } from './environment'
 
 
 const FIXTURE_SOURCE = 'FIXTURE: synthetic definition for domain tests only — not sourced science, not a measurement.'
@@ -230,25 +229,6 @@ describe('Exp 2 activity series (H5): guide outcomes, Al delayed, Sn/Pb observat
 })
 
 describe('other experiments derivations (sourced or honestly qualitative)', () => {
-  it('corrosion exposure rate equals the sim model rate and carries ladder provenance', () => {
-    const def = defOf('corrosion-exposure')
-    const o = deriveChannel(def, { specimenMetal: 'Fe', environment: 'seawater' }, channelOf(def, 'self-rate'))
-    expect(o.status).toBe('reading')
-    if (o.status === 'reading') {
-      expect(o.value).toBe(selfCorrosionRate('Fe', { kind: 'seawater', temperatureC: simulation.temperature.referenceC.value }))
-      expect(o.unit).toBe('µm/y')
-      expect(o.provenance.placeholder).toBe(false)
-      expect(o.provenance.source).toContain('ISO 9223')
-    }
-  })
-
-  it('an unsourced dry-air rate stays flagged placeholder all the way into provenance', () => {
-    const def = defOf('corrosion-exposure')
-    const o = deriveChannel(def, { specimenMetal: 'Mg', environment: 'dryAir' }, channelOf(def, 'self-rate'))
-    expect(o.status === 'reading' && o.provenance.placeholder).toBe(true)
-    expect(o.status === 'reading' && o.provenance.source).toContain('PLACEHOLDER')
-  })
-
   it('displacement follows series order, with disputed pairs unconfirmed', () => {
     const def = defOf('mr-copper-miss-sulfate')
     const ch = channelOf(def, 'displacement')
@@ -436,13 +416,116 @@ describe('prediction grading at trial time', () => {
     expect(wrong.prediction?.grade).toBe('wrong')
   })
 
-  it('fastest-environment grading follows the sourced rates', () => {
-    const def = defOf('corrosion-exposure')
-    const setup = [...setVars([['specimenMetal', 'Fe'], ['environment', 'seawater']]), { type: 'next' } as ExperimentAction]
-    const right = run(def, [...setup, { type: 'predict', choiceId: 'splash' }, { type: 'next' }])
-    expect(right.prediction?.grade).toBe('right')
-    const wrong = run(def, [...setup, { type: 'predict', choiceId: 'seawater' }, { type: 'next' }])
-    expect(wrong.prediction?.grade).toBe('wrong')
+})
+
+describe('Experiment 1: steel-wool guide observations (qualitative, checkpoint-gated)', () => {
+  const def = defOf('corrosion-exposure')
+  const earlyAt = (medium: string, minutes: number) =>
+    deriveChannel(def, { medium }, channelOf(def, 'early-observation'), simulation, minutes)
+  const lateAt = (medium: string, minutes: number) =>
+    deriveChannel(def, { medium }, channelOf(def, 'late-observation'), simulation, minutes)
+  const val = (o: Observation) => (o.status === 'reading' ? String(o.value) : o.reason)
+
+  it('reproduces the guide example pattern at both checkpoints for all four liquids', () => {
+    expect(val(earlyAt('water', 15))).toBe('wool-little-early-change')
+    expect(val(earlyAt('saltWater', 20))).toBe('wool-murky-early')
+    expect(val(earlyAt('peroxide', 15))).toBe('wool-peroxide-early')
+    expect(val(earlyAt('peroxideSalt', 15))).toBe('wool-extensive-early')
+    expect(val(lateAt('water', 1440))).toBe('wool-rust-late')
+    expect(val(lateAt('saltWater', 1440))).toBe('wool-rust-late')
+    expect(val(lateAt('peroxide', 1440))).toBe('wool-peroxide-late')
+    expect(val(lateAt('peroxideSalt', 1440))).toBe('wool-darkened-late')
+  })
+
+  it('gates each look on simulated time: unavailable (too-early), never a number', () => {
+    expect(val(earlyAt('water', 14))).toBe('too-early')
+    expect(val(earlyAt('water', 15))).toBe('wool-little-early-change')
+    expect(val(lateAt('peroxideSalt', 1439))).toBe('too-early')
+    expect(val(lateAt('peroxideSalt', 1440))).toBe('wool-darkened-late')
+    const o = earlyAt('water', 15)
+    expect(o.unit).toBe('—')
+    expect(o.status === 'reading' && typeof o.value).toBe('string')
+  })
+
+  it('keeps guide provenance (not placeholder) and refuses missing or unknown liquids', () => {
+    const o = earlyAt('saltWater', 15)
+    expect(o.status === 'reading' && o.provenance.placeholder).toBe(false)
+    expect(o.status === 'reading' && o.provenance.source).toContain('cKit Experiment 1')
+    const missing = deriveChannel(def, {}, channelOf(def, 'early-observation'), simulation, 1440)
+    expect(missing.status).toBe('unavailable')
+    if (missing.status === 'unavailable') expect(missing.reason).toBe('missing-apparatus')
+    expect(val(earlyAt('vinegar', 1440))).toBe('invalid')
+  })
+
+  const toRun = (medium: string, choiceId: string, minutes: number) =>
+    run(def, [
+      { type: 'setVariable', id: 'medium', value: medium },
+      { type: 'setSimulatedMinutes', minutes },
+      { type: 'next' },
+      { type: 'predict', choiceId },
+      { type: 'next' },
+    ])
+  const obsOf = (state: ExperimentSessionState, channelId: string) =>
+    (state.observations ?? []).find((o) => o.channelId === channelId)
+
+  it('runs a trial only after a prediction, freezing both checkpoint looks at the set clock', () => {
+    const s = toRun('peroxideSalt', 'peroxideSalt', 60)
+    expect(s.phase).toBe('run')
+    expect(s.prediction?.grade).toBe('right')
+    expect(val(obsOf(s, 'early-observation')!)).toBe('wool-extensive-early')
+    expect(val(obsOf(s, 'late-observation')!)).toBe('too-early')
+    expect(s.checkpoints).toHaveLength(1)
+    expect(s.checkpoints[0]?.simulatedMinutes).toBe(60)
+    // No prediction: next cannot conjure a headless trial.
+    const headless = run(def, [
+      { type: 'setVariable', id: 'medium', value: 'water' },
+      { type: 'setSimulatedMinutes', minutes: 1440 },
+      { type: 'next' },
+      { type: 'next' },
+    ])
+    expect(headless.phase).toBe('predict')
+    expect(headless.observations).toBeNull()
+    expect(headless.checkpoints).toHaveLength(0)
+  })
+
+  it('grades the most-change prediction against the guide example', () => {
+    expect(toRun('water', 'peroxideSalt', 1440).prediction?.grade).toBe('right')
+    expect(toRun('water', 'water', 1440).prediction?.grade).toBe('wrong')
+    expect(toRun('peroxideSalt', 'peroxide', 1440).prediction?.grade).toBe('wrong')
+  })
+
+  it('keeps the evidence trail across retry and checkpoint round-trip (compare flow)', () => {
+    const first = toRun('peroxideSalt', 'peroxideSalt', 60)
+    const retried = run(def, [{ type: 'retry' }], first)
+    expect(retried.simulatedMinutes).toBe(0)
+    expect(retried.observations).toBeNull()
+    expect(retried.checkpoints).toHaveLength(1)
+    expect(retried.checkpoints[0]?.simulatedMinutes).toBe(60)
+    const second = run(def, [
+      { type: 'setVariable', id: 'medium', value: 'water' },
+      { type: 'setSimulatedMinutes', minutes: 1440 },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'water' },
+      { type: 'next' },
+    ], retried)
+    expect(val(obsOf(second, 'late-observation')!)).toBe('wool-rust-late')
+    const restored = fromSessionCheckpoint(toSessionCheckpoint(second), def)
+    expect(restored?.checkpoints).toHaveLength(2)
+    expect(restored?.simulatedMinutes).toBe(1440)
+    expect(restored?.observations).toEqual(second.observations)
+  })
+
+  it('completes only after the ACME explanation, keeping first-try evidence for the teacher', () => {
+    const running = toRun('saltWater', 'peroxideSalt', 1440)
+    const explaining = run(def, [{ type: 'next' }, { type: 'next' }], running)
+    expect(explaining.phase).toBe('explain')
+    expect(completionSummary(def, explaining)).toBeNull()
+    const correct = ['acme-correct', 'both-on-wool', 'pattern-correct', 'ions-conduct', 'bubbles-not-proof', 'qualitative']
+    const done = run(def, correct.map((answer) => ({ type: 'answerExplain', answer: [answer] } as ExperimentAction)), explaining)
+    expect(done.phase).toBe('complete')
+    const summary = completionSummary(def, done)
+    expect(summary?.predictionFirstTry?.grade).toBe('right')
+    expect(summary?.explanationFirstTryAll).toBe(true)
   })
 })
 

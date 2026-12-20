@@ -49,6 +49,8 @@ export type UnavailableReason =
   | 'invalid'
   /** A non-conductive sample (the glass control): clips may be attached, but no circuit exists. */
   | 'nonconductive'
+  /** The simulated-time checkpoint for this observation has not been reached yet. */
+  | 'too-early'
 
 export interface ObservationProvenance {
   kind: 'sourced-model' | 'learner-recorded' | 'fixture'
@@ -557,15 +559,62 @@ function derivePlatingCircuit(
 }
 
 /** Derives one channel's observation from the apparatus. Learner-recorded channels are never derived. */
+/** Guide Exp1 checkpoints (teacher guide pp. 3–8, proposal §6 table). */
+export const STEEL_WOOL_EARLY_MINUTES = 15
+export const STEEL_WOOL_LATE_MINUTES = 1440
+
+const STEEL_WOOL_EARLY: Record<string, string> = {
+  water: 'wool-little-early-change',
+  saltWater: 'wool-murky-early',
+  peroxide: 'wool-peroxide-early',
+  peroxideSalt: 'wool-extensive-early',
+}
+
+const STEEL_WOOL_LATE: Record<string, string> = {
+  water: 'wool-rust-late',
+  saltWater: 'wool-rust-late',
+  peroxide: 'wool-peroxide-late',
+  peroxideSalt: 'wool-darkened-late',
+}
+
+/**
+ * Exp1's qualitative guide observations. Identical steel wool, rendered
+ * comparable only through the frozen simulated time: the early look needs
+ * 15+ simulated minutes, the later look needs 24 hours. Values are the
+ * guide's example outcomes (see the def's sources/assumptions), never a
+ * corrosion rate.
+ */
+function deriveSteelWool(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  checkpoint: 'early' | 'late',
+  simulatedMinutes: number,
+): Observation {
+  const medium = readsOf(def, apparatus, channel).options[0] ?? null
+  if (!medium) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  const table = checkpoint === 'early' ? STEEL_WOOL_EARLY : STEEL_WOOL_LATE
+  const value = table[medium]
+  if (!value) return unavailable(channel, 'invalid', channelProvenance(channel))
+  const needed = checkpoint === 'early' ? STEEL_WOOL_EARLY_MINUTES : STEEL_WOOL_LATE_MINUTES
+  if (simulatedMinutes < needed) return unavailable(channel, 'too-early', channelProvenance(channel))
+  return reading(channel, value, channelProvenance(channel))
+}
+
 export function deriveChannel(
   def: ExperimentDefinition,
   apparatus: Record<string, ApparatusValue>,
   channel: ObservationChannelDef,
   values: SimulationValues = simulation,
+  simulatedMinutes = 0,
 ): Observation {
   switch (channel.derivation) {
     case 'potential-difference':
       return derivePotentialDifference(def, apparatus, channel, values)
+    case 'steel-wool-early':
+      return deriveSteelWool(def, apparatus, channel, 'early', simulatedMinutes)
+    case 'steel-wool-late':
+      return deriveSteelWool(def, apparatus, channel, 'late', simulatedMinutes)
     case 'guide-cell-potential':
       return deriveGuideCellPotential(def, apparatus, channel, values)
     case 'guide-cell-roles':
@@ -598,10 +647,11 @@ export function deriveAllObservations(
   def: ExperimentDefinition,
   apparatus: Record<string, ApparatusValue>,
   values: SimulationValues = simulation,
+  simulatedMinutes = 0,
 ): Observation[] {
   return def.channels
     .filter((c) => c.derivation !== 'learner-recorded')
-    .map((c) => deriveChannel(def, apparatus, c, values))
+    .map((c) => deriveChannel(def, apparatus, c, values, simulatedMinutes))
 }
 
 // -- Prediction grading --------------------------------------------------------
@@ -631,6 +681,12 @@ function gradeByRule(
       if (choiceId === 'A') return a === anode ? 'right' : 'wrong'
       if (choiceId === 'B') return b === anode ? 'right' : 'wrong'
       return 'ungraded'
+    }
+    case 'medium-most-changed': {
+      // Guide Exp1: by 24 hours the peroxide+salt wool darkened/disintegrated in the guide example.
+      if (typeof apparatus[grading.mediumVar] !== 'string') return 'ungraded'
+      if (!def.prediction.choices.some((c) => c.id === choiceId)) return 'ungraded'
+      return choiceId === 'peroxideSalt' ? 'right' : 'wrong'
     }
     case 'fastest-environment': {
       const metal = metalVarValue(def, apparatus, grading.metalVar)
@@ -718,7 +774,7 @@ function runTrial(state: ExperimentSessionState, def: ExperimentDefinition, valu
   if (state.prediction === null) return state
   const grade = gradeByRule(def, state.apparatus, state.prediction.choiceId, def.prediction.grading, values)
   const graded: PredictionRecord = { ...state.prediction, grade }
-  const observations = deriveAllObservations(def, state.apparatus, values)
+  const observations = deriveAllObservations(def, state.apparatus, values, state.simulatedMinutes)
   const withTrial: ExperimentSessionState = {
     ...state,
     phase: 'run',
@@ -1014,7 +1070,8 @@ function validObservation(o: unknown, def: ExperimentDefinition): o is Observati
       o.reason === 'below-threshold' ||
       o.reason === 'unconfirmed' ||
       o.reason === 'invalid' ||
-      o.reason === 'nonconductive'
+      o.reason === 'nonconductive' ||
+      o.reason === 'too-early'
     )
   }
   return false
