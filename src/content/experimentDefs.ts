@@ -673,8 +673,8 @@ export const experimentDefs: ExperimentDefinition[] = [
         label: 'Can sample surface',
         kind: 'option',
         required: true,
-        options: ['lined', 'bare'],
-        source: `${GUIDE_EXP4}; the polymer liner is the can's applied internal coating, the bare sample is the liner-removed control`,
+        options: ['lined', 'bare', 'damaged'],
+        source: `${GUIDE_EXP4}; the polymer liner is the can's applied internal coating and the bare sample is the liner-removed control (guide trials). The scratched 'damaged' sample is a labelled model extension for barrier breaks, not a guide observation`,
       },
       {
         id: 'environment',
@@ -761,6 +761,32 @@ export const experimentDefs: ExperimentDefinition[] = [
         hint: 'One layer aluminium makes itself; the other is put there when the can is made.',
         feedbackCorrect: 'Right — natural oxide passivation versus an applied polymer barrier: two different protections.',
         feedbackIncorrect: 'Not quite — keep the natural film and the applied plastic separate.',
+        source: GUIDE_EXP4,
+      },
+      {
+        id: 'polycoat-observation-first',
+        kind: 'single',
+        prompt: 'Which of these is a pure observation from the trials — something you could actually see?',
+        choices: [
+          {
+            id: 'obs-dulled',
+            text: '“The bare sample in vinegar dulled slightly.”',
+          },
+          {
+            id: 'obs-oxide-gone',
+            text: '“The vinegar dissolved away the oxide film.”',
+            feedback: 'That is an interpretation, not something anyone saw: the film is far too thin to watch dissolving. You infer it afterwards — from the slow dulling plus what strong liquids do. Record the dull first, explain second.',
+          },
+          {
+            id: 'obs-hydrogen-seen',
+            text: '“Hydrogen gas bubbled off the strong-acid sample.”',
+            feedback: 'You saw vigorous bubbling; naming the gas hydrogen is the (correct) interpretation built on the chemistry. Keep the seen bubbling and the inferred gas as separate steps.',
+          },
+        ],
+        correctChoiceId: 'obs-dulled',
+        hint: 'Ask: could a camera record it? Dulling and colour — yes. Films dissolving and gas identity — inferred.',
+        feedbackCorrect: 'Right — observations first (dulling, bubbling, coating), interpretation second (oxide, hydrogen, deposition).',
+        feedbackIncorrect: 'Not quite — only what your eyes/camera could record counts as the observation.',
         source: GUIDE_EXP4,
       },
       {
@@ -952,7 +978,8 @@ export const experimentDefs: ExperimentDefinition[] = [
       'Observations reproduce the guide’s representative outcomes (teacher guide pp. 23–28); they are example results under comparable conditions, not rates, mass losses or guarantees for every sample.',
       'Virtual bench only: the interface gives no concentrations, quantities or mixing/handling procedure, and strong acid/base reactions (bubbling, possible heat, hydrogen) are shown as observations to interpret, never as a physical reenactment.',
       '“Strong acid”/“Strong base” are the guide’s HCl/NaOH environments named generically; no concentration is modelled.',
-      'The polymer barrier is modelled as intact or removed (clean/damaged comparison is a labelled extension idea, not a core state); the protective-choice item is a simplified classroom model, not engineering advice.',
+      'Guide trials are the lined and bare samples. The scratched “damaged” sample is a separate, clearly labelled model extension (barrier break), modelled qualitatively as bare-like attack at the break with the liner intact elsewhere; its outcomes are not guide observations.',
+      'The protective-choice item and the bench panel-inspection strip are simplified classroom transfer models, not engineering advice or structural safety judgements.',
     ],
   },
   {

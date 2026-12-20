@@ -611,6 +611,15 @@ const POLYCOAT_CODES: Record<string, Record<string, string>> = {
     strongBase: 'can-bare-strong-base',
     copperSulfateSalt: 'can-bare-copper-salt',
   },
+  // Model extension (labelled in the UI/def, not a guide observation): scratched liner.
+  damaged: {
+    water: 'can-damaged-water',
+    cola: 'can-damaged-cola',
+    vinegar: 'can-damaged-vinegar',
+    strongAcid: 'can-damaged-strong-acid',
+    strongBase: 'can-damaged-strong-base',
+    copperSulfateSalt: 'can-damaged-copper-salt',
+  },
   lined: {
     water: 'can-lined-water',
     cola: 'can-lined-cola',

@@ -183,6 +183,15 @@ export const strings = {
         'Vigorous bubbling reaction and possible heat; the polymer liner is left behind as the aluminium reacts',
       'can-lined-strong-base':
         'Vigorous bubbling reaction and possible heat; the polymer liner is left behind as the aluminium reacts',
+      // Exp4 model extension (labelled): scratched/damaged liner exposes aluminium only at the break.
+      'can-damaged-water': 'At the scratch the oxide still holds in plain water — little detectable reaction',
+      'can-damaged-cola': 'Slow, subtle change at the scratch; liner intact elsewhere',
+      'can-damaged-vinegar': 'Slow, subtle change at the scratch; liner intact elsewhere',
+      'can-damaged-strong-acid':
+        'Vigorous bubbling reaction at the scratch and possible heat; liner remains away from the break',
+      'can-damaged-strong-base':
+        'Vigorous bubbling reaction at the scratch and possible heat; liner remains away from the break',
+      'can-damaged-copper-salt': 'Copper deposited at the scratch where aluminium is exposed; liner intact elsewhere',
       present: 'Present',
       absent: 'Absent',
       'barrier-intact': 'Intact layer — the environment cannot reach the metal',
@@ -226,6 +235,15 @@ export const strings = {
     polyListTitle: 'Recorded observations by environment',
     polyLinedShort: 'With liner',
     polyBareShort: 'Bare',
+    polyDamagedShort: 'Damaged liner (extension)',
+    polyExtensionNote:
+      'Extension sample: the scratched-liner sample is a labelled model extension for exploring barrier breaks — it is not one of the guide’s observations. Guide trials are the lined and bare samples above.',
+    polyInspectTitle: 'Fictional panel inspection (application)',
+    polyInspectNote:
+      'A classroom model for transfer: plain wetting only (your water trials). Salt spray would be harsher, and real panels need proper coating inspection standards — this is not a safety judgement.',
+    polySpotIntact: 'Coating intact',
+    polySpotScratched: 'Coating scratched',
+    polySpotBare: 'Bare edge',
     polyRecordedAt: (when: string) => `recorded at ${when} simulated time`,
     polyProgress: (done: number, total: number) => `Recorded trials: ${done} of ${total}`,
     polyCrossTitle: 'Cross-section of the can wall, labelled',
@@ -336,6 +354,7 @@ export const strings = {
       copperSulfateSalt: 'Copper sulfate + salt',
       lined: 'With polymer liner (as supplied)',
       bare: 'Bare aluminium (liner removed)',
+      damaged: 'Damaged liner — scratched (model extension)',
       Mg: 'Magnesium',
       Al: 'Aluminium',
       Zn: 'Zinc',

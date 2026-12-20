@@ -791,3 +791,34 @@ label.labframe-exp1-vessel {
 .labframe-poly-cross-state {
   margin: 0.4rem 0 0.2rem;
 }
+
+/* Exp4: three sample cards, panel-inspection spots. */
+.labframe-poly-samples {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 36rem;
+}
+
+@media (max-width: 44rem) {
+  .labframe-poly-samples {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: none;
+  }
+}
+
+.labframe-poly-inspect-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+button.labframe-exp1-vessel {
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+button.labframe-exp1-vessel:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
