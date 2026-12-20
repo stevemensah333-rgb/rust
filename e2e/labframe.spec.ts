@@ -138,3 +138,27 @@ test('undo removes the last apparatus choice; reset needs confirmation and cance
   await expect(steel).not.toBeChecked()
   await expect(page.getByText('The bench is empty.')).toBeVisible()
 })
+
+test('poly-coat: changing the coating clears the condition instead of deadlocking setup', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/poly-coat')
+  await fieldset(page, 'Coating').getByLabel(/polymer coat/i).check()
+  await fieldset(page, 'Coating condition').getByLabel(/scratched coat/i).check()
+  await fieldset(page, 'Environment').getByLabel(/salt water/i).check()
+  // Switch the governing variable off: the dependent condition must cascade-clear.
+  await fieldset(page, 'Coating').getByLabel(/no coating/i).check()
+  await expect(fieldset(page, 'Coating condition')).toContainText('applies once Coating is set')
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await expect(page.getByRole('heading', { name: 'Your prediction' })).toBeVisible()
+})
+
+test('qualitative readings show words, not derivation codes', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await fieldset(page, 'Metal specimen').getByLabel(/iron/i).check()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel(/Yes — copper will be pushed out/).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(page.getByText(/Copper pushed out — copper should coat the specimen/)).toBeVisible()
+  await expect(page.getByText(/displacement-expected/)).toHaveCount(0)
+})

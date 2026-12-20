@@ -88,6 +88,8 @@ function valueLabel(varDef: ApparatusVariableDef, value: ApparatusValue): string
 function observationValueText(value: string | number | null): string {
   if (value === null) return ''
   if (typeof value === 'number') return formatReadingValue(value)
+  const labelled = (t.observationValues as Record<string, string>)[value]
+  if (labelled) return labelled
   return (strings.bench.metals as Record<string, string>)[value] ?? value
 }
 
@@ -350,10 +352,10 @@ function SetupPanel({ api }: { api: FrameApi }) {
         const applicable = v.requires === undefined || state.apparatus[v.requires.varId] === v.requires.equals
         const reqLabel = v.requires ? def.variables.find((x) => x.id === v.requires!.varId)?.label ?? v.requires.varId : ''
         return (
-          <fieldset key={v.id} className="labframe-var" disabled={!applicable || undefined}>
+          <fieldset key={v.id} className="labframe-var">
             <legend>{v.label}</legend>
             {!applicable && <p className="labframe-var-note">{t.appliesWhen(v.label, reqLabel)}</p>}
-            <VariableControl api={api} varDef={v} uid={uid} />
+            <VariableControl api={api} varDef={v} uid={uid} disabled={!applicable} />
           </fieldset>
         )
       })}
@@ -367,7 +369,7 @@ function SetupPanel({ api }: { api: FrameApi }) {
   )
 }
 
-function VariableControl({ api, varDef, uid }: { api: FrameApi; varDef: ApparatusVariableDef; uid: string }) {
+function VariableControl({ api, varDef, uid, disabled }: { api: FrameApi; varDef: ApparatusVariableDef; uid: string; disabled?: boolean }) {
   const { state, dispatch } = api
   const value = state.apparatus[varDef.id]
   if (varDef.kind === 'boolean') {
@@ -377,6 +379,7 @@ function VariableControl({ api, varDef, uid }: { api: FrameApi; varDef: Apparatu
           type="checkbox"
           name={`${uid}-${varDef.id}`}
           checked={value === true}
+          disabled={disabled || undefined}
           onChange={(e) => dispatch({ type: 'setVariable', id: varDef.id, value: e.target.checked })}
         />{' '}
         {varDef.label}
@@ -384,7 +387,7 @@ function VariableControl({ api, varDef, uid }: { api: FrameApi; varDef: Apparatu
     )
   }
   if (varDef.kind === 'temperature') {
-    return <TemperatureInput api={api} varDef={varDef} uid={uid} />
+    return <TemperatureInput api={api} varDef={varDef} uid={uid} disabled={disabled} />
   }
   const options = varDef.options ?? []
   return (
@@ -396,6 +399,7 @@ function VariableControl({ api, varDef, uid }: { api: FrameApi; varDef: Apparatu
             name={`${uid}-${varDef.id}`}
             value={opt}
             checked={value === opt}
+            disabled={disabled || undefined}
             onChange={() => dispatch({ type: 'setVariable', id: varDef.id, value: opt })}
           />{' '}
           {valueLabel(varDef, opt)}
@@ -414,7 +418,7 @@ function VariableControl({ api, varDef, uid }: { api: FrameApi; varDef: Apparatu
   )
 }
 
-function TemperatureInput({ api, varDef, uid }: { api: FrameApi; varDef: ApparatusVariableDef; uid: string }) {
+function TemperatureInput({ api, varDef, uid, disabled }: { api: FrameApi; varDef: ApparatusVariableDef; uid: string; disabled?: boolean }) {
   const { state, dispatch } = api
   const committed = typeof state.apparatus[varDef.id] === 'number' ? (state.apparatus[varDef.id] as number) : null
   const [text, setText] = useState(committed === null ? '' : String(committed))
@@ -454,6 +458,7 @@ function TemperatureInput({ api, varDef, uid }: { api: FrameApi; varDef: Apparat
         <input
           id={`${uid}-${varDef.id}`}
           type="number"
+          disabled={disabled || undefined}
           inputMode="decimal"
           min={varDef.min}
           max={varDef.max}

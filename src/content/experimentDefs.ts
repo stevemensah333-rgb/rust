@@ -66,7 +66,7 @@ export const experimentDefs: ExperimentDefinition[] = [
   {
     experimentId: 'corrosion-exposure',
     variables: [
-      metalVar('specimenMetal', 'Specimen metal', METALS),
+      metalVar('specimenMetal', 'Specimen metal', ['Fe']),
       environmentVar('environment', 'Condition', ['dryAir', 'freshWater', 'seawater', 'splash']),
       temperatureVar('temperatureC', 'Temperature', false),
     ],
@@ -152,7 +152,7 @@ export const experimentDefs: ExperimentDefinition[] = [
     sources: [LADDER, ELECTROLYTE_RULE],
     assumptions: [
       'The original procedure’s peroxide jars are not modelled; conditions use the sourced carbon-steel environment ladder (dry air, fresh water, seawater, splash).',
-      'The environment ladder was measured on carbon steel; the model applies the same environment factor to every specimen metal (the modelling assumption recorded in simulation.ts).',
+      'The specimen is iron/steel, as in the guide’s steel-wool procedure. The environment ladder was measured on carbon steel, so the sourced rates apply directly; no rate is modelled for other metals, whose dry-air rates are not sourced in this repo.',
       'Rates are long-term model rates in µm/year from the sourced values, not readings taken over a lesson.',
     ],
   },

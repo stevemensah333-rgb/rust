@@ -117,16 +117,18 @@ describe('apparatus validity', () => {
     }
   })
 
-  it('a variable that requires another is inapplicable (not silently kept) while the requirement fails', () => {
+  it('a variable that requires another cannot persist while the requirement fails', () => {
     const def = defOf('poly-coat')
+    // apparatusStatus still reports a hand-built inapplicable apparatus...
+    expect(apparatusStatus(def, { coating: 'none', coatingState: 'intact', environment: 'seawater' }).problems).toEqual(['inapplicable:coatingState'])
+    // ...but the reducer cascade-clears it, so it never persists via actions.
     const s = run(def, setVars([
       ['coating', 'none'],
       ['coatingState', 'intact'],
       ['environment', 'seawater'],
     ]))
-    expect(apparatusStatus(def, s.apparatus).problems).toEqual(['inapplicable:coatingState'])
-    const cleared = experimentReducer(s, { type: 'setVariable', id: 'coatingState', value: null }, def)
-    expect(apparatusStatus(def, cleared.apparatus)).toEqual({ ready: true, problems: [] })
+    expect(s.apparatus.coatingState).toBeUndefined()
+    expect(apparatusStatus(def, s.apparatus)).toEqual({ ready: true, problems: [] })
   })
 })
 
@@ -167,9 +169,10 @@ describe('potential difference: disconnected is not zero, and zero is a real rea
     expect(r.status === 'reading' && r.cathode).toBe('Cu')
   })
 
-  it('a disputed pair still reads its gap but never names an anode (unconfirmed)', () => {
+  it('a disputed pair is unconfirmed on BOTH channels — no precise-looking voltage, no named anode', () => {
     const app = exp3Apparatus({ metalA: 'Sn', metalB: 'Cu' })
-    expect(pd(app).status).toBe('reading')
+    const d = pd(app)
+    expect(d.status === 'unavailable' && d.reason).toBe('unconfirmed')
     const r = roles(app)
     expect(r.status === 'unavailable' && r.reason).toBe('unconfirmed')
   })
@@ -418,7 +421,8 @@ describe('checkpoint round-trip, damage and migration', () => {
       return fromSessionCheckpoint(c, fixtureDef)
     }
     expect(tampered((c: { experimentId: string }) => (c.experimentId = 'other'))).toBeNull()
-    expect(tampered((c: { state: { apparatus: Record<string, unknown> } }) => (c.state.apparatus.ghost = 'Fe'))).toBeNull()
+    // (An unknown apparatus variable is content drift, not corruption: it is
+    // dropped by repairState — covered in the drift tests below.)
     expect(tampered((c: { state: { explainDone: boolean } }) => (c.state.explainDone = false))).toBeNull()
     expect(tampered((c: { version: number }) => (c.version = 99))).toBeNull()
     expect(fromSessionCheckpoint(null, fixtureDef)).toBeNull()
@@ -679,5 +683,125 @@ describe('formative assessment items (single / multiple / sequence)', () => {
     expect(loaded?.explainAttempts).toEqual([])
     expect(loaded?.lastFeedback).toBeNull()
     expect(loaded?.reflection).toBe('')
+  })
+})
+
+describe('retry starts a genuine new attempt (regression: explanation was skipped)', () => {
+  it('after completing and retrying, attempt 2 goes through explain again and its summary describes attempt 2', () => {
+    const setup: ExperimentAction[] = [
+      { type: 'setVariable', id: 'leftMetal', value: 'Fe' },
+      { type: 'setVariable', id: 'rightMetal', value: 'Cu' },
+      { type: 'setVariable', id: 'switch', value: true },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'A' },
+      { type: 'next' },
+      { type: 'next' },
+      { type: 'next' },
+    ]
+    // Attempt 1: wrong first try, then correct.
+    let s = run(fixtureDef, [...setup, { type: 'answerExplain', answer: ['magic'] }, { type: 'answerExplain', answer: ['potentials'] }])
+    expect(s.phase).toBe('complete')
+    expect(s.explainFirstTry).toEqual([false])
+
+    const retried = experimentReducer(s, { type: 'retry' }, fixtureDef)
+    expect(retried.phase).toBe('setup')
+    expect(retried.attempt).toBe(2)
+    expect(retried.explainDone).toBe(false)
+    expect(retried.explainFirstTry).toEqual([true])
+    // Evidence trail and attempt history survive the retry.
+    expect(retried.predictionHistory).toHaveLength(1)
+    expect(retried.explainAttempts).toHaveLength(2)
+    expect(retried.checkpoints.length).toBeGreaterThan(0)
+
+    // Attempt 2: correct first try.
+    const s2 = run(fixtureDef, [...setup, { type: 'answerExplain', answer: ['potentials'] }], retried)
+    expect(s2.phase).toBe('complete')
+    const summary = completionSummary(fixtureDef, s2)
+    expect(summary?.attempts).toBe(2)
+    expect(summary?.explanationFirstTryAll).toBe(true)
+    expect(summary?.explanationAttempts).toBe(3)
+    // The mid-attempt-2 checkpoint round-trips (stale explainDone would also fail validation here).
+    const midAttempt2 = run(fixtureDef, setup, retried)
+    expect(fromSessionCheckpoint(toSessionCheckpoint(midAttempt2), fixtureDef)?.phase).toBe('explain')
+  })
+})
+
+describe('governing-variable changes cascade-clear inapplicable dependents (deadlock regression)', () => {
+  it('changing or clearing the governing variable removes dependents instead of stranding setup', () => {
+    const def = defOf('poly-coat')
+    const s = run(def, setVars([
+      ['coating', 'polymer'],
+      ['coatingState', 'scratched'],
+      ['environment', 'seawater'],
+    ]))
+    expect(apparatusStatus(def, s.apparatus).ready).toBe(true)
+    const changed = experimentReducer(s, { type: 'setVariable', id: 'coating', value: 'none' }, def)
+    expect(changed.apparatus.coatingState).toBeUndefined()
+    expect(apparatusStatus(def, changed.apparatus)).toEqual({ ready: true, problems: [] })
+    const cleared = experimentReducer(s, { type: 'setVariable', id: 'coating', value: null }, def)
+    expect(cleared.apparatus.coatingState).toBeUndefined()
+    expect(apparatusStatus(def, cleared.apparatus).problems).toEqual(['missing:coating'])
+  })
+})
+
+describe('checkpoint repair across content drift (sessions survive def updates)', () => {
+  const runningState = () =>
+    run(fixtureDef, [
+      { type: 'setVariable', id: 'leftMetal', value: 'Fe' },
+      { type: 'setVariable', id: 'rightMetal', value: 'Cu' },
+      { type: 'setVariable', id: 'switch', value: true },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'A' },
+      { type: 'next' },
+    ])
+
+  it('an added explanation item pads explainFirstTry instead of wiping the session', () => {
+    const drifted: ExperimentDefinition = {
+      ...fixtureDef,
+      explanation: [
+        ...fixtureDef.explanation,
+        { ...fixtureDef.explanation[0]!, id: 'fixture-extra' },
+      ],
+    }
+    const loaded = fromSessionCheckpoint(toSessionCheckpoint(runningState()), drifted)
+    expect(loaded).not.toBeNull()
+    expect(loaded?.explainFirstTry).toEqual([true, true])
+    expect(loaded?.apparatus.leftMetal).toBe('Fe')
+  })
+
+  it('renamed prediction choices drop the stale prediction but keep apparatus and observations', () => {
+    const drifted: ExperimentDefinition = {
+      ...fixtureDef,
+      prediction: {
+        ...fixtureDef.prediction,
+        choices: fixtureDef.prediction.choices.map((c) => ({ ...c, id: `renamed-${c.id}` })),
+      },
+    }
+    const loaded = fromSessionCheckpoint(toSessionCheckpoint(runningState()), drifted)
+    expect(loaded).not.toBeNull()
+    expect(loaded?.prediction).toBeNull()
+    expect(loaded?.predictionHistory).toEqual([])
+    expect(loaded?.apparatus.leftMetal).toBe('Fe')
+    expect(loaded?.observations).toHaveLength(2)
+  })
+
+  it('unknown apparatus variables and stale attempt records are dropped, not fatal', () => {
+    const checkpoint = JSON.parse(JSON.stringify(toSessionCheckpoint(runningState()))) as {
+      state: Record<string, unknown> & { apparatus: Record<string, unknown>; explainAttempts: unknown[] }
+    }
+    checkpoint.state.apparatus.ghost = 'Fe'
+    checkpoint.state.explainAttempts = [{ itemId: 'removed-item', answer: ['x'], correct: true, feedback: 'gone' }]
+    const loaded = fromSessionCheckpoint(checkpoint, fixtureDef)
+    expect(loaded).not.toBeNull()
+    expect(loaded?.apparatus.ghost).toBeUndefined()
+    expect(loaded?.explainAttempts).toEqual([])
+  })
+
+  it('structural corruption is still rejected after repair', () => {
+    const checkpoint = JSON.parse(JSON.stringify(toSessionCheckpoint(runningState()))) as {
+      state: Record<string, unknown>
+    }
+    checkpoint.state.phase = 'complete' // explainDone is false: cross-field violation
+    expect(fromSessionCheckpoint(checkpoint, fixtureDef)).toBeNull()
   })
 })

@@ -3,6 +3,8 @@ import { experimentDefs } from './experimentDefs'
 import { experiments } from './experiments'
 import { missions } from './missions'
 import { simulation } from './simulation'
+import { strings } from './strings'
+import { deriveAllObservations } from '../sim/experiment'
 import type { ExperimentDefinition } from './types'
 
 const defOf = (id: string): ExperimentDefinition => {
@@ -122,6 +124,39 @@ describe('application challenges stay separate linked content', () => {
   it('no other definition claims an application challenge', () => {
     for (const d of experimentDefs) {
       if (d.experimentId !== 'fruit-juice-objective') expect(d.challengeLink).toBeUndefined()
+    }
+  })
+})
+
+describe('every derivation output is displayable and placeholder-free (H1/H2 regression)', () => {
+  const METAL_IDS = ['Mg', 'Al', 'Zn', 'Sn', 'Pb', 'Cu', 'Fe']
+  // Cartesian grid of apparatus combinations per def (temperature omitted:
+  // derivations treat it as "not set", which is itself a legal setup).
+  const grid = (def: ExperimentDefinition): Record<string, string | boolean>[] => {
+    let combos: Record<string, string | boolean>[] = [{}]
+    for (const v of def.variables) {
+      const values: (string | boolean)[] =
+        v.kind === 'boolean' ? [true, false] : v.kind === 'temperature' ? [] : [...(v.options ?? [])]
+      if (values.length === 0) continue
+      combos = combos.flatMap((base) => values.map((value) => ({ ...base, [v.id]: value })))
+    }
+    return combos
+  }
+
+  it('qualitative values all have display labels; numeric readings are never placeholders', () => {
+    for (const def of experimentDefs) {
+      for (const apparatus of grid(def)) {
+        for (const obs of deriveAllObservations(def, apparatus)) {
+          if (obs.status !== 'reading') continue
+          expect(obs.provenance.placeholder, `${def.experimentId}/${obs.channelId} placeholder reading for ${JSON.stringify(apparatus)}`).toBe(false)
+          if (typeof obs.value === 'string' && !METAL_IDS.includes(obs.value)) {
+            expect(
+              (strings.lab.observationValues as Record<string, string>)[obs.value],
+              `${def.experimentId}/${obs.channelId} unlabelled qualitative value '${obs.value}'`,
+            ).toBeTruthy()
+          }
+        }
+      }
     }
   })
 })
