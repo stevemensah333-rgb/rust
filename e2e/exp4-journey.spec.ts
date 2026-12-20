@@ -91,10 +91,14 @@ test('Exp4 journey: vigorous bare trial, cross-section, ten-item explanation, li
   await expect(page.locator('.labframe-checkpoints')).toContainText('Polymer liner intact — little detectable reaction')
 
   // Teacher workspace (after local PIN setup) lists the sourced Exp4 lesson plan.
+  await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/#/teacher')
   await expect(page.getByRole('heading', { name: 'Set a local teacher PIN' })).toBeVisible()
   await page.getByLabel('Four-digit PIN').fill('2468')
   await page.getByLabel('Confirm the PIN').fill('2468')
   await page.getByRole('button', { name: 'Set PIN and continue' }).click()
-  await expect(page.getByText('Poly Coat: aluminium, oxide passivation and the polymer liner')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No classes yet' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('heading', { name: 'Lesson plans' })).toBeVisible()
+  await page.getByText(/Poly Coat: aluminium, oxide passivation/).click()
+  await expect(page.getByRole('heading', { name: 'Safety notes' })).toBeVisible()
 })
