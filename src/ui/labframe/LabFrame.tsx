@@ -265,7 +265,7 @@ export function LabFrame({
       {/* Notebook before the stage in the DOM (visual order is set in CSS):
           sequential Tab order must reach the stage controls, never trap in the panel. */}
       <div className="labframe-body">
-        <aside className="labframe-notebook" aria-label={t.notebookTitle}>
+        <aside className="labframe-notebook" aria-label={t.notebookTitle} tabIndex={0}>
           <h2 className="labframe-notebook-title">{t.notebookTitle}</h2>
           <NotebookPanel def={def} state={state} />
         </aside>
