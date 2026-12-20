@@ -281,6 +281,10 @@ export type ObservationDerivationKind =
   | 'tarnish-reversal-expectation'
   | 'plating-circuit'
   | 'learner-recorded'
+  /** Exp1 steel-wool guide observations: early checkpoint (15–20 simulated minutes). */
+  | 'steel-wool-early'
+  /** Exp1 steel-wool guide observations: later checkpoint (24 simulated hours). */
+  | 'steel-wool-late'
 
 export interface ObservationChannelDef {
   id: string
@@ -303,6 +307,8 @@ export type PredictionGrading =
   | { kind: 'activity-outcome'; metalVar: string }
   /** The sample strip is the anode (choice 'sample') for guide metals; ungraded for copper/glass samples. */
   | { kind: 'guide-cell-anode'; sampleVar: string }
+  /** Guide Exp1: choice 'peroxideSalt' (most change by 24 h in the guide example) is right. */
+  | { kind: 'medium-most-changed'; mediumVar: string }
   /** Correct when the choice id equals the channel's derived reading value; ungraded when unavailable. */
   | { kind: 'channel-value'; channelId: string }
   | { kind: 'not-graded' }

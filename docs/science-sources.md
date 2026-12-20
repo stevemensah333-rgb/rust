@@ -367,6 +367,19 @@ Several sourced facts suit career cards. Corrosion costs the global economy "mor
 
 **Recommendation:** base marine engineer and materials scientist cards on BLS/NCS/Prospects, and coatings inspector and CP technician cards on AMPP pages, flagging both as "no degree needed to start" (AMPP CIP 1; CP1 at 0 months' experience). Label the CP card **"CP2 – Cathodic Protection Technician"** so it is not confused with AMPP's separate general "Corrosion Technician" certification. For the corrosion engineer card, quote AMPP's certification names and describe tasks with Rigzone attributed as an industry source. The marine engineer card needs a corrosion link from AMPP, because neither BLS nor NCS mentions corrosion: AMPP names "marine" as a coatings-inspector sector and marine structures as something CP technicians protect ([AMPP blog](https://blogs.ampp.org/protectperform/start-your-corrosion-career)). Print salaries only from BLS (US, May 2025) and NCS/Prospects (UK), labelled by country.
 
+## 7. Experiment 1 (Corrosion Exposure): qualitative steel-wool comparison from the cKit teacher guide
+
+Experiment 1 is deliberately **not** modelled with the Topic 3 rate ladder: the cKit teacher guide (pp. 3–8) asks students to compare identical steel-wool samples in four liquids at two checkpoints (15–20 minutes; 24 hours) and record what they see. The simulation reproduces that guide example pattern qualitatively; it models no corrosion rate, percentage or forecast.
+
+| Liquid (identical steel wool) | Early look (15–20 min) | Later look (24 h) |
+|---|---|---|
+| Water | Little visible change | Visible rust |
+| Salt water | Some murkiness or small particles | Visible rust |
+| Hydrogen peroxide | Little/no visible rust in the guide's example | No visible rust in the guide's example |
+| Hydrogen peroxide + salt | Extensive visible reaction and disintegration in the example | Darkened/disintegrated wool |
+
+**Modelling decisions.** (1) Checkpoint observations are gated on simulated time (early look needs ≥15 simulated minutes; later look needs 1440) and are simply unavailable before then — never degraded into numbers. (2) The peroxide+salt container is a virtual bench only: the interface gives no real-world mixing procedure. (3) Bubbles are never labelled hydrogen: peroxide can release oxygen bubbles, so the wool's darkening/disintegration — not fizz — is the corrosion evidence. (4) The explanation uses the guide's ACME model (anode, cathode, metallic pathway, electrolyte), with anode/cathode sites distributed across the one piece of wool; dissolved ions strengthen the electrolyte pathway, and oxygen is a genuine reactant, which is why conditions differ. (5) These observations reproduce the guide's example, not fixed outcomes for every real sample — concentrations and conditions vary, so no universal kinetics are claimed.
+
 ## Gaps and items to confirm with AMPP's experts
 
 | # | Item | Why it matters | Suggested resolution |

@@ -1,0 +1,69 @@
+// Experiment 1 (Corrosion Exposure) end-to-end learner journey on a real
+// build: four identical virtual steel-wool containers, the guide's two
+// simulated checkpoints (15–20 minutes and 24 hours), a prediction before
+// any trial, per-liquid trials compared through the evidence notebook, and
+// the ACME explanation. The first attempt runs peroxide+salt at 1 simulated
+// hour (early look only — the 24-hour look is honestly unavailable); after
+// completing, "Try again" keeps the frozen evidence and a second attempt
+// runs plain water at 24 simulated hours.
+// Chromium-scoped like exp3-journey: the same machine science is covered on
+// Firefox/Edge by labframe.spec.ts (quantitative/qualitative flows), and the
+// full guide table × checkpoints are covered by domain tests.
+import { expect, test } from './helpers.ts'
+
+/** The fieldset for one apparatus variable, by its legend text. */
+const fieldset = (page: import('@playwright/test').Page, legend: string) =>
+  page.locator('fieldset.labframe-var').filter({ hasText: legend })
+
+test('Exp1 journey: predict, run the early look, complete ACME, then compare water at 24 hours', async ({ page, browserName }) => {
+  if (browserName !== 'chromium') test.skip(true, 'full journey is Chromium-scoped; see spec header')
+
+  await page.goto('#/experiment/corrosion-exposure')
+  await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
+  // The identical-containers framing is on the bench, before any choice.
+  await expect(page.getByText(/Four identical containers of steel wool/)).toBeVisible()
+
+  // --- Attempt 1: peroxide + salt at 1 simulated hour (early checkpoint). ---
+  await fieldset(page, 'Liquid in the container').getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
+  await page.getByRole('button', { name: 'Add 1 hour' }).click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: /Not yet — this checkpoint needs more simulated time/ })).toBeVisible()
+
+  // --- Observe -> ACME explanation (all six items, correct first try). ---
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: 'Explain your results' }).click()
+  await page.getByLabel(/Anode, Cathode, Metallic pathway, Electrolyte/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByLabel(/Both on the wool/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByLabel(/Water and salt water show visible rust/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByLabel(/Dissolved salt adds ions/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByLabel(/Bubbles alone do not prove hydrogen/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByLabel(/Conditions affected visible change/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
+
+  // --- Attempt 2 (compare): plain water at the 24-hour checkpoint. ---
+  await page.getByRole('button', { name: 'Try again (new attempt)' }).click()
+  await page.getByRole('button', { name: 'Yes, start again' }).click()
+  await fieldset(page, 'Liquid in the container').getByLabel('Water', { exact: true }).check()
+  await page.getByRole('button', { name: 'Add 1 day' }).click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('Water', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(page.getByRole('cell', { name: 'Little visible change' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Visible rust' })).toBeVisible()
+
+  // The frozen first-attempt evidence survives the retry: the notebook still
+  // shows the peroxide+salt early look beside the new water trial.
+  await page.getByRole('button', { name: 'Notebook', exact: true }).click()
+  await expect(page.locator('.labframe-checkpoints')).toContainText('Extensive visible reaction and disintegration in the example')
+  await expect(page.locator('.labframe-checkpoints')).toContainText('Visible rust')
+})

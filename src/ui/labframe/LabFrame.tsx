@@ -1045,7 +1045,13 @@ function GalvanicBench({
 /** The generic schematic bench for experiments the galvanic adapters do not draw. */
 function SchematicBench({ def, state }: { def: ExperimentDefinition; state: ExperimentSessionState }) {
   return (
-    <ul className="labframe-schematic">
+    <>
+      {def.experimentId === 'corrosion-exposure' && (
+        <p role="note" className="labframe-exp1-caption">
+          {t.steelWoolCaption}
+        </p>
+      )}
+      <ul className="labframe-schematic">
       {def.variables.map((v) => {
         const value = state.apparatus[v.id]
         return (
@@ -1055,7 +1061,8 @@ function SchematicBench({ def, state }: { def: ExperimentDefinition; state: Expe
           </li>
         )
       })}
-    </ul>
+      </ul>
+    </>
   )
 }
 
