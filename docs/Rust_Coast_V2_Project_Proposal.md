@@ -1,8 +1,8 @@
 # RUST COAST
 ## An interactive field notebook for corrosion science
 
-**Comprehensive product, design and technical proposal — v2.1 (development specification)**  
-**Digital cKit Challenge | 18 December 2026**  
+**Comprehensive product, design and technical proposal — v2.2 (development specification)**  
+**Digital cKit Challenge | 20 December 2026 (updated)**  
 **Project owner:** Stephen • **Status:** Owner-directed development baseline; implementation and performance validation pending
 
 > Rust Coast makes the invisible chemistry of corrosion tangible. Students investigate a coastal town, conduct virtual experiments, record evidence in a field notebook, and apply what they discover to protect the places and objects that matter to the community.
@@ -25,7 +25,8 @@ This proposal consolidates the design direction, official cKit experiment covera
 | Recommended core release | Experiments 1, 3 and 4, with full teacher workflows; then 2, 6 and 5 |
 | Existing project | Preserve Rust Coast's stable engineering foundation; replace/refactor the experience incrementally |
 | Rendering | Three.js/WebGL 2, React Three Fiber selectively, with complete accessible 2D equivalents |
-| Runtime | Local-first React/TypeScript, no required servers, AI, subscriptions, CDN or accounts |
+| Runtime | Local-first React/TypeScript, no required servers, cloud AI, subscriptions, CDN or accounts; optional on-device vision pack |
+| Offline intelligence | Ama adaptive field companion (deterministic, source-reviewed hints); optional Field Scan photo-based corrosion recognition and manual guide |
 | AI development | Arena.ai as primary UI and interactive prototype builder; Codex for repository integration, build/offline verification and optimization; Claude Code for review |
 | Release principle | A beautiful scene is optional; a working experiment, intelligible explanation and offline access are not |
 
@@ -55,7 +56,7 @@ Source: the supplied Digital cKit Challenge Team Contest Kit, particularly **00 
 | Team eligibility | Confirm registered team of 2–4 eligible AMPP student members and all applicable terms | Administrative gate |
 | Deadline | January 4, 2027, 23:59 UTC (same local time in Ghana), per kit | Confirm against official portal |
 
-Judge-facing priorities: educational value, engagement, feasibility, accessibility, creativity and cost effectiveness. Extra official experiments, original additional learning gameplay, corrosion identification via photo/AR, careers, roadmap, a demo and other eligible features can earn bonus credit under the matrix; the counted bonus is capped at 40. The plan prioritizes completing additional official experiments, meaningful practical challenges and careers rather than building an online photo classifier or AR system just to chase points. Scoring is discretionary, not guaranteed.
+Judge-facing priorities: educational value, engagement, feasibility, accessibility, creativity and cost effectiveness. Extra official experiments, original additional learning gameplay, corrosion identification via photo/AR, careers, roadmap, a demo and other eligible features can earn bonus credit under the matrix; the counted bonus is capped at 40. Prioritize three complete official labs and teacher/offline gates. The owner has approved Field Scan and Ama as a bounded expansion: a real local photo-based investigation with optional validated on-device vision, not online diagnosis or AR for its own sake. Corrosion identification can be eligible for up to 20 bonus points; scoring is discretionary and no points are assumed. Scoring is discretionary, not guaranteed.
 
 Before public sharing or submission, verify the participant agreement/portal rules for pre-existing work, AI use, disclosure, asset rights, public deployment and team repository access. The provided kit alone does not settle all of these questions.
 
@@ -175,6 +176,7 @@ Public landing page / primary website interface
 │   ├── Experiments — six cKit lab entries, status and objectives
 │   │   └── Predict → Bench → Evidence → Explain → Apply
 │   ├── Notebook — predictions, recorded observations, conclusions
+│   ├── Field Scan — manual photo investigation / optional local model
 │   ├── Skills, mastery and careers (contextual)
 │   └── Settings / offline status / export / resume
 └── Teacher workspace
@@ -200,7 +202,9 @@ The teacher interface is a professional, compact data workspace, not a game scen
 | Explanation | Cause-and-effect diagram, short assessment, hints and feedback | Correct misconception; show scientific interpretation after learner's attempt; retry without clearing evidence |
 | Town challenge | Related structure/problem, constrained choices, state changes and short rationale | Success requires evidence-based decisions, not guessing or pointless clicking |
 | Notebook | Investigation entries with hypothesis, evidence, conclusion, completion and optional reflection | Review offline, reopen lab, delete/reset with confirmation, preserve data across reload |
-| Teacher dashboard | Assignment controls and learner list by nickname/ID, experiment completion, quiz and misconceptions | Import validation, duplicate warning, feedback, useful empty state, no implied live sync |
+| Field Scan | Capture/import, crop/inspect, context questions, possible visual finding/manual comparison, notebook and related lab | Always works manually; actual model inference only if installed and validated; uncertainty, local privacy, no definitive diagnosis |
+| Ama | Small field companion, contextual hints, evidence-based misconception feedback and hint ladder | Deterministic source-backed behavior, user controls, no chatbot/API; accessible and offline |
+| Teacher dashboard | Assignment controls and learner list by nickname/ID, experiment completion, quiz, misconceptions and reviewed lesson suggestions | Import validation, duplicate warning, feedback, useful empty state, no implied live sync |
 | Lesson plan | Objectives, curriculum alignment, apparatus overview, virtual procedure, discussion, assessment and safety note | Print-friendly and offline; use teacher guide as source, no requirement to handle chemicals |
 | Settings | Graphics quality, reduce motion, sound, text sizing, offline/download status, data controls | Settings persist; immediate feedback; fallback mode reachable at all times |
 
@@ -468,7 +472,28 @@ Teach the limitations of simplified decisions (environment, geometry, material h
 
 Careers fit naturally through mentors and short contextual cards: marine corrosion technicians, bridge/infrastructure engineers, coating inspectors, corrosion specialists in energy, aerospace and defense-related materials, and manufacturing/plating work. Describe what practitioners actually do, using reliable sources, and avoid unverified earnings or credential claims.
 
-A post-competition roadmap may include offline-first photo-card corrosion identification, optional AR, more local languages, enhanced offline teacher tools, expanded assessment, more varied field scenarios and classroom pilots. Photo/AR is not core. Implement a small, labeled educational image corpus comparison only if the learning gain is clear and rights/device budgets are satisfied; do not promise automatic diagnosis or depend on sending student photos to an AI API.
+### 8.1 Field Scan — photo-based corrosion investigation (approved expansion)
+
+Field Scan expands the field notebook beyond simulations. A learner selects or captures a photograph of a safely accessible object, crops a visible region, records material/exposure/contact/coating context if known, compares visual evidence and saves an observation with a related official experiment. The interface is available from the landing page and the student notebook; manual identification remains complete without a model or camera. It is not an engineering inspection tool and must not diagnose structural safety, material identity or hidden corrosion mechanisms from a photograph alone.
+
+- **V1: manual guide and visible-rust recognition.** Train a small model on real, rights-cleared photographs to distinguish visually apparent iron/steel rust from no visible rust on a metal crop and reviewed lookalikes. A separate unable-to-classify state handles ambiguity/poor quality. No visible rust does not mean corrosion-free or structurally safe.
+- **V2 stretch: visual-pattern suggestions.** With sufficient scientifically reviewed examples, distinguish widespread rust-like, localized pit-like, copper patina-like and silver tarnish-like appearances. Galvanic/crevice mechanisms require contextual evidence; never label them definitively from a photo. Use student-supplied unknown-permitted context and curated explanations.
+- **Dataset pipeline:** candidate Roboflow ICDT/JNMP/Steel Reuse/Rust 2.0, Mendeley field/Purdue datasets, Ostrava Zenodo, individually licensed Wikimedia examples and AMPP-approved/owner field photos. Audit licence, provenance, labels and actual access before acquisition. Many candidates are CC BY 4.0, outside the current shipped-asset policy; approval and downstream rights review required. Store manifests, attribution, reviewed labels and specimen-aware grouped splits; raw datasets stay out of public repo and runtime. No arbitrary image scraping, unreviewed AI labels or synthetic-only training. Real holdout and locally relevant Ghanaian test photos are important.
+- **Training:** Codex/Claude generate reproducible Python/Colab scripts, run actual transfer learning (MobileNetV3Small/MobileNetV2 or measured smaller baseline), assess per-class metrics, hard negatives, real independent holdout, calibration and abstention, then export quantized ONNX or TensorFlow.js if supported. Use validation for tuning and freeze before blind test. Proposed pilot precision/recall target >=0.80 for visible rust on independent real data; report sample counts and uncertainty. If evidence is inadequate, retain manual only; no simulated confidence or fake model. 
+- **Offline distribution:** optional model pack includes all required model/runtime/WASM assets, version/hash, input/output metadata, model card, licences and thresholds. Explicit install from approved same-origin static assets, local cache, remove/retry, no automatic background download, no third-party requests/inference. Measure full pack size (proposed <=10 MB) and latency on low-end devices; 5 MB core and 500 KB initial JS budgets remain. Core standalone includes fully offline manual Field Scan and Ama, not mandatory model weights; a separate model-enabled portable distribution only if tested on file:// or a clearly documented supported offline launch. No model pack must block labs.
+- **Data/privacy:** capture/file picker on-device only; optional camera when secure context and permission allow; manual and picker fallback. Bound size/dimensions and strip metadata from stored compressed copies; no default location or student photograph retention. Record context, finding/uncertainty, model version, learner correction and lab link. Photos saved only by opt-in, deletable and excluded from default .rustcoast backups and teacher results; optional inclusion only with size/consent and versioned migration. No automatic transmission.
+
+### 8.2 Ama — offline adaptive field companion (approved expansion)
+
+Ama evolves from a story mentor into a lightweight event-driven, rule-based adaptive tutor. She observes actual lab events (prediction, invalid connection, observation, evidence mismatch, assessment error, repeated attempts, explicit help), uses source-reviewed content, and offers a short hint ladder: observation question, conceptual clue, explanation/next action. A student can dismiss, mute, reopen or request help; avoid intrusive popups and generic chatbot UI. Field Scan uses the same tutor to encourage context and related lab evidence, not generate a diagnosis. No LLM, external AI service, inferred emotion/intelligence, or AI grading. The teacher view may aggregate actual misconception tags and reviewed teaching suggestions from locally imported results, with missing data and denominators clearly shown.
+
+Implement as pure typed TypeScript rules independent of renderer; use stable rule IDs, priority/cooldown and testable transitions. Keep short text with optional device read-aloud, accessible focus and reduced motion. Preserve existing data versioning and teacher file exchange. Accurately describe Ama as an offline adaptive system, not generative AI; Field Scan is actual ML only if a genuine trained model passes the gate.
+
+**Implementation and prompts:** [Field Scan & Ama playbook](Rust_Coast_Field_Scan_and_Ama_Playbook.md) contains the dataset register, reproducible training/evaluation workflow, integration contracts, 14 Codex/Claude prompts and seven additional Arena prompts. It is an extension of this specification, not an alternative architecture.
+
+### 8.3 Future roadmap
+
+Optional AR, extended recognition categories, more local languages, enhanced offline teacher tools, expanded assessment, additional field scenarios and classroom pilots remain future work if not validated by the release freeze. The app must not depend on sending student photos to an AI API.
 
 ## 9. Technical architecture
 
@@ -488,7 +513,9 @@ A post-competition roadmap may include offline-first photo-card corrosion identi
 | Assets | Procedural geometry, small masks and local SVG/icons; optional compact glTF/GLB and textures | Low download and predictable visual style |
 | Tests | Vitest, Playwright, axe; DevTools performance/memory, Lighthouse and actual devices | Functional, accessibility and offline evidence |
 | Source & delivery | Git/GitHub; existing Vercel deployment only when approved; official team repo for contest | Versioned reproducible builds, isolated release |
-| Backend / AI runtime | None for core | Learning and grading must be deterministic, offline and privacy-preserving |
+| Offline tutor | Pure TypeScript rules, typed reviewed content, shared experiment events | Adaptive hints; no LLM or remote API |
+| Optional computer vision | Python/Keras or PyTorch development only; select ONNX Runtime Web (WASM) or TensorFlow.js after export/measurement | Genuine locally installed inference; runtime and weights excluded from core; manual path always works |
+| Backend / AI services | None | Learning and grading deterministic, offline and privacy-preserving |
 
 Pin dependency versions in the package lock and check current compatibility/documentation during the spike. Do not claim WebGPU support is required; WebGL 2 is the chosen browser rendering baseline and the complete non-WebGL mode handles unsupported contexts. Three.js and R3F are tools for rendering, not a substitute for good simulation design or asset optimization.
 
@@ -573,6 +600,7 @@ These are engineering targets inherited or proposed for v2, not measured v2 perf
 |---|---|
 | Initial JS | Preserve current ceiling of 500 KB gzip for first-load application JS; record actual assets and startup path |
 | Total complete core | Maintain existing 5 MB ceiling for each PWA core distribution and standalone artifact; measure transfer, on-disk files and embedded/encoded size separately |
+| Optional Field Scan model pack | Separate opt-in download (proposed <=10 MB including runtime + weights); measure and approve; no startup fetch; do not silently relax core budget |
 | Offline | All core screens and shipped experiments run after verified caching, plus direct portable offline launch; zero required third-party network calls |
 | Low-spec graphics | Aim for stable 30 FPS during interaction on a representative school laptop/low-end phone, 60 FPS on capable hardware where practical; retain responsive input |
 | Startup | Proposed cached app interactive within 3 seconds on representative hardware; measure cold first-screen time and offline-preparation time separately |
@@ -668,12 +696,13 @@ Do not install every listed dependency. Start with the existing stack and add on
 
 ## 12. Implementation plan and milestones
 
-The hackathon deadline leaves approximately 17 calendar days from December 18. The full six-experiment product is ambitious for one AI-led development stream. These are target checkpoints, not promises. Maintain the working baseline and prioritize complete end-to-end official labs over broad partial implementation.
+The hackathon began December 18; as of the December 20 update, approximately 15 calendar days remain to the January 4 deadline. The full six-experiment product is ambitious for one AI-led development stream. These are target checkpoints, not promises. Maintain the working baseline and prioritize complete end-to-end official labs over broad partial implementation.
 
 | Dates (Ghana, 2026–27) | Work and deliverables | Gate |
 |---|---|---|
 | Dec 18–19 | Approve proposal; confirm competition/AI/team rules; tag and test baseline; review current data schemas; make 3D/2D vertical spike; finalize art tokens and wireframe | Reproducible build, measured renderer decision, official source traceability |
-| Dec 20–24 | Refactor experiment domain, shared lab frame, evidence notebook; implement Experiment 3; build matching teacher lesson/quiz and assignment/result workflow; polish one town-to-bench transition | First official experiment works end-to-end, both formats, both graphics modes; scientific review |
+| Dec 20–24 | Core Experiment 3 vertical slice; bounded Field Scan dataset rights audit and Arena manual scan/Ama prototype only if capacity permits | First official experiment works end-to-end, both formats, both graphics modes; scientific review; no claim of model until trained |
+| Dec 21–27 (optional, no core delay) | Approve dataset, curate grouped splits and train/evaluate lightweight V1 detector; integrate only if rights, evidence and budget gates pass | Real held-out evaluation, model card, optional offline pack or manual-only decision |
 | Dec 25–27 | Experiment 1 and its four trials; Experiment 4 and its six trials; shared reusable graphics, teacher plans and quiz integration | Three complete official experiments with reviewable learning evidence |
 | Dec 28–30 | Teacher dashboard/import/export hardening, responsive and accessible UI, real-device/low-network testing; repair high-priority issues. Add Experiment 2 then 6 then 5 only if all core gates pass | Core submission candidate; each additional lab separately reviewed and tested |
 | Dec 31 | Feature freeze; validate portable/PWA artifact sizes and permissions; finish missing content and fix blockers; no new risky frameworks | Signed-off release candidate, documented limitations |
@@ -688,14 +717,14 @@ The hackathon deadline leaves approximately 17 calendar days from December 18. T
 4. **Reusable lab kit:** apparatus geometry, sample labels and interactive controls; comparison table/timeline; hints, reset/resume; consistent states, responsive layouts.
 5. **Additional core science:** experiments 1 and 4, each with reference checks, domain/UI tests, teacher content; at least one coherent application challenge.
 6. **Teacher hardening and shell:** dashboard data displays, assignment flow, clear empty/error states, local privacy, print layouts; map and careers refinements.
-7. **Stretch labs:** 2, then 6, then 5; one fully functional and tested lab at a time. Never branch off to implement three incomplete labs simultaneously.
+7. **Stretch labs:** 2, then 6, then 5; one fully functional and tested lab at a time. Add bounded Field Scan and Ama work using the companion playbook; dataset/ML work must not delay core, and any trained model requires independent validation and offline pack acceptance. Never present placeholders as functional.
 8. **Polish and release:** visual consistency, accessibility audit, optimization, deployment, QA notes and submission materials.
 
 Issue-level definition: objective, references, acceptance checks, expected changed files, no implicit new dependencies, tests and reviewer. Use feature flags only if necessary and do not expose a half-built official experiment as complete.
 
 ### 12.2 Scope reduction order if behind
 
-Cut in this order: optional music and special transitions; visual embellishments/high mode; advanced town challenges and career interactions; photo/AR or extra asset work; optional demo video; then extra official labs in reverse implementation priority. Switch to improved 2D if WebGL threatens readiness. Do not cut the three official experiments, teacher module, scientific accuracy, accessibility, offline operation, competition-required documents or required source delivery.
+Cut in this order: optional music and special transitions; visual embellishments/high mode; advanced town challenges and career interactions; advanced classification/optional model pack, AR or extra asset work (manual scan and Ama may be retained if already verified); optional demo video; then extra official labs in reverse implementation priority. Switch to improved 2D if WebGL threatens readiness. Do not cut the three official experiments, teacher module, scientific accuracy, accessibility, offline operation, competition-required documents or required source delivery.
 
 ## 13. Testing and definition of done
 
@@ -712,13 +741,14 @@ Cut in this order: optional music and special transitions; visual embellishments
 | Portable | Transfer single file to a separate disconnected machine; launch directly; complete student/teacher loop; verify persistence or explicit manual backup behavior |
 | Performance | Build size, gzipped initial JS, device startup, frame pacing, repeated scene transitions/memory; measure Lite, Standard and 2D |
 | Privacy/security | Malformed imports, oversized data, escaped free text, no required remote requests or secrets, local PIN limitations, dependency/asset rights review |
+| Field Scan and Ama | Manual offline path, actual model inference if installed, real held-out evaluation, uncertainty, pack install/offline/remove, total size, capture/file and no photo transmission, legacy backup/migration, verified context hints and teacher aggregations; no fake predictions |
 | Student/teacher usability | At least a small real-user walkthrough if available; users identify controls, record evidence, explain the concept and transfer results without developer coaching |
 
 A prior passing test count is not proof a new renderer, lesson or portable build works. Production build and the exact release artifact must be tested separately from development mode. Record environment/browser versions, device specs, date, observed metrics and failures honestly.
 
 **Definition of done for one official experiment:** official core conditions and comparisons, evidence logging, explanation/assessment, teacher lesson and result visibility, accessible equivalent, offline and portable completion, tested scientific domain, clear source mapping, reviewed content and no major blocker.
 
-**Definition of done for release:** at least three official labs meet that definition, teacher exchange works end-to-end, accurate release copy, responsive/accessibility and performance tests recorded, no unlicensed core assets, reproducible code/build, contest documents complete, official repository delivery verified. Count and demonstrate only labs that actually pass.
+**Definition of done for release:** at least three official labs meet that definition, teacher exchange works end-to-end, accurate release copy, responsive/accessibility and performance tests recorded, no unlicensed core assets, reproducible code/build, contest documents complete, official repository delivery verified. Count and demonstrate only labs that actually pass. Optional Field Scan learned recognition is release-ready only with audited data rights, real trained/independent evaluation, measured local pack and privacy/offline tests; otherwise ship manual-only if verified. Ama uses reviewed deterministic rules and must pass event/learning checks.
 
 ## 14. Risks and mitigations
 
