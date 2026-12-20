@@ -950,3 +950,67 @@ all readings/grades come from `src/sim/experiment.ts`. Tests: 780 unit
 mapping) plus a new e2e suite covering empty state, invalid advance, the
 full valid flow, keyboard-only play, mobile tabs, undo, reset confirmation
 and resume. Budgets fine (first-screen 204.6 KB gz; labframe lazy).
+
+## 2026-12-20 — Experiment 3 end-to-end verification (gate: first official experiment)
+
+Verified Exp3 on actual repository builds: landing → new profile → direct lab
+entry → predict → six guide pairs + glass + reversal + copper-zero +
+disconnected → record evidence (reflection) → explain/quiz (8 items) →
+exit/reload/resume → `.rustcoast` export → import on a fresh context →
+teacher result output; the same journey under forced 2D and standard/3D
+tiers; invalid import file; offline reload mid-flow; standalone `file://`
+trial. Gate verdict: **pass on all five axes** — scientific logic (guide
+volts 1.800/0.920/0.820/0.550/0.400/0.280 V; glass nonconductive never a zero;
+disconnected distinct from true zero; reversed sign), teacher-facing output
+(export carries completed + first-try/retries; fresh-context import renders
+it), save/restore (durable checkpoint poll + reload; offline apparatus
+survives), accessible equivalents (evidence in text on both adapters; axe
+clean incl. the fix below), offline distribution (PWA offline test +
+standalone HTML from `file://`).
+
+Failures found, fixed narrowly, and re-run (CI runs on PR #29):
+
+1. Axe `scrollable-region-focusable` on the LabFrame notebook `<aside>`
+   (pre-existing, never axe-checked on lab pages) — aside is now
+   `tabIndex={0}`; also the first run exceeded the workflow's 20-minute job
+   cap with the duplicated journeys. Full journeys are Chromium-scoped
+   (documented in the spec header); Firefox/Edge retain equivalent Exp3
+   coverage via `labframe.spec.ts`/`classroom.spec.ts`.
+2. Results export stalled: bare `/#/student` has no selected profile and
+   `saveResults` early-returns, so no download fired. Journey now returns
+   via the profile-carrying student URL. CI job cap raised 20 → 30 minutes.
+3. Journey parsed `profile` from URL search params (it rides in the hash) —
+   fixed to hash parsing. Offline test raced the async autosave — it now
+   polls the checkpoint until the full apparatus is durable before reload.
+4. Teacher-row assertion hit strict-mode (lesson section also matches the
+   title) — assertion scoped to the result row. The row itself rendered
+   correctly ("Ama — Fruit Juice Objective (completed in the lab; …)").
+
+Final CI (run 50619630484): **529 passed, 6 skipped** (4 = Chromium-scoped
+journeys on Firefox/Edge, 2 pre-existing), suite 20.4 min, job wall
+11:32:55→11:54:13Z. Also found and fixed en route: the student hub Exp3 card
+had no lab link carrying the student profile (classroom students could not
+reach a student-profile lab session from the UI) — hub now links the lab
+with `experimentHref(exp.id, hubProfileId)`. `exp3-journey.spec.ts` and
+`classroom.spec.ts` are both in Playwright `testMatch` (classroom was
+silently excluded before this change; verified with `--list`).
+
+Coverage and limits, stated plainly:
+
+- Browsers: Playwright-managed Chromium/Firefox/Edge on GitHub
+  `ubuntu-latest`. The two long journeys run on Chromium only (see above);
+  the 3D-tier journey records the mounted adapter as a test annotation
+  (software WebGL in CI; a 2D fallback would be annotated, not silent) —
+  the annotation is in the run's Playwright report, not retrievable from
+  check-run annotations after the fact.
+- Hardware: CI runners only. No physical/low-spec device, no FPS or memory
+  measurement (unchanged from the earlier perf-gate ADJUST note). This
+  sandbox has no browser: local gates were typecheck, unit tests and build.
+- Local gates at verification time: `npm run typecheck` clean;
+  `npm test` **811 passed**; `npm run build` within budgets — `dist/`
+  3465.4 KB / 5120 KB, `dist-single/rust-coast.html` 1740.4 KB / 5120 KB,
+  first-screen JS 218.2 KB gzip / 500 KB.
+- Source comments verified against behaviour during the journey: readings
+  come only from domain observations (no meter numbers in render code —
+  confirmed by grep), glass/disconnected/true-zero stay three distinct
+  states in both evidence table and live announcements.
