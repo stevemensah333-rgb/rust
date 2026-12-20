@@ -728,3 +728,16 @@ label.labframe-exp1-vessel {
     transform: translateY(-5px);
   }
 }
+
+/* Exp1 corrosion-cell diagram: gentle electron-flow dash (motion only on request). */
+@media (prefers-reduced-motion: no-preference) {
+  .labframe-corrosion-electron-path {
+    animation: labframe-corrosion-flow 1.2s linear infinite;
+  }
+}
+
+@keyframes labframe-corrosion-flow {
+  to {
+    stroke-dashoffset: -13;
+  }
+}

@@ -16,6 +16,7 @@ import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'rea
 import type { FormEvent, KeyboardEvent } from 'react'
 import { missions } from '../../content/missions'
 import { FruitCellDiagram } from './FruitCellDiagram'
+import { CorrosionCellDiagram } from './CorrosionCellDiagram'
 import { strings } from '../../content/strings'
 import type { Experiment } from '../../content/experiments'
 import type { ApparatusVariableDef, EnvironmentKind, ExperimentDefinition, MetalId, ObservationChannelDef } from '../../content/types'
@@ -815,6 +816,7 @@ function ExplainPanel({ api }: { api: FrameApi }) {
           </dl>
         </div>
       )}
+      {def.experimentId === 'corrosion-exposure' && <CorrosionCellDiagram />}
       {fruitSample && (
         <FruitCellDiagram
           sampleLabel={fruitSample.sampleLabel}

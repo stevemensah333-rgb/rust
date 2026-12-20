@@ -164,6 +164,32 @@ export const experimentDefs: ExperimentDefinition[] = [
         source: GUIDE_EXP1,
       },
       {
+        id: 'exposure-observation-first',
+        kind: 'single',
+        prompt: 'Which pairing keeps observation and interpretation separate?',
+        choices: [
+          {
+            id: 'obs-then-interp',
+            text: 'Observation: “The salt-water wool turned murky with small particles.” Interpretation: “Dissolved ions helped the corrosion cell run on the wool.”',
+          },
+          {
+            id: 'interp-as-obs',
+            text: 'Observation: “Dissolved ions helped the corrosion cell run.” Interpretation: “The wool turned murky with small particles.”',
+            feedback: 'That swaps the steps. Murkiness is what you can see and record; ions helping the cell is the explanation built afterwards. Keep what you saw separate from what it means.',
+          },
+          {
+            id: 'see-explained',
+            text: 'Observation: “The wool rusted because the electrolyte attacked the cathode.”',
+            feedback: '“Because … attacked the cathode” is already an explanation, not something anyone saw. Record the visible change first — colour, particles, bubbles, disintegration — then interpret it with ACME.',
+          },
+        ],
+        correctChoiceId: 'obs-then-interp',
+        hint: 'Ask: could a camera record it? Colour, particles, bubbles — yes. Ions and electrons — those are inferred.',
+        feedbackCorrect: 'Right — record what changed, then interpret it. Colour and particles are observations; the cell mechanism is the separate interpretation step.',
+        feedbackIncorrect: 'Not quite — what you see (observation) comes before what it means (interpretation).',
+        source: GUIDE_EXP1,
+      },
+      {
         id: 'exposure-conditions-compare',
         kind: 'single',
         prompt: 'At the 24-hour look, which statement matches the guide’s comparison?',
@@ -242,6 +268,32 @@ export const experimentDefs: ExperimentDefinition[] = [
         source: GUIDE_EXP1,
       },
       {
+        id: 'exposure-protect-choice',
+        kind: 'single',
+        prompt: 'A fictional steel bracket on a harbour wall is often wet with salty spray. Using only this experiment’s model, which choice is best justified?',
+        choices: [
+          {
+            id: 'protect-dry-barrier',
+            text: 'Keep it as dry as practical (shelter and drainage) and keep a sound barrier coating intact — both starve the corrosion cell by blocking the electrolyte pathway. (Game model only, not engineering advice for a real fitting.)',
+          },
+          {
+            id: 'protect-shiny',
+            text: 'Choose the shiniest, toughest-looking coating — a hard-looking surface is what stops rust.',
+            feedback: 'Appearance is not the mechanism. In this model a coating helps only while it blocks the electrolyte path; a scratched or failed coating lets the cell restart at the break. Judge a barrier by whether it stays intact, not by shine.',
+          },
+          {
+            id: 'protect-more-salt',
+            text: 'Keep the bracket regularly wet with salt water — salty conditions protect steel.',
+            feedback: 'Your trial evidence says the opposite: dissolved ions strengthen the electrolyte, and the salt-water wool was murky early and visibly rusty by the later look. More electrolyte contact feeds the cell.',
+          },
+        ],
+        correctChoiceId: 'protect-dry-barrier',
+        hint: 'Think ACME: which choices remove, or block, the electrolyte pathway?',
+        feedbackCorrect: 'Right — in the ACME model there is no cell without the electrolyte pathway, so staying dry or keeping an intact barrier starves it. A real coastal fitting would still need proper engineering assessment: coating systems, inspection and standards beyond this game.',
+        feedbackIncorrect: 'Not quite — protect by removing or blocking electrolyte contact, not by appearance or by adding salt water.',
+        source: GUIDE_EXP1,
+      },
+      {
         id: 'exposure-limits',
         kind: 'single',
         prompt: 'What is the honest conclusion from this virtual comparison?',
@@ -275,6 +327,7 @@ export const experimentDefs: ExperimentDefinition[] = [
       'Virtual bench only: this interface gives no real-world mixing procedure and none is needed — the peroxide+salt container exists only here.',
       'Simulated time is a teaching clock: the early look needs 15+ simulated minutes (guide interval 15–20), the later look 24 simulated hours (1440 minutes).',
       'ACME is a simplified model: on corroding steel, anode and cathode sites are distributed across the surface.',
+      'The protective-choice question applies the model to a fictional coastal fitting (reduce wetting or keep an intact barrier). It is a classroom simplification, not engineering advice for real steelwork.',
     ],
   },
   {
