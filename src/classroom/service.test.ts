@@ -58,6 +58,54 @@ describe('student class profiles', () => {
   })
 })
 
+describe('experiment result output', () => {
+  it('buildStudentResultText carries completed Exp3 evidence with first-try explanation status', async () => {
+    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
+      import('../sim/experiment'),
+      import('../content/experimentDefs'),
+      import('../data/experimentSessions'),
+    ])
+    const def = experimentDefFor('fruit-juice-objective')!
+    await putRecord('classes', classRecord)
+    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+
+    let state = initialExperimentState(def)
+    const act = (a: Parameters<typeof experimentReducer>[1]) => {
+      state = experimentReducer(state, a, def)
+    }
+    act({ type: 'setVariable', id: 'sampleStrip', value: 'Mg' })
+    act({ type: 'setVariable', id: 'clipsAttached', value: true })
+    act({ type: 'setVariable', id: 'leadOrientation', value: 'guide' })
+    act({ type: 'next' })
+    act({ type: 'predict', choiceId: 'sample' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    expect(state.phase).toBe('explain')
+    // One wrong answer (with its misconception feedback) then all correct: retries recorded, not first-try.
+    act({ type: 'answerExplain', answer: ['juice-makes-voltage'] })
+    for (const ans of [
+      ['different-potentials'],
+      ['ions-loop'],
+      ['anode-to-cathode'],
+      ['anode-gives', 'wire-carries', 'cathode-receives'],
+      ['sign-flips'],
+      ['no-circuit'],
+      ['ocv'],
+      ['zinc-sacrifices'],
+    ]) {
+      act({ type: 'answerExplain', answer: ans })
+    }
+    expect(state.phase).toBe('complete')
+    await saveExperimentSession(profile.id, state, db)
+
+    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 99))
+    expect(parsed.ok).toBe(true)
+    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'fruit-juice-objective') : undefined
+    expect(exp).toMatchObject({ completed: true, predictionGrade: 'correct', explanationAttempts: 9, explanationFirstTryAll: false })
+  })
+})
+
 describe('teacher result import', () => {
   it('accepts one valid submission, rejects duplicates and refuses mismatched class data', async () => {
     await putRecord('classes', classRecord)

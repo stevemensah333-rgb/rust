@@ -45,6 +45,12 @@ test('teacher creates and exports a class, student plays in a separate profile, 
   await expect(page.getByRole('table')).toBeVisible()
   await expectNoAxeViolations(page, 'Teacher class dashboard')
 
+  // Teacher lesson entry: the source-backed Fruit Juice Objective lesson is listed and opens.
+  await expect(page.getByRole('heading', { name: 'Lesson plans' })).toBeVisible()
+  await page.getByText(/Fruit Juice Objective: a potential difference/).click()
+  await expect(page.getByRole('heading', { name: 'Safety notes' })).toBeVisible()
+  await expect(page.getByText(/never be reused as ship values/)).toBeVisible()
+
   const [packDownload] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Save class pack file' }).click(),

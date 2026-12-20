@@ -446,6 +446,87 @@ describe('prediction grading at trial time', () => {
   })
 })
 
+describe('Exp 3 explanation: evidence-gated, misconception feedback, retries', () => {
+  const toExplain = () => {
+    let s = run(exp3, [
+      ...setVars([
+        ['sampleStrip', 'Mg'],
+        ['clipsAttached', true],
+        ['leadOrientation', 'guide'],
+      ]),
+      { type: 'next' },
+      { type: 'predict', choiceId: 'sample' },
+      { type: 'next' },
+    ])
+    for (let i = 0; i < 5 && s.phase !== 'explain'; i++) s = experimentReducer(s, { type: 'next' }, exp3)
+    return s
+  }
+  const answer = (s: ExperimentSessionState, ans: string[]) => experimentReducer(s, { type: 'answerExplain', answer: ans }, exp3)
+  const correctAnswers: string[][] = [
+    ['different-potentials'],
+    ['ions-loop'],
+    ['anode-to-cathode'],
+    ['anode-gives', 'wire-carries', 'cathode-receives'],
+    ['sign-flips'],
+    ['no-circuit'],
+    ['ocv'],
+    ['zinc-sacrifices'],
+  ]
+
+  it('the explanation cannot be answered before a trial has produced evidence', () => {
+    const s0 = initialExperimentState(exp3)
+    expect(exp3.explanation.length).toBeGreaterThanOrEqual(3)
+    expect(experimentReducer(s0, { type: 'answerExplain', answer: ['different-potentials'] }, exp3)).toBe(s0)
+    const explained = toExplain()
+    expect(explained.phase).toBe('explain')
+    expect(explained.observations).not.toBeNull()
+  })
+
+  it('a wrong distractor gets its own misconception feedback, not a generic message', () => {
+    let s = toExplain()
+    s = answer(s, ['different-potentials']) // item 0 correct
+    const wrongPath = answer(s, ['electrons-through-juice'])
+    expect(wrongPath.lastFeedback?.correct).toBe(false)
+    expect(wrongPath.lastFeedback?.text).toContain('Electrons cannot travel through the juice')
+    const wrongPath2 = answer(s, ['wire-both'])
+    expect(wrongPath2.lastFeedback?.text).toContain('only electrons move along it')
+    // still on the same item, retry allowed
+    expect(wrongPath.explainIndex).toBe(1)
+    const fixed = answer(wrongPath, ['ions-loop'])
+    expect(fixed.lastFeedback?.correct).toBe(true)
+    expect(fixed.explainIndex).toBe(2)
+  })
+
+  it('sequence items fall back to the item-level incorrect feedback', () => {
+    let s = toExplain()
+    for (const ans of correctAnswers.slice(0, 3)) s = answer(s, ans)
+    const wrongSeq = answer(s, ['cathode-receives', 'anode-gives', 'wire-carries'])
+    expect(wrongSeq.lastFeedback?.correct).toBe(false)
+    expect(wrongSeq.lastFeedback?.text).toBe(exp3.explanation[3]?.feedbackIncorrect)
+  })
+
+  it('completing every item from trial evidence completes the session and reports first-try success', () => {
+    let s = toExplain()
+    for (const ans of correctAnswers) s = answer(s, ans)
+    expect(s.phase).toBe('complete')
+    expect(s.explainDone).toBe(true)
+    const summary = completionSummary(exp3, s)
+    expect(summary?.explanationFirstTryAll).toBe(true)
+    expect(summary?.explanationAttempts).toBe(correctAnswers.length)
+  })
+
+  it('a wrong answer followed by a retry completes but is not first-try', () => {
+    let s = toExplain()
+    s = answer(s, ['juice-makes-voltage'])
+    expect(s.lastFeedback?.text).toContain('copper against copper would still read a voltage')
+    for (const ans of correctAnswers) s = answer(s, ans)
+    expect(s.phase).toBe('complete')
+    const summary = completionSummary(exp3, s)
+    expect(summary?.explanationFirstTryAll).toBe(false)
+    expect(summary?.explanationAttempts).toBe(correctAnswers.length + 1)
+  })
+})
+
 describe('checkpoint round-trip, damage and migration', () => {
   const completed = () =>
     run(fixtureDef, [

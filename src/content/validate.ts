@@ -1,4 +1,5 @@
 import { isUnconfirmedPair } from '../sim/potentials'
+import { experimentDefs } from './experimentDefs'
 import type { CareerCard, Character, DialogueScene, LessonPlan, Mission, QuizQuestion, SimulationValues, TownSpec } from './types'
 
 export interface ContentBundle {
@@ -153,9 +154,13 @@ export function validateContent(c: ContentBundle): string[] {
       problems.push(`Quiz question "${q.id}" points at missing mission "${q.missionId}"`)
     }
   }
+  const experimentIds = new Set(experimentDefs.map((d) => d.experimentId))
   for (const lp of c.lessonPlans) {
     if (!missionIds.has(lp.missionId)) {
       problems.push(`Lesson plan "${lp.id}" points at missing mission "${lp.missionId}"`)
+    }
+    if (lp.experimentId !== undefined && !experimentIds.has(lp.experimentId)) {
+      problems.push(`Lesson plan "${lp.id}" points at missing experiment "${lp.experimentId}"`)
     }
   }
   for (const q of c.quiz) {

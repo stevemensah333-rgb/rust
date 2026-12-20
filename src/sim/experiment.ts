@@ -776,11 +776,28 @@ function validAnswer(item: ExplanationItemDef, answer: string[]): boolean {
   return true
 }
 
+/**
+ * Feedback for a wrong answer: the picked distractor's own misconception
+ * feedback when it has one (first such choice in answer order), else the
+ * item-level incorrect feedback, else the hint.
+ */
+function wrongAnswerFeedback(item: ExplanationItemDef, answer: string[]): string {
+  const fallback = item.feedbackIncorrect ?? item.hint
+  if (item.kind === 'sequence') return fallback
+  const correctIds = new Set(item.kind === 'single' ? [item.correctChoiceId] : item.correctChoiceIds)
+  for (const id of answer) {
+    if (correctIds.has(id)) continue
+    const choice = item.choices.find((c) => c.id === id)
+    if (choice?.feedback) return choice.feedback
+  }
+  return fallback
+}
+
 function answerExplain(state: ExperimentSessionState, answer: string[], def: ExperimentDefinition): ExperimentSessionState {
   const item = def.explanation[state.explainIndex]
   if (!item || !validAnswer(item, answer)) return state
   const correct = gradeExplanation(item, answer)
-  const feedback = correct ? (item.feedbackCorrect ?? '') : (item.feedbackIncorrect ?? item.hint)
+  const feedback = correct ? (item.feedbackCorrect ?? '') : wrongAnswerFeedback(item, answer)
   const record: ExplainAttemptRecord = { itemId: item.id, answer: [...answer], correct, feedback }
   const attempts = [...state.explainAttempts, record]
   const lastFeedback: ExplanationFeedback = { itemId: item.id, correct, text: feedback }

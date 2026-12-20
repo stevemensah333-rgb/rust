@@ -140,6 +140,24 @@ describe('experiment results in result files (additive v1)', () => {
     expect(parseResultFile(createResultText(data))).toEqual({ ok: true, value: data })
   })
 
+  it('round-trips explanationFirstTryAll with and without a reflection, and rejects non-booleans', () => {
+    const withBoth = base()
+    withBoth.experiments = [
+      { experimentId: 'fruit-juice-objective', completed: true, predictionGrade: 'correct', explanationAttempts: 9, explanationFirstTryAll: false, reflection: 'Glass fooled me first.' },
+    ]
+    expect(parseResultFile(createResultText(withBoth))).toEqual({ ok: true, value: withBoth })
+    const firstTryOnly = base()
+    firstTryOnly.experiments = [
+      { experimentId: 'fruit-juice-objective', completed: true, predictionGrade: 'correct', explanationAttempts: 8, explanationFirstTryAll: true },
+    ]
+    expect(parseResultFile(createResultText(firstTryOnly))).toEqual({ ok: true, value: firstTryOnly })
+    const bad = base()
+    bad.experiments = [
+      { experimentId: 'fruit-juice-objective', completed: true, predictionGrade: 'correct', explanationAttempts: 8, explanationFirstTryAll: 'yes' as never },
+    ]
+    expect(parseResultFile(createResultText(bad)).ok).toBe(false)
+  })
+
   it('still imports older v1 files without an experiments section', () => {
     expect(parseResultFile(createResultText(base()))).toEqual({ ok: true, value: base() })
   })

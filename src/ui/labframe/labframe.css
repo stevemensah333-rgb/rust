@@ -536,3 +536,50 @@
   padding: 0.5rem;
   font: inherit;
 }
+
+.labframe-recap {
+  border: 1px solid var(--line, #b9ac8e);
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 1rem;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.labframe-recap h3 {
+  margin-top: 0;
+}
+
+.labframe-recap-row {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}
+
+.labframe-recap-row dt {
+  font-weight: 700;
+  min-width: 8.5rem;
+}
+
+.labframe-recap-row dd {
+  margin: 0;
+}
+
+.labframe-diagram {
+  margin: 0 0 1rem;
+}
+
+.labframe-diagram figcaption {
+  margin-bottom: 0.4rem;
+}
+
+.labframe-diagram-points {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.labframe-diagram-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 560px;
+}
