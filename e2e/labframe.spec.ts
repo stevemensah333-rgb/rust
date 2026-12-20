@@ -80,6 +80,27 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
   await expect(page.getByText('Simulated time on the final attempt: 1 hour')).toBeVisible()
 
+  // Autosave is queued async; reload only once the completion checkpoint is
+  // durably stored, or the reload can race the write and lose the session.
+  await expect.poll(async () =>
+    page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open('rust-coast')
+        open.onsuccess = () => resolve(open.result)
+        open.onerror = () => reject(open.error)
+      })
+      try {
+        return await new Promise<string | null>((resolve, reject) => {
+          const req = db.transaction('meta', 'readonly').objectStore('meta').get('experimentSession:explore:fruit-juice-objective')
+          req.onsuccess = () => resolve((req.result as { value?: { state?: { phase?: string } } } | undefined)?.value?.state?.phase ?? null)
+          req.onerror = () => reject(req.error)
+        })
+      } finally {
+        db.close()
+      }
+    }),
+  ).toBe('complete')
+
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 })
