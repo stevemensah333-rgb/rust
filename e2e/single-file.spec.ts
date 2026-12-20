@@ -99,3 +99,17 @@ test('uses the bundled fonts from inside the file', async ({ page }) => {
   expect(fonts).toContain('Atkinson Hyperlegible 400')
   expect(fonts.some((f) => f.startsWith('Bricolage Grotesque'))).toBe(true)
 })
+
+test('the fruit-juice lab runs from file:// (Exp3 trial evidence without a server)', async ({ page }) => {
+  await page.goto(url + '#/experiment/fruit-juice-objective')
+  await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
+  const fieldset = (legend: string) => page.locator('fieldset.labframe-var').filter({ hasText: legend })
+  await fieldset('Sample strip').getByLabel(/magnesium/i).check()
+  await page.getByLabel(/both meter clips attached/i).check()
+  await fieldset('Lead arrangement').getByLabel(/guide setup/i).check()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('The sample strip', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(page.getByRole('cell', { name: '1.8' }).first()).toBeVisible()
+  await expect(page.locator('.labframe-feedback')).toContainText('Meter reading: +1.8 volts.')
+})
