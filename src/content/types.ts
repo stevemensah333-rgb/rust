@@ -302,14 +302,33 @@ export interface PredictionDef {
   source: string
 }
 
-export interface ExplanationItemDef {
+export interface ExplanationChoiceDef {
+  id: string
+  text: string
+}
+
+interface ExplanationItemBase {
   id: string
   prompt: string
-  choices: { id: string; text: string }[]
-  correctChoiceId: string
+  choices: ExplanationChoiceDef[]
   hint: string
+  /** Shown after a correct answer. */
+  feedbackCorrect?: string
+  /** Shown after an incorrect answer (falls back to the hint). */
+  feedbackIncorrect?: string
   source: string
 }
+
+/**
+ * One explanation/assessment item. Graded deterministically by the domain:
+ * - `single`: exactly one correct choice.
+ * - `multiple`: choose all that apply; the selected set must match exactly.
+ * - `sequence`: put the choices in the correct order.
+ */
+export type ExplanationItemDef =
+  | (ExplanationItemBase & { kind: 'single'; correctChoiceId: string })
+  | (ExplanationItemBase & { kind: 'multiple'; correctChoiceIds: string[] })
+  | (ExplanationItemBase & { kind: 'sequence'; correctOrder: string[] })
 
 /**
  * A link to an application challenge (a mission). The challenge is separate

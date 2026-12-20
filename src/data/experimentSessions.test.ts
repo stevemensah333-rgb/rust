@@ -84,7 +84,7 @@ describe('experiment session persistence (device-local meta records)', () => {
           prediction: running.prediction,
           observations: running.observations,
           explainIndex: 0,
-          explainFirstTry: [true, true],
+          explainFirstTry: def.explanation.map(() => true),
           explainDone: false,
           hint: null,
         },

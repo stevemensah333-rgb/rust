@@ -37,7 +37,17 @@ describe('the six official experiments have session definitions', () => {
         for (const r of c.reads) expect(varIds.has(r), `${d.experimentId}/${c.id} reads ${r}`).toBe(true)
       }
       for (const item of d.explanation) {
-        expect(item.choices.some((c) => c.id === item.correctChoiceId), `${d.experimentId}/${item.id} correct choice`).toBe(true)
+        const choiceIds = item.choices.map((c) => c.id)
+        expect(new Set(choiceIds).size, `${d.experimentId}/${item.id} choice ids unique`).toBe(choiceIds.length)
+        if (item.kind === 'single') {
+          expect(choiceIds.includes(item.correctChoiceId), `${d.experimentId}/${item.id} correct choice`).toBe(true)
+        } else if (item.kind === 'multiple') {
+          expect(item.correctChoiceIds.length, `${d.experimentId}/${item.id} correct set`).toBeGreaterThan(0)
+          expect(new Set(item.correctChoiceIds).size).toBe(item.correctChoiceIds.length)
+          for (const id of item.correctChoiceIds) expect(choiceIds.includes(id), `${d.experimentId}/${item.id} correct ${id}`).toBe(true)
+        } else {
+          expect([...item.correctOrder].sort(), `${d.experimentId}/${item.id} order is a permutation`).toEqual([...choiceIds].sort())
+        }
         expect(item.hint.trim()).not.toBe('')
       }
       expect(new Set(d.prediction.choices.map((c) => c.id)).size).toBe(d.prediction.choices.length)

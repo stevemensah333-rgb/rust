@@ -102,6 +102,33 @@ export async function createClassProfile(args: {
   return (await database.profiles.get(id))!
 }
 
+import { experimentDefs } from '../content/experimentDefs'
+import { loadExperimentSession } from '../data/experimentSessions'
+import { completionSummary } from '../sim/experiment'
+import type { ExperimentResult } from './contracts'
+
+/** Builds the teacher-facing experiment records from the learner's saved lab
+ * sessions: only experiments with any evidence are included, and lab
+ * completion is reported as lab completion (never as a school grade). */
+async function experimentResultsForProfile(profileId: string, database: RustCoastDb): Promise<ExperimentResult[]> {
+  const results: ExperimentResult[] = []
+  for (const def of experimentDefs) {
+    const { state } = await loadExperimentSession(profileId, def, database)
+    const summary = completionSummary(def, state)
+    const reflection = state.reflection.trim()
+    const hasEvidence = summary !== null || state.explainAttempts.length > 0 || reflection !== '' || state.learnerObservations.length > 0
+    if (!hasEvidence) continue
+    results.push({
+      experimentId: def.experimentId,
+      completed: summary !== null,
+      predictionGrade: summary?.predictionFirstTry ? (summary.predictionFirstTry.grade === 'right' ? 'correct' : summary.predictionFirstTry.grade === 'wrong' ? 'incorrect' : 'ungraded') : null,
+      explanationAttempts: state.explainAttempts.length,
+      ...(reflection ? { reflection } : {}),
+    })
+  }
+  return results
+}
+
 export async function buildStudentResultText(profileId: string, database: RustCoastDb = db, now = Date.now()): Promise<string> {
   const profile = await database.profiles.get(profileId)
   if (!profile?.classId) throw new Error('studentProfileMissing')
@@ -116,6 +143,7 @@ export async function buildStudentResultText(profileId: string, database: RustCo
     exportedAt: now,
     missionIds: classroom.missionIds,
     progress,
+    experiments: await experimentResultsForProfile(profileId, database),
   })
   return createResultText(data)
 }

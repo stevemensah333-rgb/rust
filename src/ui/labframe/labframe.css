@@ -459,3 +459,80 @@
     color: var(--paper);
   }
 }
+
+/* Evidence table, comparison view, sequence ordering, feedback, reflection */
+.labframe-trial-label {
+  font-weight: 700;
+}
+
+.labframe-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0 1rem;
+}
+
+.labframe-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.25rem;
+}
+
+.labframe-table th,
+.labframe-table td {
+  border: 1px solid var(--outline, #999);
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.labframe-compare {
+  margin-top: 1rem;
+}
+
+.labframe-sequence-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+}
+
+.labframe-sequence-pos {
+  font-weight: 700;
+  min-width: 1.5rem;
+}
+
+.labframe-sequence-text {
+  flex: 1 1 auto;
+}
+
+.labframe-seq-btn {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.1rem;
+}
+
+.labframe-feedback {
+  border: 1px solid var(--outline, #999);
+  border-radius: var(--radius, 8px);
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.labframe-attempts {
+  margin-top: 0.75rem;
+}
+
+.labframe-reflection {
+  margin-top: 1rem;
+}
+
+.labframe-reflection label {
+  font-weight: 700;
+}
+
+.labframe-reflection textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem;
+  font: inherit;
+}
