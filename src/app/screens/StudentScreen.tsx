@@ -15,7 +15,7 @@ import { importClassPack } from '../../classroom/service'
 import { Decor } from '../../ui/town/Decor'
 import { Terrain } from '../../ui/town/Terrain'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
-import { missionHref, notebookHref, parseStudentSection, routeHref, readStudentProfileParam, type StudentSection } from '../router'
+import { experimentHref, missionHref, notebookHref, parseStudentSection, routeHref, readStudentProfileParam, type StudentSection } from '../router'
 import { experimentMissionId, labStatus, notebookEvidence, recentInvestigations, type EvidenceEntry, type LabStatus } from '../student/hubProgress'
 import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
@@ -384,6 +384,9 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
                           </p>
                           <a className="rc-btn rc-btn--primary rc-btn--sm" href={missionHref(missionId, hubProfileId)}>
                             {t.missionAction[STATUS_KEY[status]]} {missionTitleFor(missionId)}
+                          </a>
+                          <a className="rc-btn rc-btn--quiet rc-btn--sm" href={experimentHref(exp.id, hubProfileId)}>
+                            {strings.lab.openLab}
                           </a>
                         </>
                       )}
