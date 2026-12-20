@@ -23,7 +23,14 @@ async function runFruitCase(
   opts: { sample: RegExp; clips: boolean; orientation: RegExp; cell: string | RegExp; roles?: string; announce?: string },
 ) {
   await fieldset(page, 'Sample strip').getByLabel(opts.sample).check()
-  if (opts.clips) await page.getByLabel(/both meter clips attached/i).check()
+  const clipsBox = page.getByLabel(/both meter clips attached/i)
+  if (opts.clips) {
+    await clipsBox.check()
+  } else {
+    // An explicit "clips released" (false), not merely unset: check then uncheck.
+    await clipsBox.check()
+    await clipsBox.uncheck()
+  }
   await fieldset(page, 'Lead arrangement').getByLabel(opts.orientation).check()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('The sample strip', { exact: true }).check()
