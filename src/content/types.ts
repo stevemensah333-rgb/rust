@@ -157,6 +157,12 @@ export type AnodeMetal = 'Mg' | 'Zn' | 'Al'
 export interface SimulationValues {
   /** Flowing-seawater galvanic series, V vs SCE. */
   potentialsV: Record<MetalId, SourcedRange>
+  /**
+   * cKit Experiment 3 guide values: illustrative potential difference (V)
+   * of each sample metal paired with copper in fruit juice. Examples from
+   * the teacher guide, not standard potentials (see simulation.ts).
+   */
+  fruitCellGuideV: Record<'Mg' | 'Al' | 'Zn' | 'Fe' | 'Sn' | 'Pb', SourcedValue>
   /** Pairs whose order sources disagree on. Computed, but never used as prediction questions. */
   unconfirmedPairs: SourcedRule<[MetalId, MetalId]>[]
   voltmeterJitterV: SourcedValue
@@ -264,6 +270,8 @@ export interface ApparatusVariableDef {
 export type ObservationDerivationKind =
   | 'potential-difference'
   | 'galvanic-roles'
+  | 'guide-cell-potential'
+  | 'guide-cell-roles'
   | 'self-corrosion-rate'
   | 'displacement-expectation'
   | 'electrolyte-presence'
@@ -289,7 +297,10 @@ export interface ObservationChannelDef {
 export type PredictionGrading =
   | { kind: 'galvanic-anode'; metalVars: [string, string] }
   | { kind: 'fastest-environment'; metalVar: string }
-  | { kind: 'displacement'; metalVar: string; referenceMetal: MetalId }
+  /** Choice id must equal the guide displacement outcome category for the specimen metal. */
+  | { kind: 'activity-outcome'; metalVar: string }
+  /** The sample strip is the anode (choice 'sample') for guide metals; ungraded for copper/glass samples. */
+  | { kind: 'guide-cell-anode'; sampleVar: string }
   /** Correct when the choice id equals the channel's derived reading value; ungraded when unavailable. */
   | { kind: 'channel-value'; channelId: string }
   | { kind: 'not-graded' }

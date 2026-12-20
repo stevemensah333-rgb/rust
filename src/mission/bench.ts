@@ -7,6 +7,8 @@ export interface BenchState {
   slots: [MetalId | null, MetalId | null]
   clips: [boolean, boolean]
   held: MetalId | null
+  /** Lead colours swapped (red on the left slot, black on the right). Lab presentation only; absent = guide setup. */
+  reversed?: boolean
 }
 
 export type BenchAction =

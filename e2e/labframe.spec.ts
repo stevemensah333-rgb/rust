@@ -12,10 +12,29 @@ const fieldset = (page: import('@playwright/test').Page, legend: string) =>
   page.locator('fieldset.labframe-var').filter({ hasText: legend })
 
 async function setUpExp3(page: import('@playwright/test').Page) {
-  await fieldset(page, 'Left metal').getByLabel(/steel/i).check()
-  await fieldset(page, 'Right metal').getByLabel(/copper/i).check()
-  await fieldset(page, 'Electrolyte').getByLabel(/salt water/i).check()
-  await page.getByLabel(/meter clips connected/i).check()
+  await fieldset(page, 'Sample strip').getByLabel(/steel \(iron\)/i).check()
+  await page.getByLabel(/both meter clips attached/i).check()
+  await fieldset(page, 'Lead arrangement').getByLabel(/guide setup/i).check()
+}
+
+/** One full fruit-cell trial from an empty setup, ending back at an empty setup via Start over. */
+async function runFruitCase(
+  page: import('@playwright/test').Page,
+  opts: { sample: RegExp; clips: boolean; orientation: RegExp; cell: string | RegExp; roles?: string; announce?: string },
+) {
+  await fieldset(page, 'Sample strip').getByLabel(opts.sample).check()
+  if (opts.clips) await page.getByLabel(/both meter clips attached/i).check()
+  await fieldset(page, 'Lead arrangement').getByLabel(opts.orientation).check()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('The sample strip', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(page.getByText(/Completed trial: attempt \d+/)).toBeVisible()
+  await expect(page.getByRole('cell', { name: opts.cell })).toBeVisible()
+  if (opts.roles) await expect(page.getByRole('cell', { name: opts.roles })).toBeVisible()
+  if (opts.announce) await expect(page.locator('.labframe-feedback')).toContainText(opts.announce)
+  await page.getByRole('button', { name: 'Start over' }).click()
+  await page.getByRole('button', { name: 'Yes, continue' }).click()
+  await expect(page.getByText('The bench is empty.')).toBeVisible()
 }
 
 test('empty state: empty bench, still-needed list, and Continue explains why it cannot advance', async ({ page }) => {
@@ -23,7 +42,7 @@ test('empty state: empty bench, still-needed list, and Continue explains why it 
   await page.goto(EXP3)
   await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
   await expect(page.getByText('The bench is empty.')).toBeVisible()
-  await expect(page.locator('.labframe-needed')).toContainText('Still needed: Left metal, Right metal, Electrolyte, Meter clips connected.')
+  await expect(page.locator('.labframe-needed')).toContainText('Still needed: Sample strip, Both meter clips attached, Lead arrangement.')
   await expect(page.getByText('Nothing here yet. After your first trial')).toBeVisible()
 
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
@@ -44,15 +63,16 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   await page.getByRole('button', { name: 'Run trial' }).click()
   await expect(page.locator('.labframe-feedback')).toContainText('Choose a prediction first.')
 
-  await page.getByLabel('The left metal').check()
+  await page.getByLabel('The sample strip', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
-  await expect(page.locator('.labframe-feedback')).toContainText('Trial run.')
-  // Domain readings in the evidence table: Fe/Cu nominal gap 0.325 V, steel is the anode.
+  // The meter change is announced as well as shown: steel against copper reads the guide's +0.550 V.
+  await expect(page.locator('.labframe-feedback')).toContainText('Meter reading: +0.55 volts.')
+  // Domain readings in the evidence table: guide value 0.55 V, steel is the anode.
   await expect(page.getByText(/Evidence from the completed trial/)).toBeVisible()
   await expect(page.getByText(/Completed trial: attempt 1/)).toBeVisible()
-  await expect(page.getByRole('cell', { name: '0.325' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '0.55' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'V', exact: true }).first()).toBeVisible()
-  await expect(page.getByText(/Anode and cathode: steel/)).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'steel' })).toBeVisible()
   // Optional reflection (unscored) can be written during observation.
   await page.getByLabel(/Your reflection/).fill('The steel side surprised me — it gave up electrons.')
   // Evidence notebook (side panel on wide screens) froze the trial.
@@ -75,6 +95,9 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   await expect(page.getByText(/Not correct — try again/)).toBeVisible()
   await page.getByRole('button', { name: /Move “The anode metal gives up electrons” up/ }).click()
   await page.getByRole('button', { name: /Move “Electrons arrive at the cathode” down/ }).click()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  // Final item: the glass control — no complete circuit, so no meaningful reading (not a zero).
+  await page.getByLabel(/No complete circuit — so no meaningful reading/).check()
   await page.getByRole('button', { name: 'Check answer' }).click()
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
   await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
@@ -108,7 +131,7 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
 test('keyboard: radios and buttons work with focus + Space/Enter, no pointer needed', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto(EXP3)
-  const steel = fieldset(page, 'Left metal').getByLabel(/steel/i)
+  const steel = fieldset(page, 'Sample strip').getByLabel(/steel \(iron\)/i)
   await steel.focus()
   await page.keyboard.press('Space')
   await expect(steel).toBeChecked()
@@ -142,7 +165,7 @@ test('mobile: Bench/Notebook tabs switch panels, and a rate reading shows its so
 test('undo removes the last apparatus choice; reset needs confirmation and cancel keeps the session', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto(EXP3)
-  const steel = fieldset(page, 'Left metal').getByLabel(/steel/i)
+  const steel = fieldset(page, 'Sample strip').getByLabel(/steel \(iron\)/i)
   await steel.check()
   await expect(steel).toBeChecked()
   await page.getByRole('button', { name: 'Undo last change' }).click()
@@ -179,8 +202,66 @@ test('qualitative readings show words, not derivation codes', async ({ page }) =
   await page.goto('#/experiment/mr-copper-miss-sulfate')
   await fieldset(page, 'Metal specimen').getByLabel(/steel/i).check()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
-  await page.getByLabel(/Yes — copper will be pushed out/).check()
+  await page.getByLabel(/copper coating forms on the specimen/i).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
   await expect(page.getByRole('cell', { name: /Copper pushed out — copper should coat the specimen/ })).toBeVisible()
   await expect(page.getByText(/displacement-expected/)).toHaveCount(0)
+})
+
+test('fruit cell: each guide sample reads its guide potential against copper, sample as anode', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto(EXP3)
+  const cases: { sample: RegExp; cell: string; roles: string }[] = [
+    { sample: /magnesium/i, cell: '1.8', roles: 'magnesium' },
+    { sample: /aluminium/i, cell: '0.92', roles: 'aluminium' },
+    { sample: /zinc/i, cell: '0.82', roles: 'zinc' },
+    { sample: /steel \(iron\)/i, cell: '0.55', roles: 'steel' },
+    { sample: /^tin$/i, cell: '0.4', roles: 'tin' },
+    { sample: /^lead$/i, cell: '0.28', roles: 'lead' },
+  ]
+  for (const c of cases) {
+    await runFruitCase(page, { ...c, clips: true, orientation: /guide setup/i, announce: 'Meter reading:' })
+  }
+})
+
+test('fruit cell: glass control shows no reading, reversed leads flip the sign, copper reads a true zero, unclipped is disconnected', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto(EXP3)
+
+  // Glass control: unavailable/nonconductive on the potential channel — never a 0 V cell.
+  await runFruitCase(page, {
+    sample: /glass — non-conductive control/i,
+    clips: true,
+    orientation: /guide setup/i,
+    cell: /glass strip does not conduct/i,
+    announce: 'No meter reading. The glass strip does not conduct',
+  })
+
+  // Reversed leads: same guide magnitude, negative sign.
+  await runFruitCase(page, {
+    sample: /magnesium/i,
+    clips: true,
+    orientation: /reversed leads/i,
+    cell: '-1.8',
+    roles: 'magnesium',
+    announce: 'Meter reading: -1.8 volts.',
+  })
+
+  // Copper against copper: a true 0 V reading (0, not "no reading").
+  await runFruitCase(page, {
+    sample: /^copper$/i,
+    clips: true,
+    orientation: /guide setup/i,
+    cell: '0',
+    announce: 'Meter reading: 0 volts.',
+  })
+
+  // Clips released: disconnected — no reading, distinct from the true zero above.
+  await runFruitCase(page, {
+    sample: /magnesium/i,
+    clips: false,
+    orientation: /guide setup/i,
+    cell: /Disconnected — nothing is connected/i,
+    announce: 'No meter reading. Disconnected',
+  })
 })

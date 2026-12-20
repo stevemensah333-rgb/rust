@@ -59,15 +59,68 @@ describe('galvanicBenchFor', () => {
   it('the meter reading is the domain frozen observation — null before the run, never a stand-in zero', () => {
     const def = experimentDefFor('fruit-juice-objective')!
     let s = initialExperimentState(def)
-    s = experimentReducer(s, { type: 'setVariable', id: 'metalA', value: 'Fe' }, def)
-    s = experimentReducer(s, { type: 'setVariable', id: 'metalB', value: 'Cu' }, def)
-    s = experimentReducer(s, { type: 'setVariable', id: 'electrolyte', value: 'seawater' }, def)
-    s = experimentReducer(s, { type: 'setVariable', id: 'meterConnected', value: true }, def)
+    s = experimentReducer(s, { type: 'setVariable', id: 'sampleStrip', value: 'Fe' }, def)
+    s = experimentReducer(s, { type: 'setVariable', id: 'clipsAttached', value: true }, def)
+    s = experimentReducer(s, { type: 'setVariable', id: 'leadOrientation', value: 'guide' }, def)
     expect(galvanicReading(def, s)).toBeNull()
     s = experimentReducer(s, { type: 'next' }, def)
-    s = experimentReducer(s, { type: 'predict', choiceId: 'A' }, def)
+    s = experimentReducer(s, { type: 'predict', choiceId: 'sample' }, def)
     s = experimentReducer(s, { type: 'next' }, def)
     expect(s.phase).toBe('run')
-    expect(galvanicReading(def, s)).toBeGreaterThan(0)
+    // Fe against Cu in the guide fruit cell reads the guide value 0.550 V.
+    expect(galvanicReading(def, s)).toBeCloseTo(0.55, 9)
+  })
+
+  it('the fruit cell maps the sample strip against the fixed copper strip, in one cell', () => {
+    const def = experimentDefFor('fruit-juice-objective')!
+    const m = galvanicBenchFor(def, { sampleStrip: 'Mg', clipsAttached: true, leadOrientation: 'guide' })
+    expect(m?.fruitCell).toBe(true)
+    expect(m?.bench.slots).toEqual(['Mg', 'Cu'])
+    expect(m?.bench.clips).toEqual([true, true])
+    expect(m?.glassLeft).toBe(false)
+    expect(m?.bench.reversed).toBe(false)
+  })
+
+  it('the glass control draws on the left but its reading stays null, never a stand-in zero', () => {
+    const def = experimentDefFor('fruit-juice-objective')!
+    const m = galvanicBenchFor(def, { sampleStrip: 'glass', clipsAttached: true, leadOrientation: 'guide' })
+    expect(m?.glassLeft).toBe(true)
+    expect(m?.bench.slots).toEqual([null, 'Cu'])
+    let s = initialExperimentState(def)
+    for (const a of [
+      { type: 'setVariable', id: 'sampleStrip', value: 'glass' },
+      { type: 'setVariable', id: 'clipsAttached', value: true },
+      { type: 'setVariable', id: 'leadOrientation', value: 'guide' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'sample' },
+      { type: 'next' },
+    ] as const) {
+      s = experimentReducer(s, a, def)
+    }
+    expect(s.phase).toBe('run')
+    expect(galvanicReading(def, s)).toBeNull()
+  })
+
+  it('reversed leads carry through to the bench state', () => {
+    const def = experimentDefFor('fruit-juice-objective')!
+    const m = galvanicBenchFor(def, { sampleStrip: 'Zn', clipsAttached: true, leadOrientation: 'reversed' })
+    expect(m?.bench.reversed).toBe(true)
+    expect(m?.bench.slots).toEqual(['Zn', 'Cu'])
+  })
+
+  it('copper against copper reads a true zero from the domain (0, not null)', () => {
+    const def = experimentDefFor('fruit-juice-objective')!
+    let s = initialExperimentState(def)
+    for (const a of [
+      { type: 'setVariable', id: 'sampleStrip', value: 'Cu' },
+      { type: 'setVariable', id: 'clipsAttached', value: true },
+      { type: 'setVariable', id: 'leadOrientation', value: 'guide' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'sample' },
+      { type: 'next' },
+    ] as const) {
+      s = experimentReducer(s, a, def)
+    }
+    expect(galvanicReading(def, s)).toBe(0)
   })
 })

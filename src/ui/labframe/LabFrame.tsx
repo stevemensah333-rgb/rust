@@ -140,6 +140,24 @@ export function LabFrame({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, profileId])
 
+  // Announce meaningful meter changes (a reading appearing, its sign/value, or
+  // why there is none) once per frozen trial result. The bench drawings are
+  // decoration; the announcement is how the change reaches everyone.
+  const announcedMeter = useRef('')
+  useEffect(() => {
+    const pd = state.observations?.find((o) => o.channelId === 'potential-difference')
+    if (!pd) return
+    const signature = `${state.experimentId}:${state.attempt}:${pd.status}:${pd.status === 'reading' ? String(pd.value) : pd.reason}`
+    if (announcedMeter.current === signature) return
+    announcedMeter.current = signature
+    if (pd.status === 'reading' && typeof pd.value === 'number') {
+      say(t.meterAnnounceReading(`${pd.value > 0 ? '+' : ''}${formatReadingValue(pd.value)}`))
+    } else if (pd.status === 'unavailable') {
+      say(t.meterAnnounceNone(t.unavailable[pd.reason]))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.observations, state.attempt, state.experimentId])
+
   const dispatch = (action: ExperimentAction): boolean => {
     const next = experimentReducer(state, action, def)
     if (next === state) return false
@@ -888,11 +906,20 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
 function BenchStage({ def, state }: { def: ExperimentDefinition; state: ExperimentSessionState }) {
   const mapping = useMemo(() => galvanicBenchFor(def, state.apparatus), [def, state.apparatus])
   const reading = galvanicReading(def, state)
+  const slotLabels = useMemo<readonly [string | null, string | null] | undefined>(() => {
+    if (!mapping?.fruitCell || !mapping.sampleVarId) return undefined
+    const sampleValue = state.apparatus[mapping.sampleVarId]
+    const sampleVar = def.variables.find((v) => v.id === mapping.sampleVarId)
+    const left =
+      sampleValue === undefined ? null : sampleValue === 'glass' ? 'Glass' : sampleVar ? valueLabel(sampleVar, sampleValue) : String(sampleValue)
+    const copperName = strings.bench.metals.Cu
+    return [left, copperName.charAt(0).toUpperCase() + copperName.slice(1)]
+  }, [mapping, def, state.apparatus])
   const empty = def.variables.every((v) => state.apparatus[v.id] === undefined)
   return (
     <section className="labframe-bench" aria-label={t.onTheBench}>
       {mapping ? (
-        <GalvanicBench mapping={mapping} reading={reading} />
+        <GalvanicBench mapping={mapping} reading={reading} slotLabels={slotLabels} />
       ) : (
         <SchematicBench def={def} state={state} />
       )}
@@ -909,9 +936,11 @@ function BenchStage({ def, state }: { def: ExperimentDefinition; state: Experime
 function GalvanicBench({
   mapping,
   reading,
+  slotLabels,
 }: {
   mapping: NonNullable<ReturnType<typeof galvanicBenchFor>>
   reading: number | null
+  slotLabels?: readonly [string | null, string | null]
 }) {
   const [tier, setTier] = useState<QualityTier>(() => loadTier())
   const [webglOk] = useState(probeWebGL2)
@@ -925,7 +954,15 @@ function GalvanicBench({
     setTier(next)
   }
   const decision = presentationFor(tier, { webglAvailable: webglOk, contextLost: failReason === 'context-lost' })
-  const props = { state: mapping.bench, inspectId: null, reading }
+  const props = {
+    state: mapping.bench,
+    inspectId: null,
+    reading,
+    singleCell: mapping.fruitCell,
+    glassLeft: mapping.glassLeft,
+    slotLabels,
+    showTray: !mapping.fruitCell,
+  }
   return (
     <div className="labframe-bench-adapter">
       <QualitySettings tier={tier} onChange={changeTier} highPermitted={tier === 'high' || highPermitted(stats)} />

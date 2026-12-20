@@ -110,6 +110,8 @@ The project brief says a Zn–Cu cell in salt water gives "~0.8–1.0 V". **That
 
 The researchers also quote textbook EMF differences of 1.10 V (Zn–Cu) and 2.71 V (Mg–Cu). These follow from the E° table above (Derived). **Researcher inference:** fruit juice is acidic, so hydrogen evolution becomes a cathodic reaction, which fits lemon-cell voltages being higher than the seawater galvanic-series differences. Classroom aluminium strips are often covered by an oxide film, so their voltage is likely to be lower than predicted and to drift.
 
+**Adopted for Experiment 3 (Fruit Juice Objective):** following the V2 proposal §6, the cKit teacher guide's illustrative fruit-juice potential differences against copper — Mg 1.800 V, Al 0.920 V, Zn 0.820 V, Fe 0.550 V, Sn 0.400 V, Pb 0.280 V — are the experiment's teaching values (`fruitCellGuideV` in `src/content/simulation.ts`, source-labelled as guide examples). They are examples for this cell, not standard potentials or measurements on a real device; the metal order agrees with the ACA galvanic series above, and the magnitudes run higher than the seawater differences, consistent with the acidic-juice inference. The seawater midpoints below still serve the shipyard mission bench, whose numbers remain its own game values.
+
 ### Recommended simulation values (Topic 1)
 
 **Recommendation:** use the **midpoints of the ACA ranges, in V vs SCE**: **Mg -1.615, Zn -1.005, Al (labelled "typical Al alloy") -0.88, carbon steel/iron -0.66, Cu -0.335, Sn -0.315, Pb -0.22** ([ACA](https://www.corrosion.com.au/?p=9907), secondary; the midpoints are a researcher calculation). Label the source in the data file as "ACA, reproducing the flowing-seawater galvanic series; original believed to be LaQue/ASTM G82 Fig. 1".

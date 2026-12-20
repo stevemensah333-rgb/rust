@@ -317,6 +317,10 @@ export function buildLabBench(opts: { screenTexture?: THREE.Texture | null } = {
   const leadR = buildLead(1, jackWorld.right)
   scene.add(leadL.tube, leadL.jaw, leadR.tube, leadR.jaw)
 
+  // Clip snap-in: when a jaw (re)appears it pops from small to full size over ~0.18 s.
+  let sceneClock = 0
+  const clipSnapStart: [number, number] = [-1, -1]
+
   const ring = new THREE.Mesh(ringGeo, mat('ring', C.zinc, { roughness: 0.4, emissive: C.zinc, emissiveIntensity: 0.55 }))
   ring.rotation.x = Math.PI / 2
   ring.position.set(0, 0.35, INSPECT_POS.z)
@@ -352,12 +356,16 @@ export function buildLabBench(opts: { screenTexture?: THREE.Texture | null } = {
     for (const slot of [0, 1] as const) {
       const built = slot === 0 ? leadL : leadR
       const contact = contactFor(state, slot)
+      if (!built.jaw.visible && contact !== 'none') clipSnapStart[slot] = sceneClock
+      if (contact === 'none') clipSnapStart[slot] = -1
       built.tube.visible = contact !== 'none'
       built.jaw.visible = contact !== 'none'
-      built.tube.material = contact === 'valid' ? leadLiveMat() : built.tube.userData.baseMat
+      // Reversed leads (lab fruit cell): this side carries the other side's colour.
+      const baseMat = state.reversed === true ? leadMat(slot === 0 ? 'right' : 'left') : built.tube.userData.baseMat
+      built.tube.material = contact === 'valid' ? leadLiveMat() : baseMat
       built.jaw.traverse((o) => {
         if (o instanceof THREE.Mesh && o.userData.liveTip && contact !== 'none') {
-          o.material = contact === 'valid' ? leadLiveMat() : built.tube.userData.baseMat
+          o.material = contact === 'valid' ? leadLiveMat() : baseMat
         }
       })
       const metal = state.slots[slot]
@@ -376,12 +384,30 @@ export function buildLabBench(opts: { screenTexture?: THREE.Texture | null } = {
   }
 
   function update(dt: number, instant = false): void {
+    sceneClock += Math.max(dt, 0)
     const k = instant ? 1 : 1 - Math.exp(-9 * Math.max(dt, 0))
     for (const [id, group] of items) {
       const t = targets.get(id)
       if (!t) continue
       group.position.lerp(t.pos, k)
       group.quaternion.slerp(t.quat, k)
+    }
+    // Jaw snap-in pop (skipped entirely for reduced-motion/instant updates).
+    for (const [slot, built] of [[0, leadL], [1, leadR]] as const) {
+      const started = clipSnapStart[slot]
+      if (started < 0 || instant) {
+        built.jaw.scale.setScalar(1)
+        clipSnapStart[slot] = -1
+      } else {
+        const t = (sceneClock - started) / 0.18
+        if (t >= 1) {
+          built.jaw.scale.setScalar(1)
+          clipSnapStart[slot] = -1
+        } else {
+          const ease = 1 - (1 - t) * (1 - t)
+          built.jaw.scale.setScalar(0.6 + 0.4 * ease)
+        }
+      }
     }
   }
 

@@ -34,7 +34,6 @@ import type {
 } from '../content/types'
 import { hasElectrolyte, selfCorrosionRate, type Environment } from './environment'
 import { galvanicCouple, isUnconfirmedPair } from './potentials'
-import { nominal } from './values'
 
 export type ApparatusValue = string | number | boolean
 
@@ -48,6 +47,8 @@ export type UnavailableReason =
   | 'below-threshold'
   | 'unconfirmed'
   | 'invalid'
+  /** A non-conductive sample (the glass control): clips may be attached, but no circuit exists. */
+  | 'nonconductive'
 
 export interface ObservationProvenance {
   kind: 'sourced-model' | 'learner-recorded' | 'fixture'
@@ -389,11 +390,33 @@ function deriveSelfCorrosionRate(
   )
 }
 
-/** The displacement expectation for a specimen against copper: 'yes' | 'no' | null when unconfirmed. */
-export function displacementExpectation(metal: MetalId, values: SimulationValues = simulation): 'yes' | 'no' | null {
-  if (metal === 'Cu') return 'no'
-  if (isUnconfirmedPair(metal, 'Cu', values)) return null
-  return nominal(values.potentialsV[metal]) < nominal(values.potentialsV.Cu) ? 'yes' : 'no'
+/** The six sample metals of Experiment 3's guide table (each paired with copper). */
+export const GUIDE_CELL_METALS: readonly ('Mg' | 'Al' | 'Zn' | 'Fe' | 'Sn' | 'Pb')[] = ['Mg', 'Al', 'Zn', 'Fe', 'Sn', 'Pb']
+
+const isGuideCellMetal = (v: string): v is 'Mg' | 'Al' | 'Zn' | 'Fe' | 'Sn' | 'Pb' =>
+  (GUIDE_CELL_METALS as readonly string[]).includes(v)
+
+/**
+ * Experiment 2's guide expectation for a specimen in copper sulfate,
+ * categorised for prediction grading: the teacher guide's example
+ * observations (proposal §6) — Mg/Zn/Fe form a copper deposit, Al reacts
+ * after its oxide-film delay (deposit eventually), Sn shows only a slow
+ * subtle change, Pb little visible change. This is the classroom activity
+ * series for copper sulfate, NOT the marine galvanic series.
+ */
+export function guideDisplacementOutcome(metal: MetalId): 'deposit' | 'slow' | 'nothing' {
+  switch (metal) {
+    case 'Mg':
+    case 'Al':
+    case 'Zn':
+    case 'Fe':
+      return 'deposit'
+    case 'Sn':
+      return 'slow'
+    case 'Pb':
+    case 'Cu':
+      return 'nothing'
+  }
 }
 
 function deriveDisplacement(
@@ -402,13 +425,67 @@ function deriveDisplacement(
   channel: ObservationChannelDef,
   values: SimulationValues,
 ): Observation {
+  void values
   const r = readsOf(def, apparatus, channel)
   const metal = r.metals[0] ?? null
   if (!metal) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
-  const provenance = sourcedProvenance([values.potentialsV[metal], values.potentialsV.Cu])
-  if (metal === 'Cu') return reading(channel, 'no-displacement', provenance)
-  if (isUnconfirmedPair(metal, 'Cu', values)) return unavailable(channel, 'unconfirmed', provenance)
-  return reading(channel, displacementExpectation(metal, values) === 'yes' ? 'displacement-expected' : 'no-displacement-expected', provenance)
+  const provenance = channelProvenance(channel)
+  switch (metal) {
+    case 'Al':
+      return reading(channel, 'delayed-displacement-expected', provenance)
+    case 'Sn':
+      return reading(channel, 'slow-change-expected', provenance)
+    case 'Pb':
+      return reading(channel, 'little-change-expected', provenance)
+    case 'Cu':
+      return reading(channel, 'no-displacement', provenance)
+    default:
+      return reading(channel, 'displacement-expected', provenance)
+  }
+}
+
+/**
+ * Experiment 3's signed guide potential: the sample strip's guide value
+ * against the fixed copper strip. The guide lead arrangement (black on the
+ * sample, red on copper) reads positive; reversed leads read negative.
+ * The copper sample (identical-metal extension) reads a true 0; the glass
+ * control is nonconductive — no meaningful reading, distinct from both a
+ * disconnected meter and a true zero.
+ */
+function deriveGuideCellPotential(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+): Observation {
+  const r = readsOf(def, apparatus, channel)
+  const [sample, orientation] = r.options
+  if (!sample || !orientation) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  if (r.connected !== true) return unavailable(channel, 'disconnected', channelProvenance(channel))
+  if (sample === 'glass') return unavailable(channel, 'nonconductive', channelProvenance(channel))
+  if (sample === 'Cu') return reading(channel, 0, channelProvenance(channel), { range: [0, 0] })
+  if (!isGuideCellMetal(sample)) return unavailable(channel, 'invalid', channelProvenance(channel))
+  if (orientation !== 'guide' && orientation !== 'reversed') return unavailable(channel, 'invalid', channelProvenance(channel))
+  const guide = values.fruitCellGuideV[sample]
+  return reading(channel, orientation === 'reversed' ? -guide.value : guide.value, sourcedProvenance([guide]))
+}
+
+/** Experiment 3's roles: every guide sample is the anode against copper; glass/Cu have no anode to name. */
+function deriveGuideCellRoles(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+): Observation {
+  void values
+  const r = readsOf(def, apparatus, channel)
+  const sample = r.options[0] ?? null
+  if (!sample) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  if (r.connected !== true) return unavailable(channel, 'disconnected', channelProvenance(channel))
+  if (sample === 'glass') return unavailable(channel, 'nonconductive', channelProvenance(channel))
+  if (sample === 'Cu') return unavailable(channel, 'below-threshold', channelProvenance(channel))
+  if (!isGuideCellMetal(sample)) return unavailable(channel, 'invalid', channelProvenance(channel))
+  return reading(channel, sample, channelProvenance(channel), { anode: sample, cathode: 'Cu' })
 }
 
 function deriveElectrolytePresence(
@@ -489,6 +566,10 @@ export function deriveChannel(
   switch (channel.derivation) {
     case 'potential-difference':
       return derivePotentialDifference(def, apparatus, channel, values)
+    case 'guide-cell-potential':
+      return deriveGuideCellPotential(def, apparatus, channel, values)
+    case 'guide-cell-roles':
+      return deriveGuideCellRoles(def, apparatus, channel, values)
     case 'galvanic-roles':
       return deriveGalvanicRoles(def, apparatus, channel, values)
     case 'self-corrosion-rate':
@@ -564,12 +645,18 @@ function gradeByRule(
       if (fastest.length !== 1) return 'ungraded'
       return choiceId === fastest[0]!.id ? 'right' : 'wrong'
     }
-    case 'displacement': {
+    case 'activity-outcome': {
       const metal = metalVarValue(def, apparatus, grading.metalVar)
       if (!metal) return 'ungraded'
-      const expected = displacementExpectation(metal, values)
-      if (expected === null) return 'ungraded'
-      return choiceId === expected ? 'right' : 'wrong'
+      return choiceId === guideDisplacementOutcome(metal) ? 'right' : 'wrong'
+    }
+    case 'guide-cell-anode': {
+      void values
+      const sample = apparatus[grading.sampleVar]
+      if (typeof sample !== 'string' || !isGuideCellMetal(sample)) return 'ungraded'
+      if (choiceId === 'sample') return 'right'
+      if (choiceId === 'copper') return 'wrong'
+      return 'ungraded'
     }
     case 'channel-value': {
       const channel = def.channels.find((c) => c.id === grading.channelId)
@@ -909,7 +996,8 @@ function validObservation(o: unknown, def: ExperimentDefinition): o is Observati
       o.reason === 'no-electrolyte' ||
       o.reason === 'below-threshold' ||
       o.reason === 'unconfirmed' ||
-      o.reason === 'invalid'
+      o.reason === 'invalid' ||
+      o.reason === 'nonconductive'
     )
   }
   return false
@@ -1108,16 +1196,18 @@ function repairState(state: Obj, def: ExperimentDefinition): Obj {
     out.explainFirstTry = firstTry.slice(0, def.explanation.length)
   }
   if (Array.isArray(out.explainAttempts)) {
-    out.explainAttempts = out.explainAttempts.filter(
-      (a) =>
-        isObj(a) &&
-        isStr(a.itemId) &&
-        def.explanation.some((item) => item.id === a.itemId) &&
+    out.explainAttempts = out.explainAttempts.filter((a) => {
+      if (!isObj(a) || !isStr(a.itemId)) return false
+      const item = def.explanation.find((candidate) => candidate.id === a.itemId)
+      return (
+        item !== undefined &&
         Array.isArray(a.answer) &&
         a.answer.every(isStr) &&
+        a.answer.every((id) => item.choices.some((c) => c.id === id)) &&
         typeof a.correct === 'boolean' &&
-        isStr(a.feedback),
-    )
+        isStr(a.feedback)
+      )
+    })
   }
   const lastFeedback: unknown = out.lastFeedback
   if (

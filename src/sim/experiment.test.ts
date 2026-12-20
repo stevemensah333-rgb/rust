@@ -12,8 +12,8 @@ import {
   completionSummary,
   deriveAllObservations,
   deriveChannel,
-  displacementExpectation,
   experimentReducer,
+  guideDisplacementOutcome,
   fromSessionCheckpoint,
   initialExperimentState,
   toSessionCheckpoint,
@@ -23,7 +23,7 @@ import {
   type Observation,
 } from './experiment'
 import { selfCorrosionRate } from './environment'
-import { galvanicCouple } from './potentials'
+
 
 const FIXTURE_SOURCE = 'FIXTURE: synthetic definition for domain tests only — not sourced science, not a measurement.'
 const fixtureDef: ExperimentDefinition = {
@@ -83,21 +83,15 @@ const setVars = (entries: [string, ApparatusValue][]) =>
 
 const exp3 = defOf('fruit-juice-objective')
 const exp3Apparatus = (over: Record<string, ApparatusValue> = {}) => ({
-  metalA: 'Fe',
-  metalB: 'Cu',
-  electrolyte: 'seawater',
-  meterConnected: true,
+  sampleStrip: 'Fe',
+  clipsAttached: true,
+  leadOrientation: 'guide',
   ...over,
 })
 
 describe('apparatus validity', () => {
   it('reports every required variable that is missing, in definition order', () => {
-    expect(apparatusStatus(exp3, {}).problems).toEqual([
-      'missing:metalA',
-      'missing:metalB',
-      'missing:electrolyte',
-      'missing:meterConnected',
-    ])
+    expect(apparatusStatus(exp3, {}).problems).toEqual(['missing:sampleStrip', 'missing:clipsAttached', 'missing:leadOrientation'])
   })
 
   it('is ready once all required variables are set validly', () => {
@@ -108,10 +102,10 @@ describe('apparatus validity', () => {
     const s0 = initialExperimentState(exp3)
     for (const a of [
       { type: 'setVariable', id: 'nope', value: 'Fe' },
-      { type: 'setVariable', id: 'metalA', value: 'Unobtainium' },
+      { type: 'setVariable', id: 'sampleStrip', value: 'Unobtainium' },
       { type: 'setVariable', id: 'temperatureC', value: 40 },
       { type: 'setVariable', id: 'temperatureC', value: Number.NaN },
-      { type: 'setVariable', id: 'meterConnected', value: 'yes' },
+      { type: 'setVariable', id: 'clipsAttached', value: 'yes' },
     ] as ExperimentAction[]) {
       expect(experimentReducer(s0, a, exp3)).toBe(s0)
     }
@@ -132,62 +126,106 @@ describe('apparatus validity', () => {
   })
 })
 
-describe('potential difference: disconnected is not zero, and zero is a real reading', () => {
+describe('Exp 3 fruit cell: guide values, glass control, lead reversal (H5/H6)', () => {
   const pd = (apparatus: Record<string, ApparatusValue>) => deriveChannel(exp3, apparatus, channelOf(exp3, 'potential-difference'))
   const roles = (apparatus: Record<string, ApparatusValue>) => deriveChannel(exp3, apparatus, channelOf(exp3, 'galvanic-roles'))
 
-  it('a disconnected meter is unavailable/disconnected, never a 0 V reading', () => {
-    const o = pd(exp3Apparatus({ meterConnected: false }))
+  it('each guide sample metal against copper reads its guide-textbook potential difference', () => {
+    for (const [metal, v] of [
+      ['Mg', 1.8],
+      ['Al', 0.92],
+      ['Zn', 0.82],
+      ['Fe', 0.55],
+      ['Sn', 0.4],
+      ['Pb', 0.28],
+    ] as const) {
+      const o = pd(exp3Apparatus({ sampleStrip: metal }))
+      expect(o.status).toBe('reading')
+      if (o.status === 'reading') {
+        expect(o.value).toBeCloseTo(v, 9)
+        expect(o.unit).toBe('V')
+        expect(o.provenance.placeholder).toBe(false)
+      }
+    }
+    expect(simulation.fruitCellGuideV.Mg.value).toBeCloseTo(1.8, 9)
+    expect(simulation.fruitCellGuideV.Pb.value).toBeCloseTo(0.28, 9)
+  })
+
+  it('reversing the leads flips the sign of the same guide value', () => {
+    const forward = pd(exp3Apparatus())
+    const reversed = pd(exp3Apparatus({ leadOrientation: 'reversed' }))
+    expect(forward.status).toBe('reading')
+    expect(reversed.status).toBe('reading')
+    if (forward.status === 'reading' && reversed.status === 'reading') {
+      expect(forward.value).toBeCloseTo(0.55, 9)
+      expect(reversed.value).toBeCloseTo(-0.55, 9)
+    }
+  })
+
+  it('unclipped leads are unavailable/disconnected, never a 0 V reading', () => {
+    const o = pd(exp3Apparatus({ clipsAttached: false }))
     expect(o.status).toBe('unavailable')
     expect(o.status === 'unavailable' && o.reason).toBe('disconnected')
   })
 
-  it('the same metal both sides is a true 0 V reading with a [0, 0] source range', () => {
-    const o = pd(exp3Apparatus({ metalA: 'Fe', metalB: 'Fe' }))
+  it('copper against copper is a true 0.000 V reading, with below-threshold roles', () => {
+    const o = pd(exp3Apparatus({ sampleStrip: 'Cu' }))
     expect(o.status).toBe('reading')
     if (o.status === 'reading') {
       expect(o.value).toBe(0)
       expect(o.range).toEqual([0, 0])
     }
-    const r = roles(exp3Apparatus({ metalA: 'Fe', metalB: 'Fe' }))
+    const r = roles(exp3Apparatus({ sampleStrip: 'Cu' }))
     expect(r.status === 'unavailable' && r.reason).toBe('below-threshold')
   })
 
-  it('a connected Fe/Cu pair reads the sourced nominal gap and range, with series provenance', () => {
-    const couple = galvanicCouple('Fe', 'Cu')
-    const o = pd(exp3Apparatus())
-    expect(o.status).toBe('reading')
-    if (o.status === 'reading') {
-      expect(o.value).toBe(couple.nominalV)
-      expect(o.range).toEqual(couple.rangeV)
-      expect(o.unit).toBe('V')
-      expect(o.provenance.source).toContain('ACA')
-      expect(o.provenance.placeholder).toBe(false)
-    }
-    const r = roles(exp3Apparatus())
-    expect(r.status === 'reading' && r.anode).toBe('Fe')
+  it('the glass control strip completes no circuit: nonconductive on both channels, never a zero reading', () => {
+    const d = pd(exp3Apparatus({ sampleStrip: 'glass' }))
+    expect(d.status === 'unavailable' && d.reason).toBe('nonconductive')
+    const r = roles(exp3Apparatus({ sampleStrip: 'glass' }))
+    expect(r.status === 'unavailable' && r.reason).toBe('nonconductive')
+  })
+
+  it('guide roles: the sample is the anode, copper the cathode, either lead way', () => {
+    const r = roles(exp3Apparatus({ sampleStrip: 'Zn' }))
+    expect(r.status === 'reading' && r.anode).toBe('Zn')
     expect(r.status === 'reading' && r.cathode).toBe('Cu')
+    const rr = roles(exp3Apparatus({ sampleStrip: 'Zn', leadOrientation: 'reversed' }))
+    expect(rr.status === 'reading' && rr.anode).toBe('Zn')
+    expect(rr.status === 'reading' && rr.cathode).toBe('Cu')
   })
 
-  it('a disputed pair is unconfirmed on BOTH channels — no precise-looking voltage, no named anode', () => {
-    const app = exp3Apparatus({ metalA: 'Sn', metalB: 'Cu' })
-    const d = pd(app)
-    expect(d.status === 'unavailable' && d.reason).toBe('unconfirmed')
-    const r = roles(app)
-    expect(r.status === 'unavailable' && r.reason).toBe('unconfirmed')
-  })
-
-  it('missing metal is missing-apparatus; a non-conducting electrolyte is no-electrolyte', () => {
-    expect(pd(exp3Apparatus({ metalB: undefined as unknown as ApparatusValue })).status).toBe('unavailable')
-    const dry = pd({ metalA: 'Fe', metalB: 'Cu', electrolyte: 'dryAir', meterConnected: true })
-    expect(dry.status === 'unavailable' && dry.reason).toBe('no-electrolyte')
-  })
-
-  it('derivations are deterministic: same apparatus, same observation, twice', () => {
-    const app = exp3Apparatus({ metalA: 'Zn' })
+  it('missing sample is missing-apparatus; derivations are deterministic', () => {
+    expect(pd(exp3Apparatus({ sampleStrip: undefined as unknown as ApparatusValue })).status).toBe('unavailable')
+    const app = exp3Apparatus({ sampleStrip: 'Zn' })
     expect(deriveChannel(exp3, app, channelOf(exp3, 'potential-difference'))).toEqual(
       deriveChannel(exp3, app, channelOf(exp3, 'potential-difference')),
     )
+  })
+})
+
+describe('Exp 2 activity series (H5): guide outcomes, Al delayed, Sn/Pb observations', () => {
+  it('the guide activity order maps to displacement outcomes', () => {
+    expect(guideDisplacementOutcome('Mg')).toBe('deposit')
+    expect(guideDisplacementOutcome('Al')).toBe('deposit')
+    expect(guideDisplacementOutcome('Zn')).toBe('deposit')
+    expect(guideDisplacementOutcome('Fe')).toBe('deposit')
+    expect(guideDisplacementOutcome('Sn')).toBe('slow')
+    expect(guideDisplacementOutcome('Pb')).toBe('nothing')
+    expect(guideDisplacementOutcome('Cu')).toBe('nothing')
+  })
+
+  it('channel values carry the guide observations (Al delayed, Sn slow, Pb little)', () => {
+    const channel = channelOf(defOf('mr-copper-miss-sulfate'), 'displacement')
+    const valueAt = (metal: string) => {
+      const o = deriveChannel(defOf('mr-copper-miss-sulfate'), { specimenMetal: metal }, channel)
+      return o.status === 'reading' ? o.value : undefined
+    }
+    expect(valueAt('Mg')).toBe('displacement-expected')
+    expect(valueAt('Al')).toBe('delayed-displacement-expected')
+    expect(valueAt('Sn')).toBe('slow-change-expected')
+    expect(valueAt('Pb')).toBe('little-change-expected')
+    expect(valueAt('Cu')).toBe('no-displacement')
   })
 })
 
@@ -220,9 +258,9 @@ describe('other experiments derivations (sourced or honestly qualitative)', () =
     }
     expect(value('Zn')).toBe('displacement-expected')
     expect(value('Cu')).toBe('no-displacement')
-    expect(value('Sn')).toBe('unconfirmed')
-    expect(displacementExpectation('Pb')).toBeNull()
-    expect(displacementExpectation('Fe')).toBe('yes')
+    expect(value('Sn')).toBe('slow-change-expected')
+    expect(value('Pb')).toBe('little-change-expected')
+    expect(guideDisplacementOutcome('Fe')).toBe('deposit')
   })
 
   it('poly-coat barrier is qualitative: intact shields, scratched in electrolyte exposes, dry air has no electrolyte', () => {
@@ -358,19 +396,44 @@ describe('session state transitions (fixture definition)', () => {
 })
 
 describe('prediction grading at trial time', () => {
-  it('a disputed pair grades ungraded, never right or wrong', () => {
+  it('a glass or copper-copper sample grades ungraded, never right or wrong', () => {
     const s = run(exp3, [
       ...setVars([
-        ['metalA', 'Sn'],
-        ['metalB', 'Cu'],
-        ['electrolyte', 'freshWater'],
-        ['meterConnected', true],
+        ['sampleStrip', 'glass'],
+        ['clipsAttached', true],
+        ['leadOrientation', 'guide'],
       ]),
       { type: 'next' },
-      { type: 'predict', choiceId: 'A' },
+      { type: 'predict', choiceId: 'sample' },
       { type: 'next' },
     ])
     expect(s.prediction?.grade).toBe('ungraded')
+    const cu = run(exp3, [
+      ...setVars([
+        ['sampleStrip', 'Cu'],
+        ['clipsAttached', true],
+        ['leadOrientation', 'guide'],
+      ]),
+      { type: 'next' },
+      { type: 'predict', choiceId: 'sample' },
+      { type: 'next' },
+    ])
+    expect(cu.prediction?.grade).toBe('ungraded')
+  })
+
+  it('the guide-anode prediction grades by the sample strip role', () => {
+    const setup = [
+      ...setVars([
+        ['sampleStrip', 'Mg'],
+        ['clipsAttached', true],
+        ['leadOrientation', 'guide'],
+      ]),
+      { type: 'next' },
+    ] as ExperimentAction[]
+    const right = run(exp3, [...setup, { type: 'predict', choiceId: 'sample' }, { type: 'next' }])
+    expect(right.prediction?.grade).toBe('right')
+    const wrong = run(exp3, [...setup, { type: 'predict', choiceId: 'copper' }, { type: 'next' }])
+    expect(wrong.prediction?.grade).toBe('wrong')
   })
 
   it('fastest-environment grading follows the sourced rates', () => {
