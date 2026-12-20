@@ -167,7 +167,7 @@ export type ExperimentAction =
   | { type: 'answerExplain'; answer: string[] }
   /** Sets the open reflection text (max 1000 characters; unscored). */
   | { type: 'setReflection'; text: string }
-  /** New attempt: apparatus resets, evidence trail and first-try records are kept. */
+  /** New attempt: apparatus resets; evidence trail and the full explanation-attempt history are kept, while first-try tracking and the explanation stage restart for this attempt. */
   | { type: 'retry' }
   /** Fresh session, records included (for example after a damaged save). */
   | { type: 'restart' }
@@ -330,8 +330,14 @@ function derivePotentialDifference(
     }
   }
   if (r.connected !== true) return unavailable(channel, 'disconnected', channelProvenance(channel))
+  const provenance = sourcedProvenance([values.potentialsV[a], values.potentialsV[b]])
+  // Same honesty gates as the roles channel: sources disagreeing on the order,
+  // or a gap under the 50 mV threshold, mean the model will not present a
+  // precise-looking voltage. A true 0 (same metal both sides) stays a reading.
+  if (isUnconfirmedPair(a, b, values)) return unavailable(channel, 'unconfirmed', provenance)
   const couple = galvanicCouple(a, b, values)
-  return reading(channel, couple.nominalV, sourcedProvenance([values.potentialsV[a], values.potentialsV[b]]), {
+  if (a !== b && couple.anode === null) return unavailable(channel, 'below-threshold', provenance)
+  return reading(channel, couple.nominalV, provenance, {
     range: couple.rangeV,
   })
 }
@@ -721,14 +727,31 @@ export function experimentReducer(
       if (state.phase !== 'setup') return state
       const varDef = variableDef(def, action.id)
       if (!varDef) return state
+      // Changing (or clearing) a governing variable cascades: dependents that
+      // `requires` it are cleared rather than left set-but-inapplicable, which
+      // would strand the setup with no way forward.
+      const cascade = (apparatus: Record<string, ApparatusValue>): Record<string, ApparatusValue> => {
+        const next = { ...apparatus }
+        let changed = true
+        while (changed) {
+          changed = false
+          for (const v of def.variables) {
+            if (v.requires && next[v.requires.varId] !== v.requires.equals && v.id in next) {
+              delete next[v.id]
+              changed = true
+            }
+          }
+        }
+        return next
+      }
       if (action.value === null) {
         if (!(action.id in state.apparatus)) return state
         const apparatus = { ...state.apparatus }
         delete apparatus[action.id]
-        return { ...state, apparatus }
+        return { ...state, apparatus: cascade(apparatus) }
       }
       if (!validValue(varDef, action.value)) return state
-      return { ...state, apparatus: { ...state.apparatus, [action.id]: action.value } }
+      return { ...state, apparatus: cascade({ ...state.apparatus, [action.id]: action.value }) }
     }
     case 'setSimulatedMinutes': {
       if (state.phase !== 'setup') return state
@@ -778,6 +801,8 @@ export function experimentReducer(
         prediction: null,
         observations: null,
         explainIndex: 0,
+        explainDone: def.explanation.length === 0,
+        explainFirstTry: def.explanation.map(() => true),
         lastFeedback: null,
         hint: null,
       }
@@ -1037,6 +1062,83 @@ function fillSimulatedMinutes(state: Obj): Obj {
   }
 }
 
+/**
+ * Repairs content drift between the def a session was saved against and the
+ * current def (items added/removed, choices renamed, variables dropped):
+ * entries that no longer exist in the def are dropped or defaulted so the
+ * learner's session survives a content update, instead of loading as
+ * damaged and being wiped. Structural corruption (wrong types, broken
+ * cross-field invariants) is NOT repaired here — validState still rejects it.
+ */
+function repairState(state: Obj, def: ExperimentDefinition): Obj {
+  const out: Obj = { ...state }
+  if (isObj(out.apparatus)) {
+    const apparatus: Record<string, unknown> = {}
+    for (const [id, value] of Object.entries(out.apparatus)) {
+      const varDef = variableDef(def, id)
+      if (varDef && validValue(varDef, value)) apparatus[id] = value
+    }
+    out.apparatus = apparatus
+  }
+  if (out.prediction !== null && out.prediction !== undefined && !validPredictionRecord(out.prediction, def)) {
+    out.prediction = null
+  }
+  if (Array.isArray(out.predictionHistory)) {
+    out.predictionHistory = out.predictionHistory.filter((rec) => validPredictionRecord(rec, def))
+  }
+  if (Array.isArray(out.observations)) {
+    out.observations = out.observations.filter((o) => validObservation(o, def))
+  }
+  if (Array.isArray(out.learnerObservations)) {
+    out.learnerObservations = out.learnerObservations.filter(
+      (o) =>
+        isObj(o) &&
+        isStr(o.channelId) &&
+        def.channels.some((c) => c.id === o.channelId && c.derivation === 'learner-recorded') &&
+        isNum(o.attempt) &&
+        o.attempt >= 1 &&
+        isStr(o.text) &&
+        (o.value === null || isNum(o.value)) &&
+        isStr(o.unit),
+    )
+  }
+  if (Array.isArray(out.explainFirstTry) && out.explainFirstTry.every((b) => typeof b === 'boolean')) {
+    const firstTry = [...(out.explainFirstTry as boolean[])]
+    while (firstTry.length < def.explanation.length) firstTry.push(true)
+    out.explainFirstTry = firstTry.slice(0, def.explanation.length)
+  }
+  if (Array.isArray(out.explainAttempts)) {
+    out.explainAttempts = out.explainAttempts.filter(
+      (a) =>
+        isObj(a) &&
+        isStr(a.itemId) &&
+        def.explanation.some((item) => item.id === a.itemId) &&
+        Array.isArray(a.answer) &&
+        a.answer.every(isStr) &&
+        typeof a.correct === 'boolean' &&
+        isStr(a.feedback),
+    )
+  }
+  const lastFeedback: unknown = out.lastFeedback
+  if (
+    isObj(lastFeedback) &&
+    !(isStr(lastFeedback.itemId) && def.explanation.some((item) => item.id === (lastFeedback as { itemId: string }).itemId))
+  ) {
+    out.lastFeedback = null
+  }
+  if (isNum(out.explainIndex) && Number.isInteger(out.explainIndex) && out.explainIndex >= 0) {
+    out.explainIndex = Math.min(out.explainIndex, Math.max(0, def.explanation.length - 1))
+  }
+  if (Array.isArray(out.checkpoints)) {
+    out.checkpoints = out.checkpoints.map((c) =>
+      isObj(c) && Array.isArray(c.observations)
+        ? { ...c, observations: c.observations.filter((o) => validSummary(o, def)) }
+        : c,
+    )
+  }
+  return out
+}
+
 /** The saved session state, migrated to the current version, or null when missing/damaged/from another experiment. */
 export function fromSessionCheckpoint(raw: unknown, def: ExperimentDefinition): ExperimentSessionState | null {
   if (!isObj(raw) || !isObj(raw.state) || raw.experimentId !== def.experimentId) return null
@@ -1054,6 +1156,7 @@ export function fromSessionCheckpoint(raw: unknown, def: ExperimentDefinition): 
   } else {
     return null
   }
-  if (!validState(state, def)) return null
-  return state as unknown as ExperimentSessionState
+  const repaired = repairState(state, def)
+  if (!validState(repaired, def)) return null
+  return repaired as unknown as ExperimentSessionState
 }

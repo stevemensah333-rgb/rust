@@ -142,6 +142,23 @@ export const strings = {
     evidenceSource: 'Source',
     evidenceTrialLabel: (n: number) => `Completed trial: attempt ${n}`,
     qualitativeNote: 'Qualitative observation — described in words, not measured with a number.',
+    // Display labels for the qualitative values the domain derivations emit.
+    // Every string value a derivation can produce must appear here (tested).
+    observationValues: {
+      'displacement-expected': 'Copper pushed out — copper should coat the specimen',
+      'no-displacement-expected': 'No copper pushed out',
+      'no-displacement': 'No copper pushed out',
+      present: 'Present',
+      absent: 'Absent',
+      'barrier-intact': 'Intact layer — the environment cannot reach the metal',
+      'metal-exposed': 'Breach — the environment can reach the metal',
+      'no-barrier': 'No coating — the metal is exposed',
+      'reversal-expected': 'Tarnish should reverse (the silver brightens)',
+      'no-reversal-expected': 'Tarnish should stay',
+      'deposition-expected': 'Coating should form on the penny',
+      'deposition-at-electrode-expected': 'Coating will form on the other electrode instead',
+      'no-deposition-expected': 'No coating should form',
+    },
     compareTitle: 'Compare your observations',
     compareEmpty: 'Record an observation on this and another attempt to compare them here.',
     compareAttempt: 'Attempt',

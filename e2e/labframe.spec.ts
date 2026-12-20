@@ -74,11 +74,32 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   await expect(page.getByText(/Not quite — electrons start at the anode/)).toBeVisible()
   await expect(page.getByText(/Not correct — try again/)).toBeVisible()
   await page.getByRole('button', { name: /Move “The anode metal gives up electrons” up/ }).click()
-  await page.getByRole('button', { name: /Move “Electrons travel through the wire” down/ }).click()
+  await page.getByRole('button', { name: /Move “Electrons arrive at the cathode” down/ }).click()
   await page.getByRole('button', { name: 'Check answer' }).click()
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
   await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
   await expect(page.getByText('Simulated time on the final attempt: 1 hour')).toBeVisible()
+
+  // Autosave is queued async; reload only once the completion checkpoint is
+  // durably stored, or the reload can race the write and lose the session.
+  await expect.poll(async () =>
+    page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open('rust-coast')
+        open.onsuccess = () => resolve(open.result)
+        open.onerror = () => reject(open.error)
+      })
+      try {
+        return await new Promise<string | null>((resolve, reject) => {
+          const req = db.transaction('meta', 'readonly').objectStore('meta').get('experimentSession:explore:fruit-juice-objective')
+          req.onsuccess = () => resolve((req.result as { value?: { state?: { phase?: string } } } | undefined)?.value?.state?.phase ?? null)
+          req.onerror = () => reject(req.error)
+        })
+      } finally {
+        db.close()
+      }
+    }),
+  ).toBe('complete')
 
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
@@ -114,7 +135,8 @@ test('mobile: Bench/Notebook tabs switch panels, and a rate reading shows its so
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('Splash zone', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
-  await expect(page.getByText(/42\.5 µm\/y/)).toBeVisible()
+  await expect(page.getByRole('cell', { name: '42.5' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'µm/y' }).first()).toBeVisible()
 })
 
 test('undo removes the last apparatus choice; reset needs confirmation and cancel keeps the session', async ({ page }) => {
@@ -129,12 +151,36 @@ test('undo removes the last apparatus choice; reset needs confirmation and cance
   await steel.check()
   await page.getByRole('button', { name: 'Start over' }).click()
   await expect(page.getByRole('heading', { name: 'Start this experiment over?' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Keep my session' })).toBeFocused()
-  await page.getByRole('button', { name: 'Keep my session' }).click()
+  await expect(page.getByRole('button', { name: 'Keep working' })).toBeFocused()
+  await page.getByRole('button', { name: 'Keep working' }).click()
   await expect(steel).toBeChecked()
 
   await page.getByRole('button', { name: 'Start over' }).click()
   await page.getByRole('button', { name: 'Yes, continue' }).click()
   await expect(steel).not.toBeChecked()
   await expect(page.getByText('The bench is empty.')).toBeVisible()
+})
+
+test('poly-coat: changing the coating clears the condition instead of deadlocking setup', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/poly-coat')
+  await fieldset(page, 'Coating').getByLabel(/polymer coat/i).check()
+  await fieldset(page, 'Coating condition').getByLabel(/scratched coat/i).check()
+  await fieldset(page, 'Environment').getByLabel(/salt water/i).check()
+  // Switch the governing variable off: the dependent condition must cascade-clear.
+  await fieldset(page, 'Coating').getByLabel(/no coating/i).check()
+  await expect(fieldset(page, 'Coating condition')).toContainText('applies once Coating is set')
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await expect(page.getByRole('heading', { name: 'Your prediction' })).toBeVisible()
+})
+
+test('qualitative readings show words, not derivation codes', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await fieldset(page, 'Metal specimen').getByLabel(/steel/i).check()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel(/Yes — copper will be pushed out/).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(page.getByRole('cell', { name: /Copper pushed out — copper should coat the specimen/ })).toBeVisible()
+  await expect(page.getByText(/displacement-expected/)).toHaveCount(0)
 })

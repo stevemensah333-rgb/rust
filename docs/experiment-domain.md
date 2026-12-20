@@ -153,9 +153,12 @@ and not a physical measurement.
   options; the sourced galvanic gap does not depend on electrolyte choice
   in this model. Peroxide conditions (Experiment 1's original procedure)
   and warm-electrolyte effects (Experiment 5) are not modelled quantitatively.
-- Environment rates are the carbon-steel ladder applied to every metal —
-  the modelling assumption already recorded in `simulation.ts` — and
-  long-term µm/year rates, not lesson-timescale observations.
+- Environment rates are carbon-steel measurements. Experiment 1’s specimen
+  is fixed to iron/steel (the guide’s steel wool) so its readings are sourced;
+  other metals have no sourced dry-air rate in this repo and none is invented
+  for them. Rates are long-term µm/year values, not lesson-timescale
+  observations. The engine’s steel-ladder factor remains a recorded modelling
+  assumption wherever else it is applied (see `simulation.ts`).
 
 ## Evidence tables, formative assessment, and teacher results (checkpoint v4)
 
@@ -179,6 +182,11 @@ and not a physical measurement.
   can write from the run stage onward. It is carried, not graded.
 - **Checkpoint v4** adds `explainAttempts`, `lastFeedback`, and `reflection`;
   v1–v3 checkpoints migrate with empty defaults and are validated before use.
+  On load, content drift is repaired rather than treated as damage: entries
+  for items/variables/choices that no longer exist in the current def are
+  dropped or defaulted, while structural corruption still loads as damaged.
+  Retry restarts explanation and first-try tracking for the new attempt (the
+  full attempt history and evidence trail are kept).
 - **Teacher results are additive v1:** result files may carry an
   `experiments` section (completion, prediction grade, explanation attempt
   count, reflection) alongside the unchanged missions contract. Older files
