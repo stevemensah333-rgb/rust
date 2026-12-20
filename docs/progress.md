@@ -1047,3 +1047,27 @@ within budgets — `dist/` 3480.0 KB / 5120 KB, `dist-single/rust-coast.html`
 50627078930 failed twice on the new journey's UI assumptions (retry-confirm
 label is 'Yes, continue'; the Notebook tab exists only in the mobile
 layout), fixed in `3fd4837` and `eb06b9e`; run 50631544902 passes.
+
+## 2026-12-20 — Exp1 virtual bench: recorded-evidence steel-wool vessels (PR #31)
+
+The schematic tiles for Corrosion Exposure are replaced by a comparative
+bench of four identical labelled vessels (same stylized wool sample),
+driven only by recorded domain evidence. `steelWoolView.ts` attributes
+each checkpoint to the liquid actually run via its unique early-look
+code — separating water from salt water at the later look, where both
+read "Visible rust" — and maps codes to presentation traits: low-cost
+rust mask, murk with particles, bubbles (peroxide+salt early only),
+darkened/disintegrated subset strands (peroxide+salt later only).
+Peroxide-alone codes are clean by construction (unit-test invariant:
+never rust/darkened/bubbles). An Early/Later toggle (`aria-pressed`)
+switches the recorded look each vessel shows; unrecorded looks draw
+pristine wool and say so. During setup each vessel label wraps the real
+`medium` radio (keyboard arrows, focus ring, 44px targets), replacing
+the setup fieldset for this experiment; later phases render inspection
+figures. The accessible observation list states every liquid's recorded
+looks in the domain's own words — never colour alone. Prediction,
+notebook, explanation and teacher paths unchanged; pure SVG in every
+quality tier/fallback. Gates: typecheck clean; **822 unit tests**;
+build within budgets (dist 3496.0 KB, dist-single 1755.8 KB,
+first-screen 220.4 KB gz). CI run 50636569053 passes (17m47s), including
+new journey assertions on vessel traits, look switching and list wording.
