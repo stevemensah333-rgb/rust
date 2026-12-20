@@ -32,6 +32,7 @@ import {
 } from '../../sim/experiment'
 import { missionHref } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
+import { SteelWoolBench } from './SteelWoolBench'
 import {
   QUALITY_SETTINGS,
   highPermitted,
@@ -44,7 +45,7 @@ import {
 import { QualitySettings } from '../render/QualitySettings'
 import type { LabBenchStats } from '../labbench/labbenchScene'
 import { galvanicBenchFor, galvanicReading } from './benchMapping'
-import { SIM_TIME_STEPS, formatReadingValue, formatSimulatedMinutes } from './format'
+import { SIM_TIME_STEPS, formatReadingValue, formatSimulatedMinutes, observationValueText } from './format'
 import '../labbench/labbench.css'
 import './labframe.css'
 
@@ -94,13 +95,6 @@ function evidenceValueText(o: Observation): string {
     : `${observationValueText(o.value)}${o.range ? ` (${t.rangeText(formatReadingValue(o.range[0]), formatReadingValue(o.range[1]))})` : ''}`
 }
 
-function observationValueText(value: string | number | null): string {
-  if (value === null) return ''
-  if (typeof value === 'number') return formatReadingValue(value)
-  const labelled = (t.observationValues as Record<string, string>)[value]
-  if (labelled) return labelled
-  return (strings.bench.metals as Record<string, string>)[value] ?? value
-}
 
 interface FrameApi {
   def: ExperimentDefinition
@@ -270,7 +264,7 @@ export function LabFrame({
           <NotebookPanel def={def} state={state} />
         </aside>
         <div className="labframe-stage">
-          <BenchStage def={def} state={state} />
+          <BenchStage api={api} />
           <StagePanel api={api} onRetry={(el) => openConfirm('retry', el)} />
         </div>
       </div>
@@ -375,7 +369,9 @@ function SetupPanel({ api }: { api: FrameApi }) {
       <h2 id={`${uid}-setup`}>{t.apparatusTitle}</h2>
       <p className="labframe-panel-hint">{t.apparatusHint}</p>
       {problems.length > 0 && <p className="labframe-needed">{t.stillNeeded(problemLabels(def, problems))}</p>}
-      {def.variables.map((v) => {
+      {def.variables
+        .filter((v) => !(def.experimentId === 'corrosion-exposure' && v.id === 'medium'))
+        .map((v) => {
         const applicable = v.requires === undefined || state.apparatus[v.requires.varId] === v.requires.equals
         const reqLabel = v.requires ? def.variables.find((x) => x.id === v.requires!.varId)?.label ?? v.requires.varId : ''
         return (
@@ -952,7 +948,8 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
   )
 }
 
-function BenchStage({ def, state }: { def: ExperimentDefinition; state: ExperimentSessionState }) {
+function BenchStage({ api }: { api: FrameApi }) {
+  const { def, state } = api
   const mapping = useMemo(() => galvanicBenchFor(def, state.apparatus), [def, state.apparatus])
   const reading = galvanicReading(def, state)
   const slotLabels = useMemo<readonly [string | null, string | null] | undefined>(() => {
@@ -967,7 +964,9 @@ function BenchStage({ def, state }: { def: ExperimentDefinition; state: Experime
   const empty = def.variables.every((v) => state.apparatus[v.id] === undefined)
   return (
     <section className="labframe-bench" aria-label={t.onTheBench}>
-      {mapping ? (
+      {def.experimentId === 'corrosion-exposure' ? (
+        <SteelWoolBench def={def} state={state} dispatch={api.dispatch} />
+      ) : mapping ? (
         <GalvanicBench mapping={mapping} reading={reading} slotLabels={slotLabels} />
       ) : (
         <SchematicBench def={def} state={state} />
@@ -1046,11 +1045,6 @@ function GalvanicBench({
 function SchematicBench({ def, state }: { def: ExperimentDefinition; state: ExperimentSessionState }) {
   return (
     <>
-      {def.experimentId === 'corrosion-exposure' && (
-        <p role="note" className="labframe-exp1-caption">
-          {t.steelWoolCaption}
-        </p>
-      )}
       <ul className="labframe-schematic">
       {def.variables.map((v) => {
         const value = state.apparatus[v.id]

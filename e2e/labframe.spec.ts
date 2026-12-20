@@ -189,7 +189,8 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   await expect(page.getByRole('button', { name: 'Continue to prediction' })).toBeHidden()
 
   await page.getByRole('button', { name: 'Bench', exact: true }).click()
-  await fieldset(page, 'Liquid in the container').getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
+  await page.locator('[data-medium="peroxideSalt"]').click()
+  await expect(page.getByLabel('Hydrogen peroxide + salt water', { exact: true })).toBeChecked()
   // The simulated clock is set on the bench, before predicting (guide checkpoints: 15–20 min, 24 h).
   await page.getByRole('button', { name: 'Add 1 hour' }).click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()

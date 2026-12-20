@@ -11,9 +11,6 @@
 // full guide table × checkpoints are covered by domain tests.
 import { expect, test } from './helpers.ts'
 
-/** The fieldset for one apparatus variable, by its legend text. */
-const fieldset = (page: import('@playwright/test').Page, legend: string) =>
-  page.locator('fieldset.labframe-var').filter({ hasText: legend })
 
 test('Exp1 journey: predict, run the early look, complete ACME, then compare water at 24 hours', async ({ page, browserName }) => {
   if (browserName !== 'chromium') test.skip(true, 'full journey is Chromium-scoped; see spec header')
@@ -24,13 +21,20 @@ test('Exp1 journey: predict, run the early look, complete ACME, then compare wat
   await expect(page.getByText(/Four identical containers of steel wool/)).toBeVisible()
 
   // --- Attempt 1: peroxide + salt at 1 simulated hour (early checkpoint). ---
-  await fieldset(page, 'Liquid in the container').getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
+  await page.locator('[data-medium="peroxideSalt"]').click()
+  await expect(page.getByLabel('Hydrogen peroxide + salt water', { exact: true })).toBeChecked()
   await page.getByRole('button', { name: 'Add 1 hour' }).click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
   await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toBeVisible()
   await expect(page.getByRole('cell', { name: /Not yet — this checkpoint needs more simulated time/ })).toBeVisible()
+  // Bench: the run liquid's vessel shows its recorded early look (fizzing reaction);
+  // peroxide alone stays clean. Switching to the later look shows nothing recorded there yet.
+  await expect(page.locator('[data-medium="peroxideSalt"][data-bubbles="true"]')).toBeVisible()
+  await expect(page.locator('[data-medium="peroxide"][data-rust="false"][data-darkened="false"]')).toBeVisible()
+  await page.getByRole('button', { name: 'Later look (24 h)' }).click()
+  await expect(page.locator('[data-medium="peroxideSalt"][data-recorded="none"]')).toBeVisible()
 
   // --- Observe -> ACME explanation (all six items, correct first try). ---
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
@@ -53,13 +57,20 @@ test('Exp1 journey: predict, run the early look, complete ACME, then compare wat
   // --- Attempt 2 (compare): plain water at the 24-hour checkpoint. ---
   await page.getByRole('button', { name: 'Try again (new attempt)' }).click()
   await page.getByRole('button', { name: 'Yes, continue' }).click()
-  await fieldset(page, 'Liquid in the container').getByLabel('Water', { exact: true }).check()
+  await page.locator('[data-medium="water"]').click()
+  await expect(page.getByLabel('Water', { exact: true })).toBeChecked()
   await page.getByRole('button', { name: 'Add 1 day' }).click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('Water', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
   await expect(page.getByRole('cell', { name: 'Little visible change' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'Visible rust' })).toBeVisible()
+  // Bench at the later look: water rusted, peroxide alone still clean, and the
+  // accessible observation list carries both recorded looks in words.
+  await expect(page.locator('[data-medium="water"][data-rust="true"]')).toBeVisible()
+  await expect(page.locator('[data-medium="peroxide"][data-rust="false"]')).toBeVisible()
+  await expect(page.locator('.labframe-exp1-list')).toContainText('Water — Early look (15–20 min): Little visible change · Later look (24 h): Visible rust')
+  await expect(page.locator('.labframe-exp1-list')).toContainText('Hydrogen peroxide — Not tested yet')
 
   // The frozen first-attempt evidence survives the retry: the notebook still
   // shows the peroxide+salt early look beside the new water trial. (The
