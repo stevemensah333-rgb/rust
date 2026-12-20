@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { strings } from '../../content/strings'
 import { missions } from '../../content/missions'
+import { lessonPlans } from '../../content/lessonPlans'
 import { experiments } from '../../content/experiments'
 import { quiz } from '../../content/quiz'
 import { classroomDemo } from '../../content/classroomDemo'
@@ -157,7 +158,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
   const submissions = useMemo(() => latestSubmissions(classResults, selectedClassId), [classResults, selectedClassId])
   const patterns = useMemo(() => predictionPatterns(submissions), [submissions])
   const experimentRows = useMemo(() => {
-    const rows: { key: string; nickname: string; experimentTitle: string; completed: boolean; attempts: number; reflection?: string }[] = []
+    const rows: { key: string; nickname: string; experimentTitle: string; completed: boolean; attempts: number; reflection?: string; firstTryAll?: boolean }[] = []
     for (const submission of submissions) {
       for (const exp of submission.experiments ?? []) {
         const def = experiments.find((d) => d.id === exp.experimentId)
@@ -169,6 +170,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
           completed: exp.completed,
           attempts: exp.explanationAttempts,
           reflection: exp.reflection,
+          firstTryAll: exp.explanationFirstTryAll,
         })
       }
     }
@@ -553,11 +555,56 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                     {experimentRows.map((row) => (
                       <li key={row.key}>
                         <strong>{row.nickname}</strong> — {row.experimentTitle} ({row.completed ? t.experimentCompleted : t.experimentInProgress}; {t.experimentAttempts(row.attempts)})
+                        {row.firstTryAll !== undefined ? <> · {row.firstTryAll ? t.experimentFirstTryAll : t.experimentFirstTryNotAll}</> : null}
                         {row.reflection ? <> · {t.experimentReflection(row.reflection)}</> : null}
                       </li>
                     ))}
                   </ul>
                 ) : <p>{t.experimentsEmpty}</p>}
+              </section>
+            )}
+
+            {lessonPlans.length > 0 && (
+              <section className="coast-card coast-card--sand" aria-labelledby="teacher-lessons-title">
+                <h2 id="teacher-lessons-title">{t.lessonsTitle}</h2>
+                <p>{t.lessonsIntro}</p>
+                {lessonPlans.map((plan) => {
+                  const mission = missions.find((m) => m.id === plan.missionId)
+                  const experiment = plan.experimentId ? experiments.find((e) => e.id === plan.experimentId) : undefined
+                  return (
+                    <details key={plan.id} className="coast-details">
+                      <summary>
+                        <strong>{plan.title}</strong>
+                        {experiment ? <> · {experiment.title}</> : null}
+                        {mission ? <> · {mission.title}</> : null}
+                      </summary>
+                      <h3>{t.objectivesTitle}</h3>
+                      <ul className="coast-list">
+                        {plan.objectives.map((objective) => (
+                          <li key={objective}>{objective}</li>
+                        ))}
+                      </ul>
+                      <h3>{t.stepsTitle}</h3>
+                      <ol className="coast-list">
+                        {plan.steps.map((step) => (
+                          <li key={step}>{step}</li>
+                        ))}
+                      </ol>
+                      <h3>{t.safetyTitle}</h3>
+                      <ul className="coast-list">
+                        {plan.safetyNotes.map((note) => (
+                          <li key={note}>{note}</li>
+                        ))}
+                      </ul>
+                      <h3>{t.modelLeavesOutTitle}</h3>
+                      <ul className="coast-list">
+                        {plan.modelLeavesOut.map((note) => (
+                          <li key={note}>{note}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )
+                })}
               </section>
             )}
           </div>

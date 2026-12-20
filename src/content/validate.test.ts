@@ -146,6 +146,25 @@ describe('validateContent', () => {
     expect(problems.join(' ')).toContain('phantom')
   })
 
+  it('flags a lesson plan pointing at a missing experiment, and accepts the shipped fruit-juice lesson', () => {
+    const lp: LessonPlan = {
+      id: 'lp-exp',
+      missionId: 'shipyard',
+      experimentId: 'no-such-experiment',
+      title: 'Plan',
+      objectives: [],
+      steps: [],
+      safetyNotes: [],
+      standards: [],
+      modelLeavesOut: [],
+    }
+    const problems = validateContent({ ...shipped, lessonPlans: [lp] })
+    expect(problems.join(' ')).toContain('no-such-experiment')
+    // The shipped bundle (with the real Exp3 lesson entry) stays clean.
+    const shippedProblems = validateContent(shipped)
+    expect(shippedProblems.filter((p) => p.includes('Lesson plan'))).toEqual([])
+  })
+
   it('flags a simulation value without a source', () => {
     const c = empty()
     c.simulation.potentialsV.Cu.source = ''

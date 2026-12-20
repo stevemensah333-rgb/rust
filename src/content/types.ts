@@ -123,6 +123,8 @@ export interface QuizQuestion {
 export interface LessonPlan {
   id: string
   missionId: string
+  /** Optional linked experiment (fruit-cell lesson leading into the mission). */
+  experimentId?: string
   title: string
   objectives: string[]
   steps: string[]
@@ -316,6 +318,12 @@ export interface PredictionDef {
 export interface ExplanationChoiceDef {
   id: string
   text: string
+  /**
+   * Misconception-specific feedback shown when this choice is picked in a
+   * wrong answer (preferred over the item's feedbackIncorrect). Lets each
+   * distractor name the idea it represents instead of one generic "not quite".
+   */
+  feedback?: string
 }
 
 interface ExplanationItemBase {

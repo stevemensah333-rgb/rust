@@ -54,6 +54,8 @@ export interface ExperimentResult {
   predictionGrade: 'correct' | 'incorrect' | 'ungraded' | null
   /** Total explanation answers given, wrong retries included. */
   explanationAttempts: number
+  /** True when every explanation item was answered correctly on its first try (completed sessions only). */
+  explanationFirstTryAll?: boolean
   /** Optional open reflection in the learner's own words (unscored). */
   reflection?: string
 }
@@ -200,7 +202,13 @@ export const knownExperimentIds = new Set(experimentDefs.map((def) => def.experi
 function isExperimentResult(value: unknown): value is ExperimentResult {
   if (!isObject(value)) return false
   const keys = Object.keys(value).sort().join(',')
-  if (keys !== 'completed,experimentId,explanationAttempts,predictionGrade' && keys !== 'completed,experimentId,explanationAttempts,predictionGrade,reflection') return false
+  const allowedKeySets = [
+    'completed,experimentId,explanationAttempts,predictionGrade',
+    'completed,experimentId,explanationAttempts,predictionGrade,reflection',
+    'completed,experimentId,explanationAttempts,explanationFirstTryAll,predictionGrade',
+    'completed,experimentId,explanationAttempts,explanationFirstTryAll,predictionGrade,reflection',
+  ]
+  if (!allowedKeySets.includes(keys)) return false
   return (
     isString(value.experimentId) &&
     knownExperimentIds.has(value.experimentId) &&
@@ -209,6 +217,7 @@ function isExperimentResult(value: unknown): value is ExperimentResult {
     Number.isInteger(value.explanationAttempts) &&
     (value.explanationAttempts as number) >= 0 &&
     (value.explanationAttempts as number) <= 1000 &&
+    (value.explanationFirstTryAll === undefined || typeof value.explanationFirstTryAll === 'boolean') &&
     (value.reflection === undefined || (isString(value.reflection) && value.reflection.length <= 1000))
   )
 }

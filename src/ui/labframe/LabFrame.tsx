@@ -15,6 +15,7 @@
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { missions } from '../../content/missions'
+import { FruitCellDiagram } from './FruitCellDiagram'
 import { strings } from '../../content/strings'
 import type { Experiment } from '../../content/experiments'
 import type { ApparatusVariableDef, EnvironmentKind, ExperimentDefinition, MetalId, ObservationChannelDef } from '../../content/types'
@@ -27,6 +28,7 @@ import {
   type ExperimentAction,
   type ExperimentPhase,
   type ExperimentSessionState,
+  type Observation,
 } from '../../sim/experiment'
 import { missionHref } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
@@ -85,6 +87,13 @@ function valueLabel(varDef: ApparatusVariableDef, value: ApparatusValue): string
 }
 
 /** Display text for an observation value: metal ids read as metal names, numbers trimmed. */
+function evidenceValueText(o: Observation): string {
+  if (o.status !== 'reading') return t.unavailable[o.reason]
+  return o.value === null
+    ? t.qualitativeNote
+    : `${observationValueText(o.value)}${o.range ? ` (${t.rangeText(formatReadingValue(o.range[0]), formatReadingValue(o.range[1]))})` : ''}`
+}
+
 function observationValueText(value: string | number | null): string {
   if (value === null) return ''
   if (typeof value === 'number') return formatReadingValue(value)
@@ -586,11 +595,7 @@ function ObservePanel({ api }: { api: FrameApi }) {
               {state.observations.map((o) => {
                 const label = def.channels.find((c) => c.id === o.channelId)?.label ?? o.channelId
                 const isReading = o.status === 'reading'
-                const valueText = isReading
-                  ? o.value === null
-                    ? `${t.qualitativeNote}`
-                    : `${observationValueText(o.value)}${o.range ? ` (${t.rangeText(formatReadingValue(o.range[0]), formatReadingValue(o.range[1]))})` : ''}`
-                  : t.unavailable[o.reason]
+                const valueText = evidenceValueText(o)
                 return (
                   <tr key={o.channelId}>
                     <th scope="row">{label}</th>
@@ -775,9 +780,53 @@ function ExplainPanel({ api }: { api: FrameApi }) {
   }
   const feedback = state.lastFeedback && state.lastFeedback.itemId === item.id && !state.lastFeedback.correct ? state.lastFeedback : null
   const attempts = state.explainAttempts.filter((a) => a.itemId === item.id)
+  const isFruitCell = def.channels.some((c) => c.derivation === 'guide-cell-potential')
+  const fruitSample = (() => {
+    if (!isFruitCell) return null
+    const channel = def.channels.find((c) => c.derivation === 'guide-cell-potential')!
+    const optionVars = channel.reads.map((id) => def.variables.find((v) => v.id === id)).filter((v) => v?.kind === 'option')
+    const sampleVar = optionVars[0]
+    const orientVar = optionVars[1]
+    const raw = sampleVar ? state.apparatus[sampleVar.id] : undefined
+    const sampleLabel =
+      raw === undefined ? 'Sample' : raw === 'glass' ? 'Glass strip' : sampleVar ? valueLabel(sampleVar, raw) : String(raw)
+    const sampleCaption =
+      raw === 'glass'
+        ? 'Glass strip — no circuit'
+        : raw === 'Cu' || raw === undefined
+          ? `${sampleLabel} strip`
+          : `${sampleLabel} (anode)`
+    const copperCaption = raw === 'Cu' || raw === 'glass' || raw === undefined ? 'Copper strip' : 'Copper (cathode)'
+    return { sampleLabel, sampleCaption, copperCaption, reversed: orientVar !== undefined && state.apparatus[orientVar.id] === 'reversed' }
+  })()
   return (
     <section className="labframe-panel" aria-labelledby={`${uid}-explain`}>
       <h2 id={`${uid}-explain`}>{t.explainTitle}</h2>
+      {state.observations && state.observations.length > 0 && (
+        <div className="labframe-recap">
+          <h3>{t.evidenceRecapTitle}</h3>
+          <p>{t.evidenceRecapIntro}</p>
+          <dl>
+            {state.observations.map((o) => (
+              <div key={o.channelId} className="labframe-recap-row">
+                <dt>{def.channels.find((c) => c.id === o.channelId)?.label ?? o.channelId}</dt>
+                <dd>
+                  {evidenceValueText(o)}
+                  {o.status === 'reading' && o.unit !== '—' ? ` ${o.unit}` : ''}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+      {fruitSample && (
+        <FruitCellDiagram
+          sampleLabel={fruitSample.sampleLabel}
+          sampleCaption={fruitSample.sampleCaption}
+          copperCaption={fruitSample.copperCaption}
+          reversed={fruitSample.reversed}
+        />
+      )}
       <form onSubmit={check}>
         <fieldset className="labframe-var">
           <legend>{item.prompt}</legend>

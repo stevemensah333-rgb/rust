@@ -87,11 +87,31 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
 
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await page.getByRole('button', { name: 'Explain your results' }).click()
+  // The explanation starts from the collected evidence of the completed trial.
+  await expect(page.getByText('Your collected evidence')).toBeVisible()
+  await expect(page.locator('.labframe-recap')).toContainText('0.55 V')
+  await expect(page.locator('.labframe-recap')).toContainText('steel')
+  // Optional circuit diagram: the text equivalent is always there; the picture toggles.
+  await expect(page.locator('.labframe-diagram-points')).toContainText(/charge moves through the liquid as ions/i)
+  await expect(page.getByTestId('fruit-cell-diagram-svg')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Show the circuit diagram' }).click()
+  await expect(page.getByTestId('fruit-cell-diagram-svg')).toBeVisible()
+  await page.getByRole('button', { name: 'Hide the circuit diagram' }).click()
+  await expect(page.getByTestId('fruit-cell-diagram-svg')).toHaveCount(0)
+
   await page.getByLabel(/juice creates voltage by itself/).check()
   await page.getByRole('button', { name: 'Check answer' }).click()
   await expect(page.getByText(/Hint:/)).toBeVisible()
+  await expect(page.getByText(/copper against copper would still read a voltage/)).toBeVisible()
 
   await page.getByLabel(/different potentials, so a voltage appears/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  // Pathways item: a wrong pick gets feedback naming that specific misconception, then retry succeeds.
+  await page.getByLabel(/Electrons swim through the juice/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await expect(page.getByText(/Electrons cannot travel through the juice/)).toBeVisible()
+  await expect(page.getByText(/Not correct — try again/)).toBeVisible()
+  await page.getByLabel(/Electrons travel through the metal wire/).check()
   await page.getByRole('button', { name: 'Check answer' }).click()
   await page.getByLabel('From the anode to the cathode.').check()
   await page.getByRole('button', { name: 'Check answer' }).click()
@@ -103,8 +123,17 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   await page.getByRole('button', { name: /Move “The anode metal gives up electrons” up/ }).click()
   await page.getByRole('button', { name: /Move “Electrons arrive at the cathode” down/ }).click()
   await page.getByRole('button', { name: 'Check answer' }).click()
-  // Final item: the glass control — no complete circuit, so no meaningful reading (not a zero).
+  // Lead orientation: swapping clips flips the sign, not the anode.
+  await page.getByLabel(/reading changes sign, but the sample strip is still the anode/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  // Glass control: no complete circuit, so no meaningful reading (not a zero).
   await page.getByLabel(/No complete circuit — so no meaningful reading/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  // Open-circuit voltage vs current: the meter reads a potential difference with essentially no current.
+  await page.getByLabel(/Essentially no current flows/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  // Transfer: zinc sacrifices itself at the shipyard; fruit-cell values are never ship values.
+  await page.getByLabel(/zinc corrodes sacrificially/).check()
   await page.getByRole('button', { name: 'Check answer' }).click()
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
   await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()

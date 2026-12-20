@@ -123,6 +123,7 @@ async function experimentResultsForProfile(profileId: string, database: RustCoas
       completed: summary !== null,
       predictionGrade: summary?.predictionFirstTry ? (summary.predictionFirstTry.grade === 'right' ? 'correct' : summary.predictionFirstTry.grade === 'wrong' ? 'incorrect' : 'ungraded') : null,
       explanationAttempts: state.explainAttempts.length,
+      ...(summary ? { explanationFirstTryAll: summary.explanationFirstTryAll } : {}),
       ...(reflection ? { reflection } : {}),
     })
   }
