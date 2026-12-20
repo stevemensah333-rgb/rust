@@ -34,6 +34,7 @@ import {
 import { missionHref } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
 import { SteelWoolBench } from './SteelWoolBench'
+import { PolyCoatBench } from './PolyCoatBench'
 import {
   QUALITY_SETTINGS,
   highPermitted,
@@ -371,7 +372,11 @@ function SetupPanel({ api }: { api: FrameApi }) {
       <p className="labframe-panel-hint">{t.apparatusHint}</p>
       {problems.length > 0 && <p className="labframe-needed">{t.stillNeeded(problemLabels(def, problems))}</p>}
       {def.variables
-        .filter((v) => !(def.experimentId === 'corrosion-exposure' && v.id === 'medium'))
+        .filter(
+          (v) =>
+            !(def.experimentId === 'corrosion-exposure' && v.id === 'medium') &&
+            !(def.experimentId === 'poly-coat' && (v.id === 'sample' || v.id === 'environment')),
+        )
         .map((v) => {
         const applicable = v.requires === undefined || state.apparatus[v.requires.varId] === v.requires.equals
         const reqLabel = v.requires ? def.variables.find((x) => x.id === v.requires!.varId)?.label ?? v.requires.varId : ''
@@ -968,6 +973,8 @@ function BenchStage({ api }: { api: FrameApi }) {
     <section className="labframe-bench" aria-label={t.onTheBench}>
       {def.experimentId === 'corrosion-exposure' ? (
         <SteelWoolBench def={def} state={state} dispatch={api.dispatch} />
+      ) : def.experimentId === 'poly-coat' ? (
+        <PolyCoatBench def={def} state={state} dispatch={api.dispatch} />
       ) : mapping ? (
         <GalvanicBench mapping={mapping} reading={reading} slotLabels={slotLabels} />
       ) : (

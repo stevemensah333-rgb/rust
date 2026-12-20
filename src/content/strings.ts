@@ -163,6 +163,26 @@ export const strings = {
       'wool-rust-late': 'Visible rust',
       'wool-peroxide-late': 'No visible rust in the guide’s example',
       'wool-darkened-late': 'Darkened/disintegrated wool',
+      // Exp4 can-sample guide observations (teacher guide pp. 23–28; proposal §6 table). Representative outcomes, not rates.
+      'can-bare-water': 'Little detectable reaction in the test — the natural oxide film still protects the aluminium',
+      'can-bare-cola': 'Slow, subtle change — the surface dulls slightly',
+      'can-bare-vinegar': 'Slow, subtle change — the surface dulls slightly',
+      'can-bare-strong-acid': 'Vigorous bubbling reaction and possible heat',
+      'can-bare-strong-base': 'Vigorous bubbling reaction and possible heat',
+      'can-bare-copper-salt':
+        'Reaction, with reddish-brown copper deposited on the surface — deposited copper, not rust',
+      'can-lined-water':
+        'Polymer liner intact — little detectable reaction; the barrier keeps the liquid off the aluminium',
+      'can-lined-cola':
+        'Polymer liner intact — little detectable reaction; the barrier keeps the liquid off the aluminium',
+      'can-lined-vinegar':
+        'Polymer liner intact — little detectable reaction; the barrier keeps the liquid off the aluminium',
+      'can-lined-copper-salt':
+        'Polymer liner intact — little detectable reaction; the barrier keeps the liquid off the aluminium',
+      'can-lined-strong-acid':
+        'Vigorous bubbling reaction and possible heat; the polymer liner is left behind as the aluminium reacts',
+      'can-lined-strong-base':
+        'Vigorous bubbling reaction and possible heat; the polymer liner is left behind as the aluminium reacts',
       present: 'Present',
       absent: 'Absent',
       'barrier-intact': 'Intact layer — the environment cannot reach the metal',
@@ -201,6 +221,11 @@ export const strings = {
     steelNotRecorded: 'Not recorded yet',
     steelChosen: 'Chosen',
     steelListTitle: 'Recorded observations by liquid',
+    polyCoatCaption:
+      'Soda-can aluminium samples — with the polymer liner as supplied, or bare with the liner removed — compared in six environments. The vessels show recorded evidence only.',
+    polyListTitle: 'Recorded observations by environment',
+    polyLinedShort: 'With liner',
+    polyBareShort: 'Bare',
     corrosionDiagramTitle: 'The corrosion cell (ACME), labelled',
     corrosionDiagramShow: 'Show the corrosion cell diagram',
     corrosionDiagramHide: 'Hide the corrosion cell diagram',
@@ -289,6 +314,13 @@ export const strings = {
       saltWater: 'Salt water',
       peroxide: 'Hydrogen peroxide',
       peroxideSalt: 'Hydrogen peroxide + salt water',
+      cola: 'Cola',
+      vinegar: 'Vinegar',
+      strongAcid: 'Strong acid',
+      strongBase: 'Strong base',
+      copperSulfateSalt: 'Copper sulfate + salt',
+      lined: 'With polymer liner (as supplied)',
+      bare: 'Bare aluminium (liner removed)',
       Mg: 'Magnesium',
       Al: 'Aluminium',
       Zn: 'Zinc',

@@ -224,17 +224,23 @@ test('undo removes the last apparatus choice; reset needs confirmation and cance
   await expect(page.getByText('The bench is empty.')).toBeVisible()
 })
 
-test('poly-coat: changing the coating clears the condition instead of deadlocking setup', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 })
+test('poly-coat: bare sample in strong acid reacts vigorously; liner comparison recorded', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 844 })
   await page.goto('#/experiment/poly-coat')
-  await fieldset(page, 'Coating').getByLabel(/polymer coat/i).check()
-  await fieldset(page, 'Coating condition').getByLabel(/scratched coat/i).check()
-  await fieldset(page, 'Environment').getByLabel(/salt water/i).check()
-  // Switch the governing variable off: the dependent condition must cascade-clear.
-  await fieldset(page, 'Coating').getByLabel(/no coating/i).check()
-  await expect(fieldset(page, 'Coating condition')).toContainText('applies once Coating is set')
+  await expect(page.getByRole('heading', { name: 'Experiment 4: Poly Coat' })).toBeVisible()
+  // Select the bare control via its sample card, strong acid via its vessel.
+  await page.locator('[data-sample-card="bare"]').click()
+  await expect(page.getByLabel('Bare aluminium (liner removed)', { exact: true })).toBeChecked()
+  await page.locator('[data-env="strongAcid"]').click()
+  await expect(page.getByLabel('Strong acid', { exact: true })).toBeChecked()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await expect(page.getByRole('heading', { name: 'Your prediction' })).toBeVisible()
+  await page.getByLabel('Strong acid', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(page.getByRole('cell', { name: 'Vigorous bubbling reaction and possible heat' })).toBeVisible()
+  // The bench vessel records the vigorous bare trial; the list keeps lined unrecorded for that environment.
+  await expect(page.locator('[data-env="strongAcid"][data-sample="bare"][data-vigorous="true"]')).toBeVisible()
+  await expect(page.locator('.labframe-exp1-list')).toContainText('Strong acid — With liner: Not recorded yet · Bare: Vigorous bubbling reaction and possible heat')
 })
 
 test('qualitative readings show words, not derivation codes', async ({ page }) => {

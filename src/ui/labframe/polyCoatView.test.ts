@@ -1,0 +1,80 @@
+// Presentation-mapping tests for the Exp4 bench: recorded codes attributed
+// to the exact sample × environment trial, and code → trait vocabulary.
+// Fixtures use the domain's recorded checkpoint shape; outcomes themselves
+// belong to the domain tests.
+import { describe, expect, it } from 'vitest'
+import type { EvidenceCheckpoint, ExperimentSessionState, ObservationSummary } from '../../sim/experiment'
+import { polyCoatTraits, recordedPolyCoatLooks } from './polyCoatView'
+
+const summary = (value: string | null): ObservationSummary => ({
+  channelId: 'reaction-observation',
+  status: value === null ? 'unavailable' : 'reading',
+  value,
+  unit: '—',
+  reason: value === null ? 'missing-apparatus' : null,
+  source: 'fixture',
+  placeholder: false,
+})
+
+const checkpoint = (seq: number, code: string | null): EvidenceCheckpoint => ({
+  seq,
+  attempt: 1,
+  phase: 'run',
+  kind: 'trial',
+  simulatedMinutes: 0,
+  observations: [summary(code)],
+})
+
+const stateWith = (checkpoints: EvidenceCheckpoint[]): ExperimentSessionState =>
+  ({ checkpoints }) as unknown as ExperimentSessionState
+
+describe('recordedPolyCoatLooks attributes codes to their exact trial', () => {
+  it('starts pristine with no checkpoints', () => {
+    expect(recordedPolyCoatLooks(stateWith([]))).toEqual({ lined: {}, bare: {} })
+  })
+
+  it('keeps lined and bare evidence separate per environment, watching latest win', () => {
+    const looks = recordedPolyCoatLooks(stateWith([
+      checkpoint(1, 'can-lined-water'),
+      checkpoint(2, 'can-bare-strong-acid'),
+      checkpoint(3, 'can-lined-strong-acid'),
+      checkpoint(4, 'can-bare-copper-salt'),
+      checkpoint(5, 'can-bare-water'),
+    ]))
+    expect(looks.lined).toEqual({ water: 'can-lined-water', strongAcid: 'can-lined-strong-acid' })
+    expect(looks.bare).toEqual({ strongAcid: 'can-bare-strong-acid', copperSulfateSalt: 'can-bare-copper-salt', water: 'can-bare-water' })
+  })
+
+  it('ignores unavailable and unknown codes', () => {
+    const looks = recordedPolyCoatLooks(stateWith([checkpoint(1, null), checkpoint(2, 'can-bare-typo')]))
+    expect(looks).toEqual({ lined: {}, bare: {} })
+  })
+})
+
+describe('polyCoatTraits maps codes to drawing traits only', () => {
+  const clean = { shielded: false, dull: false, vigorous: false, heat: false, linerRemains: false, copperDeposit: false }
+
+  it('maps each guide code to exactly its indicated appearance', () => {
+    expect(polyCoatTraits('can-bare-water')).toEqual(clean)
+    expect(polyCoatTraits('can-bare-cola')).toEqual({ ...clean, dull: true })
+    expect(polyCoatTraits('can-bare-vinegar')).toEqual({ ...clean, dull: true })
+    expect(polyCoatTraits('can-bare-strong-acid')).toEqual({ ...clean, vigorous: true, heat: true })
+    expect(polyCoatTraits('can-bare-strong-base')).toEqual({ ...clean, vigorous: true, heat: true })
+    expect(polyCoatTraits('can-bare-copper-salt')).toEqual({ ...clean, dull: true, copperDeposit: true })
+    expect(polyCoatTraits('can-lined-water')).toEqual({ ...clean, shielded: true })
+    expect(polyCoatTraits('can-lined-copper-salt')).toEqual({ ...clean, shielded: true })
+    expect(polyCoatTraits('can-lined-strong-base')).toEqual({ ...clean, vigorous: true, heat: true, linerRemains: true })
+  })
+
+  it('keeps copper deposition a separate trait from any rust-like appearance', () => {
+    const copper = polyCoatTraits('can-bare-copper-salt')
+    expect(copper.copperDeposit).toBe(true)
+    expect(copper.vigorous).toBe(false)
+    expect(copper.linerRemains).toBe(false)
+  })
+
+  it('draws unrecorded and unknown codes pristine', () => {
+    expect(polyCoatTraits(undefined)).toEqual(clean)
+    expect(polyCoatTraits('can-lined-rust')).toEqual(clean)
+  })
+})

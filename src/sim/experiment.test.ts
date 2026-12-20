@@ -80,6 +80,26 @@ const run = (def: ExperimentDefinition, actions: ExperimentAction[], start: Expe
 const setVars = (entries: [string, ApparatusValue][]) =>
   entries.map(([id, value]) => ({ type: 'setVariable', id, value }) as ExperimentAction)
 
+/** Local def with a governing/dependent requires pair, for cascade tests
+ *  (no shipped def carries a requires pair after Exp4's redesign). */
+const cascadeDef: ExperimentDefinition = {
+  ...fixtureDef,
+  experimentId: 'fixture-cascade',
+  variables: [
+    ...fixtureDef.variables.map((v) => ({ ...v, required: false })),
+    { id: 'governor', label: 'Governor (fixture)', kind: 'option', required: true, options: ['on', 'off'], source: FIXTURE_SOURCE },
+    {
+      id: 'dependent',
+      label: 'Dependent (fixture)',
+      kind: 'option',
+      required: true,
+      options: ['yes'],
+      requires: { varId: 'governor', equals: 'on' },
+      source: FIXTURE_SOURCE,
+    },
+  ],
+}
+
 const exp3 = defOf('fruit-juice-objective')
 const exp3Apparatus = (over: Record<string, ApparatusValue> = {}) => ({
   sampleStrip: 'Fe',
@@ -111,16 +131,15 @@ describe('apparatus validity', () => {
   })
 
   it('a variable that requires another cannot persist while the requirement fails', () => {
-    const def = defOf('poly-coat')
+    const def = cascadeDef
     // apparatusStatus still reports a hand-built inapplicable apparatus...
-    expect(apparatusStatus(def, { coating: 'none', coatingState: 'intact', environment: 'seawater' }).problems).toEqual(['inapplicable:coatingState'])
+    expect(apparatusStatus(def, { governor: 'off', dependent: 'yes' }).problems).toEqual(['inapplicable:dependent'])
     // ...but the reducer cascade-clears it, so it never persists via actions.
     const s = run(def, setVars([
-      ['coating', 'none'],
-      ['coatingState', 'intact'],
-      ['environment', 'seawater'],
+      ['governor', 'off'],
+      ['dependent', 'yes'],
     ]))
-    expect(s.apparatus.coatingState).toBeUndefined()
+    expect(s.apparatus.dependent).toBeUndefined()
     expect(apparatusStatus(def, s.apparatus)).toEqual({ ready: true, problems: [] })
   })
 })
@@ -243,15 +262,38 @@ describe('other experiments derivations (sourced or honestly qualitative)', () =
     expect(guideDisplacementOutcome('Fe')).toBe('deposit')
   })
 
-  it('poly-coat barrier is qualitative: intact shields, scratched in electrolyte exposes, dry air has no electrolyte', () => {
+  it('poly-coat observations are qualitative guide outcomes for every sample × environment', () => {
     const def = defOf('poly-coat')
-    const ch = channelOf(def, 'barrier')
-    const at = (a: Record<string, ApparatusValue>) => deriveChannel(def, a, ch)
-    expect(at({ coating: 'polymer', coatingState: 'intact', environment: 'seawater' })).toMatchObject({ status: 'reading', value: 'barrier-intact' })
-    expect(at({ coating: 'polymer', coatingState: 'scratched', environment: 'seawater' })).toMatchObject({ status: 'reading', value: 'metal-exposed' })
-    const dry = at({ coating: 'polymer', coatingState: 'scratched', environment: 'dryAir' })
-    expect(dry.status === 'unavailable' && dry.reason).toBe('no-electrolyte')
-    expect(at({ coating: 'none', environment: 'seawater' })).toMatchObject({ status: 'reading', value: 'no-barrier' })
+    const ch = channelOf(def, 'reaction-observation')
+    const at = (sample: string, environment: string) => deriveChannel(def, { sample, environment }, ch)
+    const code = (sample: string, environment: string) => {
+      const o = at(sample, environment)
+      return o.status === 'reading' ? String(o.value) : o.reason
+    }
+    // Bare aluminium: the guide's six representative outcomes.
+    expect(code('bare', 'water')).toBe('can-bare-water')
+    expect(code('bare', 'cola')).toBe('can-bare-cola')
+    expect(code('bare', 'vinegar')).toBe('can-bare-vinegar')
+    expect(code('bare', 'strongAcid')).toBe('can-bare-strong-acid')
+    expect(code('bare', 'strongBase')).toBe('can-bare-strong-base')
+    expect(code('bare', 'copperSulfateSalt')).toBe('can-bare-copper-salt')
+    // With the polymer liner: shielded in mild environments, liner left behind in strong ones.
+    expect(code('lined', 'water')).toBe('can-lined-water')
+    expect(code('lined', 'cola')).toBe('can-lined-cola')
+    expect(code('lined', 'vinegar')).toBe('can-lined-vinegar')
+    expect(code('lined', 'copperSulfateSalt')).toBe('can-lined-copper-salt')
+    expect(code('lined', 'strongAcid')).toBe('can-lined-strong-acid')
+    expect(code('lined', 'strongBase')).toBe('can-lined-strong-base')
+    // No numbers anywhere: string codes, qualitative unit, guide provenance.
+    const o = at('bare', 'strongAcid')
+    expect(o.unit).toBe('—')
+    expect(o.status === 'reading' && typeof o.value).toBe('string')
+    expect(o.status === 'reading' && o.provenance.placeholder).toBe(false)
+    expect(o.status === 'reading' && o.provenance.source).toContain('cKit Experiment 4')
+    // Missing or unknown conditions are unavailable, never a guessed outcome.
+    expect(deriveChannel(def, {}, ch).status).toBe('unavailable')
+    expect(code('bare', 'orangeJuice')).toBe('invalid')
+    expect(code('scratched', 'water')).toBe('invalid')
   })
 
   it('quick-silver and silver-pennies expectations are qualitative and disconnect-aware', () => {
@@ -416,6 +458,82 @@ describe('prediction grading at trial time', () => {
     expect(wrong.prediction?.grade).toBe('wrong')
   })
 
+})
+
+describe('Experiment 4: Poly Coat sessions (six trials, grading, reset, completion)', () => {
+  const def = defOf('poly-coat')
+  const toRun = (sample: string, environment: string, choiceId: string) =>
+    run(def, [
+      { type: 'setVariable', id: 'sample', value: sample },
+      { type: 'setVariable', id: 'environment', value: environment },
+      { type: 'next' },
+      { type: 'predict', choiceId },
+      { type: 'next' },
+    ])
+  const obsOf = (state: ExperimentSessionState) => state.observations?.find((o) => o.channelId === 'reaction-observation')
+
+  it('predicts before running and grades either strong environment as most vigorous', () => {
+    expect(toRun('bare', 'strongAcid', 'strongAcid').prediction?.grade).toBe('right')
+    expect(toRun('bare', 'strongBase', 'strongBase').prediction?.grade).toBe('right')
+    expect(toRun('bare', 'water', 'cola').prediction?.grade).toBe('wrong')
+    const headless = run(def, [
+      { type: 'setVariable', id: 'sample', value: 'bare' },
+      { type: 'setVariable', id: 'environment', value: 'water' },
+      { type: 'next' },
+      { type: 'next' },
+    ])
+    expect(headless.phase).toBe('predict')
+    expect(headless.observations).toBeNull()
+  })
+
+  it('records each trial in the checkpoint trail and survives retry + round-trip', () => {
+    const first = toRun('bare', 'strongBase', 'strongBase')
+    expect(obsOf(first)).toMatchObject({ status: 'reading', value: 'can-bare-strong-base' })
+    const retried = run(def, [{ type: 'retry' }], first)
+    expect(retried.observations).toBeNull()
+    expect(retried.checkpoints).toHaveLength(1)
+    const second = run(def, [
+      { type: 'setVariable', id: 'sample', value: 'lined' },
+      { type: 'setVariable', id: 'environment', value: 'copperSulfateSalt' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'strongAcid' },
+      { type: 'next' },
+    ], retried)
+    expect(obsOf(second)).toMatchObject({ status: 'reading', value: 'can-lined-copper-salt' })
+    const restored = fromSessionCheckpoint(toSessionCheckpoint(second), def)
+    expect(restored?.checkpoints).toHaveLength(2)
+    expect(restored?.observations).toEqual(second.observations)
+  })
+
+  it('restart clears records back to a fresh session', () => {
+    const running = toRun('bare', 'water', 'water')
+    const fresh = run(def, [{ type: 'restart' }], running)
+    expect(fresh.phase).toBe('setup')
+    expect(fresh.checkpoints).toHaveLength(0)
+    expect(fresh.apparatus).toEqual({})
+  })
+
+  it('completes only after the nine-item explanation, keeping first-try evidence', () => {
+    const explaining = run(def, [{ type: 'next' }, { type: 'next' }], toRun('bare', 'copperSulfateSalt', 'strongAcid'))
+    expect(explaining.phase).toBe('explain')
+    expect(completionSummary(def, explaining)).toBeNull()
+    const correct = [
+      'oxide-film',
+      'layers-differ',
+      'slow-disturb',
+      'amphoteric',
+      'hydrogen',
+      'polymer-resists',
+      'copper-deposit',
+      'ph-not-everything',
+      'protect-intact-maintain',
+    ]
+    const done = run(def, correct.map((answer) => ({ type: 'answerExplain', answer: [answer] } as ExperimentAction)), explaining)
+    expect(done.phase).toBe('complete')
+    const summary = completionSummary(def, done)
+    expect(summary?.predictionFirstTry?.grade).toBe('right')
+    expect(summary?.explanationFirstTryAll).toBe(true)
+  })
 })
 
 describe('Experiment 1: steel-wool guide observations (qualitative, checkpoint-gated)', () => {
@@ -955,19 +1073,18 @@ describe('retry starts a genuine new attempt (regression: explanation was skippe
 
 describe('governing-variable changes cascade-clear inapplicable dependents (deadlock regression)', () => {
   it('changing or clearing the governing variable removes dependents instead of stranding setup', () => {
-    const def = defOf('poly-coat')
+    const def = cascadeDef
     const s = run(def, setVars([
-      ['coating', 'polymer'],
-      ['coatingState', 'scratched'],
-      ['environment', 'seawater'],
+      ['governor', 'on'],
+      ['dependent', 'yes'],
     ]))
     expect(apparatusStatus(def, s.apparatus).ready).toBe(true)
-    const changed = experimentReducer(s, { type: 'setVariable', id: 'coating', value: 'none' }, def)
-    expect(changed.apparatus.coatingState).toBeUndefined()
+    const changed = experimentReducer(s, { type: 'setVariable', id: 'governor', value: 'off' }, def)
+    expect(changed.apparatus.dependent).toBeUndefined()
     expect(apparatusStatus(def, changed.apparatus)).toEqual({ ready: true, problems: [] })
-    const cleared = experimentReducer(s, { type: 'setVariable', id: 'coating', value: null }, def)
-    expect(cleared.apparatus.coatingState).toBeUndefined()
-    expect(apparatusStatus(def, cleared.apparatus).problems).toEqual(['missing:coating'])
+    const cleared = experimentReducer(s, { type: 'setVariable', id: 'governor', value: null }, def)
+    expect(cleared.apparatus.dependent).toBeUndefined()
+    expect(apparatusStatus(def, cleared.apparatus).problems).toEqual(['missing:governor'])
   })
 })
 
