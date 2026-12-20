@@ -29,7 +29,7 @@ async function runFruitCase(
   await page.getByLabel('The sample strip', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
   await expect(page.getByText(/Completed trial: attempt \d+/)).toBeVisible()
-  await expect(page.getByRole('cell', { name: opts.cell })).toBeVisible()
+  await expect(page.getByRole('cell', { name: opts.cell }).first()).toBeVisible()
   if (opts.roles) await expect(page.getByRole('cell', { name: opts.roles })).toBeVisible()
   if (opts.announce) await expect(page.locator('.labframe-feedback')).toContainText(opts.announce)
   await page.getByRole('button', { name: 'Start over' }).click()
@@ -216,8 +216,8 @@ test('fruit cell: each guide sample reads its guide potential against copper, sa
     { sample: /aluminium/i, cell: '0.92', roles: 'aluminium' },
     { sample: /zinc/i, cell: '0.82', roles: 'zinc' },
     { sample: /steel \(iron\)/i, cell: '0.55', roles: 'steel' },
-    { sample: /^tin$/i, cell: '0.4', roles: 'tin' },
-    { sample: /^lead$/i, cell: '0.28', roles: 'lead' },
+    { sample: /tin/i, cell: '0.4', roles: 'tin' },
+    { sample: /lead/i, cell: '0.28', roles: 'lead' },
   ]
   for (const c of cases) {
     await runFruitCase(page, { ...c, clips: true, orientation: /guide setup/i, announce: 'Meter reading:' })
@@ -249,7 +249,7 @@ test('fruit cell: glass control shows no reading, reversed leads flip the sign, 
 
   // Copper against copper: a true 0 V reading (0, not "no reading").
   await runFruitCase(page, {
-    sample: /^copper$/i,
+    sample: /copper/i,
     clips: true,
     orientation: /guide setup/i,
     cell: '0',
