@@ -149,10 +149,18 @@ and not a physical measurement.
 - Qualitative derivations (Poly Coat barrier, Quick Silver reversal,
   Silver Pennies plating) encode the proposal §6 school procedures as
   expectations with stated assumptions; they produce no numbers.
-- Fruit-juice electrolyte is modelled with the fresh-water/seawater
-  options; the sourced galvanic gap does not depend on electrolyte choice
-  in this model. Peroxide conditions (Experiment 1's original procedure)
-  and warm-electrolyte effects (Experiment 5) are not modelled quantitatively.
+- Experiment 3 (Fruit Juice Objective) no longer routes through the
+  seawater galvanic series: its potential differences are the cKit guide's
+  fruit-juice example values against copper (Mg 1.800 V, Al 0.920 V,
+  Zn 0.820 V, Fe 0.550 V, Sn 0.400 V, Pb 0.280 V; `fruitCellGuideV` in
+  `simulation.ts`, labelled as guide examples, not standard potentials).
+  The orange juice is a fixed condition of the def. The glass sample strip
+  is the non-conductive control (no complete circuit, no meaningful
+  reading — distinct from a disconnected meter and from the copper-vs-copper
+  true zero), and reversing the meter leads reverses the sign. The seawater
+  series still serves the shipyard mission bench and the other experiments.
+  Peroxide conditions (Experiment 1's original procedure) and warm-electrolyte
+  effects (Experiment 5) are not modelled quantitatively.
 - Environment rates are carbon-steel measurements. Experiment 1’s specimen
   is fixed to iron/steel (the guide’s steel wool) so its readings are sourced;
   other metals have no sourced dry-air rate in this repo and none is invented

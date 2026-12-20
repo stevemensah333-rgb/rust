@@ -93,6 +93,15 @@ export interface BenchPresentationProps {
   state: BenchState
   inspectId: BenchItemId | null
   reading: number | null
+  /** Lab-only display extensions (absent in the mission bench): */
+  /** Draw one shared cell holding both strips (Exp 3's single orange electrolyte jar). */
+  singleCell?: boolean
+  /** The left slot holds the glass control strip (drawn, but completes no circuit). */
+  glassLeft?: boolean
+  /** Display labels for the strips by slot, when the lab frame provides them. */
+  slotLabels?: readonly [string | null, string | null]
+  /** Show the resting-metals tray (mission bench default; hidden for the fruit cell). */
+  showTray?: boolean
 }
 
 /** Builds the adapter snapshot for a bench state. Identical for every tier. */

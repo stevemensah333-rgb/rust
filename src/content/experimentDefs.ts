@@ -17,7 +17,6 @@ import type {
   MetalId,
 } from './types'
 
-const METALS: readonly MetalId[] = ['Mg', 'Al', 'Zn', 'Sn', 'Pb', 'Cu', 'Fe']
 const ENVIRONMENTS: readonly EnvironmentKind[] = ['dryAir', 'soil', 'freshWater', 'seawater', 'splash']
 
 const SERIES =
@@ -26,6 +25,11 @@ const LADDER =
   'Simulation values environmentRateUmPerYear and dryAirRateUmPerYear (ISO 9223 / EN 1993-5 carbon-steel ladder) in src/content/simulation.ts; docs/science-sources.md §3'
 const ELECTROLYTE_RULE =
   'Simulation values noElectrolyteIn (verified primary: NPL Guide No. 5 §3.4) in src/content/simulation.ts'
+
+const GUIDE_EXP2 =
+  'cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change'
+const GUIDE_EXP3 =
+  'cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV'
 
 /** Temperature bounds are the galvanic series' measured range, taken live from the sourced values. */
 const temperatureVar = (id: string, label: string, required: boolean): ApparatusVariableDef => ({
@@ -158,17 +162,17 @@ export const experimentDefs: ExperimentDefinition[] = [
   },
   {
     experimentId: 'mr-copper-miss-sulfate',
-    variables: [metalVar('specimenMetal', 'Metal specimen', METALS), temperatureVar('temperatureC', 'Temperature', false)],
+    variables: [metalVar('specimenMetal', 'Metal specimen', ['Mg', 'Al', 'Zn', 'Fe', 'Sn', 'Pb'])],
     channels: [
       {
         id: 'displacement',
-        label: 'Copper pushed out of solution',
+        label: 'What happens in the copper sulfate',
         derivation: 'displacement-expectation',
         unit: '—',
         reads: ['specimenMetal'],
-        source: SERIES,
+        source: GUIDE_EXP2,
         assumption:
-          'Derived from galvanic-series order vs SCE used as a displacement expectation. No rate or timescale is modelled, because no sourced displacement rate exists in this repo.',
+          'Guide example outcomes in copper sulfate solution, including aluminium’s oxide-film delay and tin’s slow, subtle change. “How fast” is qualitative only (rapid / delayed / slow / little); no times or rates are quantified.',
       },
       {
         id: 'observed-change',
@@ -180,14 +184,15 @@ export const experimentDefs: ExperimentDefinition[] = [
       },
     ],
     prediction: {
-      id: 'displacement-yes-no',
-      prompt: 'Will this specimen push copper out of the copper sulfate solution?',
+      id: 'displacement-outcome',
+      prompt: 'What will mainly happen to this specimen in the copper sulfate?',
       choices: [
-        { id: 'yes', text: 'Yes — copper will be pushed out' },
-        { id: 'no', text: 'No — nothing will happen' },
+        { id: 'deposit', text: 'A copper coating forms on the specimen' },
+        { id: 'slow', text: 'Only a slow, subtle change' },
+        { id: 'nothing', text: 'Little or no visible change' },
       ],
-      grading: { kind: 'displacement', metalVar: 'specimenMetal', referenceMetal: 'Cu' },
-      source: SERIES,
+      grading: { kind: 'activity-outcome', metalVar: 'specimenMetal' },
+      source: GUIDE_EXP2,
     },
     explanation: [
       {
@@ -195,81 +200,98 @@ export const experimentDefs: ExperimentDefinition[] = [
         kind: 'single',
         prompt: 'Why do some metals push copper out and others not?',
         choices: [
-          { id: 'order', text: 'Metals higher in the reactivity (potential) order than copper can take its place; metals below copper cannot.' },
+          { id: 'order', text: 'Metals above copper in the activity order can take its place in the solution; metals below copper cannot.' },
           { id: 'colour', text: 'Only shiny metals react.' },
           { id: 'size', text: 'Bigger pieces always win.' },
         ],
         correctChoiceId: 'order',
-        hint: 'Compare where the specimen sits against copper in the galvanic series.',
-        feedbackCorrect: 'Right — the series order decides who can push copper out.',
-        feedbackIncorrect: 'Not quite — compare where the specimen sits against copper in the series.',
-        source: SERIES,
+        hint: 'Compare where the specimen sits against copper in the activity order — and remember aluminium’s oxide film.',
+        feedbackCorrect: 'Right — the activity order decides who can push copper out. Aluminium sits high yet starts slowly because its oxide film must be got through first.',
+        feedbackIncorrect: 'Not quite — compare the specimen’s place against copper in the activity order, and think about what coats aluminium.',
+        source: GUIDE_EXP2,
       },
       {
         id: 'displacement-order',
         kind: 'sequence',
-        prompt: 'Put these metals in order against copper, most reactive first.',
+        prompt: 'Put the six sample metals in activity order against copper, most reactive first.',
         choices: [
-          { id: 'cu', text: 'Copper' },
-          { id: 'zn', text: 'Zinc' },
           { id: 'fe', text: 'Iron (steel)' },
+          { id: 'pb', text: 'Lead' },
+          { id: 'mg', text: 'Magnesium' },
+          { id: 'sn', text: 'Tin' },
+          { id: 'zn', text: 'Zinc' },
+          { id: 'al', text: 'Aluminium' },
         ],
-        correctOrder: ['zn', 'fe', 'cu'],
-        hint: 'Zinc sits above iron, and both sit above copper in the galvanic series.',
-        feedbackCorrect: 'Right — zinc and iron both displace copper; copper cannot displace itself.',
-        feedbackIncorrect: 'Not quite — compare each metal’s potential with copper’s in the series (copper ≈ −0.34 V vs SCE).',
-        source: SERIES,
+        correctOrder: ['mg', 'al', 'zn', 'fe', 'sn', 'pb'],
+        hint: 'Magnesium is the most reactive of these. Aluminium follows, even though its oxide film delays what you see. Tin and lead sit just above copper.',
+        feedbackCorrect: 'Right — that is the guide’s activity order: Mg, Al, Zn, Fe, Sn, Pb against copper. Aluminium sits second even though its oxide film delays the visible reaction.',
+        feedbackIncorrect: 'Not quite — magnesium is most reactive, then aluminium (delayed by its oxide film), zinc, iron, tin, and lead last of the six.',
+        source: GUIDE_EXP2,
       },
     ],
-    sources: [SERIES],
+    sources: [GUIDE_EXP2],
     assumptions: [
       'Copper sulfate solution is a fixed condition of this experiment def, not a variable.',
-      '“How fast” is deliberately not quantified: the domain reports the expected outcome only.',
-      'Pairs whose order sources disagree on (Sn/Pb against Cu) grade as unconfirmed, never as right or wrong.',
+      'Outcomes are the teacher guide’s example observations (proposal §6): magnesium rapid, aluminium delayed by its oxide film then reacting, zinc and iron forming copper deposits, tin slow and subtle, lead little visible change.',
+      'This classroom activity series for copper sulfate is not the marine galvanic series used elsewhere in the app.',
     ],
   },
   {
     experimentId: 'fruit-juice-objective',
     variables: [
-      metalVar('metalA', 'Left metal', METALS),
-      metalVar('metalB', 'Right metal', METALS),
-      environmentVar('electrolyte', 'Electrolyte', ['freshWater', 'seawater']),
       {
-        id: 'meterConnected',
-        label: 'Meter clips connected',
+        id: 'sampleStrip',
+        label: 'Sample strip',
+        kind: 'option',
+        required: true,
+        options: ['Mg', 'Al', 'Zn', 'Fe', 'Sn', 'Pb', 'Cu', 'glass'],
+        source: `${GUIDE_EXP3}; the copper sample is the identical-metal comparison (extension)`,
+      },
+      {
+        id: 'clipsAttached',
+        label: 'Both meter clips attached',
         kind: 'boolean',
         required: true,
-        source: 'Bench procedure: the meter reads only when both clips are connected; disconnected is reported as disconnected, never as 0 V.',
+        source: 'Bench procedure: the meter reads only when both clips are attached to the strips; released clips mean no reading, never 0 V.',
       },
-      temperatureVar('temperatureC', 'Temperature', false),
+      {
+        id: 'leadOrientation',
+        label: 'Lead arrangement',
+        kind: 'option',
+        required: true,
+        options: ['guide', 'reversed'],
+        source: 'Guide setup (proposal §6): black clip on the sample strip, red clip on the copper, giving a positive reading. Swapping the leads reverses the sign.',
+      },
     ],
     channels: [
       {
         id: 'potential-difference',
         label: 'Potential difference',
-        derivation: 'potential-difference',
+        derivation: 'guide-cell-potential',
         unit: 'V',
-        reads: ['metalA', 'metalB', 'meterConnected', 'electrolyte'],
-        source: SERIES,
+        reads: ['sampleStrip', 'clipsAttached', 'leadOrientation'],
+        source: GUIDE_EXP3,
+        assumption:
+          'Values are the guide’s illustrative fruit-juice examples vs copper (Mg 1.800 V … Pb 0.280 V), not standard potentials. The sign follows the lead arrangement; the copper sample reads a true 0; glass is nonconductive (no meaningful reading).',
       },
       {
         id: 'galvanic-roles',
         label: 'Anode and cathode',
-        derivation: 'galvanic-roles',
+        derivation: 'guide-cell-roles',
         unit: '—',
-        reads: ['metalA', 'metalB', 'meterConnected', 'electrolyte'],
-        source: `${SERIES}; below the 50 mV threshold neither metal is a clear anode (simulation galvanicThresholdV)`,
+        reads: ['sampleStrip', 'clipsAttached', 'leadOrientation'],
+        source: `${GUIDE_EXP3}; every guide sample is the anode against copper`,
       },
     ],
     prediction: {
       id: 'fruit-juice-anode',
-      prompt: 'Which metal will be the anode (the one that corrodes)?',
+      prompt: 'Which strip will be the anode (the one that corrodes)?',
       choices: [
-        { id: 'A', text: 'The left metal' },
-        { id: 'B', text: 'The right metal' },
+        { id: 'sample', text: 'The sample strip' },
+        { id: 'copper', text: 'The copper strip' },
       ],
-      grading: { kind: 'galvanic-anode', metalVars: ['metalA', 'metalB'] },
-      source: SERIES,
+      grading: { kind: 'guide-cell-anode', sampleVar: 'sampleStrip' },
+      source: GUIDE_EXP3,
     },
     explanation: [
       {
@@ -277,15 +299,15 @@ export const experimentDefs: ExperimentDefinition[] = [
         kind: 'single',
         prompt: 'Why does the meter show a potential difference?',
         choices: [
-          { id: 'different-potentials', text: 'The two metals have different potentials, so a voltage appears between them in the electrolyte.' },
-          { id: 'juice-makes-voltage', text: 'The juice creates voltage by itself, whatever the metals are.' },
+          { id: 'different-potentials', text: 'The two strips have different potentials, so a voltage appears between them in the electrolyte.' },
+          { id: 'juice-makes-voltage', text: 'The juice creates voltage by itself, whatever the strips are.' },
           { id: 'meter-battery', text: 'The meter’s own battery pushes the voltage up.' },
         ],
         correctChoiceId: 'different-potentials',
-        hint: 'Try the same metal in both slots: the reading falls to a true zero.',
+        hint: 'Try the copper sample strip: the reading falls to a true zero.',
         feedbackCorrect: 'Right — different potentials are what the meter is showing.',
-        feedbackIncorrect: 'Not quite — try the same metal in both slots: the reading falls to a true zero.',
-        source: SERIES,
+        feedbackIncorrect: 'Not quite — try the copper sample strip: the reading falls to a true zero.',
+        source: GUIDE_EXP3,
       },
       {
         id: 'fruit-juice-electron-flow',
@@ -300,7 +322,7 @@ export const experimentDefs: ExperimentDefinition[] = [
         hint: 'The anode is giving something up. What does it give to the cathode side?',
         feedbackCorrect: 'Right — electrons leave the anode and arrive at the cathode.',
         feedbackIncorrect: 'Not quite — electrons start at the anode, where the metal is giving something up.',
-        source: 'Galvanic-cell rule recorded in strings.droplet.diagramLabel; anode/cathode from the galvanic series (see sources)',
+        source: `${GUIDE_EXP3}; electron flow anode to cathode through the wire`,
       },
       {
         id: 'fruit-juice-flow-order',
@@ -315,21 +337,39 @@ export const experimentDefs: ExperimentDefinition[] = [
         hint: 'Start where the electrons come from: the anode.',
         feedbackCorrect: 'Right — electrons leave the anode, cross the wire, and arrive at the cathode.',
         feedbackIncorrect: 'Not quite — electrons start at the anode, not the cathode.',
-        source: `${SERIES}; electron flow anode to cathode through the wire`,
+        source: `${GUIDE_EXP3}; electron flow anode to cathode through the wire`,
+      },
+      {
+        id: 'fruit-juice-glass',
+        kind: 'single',
+        prompt: 'What does the glass sample strip show?',
+        choices: [
+          { id: 'no-circuit', text: 'No complete circuit — so no meaningful reading, even with the clips attached' },
+          { id: 'zero', text: 'Exactly 0.00 V, just like a real measurement of nothing' },
+          { id: 'glass-voltage', text: 'A voltage made by the glass itself' },
+        ],
+        correctChoiceId: 'no-circuit',
+        hint: 'Glass does not conduct. What happens to the circuit the meter is part of?',
+        feedbackCorrect: 'Right — glass breaks the circuit, so there is no meaningful reading. That is different from the copper strip’s true zero.',
+        feedbackIncorrect: 'Not quite — check what glass does to the circuit, and compare it with copper against copper.',
+        source: GUIDE_EXP3,
       },
     ],
-    sources: [SERIES, ELECTROLYTE_RULE],
+    sources: [GUIDE_EXP3, ELECTROLYTE_RULE],
     assumptions: [
-      'Fruit juice is modelled with the fresh-water/seawater electrolyte options; the sourced galvanic gap (V vs SCE, seawater series) does not depend on electrolyte choice in this model.',
-      'Readings are the series midpoint and source range — deterministic, with no display jitter modelled in the domain.',
+      'Readings are the cKit guide’s illustrative potential differences for each sample strip paired with copper in fruit juice (Mg 1.800 V, Al 0.920 V, Zn 0.820 V, Fe 0.550 V, Sn 0.400 V, Pb 0.280 V) — examples for this cell, not universal electrode potentials or measurements on a real device.',
+      'The glass strip is the non-conductive control: with the clips attached there is still no complete circuit, so the meter shows no meaningful reading — distinct from a disconnected meter and from the copper-vs-copper true zero.',
+      'Reversing the leads reverses the sign of the reading; it does not change which strip is the anode.',
+      'The copper sample strip is the identical-metal comparison (labelled extension): the same metal on both sides reads a true 0.00 V.',
+      'The fruit juice is a fixed condition of this def (the orange electrolyte in the cell), not a variable.',
     ],
     challengeLink: {
       challengeId: 'shipyard',
       relationship:
-        'The shipyard mission’s bench is this experiment’s foundation: the same galvanic reading is then used to choose a sacrificial-anode fix for Kojo’s boat.',
+        'The shipyard mission’s bench builds on this experiment’s cell: the same kind of potential difference and anode/cathode roles are then used to choose a sacrificial-anode fix for Kojo’s boat. The mission’s numbers are its own game values (see below), not these guide readings.',
       separateAssumptions: [
         'The mission’s design life (20 years), budget, anode sizes/prices and steel allowance are story and game values that belong to the mission alone; DNV-RP-B401 sets no design-life length.',
-        'Mission outcomes fast-forward years of steel loss with simulateSteel; experiment sessions only ever report the sourced potentials and roles.',
+        'Mission outcomes fast-forward years of steel loss with simulateSteel; experiment sessions only ever report the guide potentials and roles.',
       ],
     },
   },

@@ -12,12 +12,11 @@ const run = (actions: ExperimentAction[]) => actions.reduce((s, a) => experiment
 
 const midSession = () =>
   run([
-    { type: 'setVariable', id: 'metalA', value: 'Fe' },
-    { type: 'setVariable', id: 'metalB', value: 'Cu' },
-    { type: 'setVariable', id: 'electrolyte', value: 'seawater' },
-    { type: 'setVariable', id: 'meterConnected', value: true },
+    { type: 'setVariable', id: 'sampleStrip', value: 'Fe' },
+    { type: 'setVariable', id: 'clipsAttached', value: true },
+    { type: 'setVariable', id: 'leadOrientation', value: 'guide' },
     { type: 'next' },
-    { type: 'predict', choiceId: 'A' },
+    { type: 'predict', choiceId: 'sample' },
   ])
 
 beforeEach(async () => {
@@ -63,12 +62,11 @@ describe('experiment session persistence (device-local meta records)', () => {
 
   it('a stored v1 checkpoint migrates on load', async () => {
     const running = run([
-      { type: 'setVariable', id: 'metalA', value: 'Fe' },
-      { type: 'setVariable', id: 'metalB', value: 'Cu' },
-      { type: 'setVariable', id: 'electrolyte', value: 'seawater' },
-      { type: 'setVariable', id: 'meterConnected', value: true },
+      { type: 'setVariable', id: 'sampleStrip', value: 'Fe' },
+      { type: 'setVariable', id: 'clipsAttached', value: true },
+      { type: 'setVariable', id: 'leadOrientation', value: 'guide' },
       { type: 'next' },
-      { type: 'predict', choiceId: 'A' },
+      { type: 'predict', choiceId: 'sample' },
       { type: 'next' },
     ])
     await db.meta.put({

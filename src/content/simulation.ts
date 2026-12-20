@@ -50,6 +50,13 @@ const series = (low: number, high: number) => ({
   placeholder: false,
 })
 
+export const fruitGuideV = (value: number, pair: string) => ({
+  value,
+  unit: 'V',
+  source: `Secondary: cKit Experiment 3 teacher-guide example potential difference for ${pair} in fruit juice (proposal §6 table); the metal order agrees with the ACA galvanic series https://www.corrosion.com.au/?p=9907`,
+  placeholder: false,
+})
+
 const DISPUTED = `Secondary: ACA puts Pb noble to Cu and Sn, and Sn/Cu ranges overlap; ASTM G82 Fig. 2 (verified primary for order), KFUPM and the anodic index disagree ${ACA} ${G82} ${KFUPM_SERIES} ${ENGINEERS_EDGE}`
 
 const UNSOURCED_RATE = {
@@ -85,6 +92,19 @@ export const simulation: SimulationValues = {
     Cu: series(-0.37, -0.3),
     Sn: series(-0.33, -0.3),
     Pb: series(-0.25, -0.19),
+  },
+
+  // cKit Experiment 3 guide values (proposal §6 table, teacher guide pp. 17–22):
+  // illustrative potential differences of each sample paired with copper in
+  // fruit juice. Guide examples for the classroom cell — not standard
+  // electrode potentials, seawater-series values, or device measurements.
+  fruitCellGuideV: {
+    Mg: fruitGuideV(1.8, 'Mg–Cu'),
+    Al: fruitGuideV(0.92, 'Al–Cu'),
+    Zn: fruitGuideV(0.82, 'Zn–Cu'),
+    Fe: fruitGuideV(0.55, 'Fe–Cu'),
+    Sn: fruitGuideV(0.4, 'Sn–Cu'),
+    Pb: fruitGuideV(0.28, 'Pb–Cu'),
   },
 
   // Sources disagree on the order of Sn, Pb and Cu (science-sources §1 and gap #3).
