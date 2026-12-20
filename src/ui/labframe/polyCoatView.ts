@@ -34,19 +34,30 @@ const COMBO_BY_CODE: Record<string, { sample: PolyCoatSample; environment: PolyC
   'can-lined-copper-salt': { sample: 'lined', environment: 'copperSulfateSalt' },
 }
 
-/** Latest recorded code per sample × environment, in checkpoint order. */
+export interface RecordedCanLook {
+  code: string
+  /** Simulated clock (minutes) frozen in the checkpoint when this look was recorded. */
+  minutes: number
+}
+
+/** Latest recorded look per sample × environment, in checkpoint order. */
 export function recordedPolyCoatLooks(
   state: ExperimentSessionState,
-): Record<PolyCoatSample, Partial<Record<PolyCoatEnvironment, string>>> {
-  const looks: Record<PolyCoatSample, Partial<Record<PolyCoatEnvironment, string>>> = { lined: {}, bare: {} }
+): Record<PolyCoatSample, Partial<Record<PolyCoatEnvironment, RecordedCanLook>>> {
+  const looks: Record<PolyCoatSample, Partial<Record<PolyCoatEnvironment, RecordedCanLook>>> = { lined: {}, bare: {} }
   for (const cp of state.checkpoints) {
     const obs = cp.observations.find((o) => o.channelId === 'reaction-observation' && o.status === 'reading')
     if (!obs || typeof obs.value !== 'string') continue
     const combo = COMBO_BY_CODE[obs.value]
     if (!combo) continue
-    looks[combo.sample][combo.environment] = obs.value
+    looks[combo.sample][combo.environment] = { code: obs.value, minutes: cp.simulatedMinutes }
   }
   return looks
+}
+
+/** How many of the twelve sample × environment trials have recorded evidence. */
+export function recordedPolyCoatCount(looks: Record<PolyCoatSample, Partial<Record<PolyCoatEnvironment, RecordedCanLook>>>): number {
+  return POLYCOAT_SAMPLES.reduce((n, s) => n + Object.keys(looks[s]).length, 0)
 }
 
 export interface PolyCoatTraits {

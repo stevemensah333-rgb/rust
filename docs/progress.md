@@ -1122,3 +1122,21 @@ Gates: typecheck clean; **832 unit tests** (domain matrix, six-trial
 sessions, reset/round-trip, completion; bench attribution/traits);
 build within budgets (dist 3563.0 KB, dist-single 1789.4 KB,
 first-screen 227.3 KB gz). CI run 50646497405 passes (20m0s).
+
+## 2026-12-20 — Exp4 bench upgrade: cross-section, checkpoint times, progress (PR #34)
+
+Poly Coat's bench gains an optional labelled cross-section of the can
+wall (polymer liner / oxide film / aluminium metal, deposited copper as
+its own band) whose layer states follow the selected combination's
+recorded evidence: intact liner, detached left-behind film over thinned
+metal, oxide intact/disturbed/broken, copper coat. Layer functions are
+always-visible HTML legend text with a dynamic state line. Vessel
+statuses and the journal list now carry "recorded at ... simulated
+time" from the frozen checkpoints (learners advance the clock between
+trials), and a progress line counts recorded trials of twelve. Heat
+cues moved to a muted brick tone and captioned as symbolic, so no
+aluminium change reads as orange iron rust; copper is a distinct
+metallic band. Still pure presentation over recorded domain codes —
+responsive and tier-independent. Gates: typecheck clean; **833 unit
+tests**; build within budgets (dist 3572.8 KB, dist-single 1794.3 KB,
+first-screen 227.7 KB gz). CI run 50652810585 passes (22m4s).

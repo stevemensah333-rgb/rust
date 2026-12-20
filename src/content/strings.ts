@@ -222,10 +222,25 @@ export const strings = {
     steelChosen: 'Chosen',
     steelListTitle: 'Recorded observations by liquid',
     polyCoatCaption:
-      'Soda-can aluminium samples — with the polymer liner as supplied, or bare with the liner removed — compared in six environments. The vessels show recorded evidence only.',
+      'Soda-can aluminium samples — with the polymer liner as supplied, or bare with the liner removed — compared in six environments. The vessels show recorded evidence only; bubbles and heat marks are symbolic cues, not measurements.',
     polyListTitle: 'Recorded observations by environment',
     polyLinedShort: 'With liner',
     polyBareShort: 'Bare',
+    polyRecordedAt: (when: string) => `recorded at ${when} simulated time`,
+    polyProgress: (done: number, total: number) => `Recorded trials: ${done} of ${total}`,
+    polyCrossTitle: 'Cross-section of the can wall, labelled',
+    polyCrossShow: 'Show cross-section',
+    polyCrossHide: 'Hide cross-section',
+    polyCrossAlt:
+      'Cross-section diagram of the can wall layers: an applied polymer liner (when present), the thin natural aluminium oxide film, and the aluminium metal beneath, shown in the selected environment with its recorded appearance.',
+    polyLayerLiner:
+      'Polymer liner — an applied plastic film from making the can. While intact it keeps liquid off the aluminium (a barrier).',
+    polyLayerOxide:
+      'Aluminium oxide — a thin natural film the aluminium grows itself (passivation). It protects in plain water but weak acids disturb it slowly and strong acid/base break through.',
+    polyLayerMetal:
+      'Aluminium metal — the can wall itself. Once protection fails it reacts (in strong acid/base, vigorously, releasing hydrogen).',
+    polyLayerCopper:
+      'Deposited copper — reddish-brown copper metal coated onto the surface from copper sulfate. It is not rust: rust is iron oxide and this sample has no iron.',
     corrosionDiagramTitle: 'The corrosion cell (ACME), labelled',
     corrosionDiagramShow: 'Show the corrosion cell diagram',
     corrosionDiagramHide: 'Hide the corrosion cell diagram',
