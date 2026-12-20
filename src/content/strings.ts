@@ -201,6 +201,18 @@ export const strings = {
     steelNotRecorded: 'Not recorded yet',
     steelChosen: 'Chosen',
     steelListTitle: 'Recorded observations by liquid',
+    corrosionDiagramTitle: 'The corrosion cell (ACME), labelled',
+    corrosionDiagramShow: 'Show the corrosion cell diagram',
+    corrosionDiagramHide: 'Hide the corrosion cell diagram',
+    corrosionDiagramAlt:
+      'Diagram of one piece of steel wool in salty water as a corrosion cell: anode sites where iron gives up electrons, cathode sites where oxygen takes them, electrons moving through the wool (the metallic pathway), and dissolved ions carrying charge through the liquid (the electrolyte).',
+    corrosionDiagramPoints: [
+      'Anode — patches of the wool where iron gives up electrons (oxidation).',
+      'Cathode — other patches of the same wool where oxygen takes electrons (reduction).',
+      'Metallic pathway — electrons travel through the steel itself, from anode sites to cathode sites.',
+      'Electrolyte — the liquid in and around the wool; dissolved ions carry the charge through it.',
+      'Oxygen is a reactant: without it the cathode reaction cannot run, which is one reason the four conditions differ.',
+    ],
     diagramTitle: 'The fruit cell, labelled',
     diagramShow: 'Show the circuit diagram',
     diagramHide: 'Hide the circuit diagram',

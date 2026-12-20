@@ -1071,3 +1071,30 @@ quality tier/fallback. Gates: typecheck clean; **822 unit tests**;
 build within budgets (dist 3496.0 KB, dist-single 1755.8 KB,
 first-screen 220.4 KB gz). CI run 50636569053 passes (17m47s), including
 new journey assertions on vessel traits, look switching and list wording.
+
+## 2026-12-20 — Exp1 explanation/assessment completion (PR #32)
+
+The Exp1 explanation grows from six to eight source-backed items: ACME
+labels and site roles (existing), a new observation-vs-interpretation
+item (murk/colour are camera-recordable observations; ions helping the
+cell is the separate interpretation step — distractors swap the steps),
+the four-liquid 24 h pattern, dissolved ions/electrolyte, oxygen +
+peroxide-bubble caution, a new protective-choice item for a fictional
+coastal steel fitting (reduce wetting / intact barrier, explicitly the
+game model rather than engineering advice; distractors: coating shine,
+adding salt water), and the qualitative-limits closer. No item asserts
+a corrosion rate or universal quantity. A low-cost labelled
+corrosion-cell SVG (`CorrosionCellDiagram`, Exp3 diagram pattern:
+toggle, always-visible text equivalent, aria-label, reduced-motion-safe
+electron-flow dashes) shows anode/cathode sites, metallic pathway,
+electrolyte with ions, and oxygen. Teacher mapping: second shipped
+lesson plan (`corrosion-exposure-acme-lesson`, validated ids; safety
+notes forbid mixing peroxide with salt outside the virtual bench) plus
+the existing additive result contracts. The e2e journey now runs all
+four liquids at 24 h (both checkpoint looks recorded per trial),
+asserting cell texts, vessel traits per look, the diagram, all eight
+answers per attempt, and the cross-attempt notebook. Gates: typecheck
+clean; **822 unit tests**; build within budgets (dist 3519.1 KB,
+dist-single 1767.4 KB, first-screen 223.0 KB gz). CI run 50641367713
+passes (21m51s — the four-attempt journey lengthens the job; still
+inside the 30-minute cap).

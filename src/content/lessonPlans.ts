@@ -2,6 +2,42 @@ import type { LessonPlan } from './types'
 
 export const lessonPlans: LessonPlan[] = [
   {
+    id: 'corrosion-exposure-acme-lesson',
+    missionId: 'shipyard',
+    experimentId: 'corrosion-exposure',
+    title: 'Corrosion Exposure: ACME and the steel-wool comparison',
+    objectives: [
+      'Record observations (colour, particles, bubbles, disintegration) separately from mechanistic interpretation.',
+      'Name the four ACME requirements of a corrosion cell and locate anode and cathode sites on one piece of steel wool.',
+      'Explain how dissolved ions strengthen the electrolyte pathway and why oxygen availability matters.',
+      'Compare the four guide liquids at the early and later checkpoints without inventing rates or universal claims.',
+      'Justify a protective choice for a fictional coastal fitting in the game model — and state why it is not engineering advice.',
+    ],
+    steps: [
+      'Predict: which container will show the most change by 24 hours? Commit before any trial runs.',
+      'Run each liquid in turn (water, salt water, hydrogen peroxide, peroxide + salt) at the early and later checkpoints; use “Try again” to compare, keeping earlier evidence frozen in the notebook.',
+      'Read the vessels and the recorded-observations list together: colour/particles are observations — say what changed before saying why.',
+      'Discuss the evidence recap and the labelled corrosion-cell diagram (ACME): anode sites, cathode sites, metallic pathway, electrolyte, oxygen.',
+      'Complete the explanation/assessment items (retry allowed; misconception feedback names each wrong idea, including labelling every bubble hydrogen).',
+      'Plenary: what the comparison shows (conditions differ; salt strengthens the electrolyte pathway; peroxide alone stayed clean in the guide example) and what it cannot show (rates, lifetimes, universal rules).',
+    ],
+    safetyNotes: [
+      'This is a virtual bench: the peroxide + salt container exists only in the simulation. Do not mix hydrogen peroxide with salt or other substances as a classroom demonstration of this experiment.',
+      'If your school runs the physical steel-wool comparison, follow your institution’s risk assessment: teacher supervision, eye protection, small quantities of dilute reagents only, and approved disposal routes.',
+      'Steel wool has sharp fibres: handle physical samples as your risk assessment directs (tweezers/gloves, fibres away from eyes and skin breaks) and clear stray fibres from benches.',
+    ],
+    standards: [
+      'Electrochemistry: corrosion as an electrochemical cell — anode/cathode reactions, electrolytes and ionic conduction (qualitative).',
+      'Working scientifically: fair comparison of conditions; distinguishing observation from inference.',
+    ],
+    modelLeavesOut: [
+      'Checkpoint observations reproduce the cKit guide’s example outcomes (teacher guide pp. 3–8); real samples vary with concentration, temperature, wool grade and aeration. No corrosion rate, percentage or lifetime forecast is modelled.',
+      'ACME is a simplified teaching model: anode and cathode sites are distributed across the surface and shift over time; passivation, films and local chemistry are omitted.',
+      'Bubbles are not identified as a specific gas in the model: peroxide can release oxygen, so fizz alone is not evidence of hydrogen or of any corrosion rate.',
+      'The protective-choice question is a classroom simplification (reduce wetting / keep an intact barrier). Real coastal steelwork needs coating systems, inspection regimes and standards-based engineering assessment beyond this game.',
+    ],
+  },
+  {
     id: 'fruit-juice-shipyard-lesson',
     missionId: 'shipyard',
     experimentId: 'fruit-juice-objective',

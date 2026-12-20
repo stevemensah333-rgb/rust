@@ -520,7 +520,7 @@ describe('Experiment 1: steel-wool guide observations (qualitative, checkpoint-g
     const explaining = run(def, [{ type: 'next' }, { type: 'next' }], running)
     expect(explaining.phase).toBe('explain')
     expect(completionSummary(def, explaining)).toBeNull()
-    const correct = ['acme-correct', 'both-on-wool', 'pattern-correct', 'ions-conduct', 'bubbles-not-proof', 'qualitative']
+    const correct = ['acme-correct', 'both-on-wool', 'obs-then-interp', 'pattern-correct', 'ions-conduct', 'bubbles-not-proof', 'protect-dry-barrier', 'qualitative']
     const done = run(def, correct.map((answer) => ({ type: 'answerExplain', answer: [answer] } as ExperimentAction)), explaining)
     expect(done.phase).toBe('complete')
     const summary = completionSummary(def, done)
