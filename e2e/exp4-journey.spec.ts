@@ -25,7 +25,7 @@ const EXPLAIN_LABELS: readonly RegExp[] = [
 
 async function answerAll(page: import('@playwright/test').Page) {
   for (const label of EXPLAIN_LABELS) {
-    await page.getByLabel(label).check()
+    await page.getByRole('radio', { name: label }).check()
     await page.getByRole('button', { name: 'Check answer' }).click()
   }
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
