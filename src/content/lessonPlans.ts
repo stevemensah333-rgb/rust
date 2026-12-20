@@ -86,11 +86,13 @@ export const lessonPlans: LessonPlan[] = [
       'Explain amphoteric behaviour: strong acid and strong base both attack aluminium vigorously, producing hydrogen.',
       'Distinguish deposited copper (from copper sulfate) from iron rust, and explain why pH strength alone does not predict every outcome.',
       'Justify a coating and maintenance choice for a fictional panel in salty wet exposure as a barrier-continuity model, not engineering advice.',
+      'Tell the guide observations apart from the labelled scratched-liner model extension, and separate what was seen from what it means.',
     ],
     steps: [
       'Predict: with the liner removed, which environment will attack the aluminium most vigorously? Commit before running.',
       'Run the bare sample in all six environments; then repeat key environments with the liner in place and compare like with like.',
       'Inspect the layer afterwards (bench vessels + recorded-observations list): oxide disturbed, dulled, attacked, copper-coated, or liner left behind.',
+      'Extension (labelled in the app, not a guide result): try the scratched-liner sample and the fictional panel-inspection spots — barrier breaks are where attack concentrates.',
       'Discuss: what the polymer barrier changed, what the oxide film did, and why strong acid/base overwhelm both stories.',
       'Complete the explanation/assessment items (retry allowed; feedback targets “rust” on aluminium, acids-only thinking, and bubbles-are-oxygen).',
       'Plenary: barrier continuity is the protection principle; breaks (scratches, damage) are where attack restarts.',
@@ -109,6 +111,7 @@ export const lessonPlans: LessonPlan[] = [
       'Half-equations are treated qualitatively (aluminium reacts; hydrogen is produced); no stoichiometry or concentration dependence is modelled.',
       'Barrier model is binary (liner intact/removed; strong environments overwhelm it leaving the film behind) — real coatings fail by defects, ageing and damage mechanisms the game simplifies.',
       'The fictional-panel choice is a classroom application of barrier continuity, not a coating specification; real panels need standards-based coating systems and inspection regimes.',
+      'The scratched-liner (damaged) sample and the panel-inspection strip are model extensions for transfer — clearly separated in the app from the guide observations, with no structural safety claim.',
     ],
   },
 ]

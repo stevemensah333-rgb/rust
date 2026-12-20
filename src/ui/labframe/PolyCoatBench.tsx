@@ -38,8 +38,18 @@ const BUBBLES: readonly [number, number, number][] = [
 ]
 
 /** One can sample: aluminium wall, polymer liner film when lined, and the recorded-evidence traits. */
-function CanSample({ traits, lined, inLiquid }: { traits: PolyCoatTraits; lined: boolean; inLiquid: boolean }) {
-  const showFilm = lined || traits.linerRemains
+function CanSample({
+  traits,
+  lined,
+  damaged = false,
+  inLiquid,
+}: {
+  traits: PolyCoatTraits
+  lined: boolean
+  damaged?: boolean
+  inLiquid: boolean
+}) {
+  const showFilm = lined || damaged || traits.linerRemains
   return (
     <svg viewBox="0 0 120 140" aria-hidden="true" focusable="false" className="labframe-exp1-svg">
       {inLiquid && <path d="M27 50 L93 50 L90 126 Q60 133 30 126 Z" fill="#b7d0dc" opacity="0.5" />}
@@ -68,9 +78,15 @@ function CanSample({ traits, lined, inLiquid }: { traits: PolyCoatTraits; lined:
           <ellipse cx="60" cy="114" rx="11" ry="5" fill={COPPER} opacity="0.8" />
         </>
       )}
-      {showFilm && (
-        <rect x="51" y="58" width="18" height="64" rx="1" fill="#efe6cf" opacity="0.9" stroke="#8a7a63" strokeWidth="1.2" />
-      )}
+      {showFilm &&
+        (damaged || traits.scratch ? (
+          <>
+            <rect x="51" y="58" width="7" height="64" rx="1" fill="#efe6cf" opacity="0.9" stroke="#8a7a63" strokeWidth="1.2" />
+            <rect x="62" y="58" width="7" height="64" rx="1" fill="#efe6cf" opacity="0.9" stroke="#8a7a63" strokeWidth="1.2" />
+          </>
+        ) : (
+          <rect x="51" y="58" width="18" height="64" rx="1" fill="#efe6cf" opacity="0.9" stroke="#8a7a63" strokeWidth="1.2" />
+        ))}
       {traits.vigorous &&
         BUBBLES.map(([x, y, r], i) => (
           <circle
@@ -112,18 +128,19 @@ function CanSample({ traits, lined, inLiquid }: { traits: PolyCoatTraits; lined:
  */
 function CanCrossSection({
   traits,
-  lined,
+  sampleKind,
   envName,
   stateLine,
 }: {
   traits: PolyCoatTraits
-  lined: boolean
+  sampleKind: PolyCoatSample
   envName: string
   stateLine: string
 }) {
   const [open, setOpen] = useState(false)
   const uid = useId().replace(/:/g, '')
-  const showFilm = lined || traits.linerRemains
+  const showFilm = sampleKind !== 'bare' || traits.linerRemains
+  const damagedFilm = sampleKind === 'damaged'
   const oxideBroken = traits.vigorous
   const oxideDull = traits.dull && !oxideBroken
   const layerX = 150
@@ -180,17 +197,24 @@ function CanCrossSection({
           {/* polymer liner layer */}
           {showFilm && (
             <>
-              <rect
-                x={layerX}
-                y={linerY}
-                width={layerW}
-                height="24"
-                rx="3"
-                fill="#efe6cf"
-                stroke="#8a7a63"
-                strokeWidth="1.5"
-                strokeDasharray={traits.linerRemains ? '6 4' : undefined}
-              />
+              {damagedFilm ? (
+                <>
+                  <rect x={layerX} y={linerY} width={layerW / 2 - 14} height="24" rx="3" fill="#efe6cf" stroke="#8a7a63" strokeWidth="1.5" />
+                  <rect x={layerX + layerW / 2 + 14} y={linerY} width={layerW / 2 - 14} height="24" rx="3" fill="#efe6cf" stroke="#8a7a63" strokeWidth="1.5" />
+                </>
+              ) : (
+                <rect
+                  x={layerX}
+                  y={linerY}
+                  width={layerW}
+                  height="24"
+                  rx="3"
+                  fill="#efe6cf"
+                  stroke="#8a7a63"
+                  strokeWidth="1.5"
+                  strokeDasharray={traits.linerRemains ? '6 4' : undefined}
+                />
+              )}
               <text x={layerX + layerW + 16} y={linerY + 17} fontSize={14} fontWeight={700} fill={INK}>
                 Polymer liner
               </text>
@@ -284,7 +308,7 @@ export function PolyCoatBench({
   const selectable = state.phase === 'setup'
   const selectedSample = state.apparatus['sample'] as PolyCoatSample | undefined
   const selectedEnv = state.apparatus['environment'] as PolyCoatEnvironment | undefined
-  const displaySample: PolyCoatSample = selectedSample === 'bare' ? 'bare' : 'lined'
+  const displaySample: PolyCoatSample = selectedSample === 'bare' || selectedSample === 'damaged' ? selectedSample : 'lined'
   const recordedCount = recordedPolyCoatCount(looks)
 
   const optionLabel = (id: string): string => (t.options as Record<string, string>)[id] ?? id
@@ -296,13 +320,20 @@ export function PolyCoatBench({
   const statusFor = (env: PolyCoatEnvironment): string => {
     const recorded = withWhen(displaySample, env)
     if (recorded !== undefined) return recorded
-    return looks.lined[env] === undefined && looks.bare[env] === undefined ? t.steelNotTested : t.steelNotRecorded
+    return looks.lined[env] === undefined && looks.bare[env] === undefined && looks.damaged[env] === undefined
+      ? t.steelNotTested
+      : t.steelNotRecorded
   }
   const listLine = (env: PolyCoatEnvironment): string => {
-    if (looks.lined[env] === undefined && looks.bare[env] === undefined) return t.steelNotTested
-    return `${t.polyLinedShort}: ${withWhen('lined', env) ?? t.steelNotRecorded} · ${t.polyBareShort}: ${withWhen('bare', env) ?? t.steelNotRecorded}`
+    if (looks.lined[env] === undefined && looks.bare[env] === undefined && looks.damaged[env] === undefined) return t.steelNotTested
+    return `${t.polyLinedShort}: ${withWhen('lined', env) ?? t.steelNotRecorded} · ${t.polyBareShort}: ${withWhen('bare', env) ?? t.steelNotRecorded} · ${t.polyDamagedShort}: ${withWhen('damaged', env) ?? t.steelNotRecorded}`
   }
 
+  const inspectSpots: readonly { key: string; sample: PolyCoatSample; label: string }[] = [
+    { key: 'intact', sample: 'lined', label: t.polySpotIntact },
+    { key: 'scratched', sample: 'damaged', label: t.polySpotScratched },
+    { key: 'bare-edge', sample: 'bare', label: t.polySpotBare },
+  ]
   const crossEnv: PolyCoatEnvironment =
     selectedEnv ?? POLYCOAT_ENVIRONMENTS.find((e) => looks[displaySample][e] !== undefined) ?? 'water'
 
@@ -311,7 +342,7 @@ export function PolyCoatBench({
       <p role="note" className="labframe-exp1-caption">
         {t.polyCoatCaption}
       </p>
-      <p className="labframe-poly-progress">{t.polyProgress(recordedCount, 12)}</p>
+      <p className="labframe-poly-progress">{t.polyProgress(recordedCount, POLYCOAT_SAMPLES.length * POLYCOAT_ENVIRONMENTS.length)}</p>
       <fieldset className="labframe-var labframe-poly-var">
         <legend>{sampleVar?.label}</legend>
         <div className="labframe-poly-samples">
@@ -323,7 +354,7 @@ export function PolyCoatBench({
             } as const
             const inner = (
               <>
-                <CanSample traits={polyCoatTraits(undefined)} lined={s === 'lined'} inLiquid={false} />
+                <CanSample traits={polyCoatTraits(undefined)} lined={s === 'lined'} damaged={s === 'damaged'} inLiquid={false} />
                 <span className="labframe-exp1-name">{optionLabel(s)}</span>
                 {isChosen && <span className="labframe-exp1-chosen">{t.steelChosen}</span>}
               </>
@@ -348,6 +379,7 @@ export function PolyCoatBench({
             )
           })}
         </div>
+        <p className="labframe-exp1-note">{t.polyExtensionNote}</p>
       </fieldset>
       <fieldset className="labframe-var labframe-poly-var">
         <legend>{environmentVar?.label}</legend>
@@ -359,7 +391,7 @@ export function PolyCoatBench({
             const statusId = `${uid}-poly-${env}`
             const inner = (
               <>
-                <CanSample traits={traits} lined={displaySample === 'lined'} inLiquid />
+                <CanSample traits={traits} lined={displaySample === 'lined'} damaged={displaySample === 'damaged'} inLiquid />
                 <span className="labframe-exp1-name">{optionLabel(env)}</span>
                 <span id={statusId} className="labframe-exp1-status">
                   {statusFor(env)}
@@ -399,9 +431,46 @@ export function PolyCoatBench({
           })}
         </div>
       </fieldset>
+      <div className="labframe-poly-inspect">
+        <h3 className="labframe-exp1-list-title">{t.polyInspectTitle}</h3>
+        <div className="labframe-poly-inspect-grid" role="group" aria-label={t.polyInspectTitle}>
+          {inspectSpots.map((spot) => {
+            const spotTraits = polyCoatTraits(looks[spot.sample]['water']?.code)
+            const spotText = withWhen(spot.sample, 'water') ?? t.steelNotTested
+            const spotInner = (
+              <>
+                <CanSample traits={spotTraits} lined={spot.sample === 'lined'} damaged={spot.sample === 'damaged'} inLiquid={false} />
+                <span className="labframe-exp1-name">{spot.label}</span>
+                <span className="labframe-exp1-status">{spotText}</span>
+              </>
+            )
+            const spotShared = {
+              className: 'labframe-exp1-vessel',
+              'data-inspect': spot.key,
+              'data-inspect-sample': spot.sample,
+            } as const
+            return selectable ? (
+              <button
+                key={spot.key}
+                type="button"
+                {...spotShared}
+                aria-pressed={selectedSample === spot.sample}
+                onClick={() => dispatch({ type: 'setVariable', id: 'sample', value: spot.sample })}
+              >
+                {spotInner}
+              </button>
+            ) : (
+              <div key={spot.key} {...spotShared}>
+                {spotInner}
+              </div>
+            )
+          })}
+        </div>
+        <p className="labframe-exp1-note">{t.polyInspectNote}</p>
+      </div>
       <CanCrossSection
         traits={polyCoatTraits(looks[displaySample][crossEnv]?.code)}
-        lined={displaySample === 'lined'}
+        sampleKind={displaySample}
         envName={optionLabel(crossEnv)}
         stateLine={statusFor(crossEnv)}
       />

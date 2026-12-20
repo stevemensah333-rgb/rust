@@ -30,7 +30,7 @@ const stateWith = (checkpoints: EvidenceCheckpoint[]): ExperimentSessionState =>
 
 describe('recordedPolyCoatLooks attributes codes to their exact trial', () => {
   it('starts pristine with no checkpoints', () => {
-    expect(recordedPolyCoatLooks(stateWith([]))).toEqual({ lined: {}, bare: {} })
+    expect(recordedPolyCoatLooks(stateWith([]))).toEqual({ lined: {}, bare: {}, damaged: {} })
   })
 
   it('keeps lined and bare evidence separate per environment, watching latest win', () => {
@@ -41,6 +41,7 @@ describe('recordedPolyCoatLooks attributes codes to their exact trial', () => {
       checkpoint(4, 'can-bare-copper-salt'),
       checkpoint(5, 'can-bare-water'),
     ]))
+    expect(looks.damaged).toEqual({})
     expect(looks.lined).toEqual({
       water: { code: 'can-lined-water', minutes: 0 },
       strongAcid: { code: 'can-lined-strong-acid', minutes: 0 },
@@ -66,12 +67,12 @@ describe('recordedPolyCoatLooks attributes codes to their exact trial', () => {
 
   it('ignores unavailable and unknown codes', () => {
     const looks = recordedPolyCoatLooks(stateWith([checkpoint(1, null), checkpoint(2, 'can-bare-typo')]))
-    expect(looks).toEqual({ lined: {}, bare: {} })
+    expect(looks).toEqual({ lined: {}, bare: {}, damaged: {} })
   })
 })
 
 describe('polyCoatTraits maps codes to drawing traits only', () => {
-  const clean = { shielded: false, dull: false, vigorous: false, heat: false, linerRemains: false, copperDeposit: false }
+  const clean = { shielded: false, dull: false, vigorous: false, heat: false, linerRemains: false, copperDeposit: false, scratch: false }
 
   it('maps each guide code to exactly its indicated appearance', () => {
     expect(polyCoatTraits('can-bare-water')).toEqual(clean)
@@ -83,6 +84,11 @@ describe('polyCoatTraits maps codes to drawing traits only', () => {
     expect(polyCoatTraits('can-lined-water')).toEqual({ ...clean, shielded: true })
     expect(polyCoatTraits('can-lined-copper-salt')).toEqual({ ...clean, shielded: true })
     expect(polyCoatTraits('can-lined-strong-base')).toEqual({ ...clean, vigorous: true, heat: true, linerRemains: true })
+    // Damaged extension codes: scratch break plus the exposed-metal outcome at the break.
+    expect(polyCoatTraits('can-damaged-water')).toEqual({ ...clean, scratch: true })
+    expect(polyCoatTraits('can-damaged-cola')).toEqual({ ...clean, dull: true, scratch: true })
+    expect(polyCoatTraits('can-damaged-strong-acid')).toEqual({ ...clean, vigorous: true, heat: true, linerRemains: true, scratch: true })
+    expect(polyCoatTraits('can-damaged-copper-salt')).toEqual({ ...clean, copperDeposit: true, scratch: true })
   })
 
   it('keeps copper deposition a separate trait from any rust-like appearance', () => {

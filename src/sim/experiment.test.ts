@@ -284,6 +284,13 @@ describe('other experiments derivations (sourced or honestly qualitative)', () =
     expect(code('lined', 'copperSulfateSalt')).toBe('can-lined-copper-salt')
     expect(code('lined', 'strongAcid')).toBe('can-lined-strong-acid')
     expect(code('lined', 'strongBase')).toBe('can-lined-strong-base')
+    // Damaged-liner extension: exposed only at the break.
+    expect(code('damaged', 'water')).toBe('can-damaged-water')
+    expect(code('damaged', 'cola')).toBe('can-damaged-cola')
+    expect(code('damaged', 'vinegar')).toBe('can-damaged-vinegar')
+    expect(code('damaged', 'strongAcid')).toBe('can-damaged-strong-acid')
+    expect(code('damaged', 'strongBase')).toBe('can-damaged-strong-base')
+    expect(code('damaged', 'copperSulfateSalt')).toBe('can-damaged-copper-salt')
     // No numbers anywhere: string codes, qualitative unit, guide provenance.
     const o = at('bare', 'strongAcid')
     expect(o.unit).toBe('—')
@@ -513,13 +520,14 @@ describe('Experiment 4: Poly Coat sessions (six trials, grading, reset, completi
     expect(fresh.apparatus).toEqual({})
   })
 
-  it('completes only after the nine-item explanation, keeping first-try evidence', () => {
+  it('completes only after the ten-item explanation, keeping first-try evidence', () => {
     const explaining = run(def, [{ type: 'next' }, { type: 'next' }], toRun('bare', 'copperSulfateSalt', 'strongAcid'))
     expect(explaining.phase).toBe('explain')
     expect(completionSummary(def, explaining)).toBeNull()
     const correct = [
       'oxide-film',
       'layers-differ',
+      'obs-dulled',
       'slow-disturb',
       'amphoteric',
       'hydrogen',

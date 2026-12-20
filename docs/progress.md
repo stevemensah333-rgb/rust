@@ -1140,3 +1140,26 @@ metallic band. Still pure presentation over recorded domain codes —
 responsive and tier-independent. Gates: typecheck clean; **833 unit
 tests**; build within budgets (dist 3572.8 KB, dist-single 1794.3 KB,
 first-screen 227.7 KB gz). CI run 50652810585 passes (22m4s).
+
+## 2026-12-20 — Exp4 educational flow completed: observation item, damaged-liner extension, panel inspection (PR #35)
+
+The explanation sequence gains a pure-observation first item (the bare
+sample in vinegar dulled slightly) separated from inferred oxide
+dissolution and hydrogen, completing the observation → mechanism →
+application flow ahead of passivation-vs-polymer, amphoteric attack,
+hydrogen interpretation, liner-remains, copper-not-rust, the pH caution
+and the fictional-panel choice. A scratched-liner (damaged) sample ships
+as a clearly labelled model extension — distinct domain codes, bench
+notes and def assumptions keep guide observations (lined/bare) separate;
+attack localizes at the break and the film renders segmented. A
+fictional panel-inspection strip reads each spot's recorded water-trial
+evidence (intact / scratched / bare edge) as a transfer model with no
+structural safety claim. Trial progress now counts 18 combinations.
+New Chromium-scoped `exp4-journey` e2e drives prediction → vigorous bare
+trial → cross-section → ten-item explanation → lined-shielded retry →
+inspection evidence → notebook → teacher lesson (the lessons section
+only renders inside the has-classes teacher branch, so the journey
+creates a class first). Lesson plan and science-sources Topic 8 updated
+for extension separation. Gates: typecheck clean; **833 unit tests**;
+build within budgets (dist 3586.2 KB, dist-single 1801.0 KB,
+first-screen 228.8 KB gz). CI run 50673872857 passes (21m53s).
