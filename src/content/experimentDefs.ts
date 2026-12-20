@@ -103,6 +103,7 @@ export const experimentDefs: ExperimentDefinition[] = [
     explanation: [
       {
         id: 'exposure-ladder',
+        kind: 'single',
         prompt: 'What do the four conditions show?',
         choices: [
           { id: 'same', text: 'The specimen corrodes at the same rate everywhere.' },
@@ -111,10 +112,13 @@ export const experimentDefs: ExperimentDefinition[] = [
         ],
         correctChoiceId: 'ladder',
         hint: 'Look at the rate in each condition: dry air needs no electrolyte at all.',
+        feedbackCorrect: 'That is what the model shows: dry air slowest, splash zone fastest.',
+        feedbackIncorrect: 'Not quite — compare the rate in each condition, slowest to fastest.',
         source: LADDER,
       },
       {
         id: 'exposure-electrolyte',
+        kind: 'single',
         prompt: 'Why does dry indoor air corrode steel so slowly?',
         choices: [
           { id: 'no-electrolyte', text: 'Without an electrolyte there is no path for the corrosion reaction to run.' },
@@ -123,6 +127,25 @@ export const experimentDefs: ExperimentDefinition[] = [
         ],
         correctChoiceId: 'no-electrolyte',
         hint: 'Corrosion needs water carrying ions. Which condition has none?',
+        feedbackCorrect: 'Right — without an electrolyte the corrosion reaction has no path to run.',
+        feedbackIncorrect: 'Not quite — which condition has no water carrying ions?',
+        source: ELECTROLYTE_RULE,
+      },
+      {
+        id: 'exposure-electrolytes',
+        kind: 'multiple',
+        prompt: 'Which of these conditions contain an electrolyte (water carrying ions)? Choose all that apply.',
+        choices: [
+          { id: 'dryAir', text: 'Dry indoor air' },
+          { id: 'freshWater', text: 'Fresh water' },
+          { id: 'seawater', text: 'Salt water' },
+          { id: 'splash', text: 'Splash zone' },
+          { id: 'soil', text: 'Soil' },
+        ],
+        correctChoiceIds: ['freshWater', 'seawater', 'splash', 'soil'],
+        hint: 'Dry indoor air is the one condition with no electrolyte at all.',
+        feedbackCorrect: 'Right — every wet condition carries ions; only dry indoor air has no electrolyte.',
+        feedbackIncorrect: 'Not quite — check which conditions have water carrying ions. Dry indoor air is the odd one out.',
         source: ELECTROLYTE_RULE,
       },
     ],
@@ -169,6 +192,7 @@ export const experimentDefs: ExperimentDefinition[] = [
     explanation: [
       {
         id: 'displacement-why',
+        kind: 'single',
         prompt: 'Why do some metals push copper out and others not?',
         choices: [
           { id: 'order', text: 'Metals higher in the reactivity (potential) order than copper can take its place; metals below copper cannot.' },
@@ -177,6 +201,23 @@ export const experimentDefs: ExperimentDefinition[] = [
         ],
         correctChoiceId: 'order',
         hint: 'Compare where the specimen sits against copper in the galvanic series.',
+        feedbackCorrect: 'Right — the series order decides who can push copper out.',
+        feedbackIncorrect: 'Not quite — compare where the specimen sits against copper in the series.',
+        source: SERIES,
+      },
+      {
+        id: 'displacement-order',
+        kind: 'sequence',
+        prompt: 'Put these metals in order against copper, most reactive first.',
+        choices: [
+          { id: 'cu', text: 'Copper' },
+          { id: 'zn', text: 'Zinc' },
+          { id: 'fe', text: 'Iron (steel)' },
+        ],
+        correctOrder: ['zn', 'fe', 'cu'],
+        hint: 'Zinc sits above iron, and both sit above copper in the galvanic series.',
+        feedbackCorrect: 'Right — zinc and iron both displace copper; copper cannot displace itself.',
+        feedbackIncorrect: 'Not quite — compare each metal’s potential with copper’s in the series (copper ≈ −0.34 V vs SCE).',
         source: SERIES,
       },
     ],
@@ -233,6 +274,7 @@ export const experimentDefs: ExperimentDefinition[] = [
     explanation: [
       {
         id: 'fruit-juice-why-difference',
+        kind: 'single',
         prompt: 'Why does the meter show a potential difference?',
         choices: [
           { id: 'different-potentials', text: 'The two metals have different potentials, so a voltage appears between them in the electrolyte.' },
@@ -241,10 +283,13 @@ export const experimentDefs: ExperimentDefinition[] = [
         ],
         correctChoiceId: 'different-potentials',
         hint: 'Try the same metal in both slots: the reading falls to a true zero.',
+        feedbackCorrect: 'Right — different potentials are what the meter is showing.',
+        feedbackIncorrect: 'Not quite — try the same metal in both slots: the reading falls to a true zero.',
         source: SERIES,
       },
       {
         id: 'fruit-juice-electron-flow',
+        kind: 'single',
         prompt: 'Which way do electrons flow in the wire?',
         choices: [
           { id: 'anode-to-cathode', text: 'From the anode to the cathode.' },
@@ -253,7 +298,24 @@ export const experimentDefs: ExperimentDefinition[] = [
         ],
         correctChoiceId: 'anode-to-cathode',
         hint: 'The anode is giving something up. What does it give to the cathode side?',
+        feedbackCorrect: 'Right — electrons leave the anode and arrive at the cathode.',
+        feedbackIncorrect: 'Not quite — electrons start at the anode, where the metal is giving something up.',
         source: 'Galvanic-cell rule recorded in strings.droplet.diagramLabel; anode/cathode from the galvanic series (see sources)',
+      },
+      {
+        id: 'fruit-juice-flow-order',
+        kind: 'sequence',
+        prompt: 'Put the electron-flow story in order, from where the electrons start.',
+        choices: [
+          { id: 'cathode-receives', text: 'Electrons arrive at the cathode' },
+          { id: 'anode-gives', text: 'The anode metal gives up electrons' },
+          { id: 'wire-carries', text: 'Electrons travel through the wire' },
+        ],
+        correctOrder: ['anode-gives', 'wire-carries', 'cathode-receives'],
+        hint: 'Start where the electrons come from: the anode.',
+        feedbackCorrect: 'Right — electrons leave the anode, cross the wire, and arrive at the cathode.',
+        feedbackIncorrect: 'Not quite — electrons start at the anode, not the cathode.',
+        source: `${SERIES}; electron flow anode to cathode through the wire`,
       },
     ],
     sources: [SERIES, ELECTROLYTE_RULE],
@@ -336,6 +398,7 @@ export const experimentDefs: ExperimentDefinition[] = [
     explanation: [
       {
         id: 'poly-coat-why-environment',
+        kind: 'single',
         prompt: 'Why does the environment still matter under a scratched coat?',
         choices: [
           { id: 'electrolyte-needed', text: 'Corrosion needs an electrolyte; where the scratch lets one in, the metal can corrode.' },
@@ -344,10 +407,13 @@ export const experimentDefs: ExperimentDefinition[] = [
         ],
         correctChoiceId: 'electrolyte-needed',
         hint: 'Compare the scratched coat in salt water with the same coat in dry air.',
+        feedbackCorrect: 'Right — where the scratch lets electrolyte in, corrosion can run.',
+        feedbackIncorrect: 'Not quite — the coat only helps until electrolyte reaches the metal.',
         source: ELECTROLYTE_RULE,
       },
       {
         id: 'poly-coat-intact',
+        kind: 'single',
         prompt: 'What does an intact polymer layer change?',
         choices: [
           { id: 'isolates', text: 'It isolates the aluminium from water and salts, so the corrosion reaction cannot run there.' },
@@ -356,7 +422,25 @@ export const experimentDefs: ExperimentDefinition[] = [
         ],
         correctChoiceId: 'isolates',
         hint: 'Think about what has to arrive before aluminium can corrode.',
+        feedbackCorrect: 'Right — an intact layer keeps water and salts off the metal.',
+        feedbackIncorrect: 'Not quite — think about what must arrive before aluminium can corrode.',
         source: 'Coatings domain rule (src/sim/coatings.ts)',
+      },
+      {
+        id: 'poly-coat-exposure',
+        kind: 'multiple',
+        prompt: 'In which setups can an electrolyte reach the aluminium? Choose all that apply.',
+        choices: [
+          { id: 'scratched-seawater', text: 'Scratched coat in salt water' },
+          { id: 'intact-seawater', text: 'Intact coat in salt water' },
+          { id: 'scratched-dry', text: 'Scratched coat in dry air' },
+          { id: 'none-fresh', text: 'No coat in fresh water' },
+        ],
+        correctChoiceIds: ['scratched-seawater', 'none-fresh'],
+        hint: 'The coat only protects where it is intact — and corrosion still needs an electrolyte.',
+        feedbackCorrect: 'Right — a breach (or no coat) plus an electrolyte reaches the metal; intact coat or dry air does not.',
+        feedbackIncorrect: 'Not quite — look for a breach together with an electrolyte.',
+        source: 'Coatings domain rule (src/sim/coatings.ts); electrolyte rule (NPL Guide No. 5)',
       },
     ],
     sources: ['Coatings domain (src/sim/coatings.ts)', ELECTROLYTE_RULE],
@@ -419,6 +503,7 @@ export const experimentDefs: ExperimentDefinition[] = [
     explanation: [
       {
         id: 'quick-silver-why',
+        kind: 'single',
         prompt: 'Why does touching aluminium change the tarnish?',
         choices: [
           { id: 'active-metal', text: 'Aluminium is the more active metal; the reaction it drives, completed by the electrolyte circuit, reverses the tarnish on the silver.' },
@@ -427,6 +512,8 @@ export const experimentDefs: ExperimentDefinition[] = [
         ],
         correctChoiceId: 'active-metal',
         hint: 'Compare aluminium with copper as the contact metal.',
+        feedbackCorrect: 'Right — aluminium’s activity, completed by the electrolyte circuit, reverses the tarnish.',
+        feedbackIncorrect: 'Not quite — compare aluminium with copper as the contact metal.',
         source: 'School-laboratory procedure (proposal §6); aluminium’s active position is also in the galvanic series (simulation potentialsV)',
       },
     ],
@@ -491,6 +578,7 @@ export const experimentDefs: ExperimentDefinition[] = [
     explanation: [
       {
         id: 'silver-pennies-why-power',
+        kind: 'single',
         prompt: 'Why does this coating need an external power source?',
         choices: [
           { id: 'driven', text: 'The external source drives the reaction on purpose; it is not running itself like a galvanic cell.' },
@@ -499,10 +587,13 @@ export const experimentDefs: ExperimentDefinition[] = [
         ],
         correctChoiceId: 'driven',
         hint: 'Compare this with the fruit-juice cell, which runs by itself.',
+        feedbackCorrect: 'Right — the external source drives this reaction on purpose.',
+        feedbackIncorrect: 'Not quite — unlike the fruit-juice cell, this reaction does not run itself.',
         source: 'School-laboratory procedure (proposal §6)',
       },
       {
         id: 'silver-pennies-swapped',
+        kind: 'single',
         prompt: 'What happens when the wires swap?',
         choices: [
           { id: 'wrong-electrode', text: 'The coating forms on the other electrode; the penny is no longer where deposition happens.' },
@@ -511,6 +602,8 @@ export const experimentDefs: ExperimentDefinition[] = [
         ],
         correctChoiceId: 'wrong-electrode',
         hint: 'Deposition happens at one particular electrode. Which one is the penny now?',
+        feedbackCorrect: 'Right — deposition follows the electrode arrangement, so swapping moves it.',
+        feedbackIncorrect: 'Not quite — deposition happens at one particular electrode. Which one is the penny now?',
         source: 'School-laboratory procedure (proposal §6)',
       },
     ],

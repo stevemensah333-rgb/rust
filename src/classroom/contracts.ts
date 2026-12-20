@@ -1,3 +1,4 @@
+import { experimentDefs } from '../content/experimentDefs'
 import { missions } from '../content/missions'
 import type { MetalId } from '../content/types'
 import type { ClassRecord, MissionProgress } from '../data/schema'
@@ -41,12 +42,30 @@ export interface MissionResult {
   predictions: ResultPrediction[]
 }
 
+/**
+ * One experiment's formative-assessment record for the teacher. Additive in
+ * result-schema v1: older files without `experiments` still import, and
+ * lab completion is reported as lab completion — never as a school grade.
+ */
+export interface ExperimentResult {
+  experimentId: string
+  completed: boolean
+  /** First-attempt prediction grade, or null when not yet graded. */
+  predictionGrade: 'correct' | 'incorrect' | 'ungraded' | null
+  /** Total explanation answers given, wrong retries included. */
+  explanationAttempts: number
+  /** Optional open reflection in the learner's own words (unscored). */
+  reflection?: string
+}
+
 export interface ResultData {
   resultId: string
   classId: string
   nickname: string
   exportedAt: number
   missions: MissionResult[]
+  /** Present when the learner has lab evidence to share; absent in older files. */
+  experiments?: ExperimentResult[]
 }
 
 export interface ResultFile {
@@ -176,10 +195,28 @@ function isResultPrediction(value: unknown, allowedQuestionIds: Set<string>): va
   )
 }
 
+export const knownExperimentIds = new Set(experimentDefs.map((def) => def.experimentId))
+
+function isExperimentResult(value: unknown): value is ExperimentResult {
+  if (!isObject(value)) return false
+  const keys = Object.keys(value).sort().join(',')
+  if (keys !== 'completed,experimentId,explanationAttempts,predictionGrade' && keys !== 'completed,experimentId,explanationAttempts,predictionGrade,reflection') return false
+  return (
+    isString(value.experimentId) &&
+    knownExperimentIds.has(value.experimentId) &&
+    typeof value.completed === 'boolean' &&
+    (value.predictionGrade === null || value.predictionGrade === 'correct' || value.predictionGrade === 'incorrect' || value.predictionGrade === 'ungraded') &&
+    Number.isInteger(value.explanationAttempts) &&
+    (value.explanationAttempts as number) >= 0 &&
+    (value.explanationAttempts as number) <= 1000 &&
+    (value.reflection === undefined || (isString(value.reflection) && value.reflection.length <= 1000))
+  )
+}
+
 export function isResultData(value: unknown): value is ResultData {
   if (!isObject(value)) return false
   const keys = Object.keys(value).sort().join(',')
-  if (keys !== 'classId,exportedAt,missions,nickname,resultId') return false
+  if (keys !== 'classId,exportedAt,missions,nickname,resultId' && keys !== 'classId,experiments,exportedAt,missions,nickname,resultId') return false
   if (
     !isString(value.resultId) ||
     value.resultId.length < 4 ||
@@ -193,6 +230,11 @@ export function isResultData(value: unknown): value is ResultData {
     value.missions.length > missions.length
   ) {
     return false
+  }
+  if (value.experiments !== undefined) {
+    if (!Array.isArray(value.experiments) || value.experiments.length > experimentDefs.length) return false
+    if (!value.experiments.every(isExperimentResult)) return false
+    if (new Set(value.experiments.map((e) => e.experimentId)).size !== value.experiments.length) return false
   }
   const seenMissions = new Set<string>()
   for (const candidate of value.missions) {
@@ -247,6 +289,8 @@ export function resultDataFromProgress(args: {
   exportedAt: number
   missionIds: readonly string[]
   progress: readonly MissionProgress[]
+  /** Optional experiment records, already shaped by the caller (see service). */
+  experiments?: readonly ExperimentResult[]
 }): ResultData {
   const byMission = new Map(args.progress.map((record) => [record.missionId, record]))
   return {
@@ -267,5 +311,6 @@ export function resultDataFromProgress(args: {
         })),
       }
     }),
+    ...(args.experiments && args.experiments.length > 0 ? { experiments: args.experiments.map((e) => ({ ...e })) } : {}),
   }
 }

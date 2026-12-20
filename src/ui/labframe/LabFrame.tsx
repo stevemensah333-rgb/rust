@@ -537,41 +537,96 @@ function PredictPanel({ api }: { api: FrameApi }) {
 }
 
 function ObservePanel({ api }: { api: FrameApi }) {
-  const { def, state } = api
+  const { def, state, dispatch } = api
   const uid = useId().replace(/:/g, '')
   const learnerChannels = def.channels.filter((c) => c.derivation === 'learner-recorded')
+  const learnerNotes = state.learnerObservations
   return (
     <section className="labframe-panel" aria-labelledby={`${uid}-observe`}>
       <h2 id={`${uid}-observe`}>{t.observationsTitle}</h2>
       {state.observations === null || state.observations.length === 0 ? (
         <p>{t.observationsEmpty}</p>
       ) : (
-        <ul className="labframe-observations">
-          {state.observations.map((o) => {
-            const label = def.channels.find((c) => c.id === o.channelId)?.label ?? o.channelId
-            return (
-              <li key={o.channelId} className="labframe-observation">
-                <strong>{label}:</strong>{' '}
-                {o.status === 'reading' ? (
-                  <>
-                    {observationValueText(o.value)}
-                    {o.unit !== '—' ? ` ${o.unit}` : ''}
-                    {o.range ? ` (${t.rangeText(formatReadingValue(o.range[0]), formatReadingValue(o.range[1]))})` : ''}
-                    <span className="labframe-source">
-                      {t.readingFrom}: {o.provenance.source}
-                    </span>
-                  </>
-                ) : (
-                  <>{t.unavailable[o.reason]}</>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        <>
+          <p className="labframe-trial-label">{t.evidenceTrialLabel(state.attempt)}</p>
+          <table className="labframe-table">
+            <caption>{t.evidenceCaption}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t.evidenceChannel}</th>
+                <th scope="col">{t.evidenceStatus}</th>
+                <th scope="col">{t.evidenceUnit}</th>
+                <th scope="col">{t.evidenceSource}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {state.observations.map((o) => {
+                const label = def.channels.find((c) => c.id === o.channelId)?.label ?? o.channelId
+                const isReading = o.status === 'reading'
+                const valueText = isReading
+                  ? o.value === null
+                    ? `${t.qualitativeNote}`
+                    : `${observationValueText(o.value)}${o.range ? ` (${t.rangeText(formatReadingValue(o.range[0]), formatReadingValue(o.range[1]))})` : ''}`
+                  : t.unavailable[o.reason]
+                return (
+                  <tr key={o.channelId}>
+                    <th scope="row">{label}</th>
+                    <td>{valueText}</td>
+                    <td>{isReading ? o.unit : '—'}</td>
+                    <td>{isReading ? o.provenance.source : t.readingFrom}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </>
       )}
+      <div className="labframe-compare">
+        <h3>{t.compareTitle}</h3>
+        {learnerNotes.length === 0 ? (
+          <p>{t.compareEmpty}</p>
+        ) : (
+          <table className="labframe-table">
+            <thead>
+              <tr>
+                <th scope="col">{t.evidenceChannel}</th>
+                <th scope="col">{t.compareAttempt}</th>
+                <th scope="col">{t.compareNote}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {learnerNotes.map((o, i) => {
+                const label = def.channels.find((c) => c.id === o.channelId)?.label ?? o.channelId
+                const note =
+                  `${o.text}${o.value !== null ? ` — ${formatReadingValue(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''}` : ''}` +
+                  (o.attempt === state.attempt ? ` (${t.compareCurrent})` : '')
+                return (
+                  <tr key={i}>
+                    <th scope="row">{label}</th>
+                    <td>{t.attemptLabel(o.attempt)}</td>
+                    <td>{note}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
       {learnerChannels.map((ch) => (
         <LearnerRecorder key={ch.id} api={api} channel={ch} uid={uid} />
       ))}
+      <div className="labframe-reflection">
+        <label htmlFor={`${uid}-reflection`}>{t.reflectionLabel}</label>
+        <p className="labframe-note">{t.reflectionNote}</p>
+        <textarea
+          id={`${uid}-reflection`}
+          rows={4}
+          maxLength={1000}
+          placeholder={t.reflectionPlaceholder}
+          value={state.reflection}
+          onChange={(e) => dispatch({ type: 'setReflection', text: e.target.value })}
+        />
+      </div>
       <p>
         <button type="button" className="labframe-primary" onClick={() => advance(api)}>
           {state.phase === 'run' ? t.nextObserve : t.nextExplain}
@@ -660,44 +715,117 @@ function ExplainPanel({ api }: { api: FrameApi }) {
   const { def, state, dispatch } = api
   const uid = useId().replace(/:/g, '')
   const item = def.explanation[state.explainIndex]
-  const [choice, setChoice] = useState<string | null>(null)
+  const [picked, setPicked] = useState<string[]>([])
+  const [order, setOrder] = useState<string[]>([])
   const [error, setError] = useState('')
+  const itemId = item?.id
+  useEffect(() => {
+    setPicked([])
+    setOrder(item ? item.choices.map((c) => c.id) : [])
+    setError('')
+  }, [itemId])
   if (!item) return null
+  const toggle = (id: string) =>
+    setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  const move = (id: string, dir: -1 | 1) =>
+    setOrder((prev) => {
+      const i = prev.indexOf(id)
+      const j = i + dir
+      if (i < 0 || j < 0 || j >= prev.length) return prev
+      const next = [...prev]
+      const a = next[i] as string
+      const b = next[j] as string
+      next[i] = b
+      next[j] = a
+      return next
+    })
+  const choiceText = (id: string) => item.choices.find((c) => c.id === id)?.text ?? id
   const check = (e: FormEvent) => {
     e.preventDefault()
-    if (choice === null) {
+    const answer = item.kind === 'sequence' ? order : item.kind === 'multiple' ? picked : picked.slice(0, 1)
+    if (answer.length === 0) {
       setError(t.chooseAnswerFirst)
       return
     }
     setError('')
-    dispatch({ type: 'answerExplain', choiceId: choice })
-    setChoice(null)
+    dispatch({ type: 'answerExplain', answer })
   }
+  const feedback = state.lastFeedback && state.lastFeedback.itemId === item.id && !state.lastFeedback.correct ? state.lastFeedback : null
+  const attempts = state.explainAttempts.filter((a) => a.itemId === item.id)
   return (
     <section className="labframe-panel" aria-labelledby={`${uid}-explain`}>
       <h2 id={`${uid}-explain`}>{t.explainTitle}</h2>
       <form onSubmit={check}>
         <fieldset className="labframe-var">
           <legend>{item.prompt}</legend>
+          {item.kind === 'multiple' && <p className="labframe-note">{t.choiceAllThatApply}</p>}
+          {item.kind === 'sequence' && <p className="labframe-note">{t.sequenceInstruction}</p>}
           <div className="labframe-options">
-            {item.choices.map((c) => (
-              <label key={c.id} className="labframe-option">
-                <input
-                  type="radio"
-                  name={`${uid}-explain`}
-                  value={c.id}
-                  checked={choice === c.id}
-                  onChange={() => setChoice(c.id)}
-                />{' '}
-                {c.text}
-              </label>
-            ))}
+            {item.kind === 'sequence'
+              ? order.map((id, i) => (
+                  <div key={id} className="labframe-sequence-row">
+                    <span className="labframe-sequence-pos" aria-hidden="true">
+                      {i + 1}.
+                    </span>
+                    <span className="labframe-sequence-text">{choiceText(id)}</span>
+                    <button
+                      type="button"
+                      className="labframe-seq-btn"
+                      aria-label={t.moveUp(choiceText(id))}
+                      disabled={i === 0}
+                      onClick={() => move(id, -1)}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="labframe-seq-btn"
+                      aria-label={t.moveDown(choiceText(id))}
+                      disabled={i === order.length - 1}
+                      onClick={() => move(id, 1)}
+                    >
+                      ↓
+                    </button>
+                  </div>
+                ))
+              : item.choices.map((c) => (
+                  <label key={c.id} className="labframe-option">
+                    <input
+                      type={item.kind === 'multiple' ? 'checkbox' : 'radio'}
+                      name={`${uid}-explain`}
+                      value={c.id}
+                      checked={item.kind === 'multiple' ? picked.includes(c.id) : picked[0] === c.id}
+                      onChange={() => (item.kind === 'multiple' ? toggle(c.id) : setPicked([c.id]))}
+                    />{' '}
+                    {c.text}
+                  </label>
+                ))}
           </div>
         </fieldset>
-        {state.hint && (
-          <p className="labframe-hint-text">
-            {t.hintLabel}: {state.hint}
-          </p>
+        {feedback && (
+          <div className="labframe-feedback" role="status">
+            <p>
+              <strong>{t.feedbackLabel}:</strong> {feedback.text}
+            </p>
+            {state.hint && (
+              <p className="labframe-hint-text">
+                {t.hintLabel}: {state.hint}
+              </p>
+            )}
+          </div>
+        )}
+        {attempts.length > 0 && (
+          <div className="labframe-attempts">
+            <h3>{t.attemptHistoryLabel}</h3>
+            <ul>
+              {attempts.map((a, i) => (
+                <li key={i}>
+                  {a.answer.map(choiceText).join(item.kind === 'sequence' ? ' → ' : ', ')} —{' '}
+                  <em>{a.correct ? t.attemptRight : t.attemptWrong}</em>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {error && (
           <span className="labframe-error" role="alert">

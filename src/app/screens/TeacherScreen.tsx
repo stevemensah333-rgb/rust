@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { strings } from '../../content/strings'
 import { missions } from '../../content/missions'
+import { experiments } from '../../content/experiments'
 import { quiz } from '../../content/quiz'
 import { classroomDemo } from '../../content/classroomDemo'
 import { db } from '../../data/db'
@@ -155,6 +156,24 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
   )
   const submissions = useMemo(() => latestSubmissions(classResults, selectedClassId), [classResults, selectedClassId])
   const patterns = useMemo(() => predictionPatterns(submissions), [submissions])
+  const experimentRows = useMemo(() => {
+    const rows: { key: string; nickname: string; experimentTitle: string; completed: boolean; attempts: number; reflection?: string }[] = []
+    for (const submission of submissions) {
+      for (const exp of submission.experiments ?? []) {
+        const def = experiments.find((d) => d.id === exp.experimentId)
+        if (!def) continue
+        rows.push({
+          key: `${submission.nickname}:${exp.experimentId}`,
+          nickname: submission.nickname,
+          experimentTitle: def.title,
+          completed: exp.completed,
+          attempts: exp.explanationAttempts,
+          reflection: exp.reflection,
+        })
+      }
+    }
+    return rows
+  }, [submissions])
   const latestByStudentMission = useMemo(() => {
     const map = new Map<string, ResultData['missions'][number]>()
     for (const submission of submissions) {
@@ -522,6 +541,23 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                   </ul>
                 ) : <p>{t.noPatterns}</p>}
                 {classResults.some((record) => isResultData(record.payload) && record.payload.missions.some((m) => m.predictions.some((p) => !p.correct && !p.answer))) && <p className="coast-help">{t.oldResultNote}</p>}
+              </section>
+            )}
+
+            {selectedClass && (
+              <section className="coast-card coast-card--sand" aria-labelledby="teacher-experiments-title">
+                <h2 id="teacher-experiments-title">{t.experimentsTitle}</h2>
+                <p>{t.experimentsIntro}</p>
+                {experimentRows.length > 0 ? (
+                  <ul className="coast-list">
+                    {experimentRows.map((row) => (
+                      <li key={row.key}>
+                        <strong>{row.nickname}</strong> — {row.experimentTitle} ({row.completed ? t.experimentCompleted : t.experimentInProgress}; {t.experimentAttempts(row.attempts)})
+                        {row.reflection ? <> · {t.experimentReflection(row.reflection)}</> : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p>{t.experimentsEmpty}</p>}
               </section>
             )}
           </div>

@@ -119,3 +119,54 @@ describe('versioned student result files', () => {
     expect(parseResultFile(JSON.stringify({ format: 'rust-coast-class-pack' }))).toEqual({ ok: false, error: 'wrongType' })
   })
 })
+
+describe('experiment results in result files (additive v1)', () => {
+  const base = () =>
+    resultDataFromProgress({
+      resultId: 'result-1234',
+      classId: classroom.id,
+      nickname: 'Ama',
+      exportedAt: 50,
+      missionIds: ['shipyard'],
+      progress: [solved],
+    })
+
+  it('round-trips experiments with completion, attempts and reflection', () => {
+    const data = base()
+    data.experiments = [
+      { experimentId: 'corrosion-exposure', completed: true, predictionGrade: 'correct', explanationAttempts: 3, reflection: 'The scratched one rusted first.' },
+      { experimentId: 'fruit-juice-objective', completed: false, predictionGrade: null, explanationAttempts: 0 },
+    ]
+    expect(parseResultFile(createResultText(data))).toEqual({ ok: true, value: data })
+  })
+
+  it('still imports older v1 files without an experiments section', () => {
+    expect(parseResultFile(createResultText(base()))).toEqual({ ok: true, value: base() })
+  })
+
+  it('rejects unknown experiments, bad grades and oversized reflections', () => {
+    const mutate = (fn: (data: ReturnType<typeof base>) => void) => {
+      const data = base()
+      data.experiments = [{ experimentId: 'fruit-juice-objective', completed: true, predictionGrade: 'correct', explanationAttempts: 1 }]
+      fn(data)
+      data.experiments![0]!.experimentId = data.experiments![0]!.experimentId // no-op anchor
+      return parseResultFile(createResultText(data)).ok
+    }
+    expect(mutate((d) => { d.experiments![0]!.experimentId = 'no-such-experiment' })).toBe(false)
+    expect(mutate((d) => { d.experiments![0]!.predictionGrade = 'excellent' as never })).toBe(false)
+    expect(mutate((d) => { d.experiments![0]!.reflection = 'x'.repeat(1001) })).toBe(false)
+    expect(mutate((d) => { d.experiments![0]!.explanationAttempts = -1 })).toBe(false)
+    expect(mutate((d) => { d.experiments!.push({ ...d.experiments![0]! }) })).toBe(false)
+  })
+
+  it('resultDataFromProgress carries experiments only when provided', () => {
+    const withExp = resultDataFromProgress({
+      resultId: 'result-1234', classId: classroom.id, nickname: 'Ama', exportedAt: 50,
+      missionIds: ['shipyard'], progress: [solved],
+      experiments: [{ experimentId: 'poly-coat', completed: false, predictionGrade: 'ungraded', explanationAttempts: 2 }],
+    })
+    expect(withExp.experiments).toEqual([{ experimentId: 'poly-coat', completed: false, predictionGrade: 'ungraded', explanationAttempts: 2 }])
+    expect(parseResultFile(createResultText(withExp)).ok).toBe(true)
+    expect(base().experiments).toBeUndefined()
+  })
+})

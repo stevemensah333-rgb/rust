@@ -156,3 +156,31 @@ and not a physical measurement.
 - Environment rates are the carbon-steel ladder applied to every metal —
   the modelling assumption already recorded in `simulation.ts` — and
   long-term µm/year rates, not lesson-timescale observations.
+
+## Evidence tables, formative assessment, and teacher results (checkpoint v4)
+
+- **Evidence table:** the observe stage renders the frozen domain observations
+  as a table (channel, reading, unit, source) labelled with the attempt that
+  was actually completed. Qualitative channels show words, never an invented
+  number. No chart is drawn from invented data; the table is the graphic's
+  accessible alternative and its text description.
+- **Comparison view:** learner-recorded observations from every attempt are
+  listed side by side (channel, attempt, note/value), so a retry can be
+  compared with the first trial. Nothing is synthesised for missing attempts.
+- **Assessment item kinds:** `single` (one choice), `multiple` (exact set,
+  any order), and `sequence` (exact order, reordered with buttons — no
+  dragging). Grading is deterministic in the domain; there is no runtime AI
+  and free text is never scored.
+- **Feedback, retries, history:** a wrong answer stays in `explainAttempts`
+  with corrective feedback and the hint shown; the learner retries the same
+  item. First-try status is tracked separately, so retries never erase the
+  record of the first attempt.
+- **Reflection:** an optional open text (max 1000 chars, unscored) the learner
+  can write from the run stage onward. It is carried, not graded.
+- **Checkpoint v4** adds `explainAttempts`, `lastFeedback`, and `reflection`;
+  v1–v3 checkpoints migrate with empty defaults and are validated before use.
+- **Teacher results are additive v1:** result files may carry an
+  `experiments` section (completion, prediction grade, explanation attempt
+  count, reflection) alongside the unchanged missions contract. Older files
+  without the section still import. Lab completion is formative evidence and
+  is labelled as such — it is not a school grade.

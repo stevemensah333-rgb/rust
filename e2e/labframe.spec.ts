@@ -47,10 +47,14 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   await page.getByLabel('The left metal').check()
   await page.getByRole('button', { name: 'Run trial' }).click()
   await expect(page.locator('.labframe-feedback')).toContainText('Trial run.')
-  // Domain readings: Fe/Cu nominal gap 0.325 V, steel is the anode.
-  await expect(page.getByText(/Potential difference:/)).toBeVisible()
-  await expect(page.getByText(/0\.325 V/)).toBeVisible()
+  // Domain readings in the evidence table: Fe/Cu nominal gap 0.325 V, steel is the anode.
+  await expect(page.getByText(/Evidence from the completed trial/)).toBeVisible()
+  await expect(page.getByText(/Completed trial: attempt 1/)).toBeVisible()
+  await expect(page.getByRole('cell', { name: '0.325' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'V', exact: true }).first()).toBeVisible()
   await expect(page.getByText(/Anode and cathode: steel/)).toBeVisible()
+  // Optional reflection (unscored) can be written during observation.
+  await page.getByLabel(/Your reflection/).fill('The steel side surprised me — it gave up electrons.')
   // Evidence notebook (side panel on wide screens) froze the trial.
   await expect(page.getByText(/Trial evidence · Attempt 1 · Simulated time: 1 hour/)).toBeVisible()
 
@@ -63,6 +67,14 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   await page.getByLabel(/different potentials, so a voltage appears/).check()
   await page.getByRole('button', { name: 'Check answer' }).click()
   await page.getByLabel('From the anode to the cathode.').check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  // Sequence item: the presented order (cathode first) is wrong, with feedback.
+  await expect(page.getByText(/Put them in order/)).toBeVisible()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await expect(page.getByText(/Not quite — electrons start at the anode/)).toBeVisible()
+  await expect(page.getByText(/Not correct — try again/)).toBeVisible()
+  await page.getByRole('button', { name: /Move “The anode metal gives up electrons” up/ }).click()
+  await page.getByRole('button', { name: /Move “Electrons travel through the wire” down/ }).click()
   await page.getByRole('button', { name: 'Check answer' }).click()
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
   await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()

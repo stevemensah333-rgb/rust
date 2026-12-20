@@ -26,6 +26,7 @@ import type {
   ApparatusVariableDef,
   EnvironmentKind,
   ExperimentDefinition,
+  ExplanationItemDef,
   MetalId,
   ObservationChannelDef,
   PredictionGrading,
@@ -85,6 +86,22 @@ export interface ObservationSummary {
   placeholder: boolean
 }
 
+/** One graded explanation answer, kept in the attempt history (including wrong retries). */
+export interface ExplainAttemptRecord {
+  itemId: string
+  answer: string[]
+  correct: boolean
+  /** The corrective/feedback text shown for this answer. */
+  feedback: string
+}
+
+/** The most recent explanation feedback, shown until the next answer. */
+export interface ExplanationFeedback {
+  itemId: string
+  correct: boolean
+  text: string
+}
+
 export interface PredictionRecord {
   questionId: string
   choiceId: string
@@ -129,6 +146,11 @@ export interface ExperimentSessionState {
   explainIndex: number
   explainFirstTry: boolean[]
   explainDone: boolean
+  /** Every explanation answer given, in order, wrong retries included. */
+  explainAttempts: ExplainAttemptRecord[]
+  lastFeedback: ExplanationFeedback | null
+  /** Optional open reflection in the learner's own words. Never scored. */
+  reflection: string
   hint: string | null
   checkpoints: EvidenceCheckpoint[]
 }
@@ -141,7 +163,10 @@ export type ExperimentAction =
   | { type: 'next' }
   | { type: 'predict'; choiceId: string }
   | { type: 'recordObservation'; channelId: string; text: string; value?: number | null }
-  | { type: 'answerExplain'; choiceId: string }
+  /** Submits an explanation answer: one id (single), the chosen set (multiple), or the full order (sequence). */
+  | { type: 'answerExplain'; answer: string[] }
+  /** Sets the open reflection text (max 1000 characters; unscored). */
+  | { type: 'setReflection'; text: string }
   /** New attempt: apparatus resets, evidence trail and first-try records are kept. */
   | { type: 'retry' }
   /** Fresh session, records included (for example after a damaged save). */
@@ -169,6 +194,9 @@ export function initialExperimentState(def: ExperimentDefinition): ExperimentSes
     explainIndex: 0,
     explainFirstTry: def.explanation.map(() => true),
     explainDone: def.explanation.length === 0,
+    explainAttempts: [],
+    lastFeedback: null,
+    reflection: '',
     hint: null,
     checkpoints: [],
   }
@@ -629,19 +657,52 @@ function next(state: ExperimentSessionState, def: ExperimentDefinition, values: 
   }
 }
 
-function answerExplain(state: ExperimentSessionState, choiceId: string, def: ExperimentDefinition): ExperimentSessionState {
+function gradeExplanation(item: ExplanationItemDef, answer: string[]): boolean {
+  switch (item.kind) {
+    case 'single':
+      return answer.length === 1 && answer[0] === item.correctChoiceId
+    case 'multiple': {
+      const correct = new Set(item.correctChoiceIds)
+      return answer.length === correct.size && answer.every((id) => correct.has(id))
+    }
+    case 'sequence':
+      return (
+        answer.length === item.correctOrder.length &&
+        answer.every((id, i) => id === item.correctOrder[i])
+      )
+  }
+}
+
+function validAnswer(item: ExplanationItemDef, answer: string[]): boolean {
+  if (!Array.isArray(answer) || answer.length === 0) return false
+  const ids = new Set(item.choices.map((c) => c.id))
+  if (answer.some((a) => !ids.has(a))) return false
+  if (new Set(answer).size !== answer.length) return false
+  if (item.kind === 'single' && answer.length !== 1) return false
+  if (item.kind === 'sequence' && answer.length !== item.choices.length) return false
+  return true
+}
+
+function answerExplain(state: ExperimentSessionState, answer: string[], def: ExperimentDefinition): ExperimentSessionState {
   const item = def.explanation[state.explainIndex]
-  if (!item || !item.choices.some((c) => c.id === choiceId)) return state
-  if (choiceId !== item.correctChoiceId) {
+  if (!item || !validAnswer(item, answer)) return state
+  const correct = gradeExplanation(item, answer)
+  const feedback = correct ? (item.feedbackCorrect ?? '') : (item.feedbackIncorrect ?? item.hint)
+  const record: ExplainAttemptRecord = { itemId: item.id, answer: [...answer], correct, feedback }
+  const attempts = [...state.explainAttempts, record]
+  const lastFeedback: ExplanationFeedback = { itemId: item.id, correct, text: feedback }
+  if (!correct) {
     return {
       ...state,
       hint: item.hint,
+      lastFeedback,
+      explainAttempts: attempts,
       explainFirstTry: state.explainFirstTry.map((ok, i) => (i === state.explainIndex ? false : ok)),
     }
   }
   const last = state.explainIndex + 1 >= def.explanation.length
-  if (!last) return { ...state, hint: null, explainIndex: state.explainIndex + 1 }
-  const explained: ExperimentSessionState = { ...state, hint: null, explainDone: true }
+  if (!last) return { ...state, hint: null, lastFeedback, explainAttempts: attempts, explainIndex: state.explainIndex + 1 }
+  const explained: ExperimentSessionState = { ...state, hint: null, lastFeedback, explainAttempts: attempts, explainDone: true }
   const withExplanation: ExperimentSessionState = {
     ...explained,
     checkpoints: appendCheckpoint(explained, 'explanation', 'explain'),
@@ -700,7 +761,12 @@ export function experimentReducer(
       }
     }
     case 'answerExplain':
-      return state.phase === 'explain' ? answerExplain(state, action.choiceId, def) : state
+      return state.phase === 'explain' ? answerExplain(state, action.answer, def) : state
+    case 'setReflection': {
+      if (state.phase === 'setup' || state.phase === 'predict') return state
+      if (action.text.length > 1000) return state
+      return action.text === state.reflection ? state : { ...state, reflection: action.text }
+    }
     case 'retry': {
       if (state.phase === 'setup' || state.phase === 'predict') return state
       return {
@@ -712,6 +778,7 @@ export function experimentReducer(
         prediction: null,
         observations: null,
         explainIndex: 0,
+        lastFeedback: null,
         hint: null,
       }
     }
@@ -730,6 +797,9 @@ export interface ExperimentCompletion {
   learnerObservations: number
   /** Simulated elapsed time of the completed attempt, in minutes. */
   simulatedMinutes: number
+  /** Total explanation answers given (wrong retries included), across attempts. */
+  explanationAttempts: number
+  reflectionPresent: boolean
 }
 
 /** The completion record for a finished session; null until the session completes. */
@@ -745,27 +815,30 @@ export function completionSummary(def: ExperimentDefinition, state: ExperimentSe
     evidenceCheckpoints: state.checkpoints.length,
     learnerObservations: state.learnerObservations.length,
     simulatedMinutes: state.simulatedMinutes,
+    explanationAttempts: state.explainAttempts.length,
+    reflectionPresent: state.reflection.trim() !== '',
   }
 }
 
 // -- Checkpoint format: serialise, validate, migrate ---------------------------
-// v3 (current): the full session state incl. simulatedMinutes, evidence checkpoints included.
+// v4 (current): v3 plus formative-assessment records (explainAttempts, lastFeedback, reflection).
+// v3: state incl. simulatedMinutes, evidence checkpoints included.
 // v2: as v3 but without simulatedMinutes (filled 0 on migration).
 // v1 (fixture only, created for migration tests — it never shipped): the same
 // state without predictionHistory, learnerObservations or checkpoints.
 // Anything else, or any state that fails validation, loads as damaged (null)
 // rather than being guessed at.
 
-export const SESSION_CHECKPOINT_VERSION = 3
+export const SESSION_CHECKPOINT_VERSION = 4
 
 export interface ExperimentSessionCheckpoint {
-  version: 3
+  version: 4
   experimentId: string
   state: ExperimentSessionState
 }
 
 export function toSessionCheckpoint(state: ExperimentSessionState): ExperimentSessionCheckpoint {
-  return { version: 3, experimentId: state.experimentId, state: JSON.parse(JSON.stringify(state)) as ExperimentSessionState }
+  return { version: 4, experimentId: state.experimentId, state: JSON.parse(JSON.stringify(state)) as ExperimentSessionState }
 }
 
 type Obj = Record<string, unknown>
@@ -870,6 +943,25 @@ function validState(s: Obj, def: ExperimentDefinition): boolean {
     s.explainFirstTry.length === def.explanation.length &&
     s.explainFirstTry.every((b) => typeof b === 'boolean') &&
     typeof s.explainDone === 'boolean' &&
+    Array.isArray(s.explainAttempts) &&
+    s.explainAttempts.every(
+      (a) =>
+        isObj(a) &&
+        isStr(a.itemId) &&
+        def.explanation.some((item) => item.id === a.itemId) &&
+        Array.isArray(a.answer) &&
+        a.answer.every(isStr) &&
+        typeof a.correct === 'boolean' &&
+        isStr(a.feedback),
+    ) &&
+    (s.lastFeedback === null ||
+      (isObj(s.lastFeedback) &&
+        isStr(s.lastFeedback.itemId) &&
+        typeof s.lastFeedback.correct === 'boolean' &&
+        isStr(s.lastFeedback.text) &&
+        def.explanation.some((item) => item.id === (s.lastFeedback as { itemId: string }).itemId))) &&
+    isStr(s.reflection) &&
+    s.reflection.length <= 1000 &&
     (s.hint === null || isStr(s.hint)) &&
     Array.isArray(s.checkpoints) &&
     s.checkpoints.every(
@@ -929,6 +1021,11 @@ function migrateV1(state: Obj): Obj | null {
   }
 }
 
+/** Fills the formative-assessment fields (added in v4) with empty defaults through a v3-shaped state. */
+function fillFormative(state: Obj): Obj {
+  return { ...state, explainAttempts: [], lastFeedback: null, reflection: '' }
+}
+
 /** Fills simulatedMinutes (added in v3) with 0 through a v2-shaped state. */
 function fillSimulatedMinutes(state: Obj): Obj {
   return {
@@ -944,14 +1041,16 @@ function fillSimulatedMinutes(state: Obj): Obj {
 export function fromSessionCheckpoint(raw: unknown, def: ExperimentDefinition): ExperimentSessionState | null {
   if (!isObj(raw) || !isObj(raw.state) || raw.experimentId !== def.experimentId) return null
   let state: Obj
-  if (raw.version === 3) {
+  if (raw.version === 4) {
     state = raw.state
+  } else if (raw.version === 3) {
+    state = fillFormative(raw.state)
   } else if (raw.version === 2) {
-    state = fillSimulatedMinutes(raw.state)
+    state = fillFormative(fillSimulatedMinutes(raw.state))
   } else if (raw.version === 1) {
     const migrated = migrateV1(raw.state)
     if (!migrated) return null
-    state = fillSimulatedMinutes(migrated)
+    state = fillFormative(fillSimulatedMinutes(migrated))
   } else {
     return null
   }

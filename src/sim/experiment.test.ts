@@ -51,6 +51,7 @@ const fixtureDef: ExperimentDefinition = {
   explanation: [
     {
       id: 'fixture-why',
+      kind: 'single',
       prompt: 'Why?',
       choices: [
         { id: 'potentials', text: 'Different potentials' },
@@ -277,7 +278,7 @@ describe('session state transitions (fixture definition)', () => {
       { type: 'recordObservation', channelId: 'notes', text: 'Invented fixture note (not a measurement).' },
       { type: 'next' },
       { type: 'next' },
-      { type: 'answerExplain', choiceId: 'magic' },
+      { type: 'answerExplain', answer: ['magic'] },
     ], s)
     expect(s.phase).toBe('explain')
     expect(s.hint).toBe('Fixture hint.')
@@ -285,7 +286,7 @@ describe('session state transitions (fixture definition)', () => {
     expect(s.learnerObservations).toHaveLength(1)
     expect(s.learnerObservations[0]!.unit).toBe('—')
 
-    s = experimentReducer(s, { type: 'answerExplain', choiceId: 'potentials' }, fixtureDef)
+    s = experimentReducer(s, { type: 'answerExplain', answer: ['potentials'] }, fixtureDef)
     expect(s.phase).toBe('complete')
     expect(s.checkpoints.map((c) => c.kind)).toEqual(['trial', 'explanation', 'completion'])
     expect(completionSummary(fixtureDef, s)).toEqual({
@@ -296,6 +297,8 @@ describe('session state transitions (fixture definition)', () => {
       evidenceCheckpoints: 3,
       learnerObservations: 1,
       simulatedMinutes: 0,
+      explanationAttempts: 2,
+      reflectionPresent: false,
     })
   })
 
@@ -311,11 +314,11 @@ describe('session state transitions (fixture definition)', () => {
     const running = run(fixtureDef, happy)
     expect(experimentReducer(running, { type: 'recordObservation', channelId: 'pd', text: 'derived channels are not learner-recorded' }, fixtureDef)).toBe(running)
     expect(experimentReducer(running, { type: 'recordObservation', channelId: 'notes', text: '   ' }, fixtureDef)).toBe(running)
-    expect(experimentReducer(running, { type: 'answerExplain', choiceId: 'potentials' }, fixtureDef)).toBe(running)
+    expect(experimentReducer(running, { type: 'answerExplain', answer: ['potentials'] }, fixtureDef)).toBe(running)
   })
 
   it('retry keeps the evidence trail and first-try records, and freezes earlier checkpoints against later trials', () => {
-    let s = run(fixtureDef, [...happy, { type: 'next' }, { type: 'next' }, { type: 'answerExplain', choiceId: 'potentials' }])
+    let s = run(fixtureDef, [...happy, { type: 'next' }, { type: 'next' }, { type: 'answerExplain', answer: ['potentials'] }])
     expect(s.phase).toBe('complete')
     const frozen = JSON.parse(JSON.stringify(s.checkpoints[0])) as unknown
     s = experimentReducer(s, { type: 'retry' }, fixtureDef)
@@ -340,7 +343,7 @@ describe('session state transitions (fixture definition)', () => {
       { type: 'recordObservation', channelId: 'notes', text: 'Replayed fixture note.' },
       { type: 'next' },
       { type: 'next' },
-      { type: 'answerExplain', choiceId: 'potentials' },
+      { type: 'answerExplain', answer: ['potentials'] },
     ]
     expect(run(fixtureDef, path)).toEqual(run(fixtureDef, path))
   })
@@ -390,7 +393,7 @@ describe('checkpoint round-trip, damage and migration', () => {
       { type: 'next' },
       { type: 'next' },
       { type: 'next' },
-      { type: 'answerExplain', choiceId: 'potentials' },
+      { type: 'answerExplain', answer: ['potentials'] },
     ])
 
   it('a saved session resumes exactly, mid-flow and complete', () => {
@@ -493,7 +496,7 @@ describe('simulated time (a recorded trial condition, never real waiting)', () =
   it('records the set simulated time in the trial checkpoint and the completion summary', () => {
     const running = toRun(90)
     expect(running.checkpoints[0]?.simulatedMinutes).toBe(90)
-    const done = run(fixtureDef, [{ type: 'next' }, { type: 'next' }, { type: 'answerExplain', choiceId: 'potentials' }], running)
+    const done = run(fixtureDef, [{ type: 'next' }, { type: 'next' }, { type: 'answerExplain', answer: ['potentials'] }], running)
     expect(completionSummary(fixtureDef, done)?.simulatedMinutes).toBe(90)
   })
 
@@ -523,5 +526,158 @@ describe('simulated time (a recorded trial condition, never real waiting)', () =
     expect(loaded?.checkpoints[0]?.simulatedMinutes).toBe(0)
     // The migrated state round-trips as the current version.
     expect(fromSessionCheckpoint(toSessionCheckpoint(loaded!), fixtureDef)?.simulatedMinutes).toBe(0)
+  })
+})
+
+describe('formative assessment items (single / multiple / sequence)', () => {
+  // Synthetic fixture definition (test-only, claims no science) exercising
+  // all three item kinds deterministically.
+  const formativeDef: ExperimentDefinition = {
+    experimentId: 'fixture-formative',
+    variables: [
+      { id: 'specimen', label: 'Specimen (fixture)', kind: 'metal', required: true, options: ['Fe', 'Zn'], source: FIXTURE_SOURCE },
+    ],
+    channels: [
+      { id: 'notes', label: 'Notes (fixture)', derivation: 'learner-recorded', unit: '—', reads: ['specimen'], source: FIXTURE_SOURCE },
+    ],
+    prediction: {
+      id: 'fixture-p',
+      prompt: 'Predict?',
+      choices: [
+        { id: 'A', text: 'A' },
+        { id: 'B', text: 'B' },
+      ],
+      grading: { kind: 'not-graded' },
+      source: FIXTURE_SOURCE,
+    },
+    explanation: [
+      {
+        id: 's1',
+        kind: 'single',
+        prompt: 'Pick one?',
+        choices: [
+          { id: 'a', text: 'A' },
+          { id: 'b', text: 'B' },
+        ],
+        correctChoiceId: 'a',
+        hint: 'H1',
+        feedbackCorrect: 'FB-C1',
+        feedbackIncorrect: 'FB-I1',
+        source: FIXTURE_SOURCE,
+      },
+      {
+        id: 'm1',
+        kind: 'multiple',
+        prompt: 'Pick all that apply?',
+        choices: [
+          { id: 'a', text: 'A' },
+          { id: 'b', text: 'B' },
+          { id: 'c', text: 'C' },
+        ],
+        correctChoiceIds: ['a', 'c'],
+        hint: 'H2',
+        feedbackCorrect: 'FB-C2',
+        feedbackIncorrect: 'FB-I2',
+        source: FIXTURE_SOURCE,
+      },
+      {
+        id: 'q1',
+        kind: 'sequence',
+        prompt: 'Put in order?',
+        choices: [
+          { id: 'y', text: 'Y' },
+          { id: 'x', text: 'X' },
+          { id: 'z', text: 'Z' },
+        ],
+        correctOrder: ['x', 'y', 'z'],
+        hint: 'H3',
+        feedbackCorrect: 'FB-C3',
+        feedbackIncorrect: 'FB-I3',
+        source: FIXTURE_SOURCE,
+      },
+    ],
+    sources: [FIXTURE_SOURCE],
+    assumptions: ['FIXTURE: test only.'],
+  }
+
+  const toExplain = () =>
+    run(formativeDef, [
+      { type: 'setVariable', id: 'specimen', value: 'Fe' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'A' },
+      { type: 'next' },
+      { type: 'next' },
+      { type: 'next' },
+    ])
+
+  it('grades single, multiple (exact set, any order) and sequence (exact order) with corrective feedback and attempt history', () => {
+    let s = toExplain()
+    expect(s.phase).toBe('explain')
+
+    // Multiple-choice item after a correct single: a subset is wrong.
+    s = experimentReducer(s, { type: 'answerExplain', answer: ['a'] }, formativeDef)
+    expect(s.lastFeedback).toEqual({ itemId: 's1', correct: true, text: 'FB-C1' })
+    expect(s.explainIndex).toBe(1)
+    s = experimentReducer(s, { type: 'answerExplain', answer: ['a'] }, formativeDef)
+    expect(s.phase).toBe('explain')
+    expect(s.hint).toBe('H2')
+    expect(s.lastFeedback).toEqual({ itemId: 'm1', correct: false, text: 'FB-I2' })
+    expect(s.explainFirstTry).toEqual([true, false, true])
+    // The exact set, submitted in a different order, is correct.
+    s = experimentReducer(s, { type: 'answerExplain', answer: ['c', 'a'] }, formativeDef)
+    expect(s.lastFeedback).toEqual({ itemId: 'm1', correct: true, text: 'FB-C2' })
+    expect(s.explainAttempts.map((a) => [a.itemId, a.correct])).toEqual([
+      ['s1', true],
+      ['m1', false],
+      ['m1', true],
+    ])
+
+    // Sequence: presented order [y,x,z] is wrong; exact order completes.
+    s = experimentReducer(s, { type: 'answerExplain', answer: ['y', 'x', 'z'] }, formativeDef)
+    expect(s.lastFeedback).toEqual({ itemId: 'q1', correct: false, text: 'FB-I3' })
+    s = experimentReducer(s, { type: 'answerExplain', answer: ['x', 'y', 'z'] }, formativeDef)
+    expect(s.phase).toBe('complete')
+    const summary = completionSummary(formativeDef, s)
+    expect(summary?.explanationAttempts).toBe(5)
+    expect(summary?.explanationFirstTryAll).toBe(false)
+  })
+
+  it('rejects malformed answers without recording an attempt', () => {
+    const s = toExplain()
+    for (const answer of [[], ['nope'], ['a', 'a'], ['a', 'b']]) {
+      expect(experimentReducer(s, { type: 'answerExplain', answer }, formativeDef)).toBe(s)
+    }
+    const atMultiple = experimentReducer(s, { type: 'answerExplain', answer: ['a'] }, formativeDef)
+    expect(experimentReducer(atMultiple, { type: 'answerExplain', answer: ['a', 'a'] }, formativeDef)).toBe(atMultiple)
+    expect(experimentReducer(atMultiple, { type: 'answerExplain', answer: ['x'] }, formativeDef)).toBe(atMultiple)
+  })
+
+  it('reflection is settable after observations begin, capped, unscored, and cleared by restart', () => {
+    const running = run(formativeDef, [
+      { type: 'setVariable', id: 'specimen', value: 'Fe' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'A' },
+      { type: 'next' },
+    ])
+    expect(experimentReducer(initialExperimentState(formativeDef), { type: 'setReflection', text: 'too early' }, formativeDef).reflection).toBe('')
+    const noted = experimentReducer(running, { type: 'setReflection', text: 'I changed my mind about the order.' }, formativeDef)
+    expect(noted.reflection).toBe('I changed my mind about the order.')
+    expect(experimentReducer(noted, { type: 'setReflection', text: 'x'.repeat(1001) }, formativeDef)).toBe(noted)
+    const restored = fromSessionCheckpoint(toSessionCheckpoint(noted), formativeDef)
+    expect(restored?.reflection).toBe('I changed my mind about the order.')
+    expect(experimentReducer(noted, { type: 'restart' }, formativeDef).reflection).toBe('')
+  })
+
+  it('migrates a v3 checkpoint (no formative fields) to v4 with empty defaults', () => {
+    const v4 = toSessionCheckpoint(toExplain())
+    const v3 = JSON.parse(JSON.stringify(v4)) as { version: number; state: Record<string, unknown> }
+    v3.version = 3
+    delete v3.state.explainAttempts
+    delete v3.state.lastFeedback
+    delete v3.state.reflection
+    const loaded = fromSessionCheckpoint(v3, formativeDef)
+    expect(loaded?.explainAttempts).toEqual([])
+    expect(loaded?.lastFeedback).toBeNull()
+    expect(loaded?.reflection).toBe('')
   })
 })
