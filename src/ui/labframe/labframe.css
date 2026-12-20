@@ -583,3 +583,148 @@
   height: auto;
   max-width: 560px;
 }
+
+/* Exp1 steel-wool bench: four identical vessels in a comparative layout.
+   Appearance (rust mask, murk, bubbles, darkening) is driven only by
+   recorded domain evidence via steelWoolView traits — see SteelWoolBench. */
+.labframe-exp1-caption {
+  margin: 0 0 0.6rem;
+}
+
+.labframe-exp1-looks {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.35rem;
+}
+
+.labframe-exp1-look {
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.labframe-exp1-look[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.labframe-exp1-look:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.labframe-exp1-note {
+  margin: 0.35rem 0 0.6rem;
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+.labframe-exp1-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 44rem) {
+  .labframe-exp1-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.labframe-exp1-vessel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 44px;
+  padding: 0.5rem 0.35rem 0.6rem;
+  border: var(--outline) solid var(--line, #b9ac8e);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+label.labframe-exp1-vessel {
+  cursor: pointer;
+}
+
+.labframe-exp1-vessel.is-selected {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 5px var(--ink);
+}
+
+.labframe-exp1-vessel:focus-within {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.labframe-exp1-vessel.is-selected:focus-within {
+  box-shadow: var(--focus-ring), inset 0 0 0 2px var(--paper), inset 0 0 0 5px var(--ink);
+}
+
+.labframe-exp1-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.labframe-exp1-name {
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.labframe-exp1-status {
+  font-size: 0.85rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.labframe-exp1-chosen {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.05rem 0.45rem;
+  background: var(--paper);
+}
+
+.labframe-exp1-list-title {
+  margin: 0.9rem 0 0.35rem;
+  font-size: 1rem;
+}
+
+.labframe-exp1-list {
+  margin: 0 0 0.4rem;
+  padding-left: 1.25rem;
+}
+
+.labframe-exp1-list li {
+  margin: 0.2rem 0;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .labframe-exp1-bubble {
+    animation: labframe-exp1-rise 2.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes labframe-exp1-rise {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}

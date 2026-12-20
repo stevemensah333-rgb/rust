@@ -39,6 +39,17 @@ export function formatSimulatedMinutes(totalMinutes: number): string {
     .join(' ')
 }
 
+import { strings } from '../../content/strings'
+
+/** Display text for an observation value: metal ids read as metal names, numbers trimmed. */
+export function observationValueText(value: string | number | null): string {
+  if (value === null) return ''
+  if (typeof value === 'number') return formatReadingValue(value)
+  const labelled = (strings.lab.observationValues as Record<string, string>)[value]
+  if (labelled) return labelled
+  return (strings.bench.metals as Record<string, string>)[value] ?? value
+}
+
 /** Reading values without invented precision: 0.325 stays "0.325", 42.5 stays "42.5". */
 export function formatReadingValue(value: number): string {
   return String(Math.round(value * 1000) / 1000)
