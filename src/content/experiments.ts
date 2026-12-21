@@ -57,8 +57,8 @@ export const experiments: Experiment[] = [
     question: 'Why do different metals react differently with copper ions?',
     townLink: 'The workshop · choosing one metal over another',
     benchSummary: 'Put six metals into blue copper sulfate and watch which ones change, and how fast.',
-    status: 'in-design',
-    statusLine: 'Basic lab ready · specialist bench planned',
+    status: 'lab-ready',
+    statusLine: 'Complete lab · specialist bench ready',
   },
   {
     number: 3,
