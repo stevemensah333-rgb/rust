@@ -136,6 +136,7 @@ describe('experiment results in result files (additive v1)', () => {
     data.experiments = [
       { experimentId: 'corrosion-exposure', completed: true, predictionGrade: 'correct', explanationAttempts: 3, reflection: 'The scratched one rusted first.' },
       { experimentId: 'fruit-juice-objective', completed: false, predictionGrade: null, explanationAttempts: 0 },
+      { experimentId: 'poly-coat', completed: true, predictionGrade: 'incorrect', explanationAttempts: 10, explanationFirstTryAll: true, reflection: 'The liner stayed behind.' },
     ]
     expect(parseResultFile(createResultText(data))).toEqual({ ok: true, value: data })
   })
