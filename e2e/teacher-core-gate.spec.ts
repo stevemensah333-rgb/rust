@@ -142,11 +142,12 @@ async function openStudent(page: import('@playwright/test').Page, profileId: str
   await expect(page.getByRole('heading', { level: 1, name: 'Student' })).toBeVisible()
 }
 
-async function openHubLab(page: import('@playwright/test').Page, title: string, heading: string) {
+async function openHubLab(page: import('@playwright/test').Page, title: string, heading: string, bench: 'galvanic' | 'medium' | 'sample') {
   const card = page.locator('.hub-lab').filter({ hasText: title })
   await card.getByRole('link', { name: 'Open the experiment lab' }).click()
   await expect(page).toHaveURL(/#\/experiment\//)
   await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+  if (bench === 'galvanic') {
   // Wait for either bench adapter, then probe what actually rendered so a
   // failure names the route, stored tier and adapter counts, not just a timeout.
   await page
@@ -161,6 +162,13 @@ async function openHubLab(page: import('@playwright/test').Page, title: string, 
   }))
   if (probe.bench2d !== 1) throw new Error(`expected the forced 2D bench; probe=${JSON.stringify(probe)}`)
   await expect(page.getByTestId('labbench-3d')).toHaveCount(0)
+  } else if (bench === 'medium') {
+    // Exp1 renders beaker/medium cards, not the galvanic bench adapters.
+    await expect(page.locator('[data-medium="peroxideSalt"]')).toBeVisible({ timeout: 30_000 })
+  } else {
+    // Exp4 renders sample cards, not the galvanic bench adapters.
+    await expect(page.locator('[data-sample-card="bare"]')).toBeVisible({ timeout: 30_000 })
+  }
 }
 
 test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4) -> results -> fresh offline teacher dashboard', async ({ browser, browserName }, testInfo) => {
@@ -255,7 +263,7 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
 
     // Exp1: peroxide + salt at 24 simulated hours, correct prediction, all eight explanations first try.
     await openStudent(student, profileId)
-    await openHubLab(student, 'Corrosion Exposure', 'Experiment 1: Corrosion Exposure')
+    await openHubLab(student, 'Corrosion Exposure', 'Experiment 1: Corrosion Exposure', 'medium')
     await student.locator('[data-medium="peroxideSalt"]').click()
     await student.getByRole('button', { name: 'Add 1 day' }).click()
     await student.getByRole('button', { name: 'Continue to prediction' }).click()
@@ -268,7 +276,7 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
 
     // Exp3: magnesium pair, correct prediction, first explanation wrong then right (miss recorded).
     await openStudent(student, profileId)
-    await openHubLab(student, 'Fruit Juice Objective', 'Experiment 3: Fruit Juice Objective')
+    await openHubLab(student, 'Fruit Juice Objective', 'Experiment 3: Fruit Juice Objective', 'galvanic')
     await fieldset(student, 'Sample strip').getByLabel(/magnesium/i).check()
     await student.getByLabel(/both meter clips attached/i).check()
     await fieldset(student, 'Lead arrangement').getByLabel(/guide setup/i).check()
@@ -302,7 +310,7 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
 
     // Exp4: bare aluminium in strong acid, wrong first prediction (water), all ten explanations right.
     await openStudent(student, profileId)
-    await openHubLab(student, 'Poly Coat', 'Experiment 4: Poly Coat')
+    await openHubLab(student, 'Poly Coat', 'Experiment 4: Poly Coat', 'sample')
     await student.locator('[data-sample-card="bare"]').click()
     await student.locator('[data-env="strongAcid"]').click()
     await student.getByRole('button', { name: 'Add 1 day' }).click()
