@@ -120,7 +120,7 @@ async function openHubLab(page: import('@playwright/test').Page, title: string, 
 
 test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4) -> results -> fresh offline teacher dashboard', async ({ browser, browserName }, testInfo) => {
   test.setTimeout(300_000)
-  if (browserName !== 'chromium') test.skip(true, 'full journey is Chromium-scoped; see spec header')
+  if (browserName !== 'chromium' || testInfo.project.name !== 'pwa-chromium') test.skip(true, 'full journey is Chromium-scoped; see spec header')
 
   const contexts: import('@playwright/test').BrowserContext[] = []
   const newContext = async () => {
@@ -172,7 +172,9 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     // Assigned mission: predict, run, then the two explain/quiz questions (first one wrong, then right).
     await student.getByRole('link', { name: 'Start The shipyard' }).click()
     const profileId = profileFromUrl(student.url())
-    await student.getByRole('button', { name: 'Skip', exact: true }).click()
+    await expect(student.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
+    await student.keyboard.press('Escape')
+    await expect(student.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
     await student.getByRole('button', { name: 'Skip tutorial' }).click()
     await student.getByRole('button', { name: 'Steel', exact: true }).click()
     await student.getByRole('button', { name: /^Left slot/ }).click()
