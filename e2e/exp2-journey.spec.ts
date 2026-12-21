@@ -78,7 +78,23 @@ test('Exp2 journey: magnesium rapid trial with bubbles, eight-item explanation, 
   // --- Attempt 1: magnesium — rapid reaction, reddish deposit, bubbles. ---
   await runSpecimen(page, 'Mg', /Magnesium/, 'A copper coating forms on the specimen')
   await expect(page.getByRole('cell', { name: 'Rapid reaction — reddish copper deposit forms and bubbles rise' })).toBeVisible()
-  await expect(page.locator('[data-specimen="Mg"][data-outcome="mg-rapid-deposit-bubbles"][data-bubbles="true"][data-deposit="reddish"]')).toBeVisible()
+  await expect(page.locator('[data-specimen="Mg"][data-outcome="mg-rapid-deposit-bubbles"][data-bubbles="true"][data-deposit="copper"]')).toBeVisible()
+  // Pattern + words, not colour alone: the Mg beaker carries its outcome chips, and the legend explains them.
+  const mgBeaker = page.locator('[data-specimen="Mg"]')
+  await expect(mgBeaker.getByText('Copper deposit', { exact: true })).toBeVisible()
+  await expect(mgBeaker.getByText('Bubbles', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Copper deposit — diagonal hatch/)).toBeVisible()
+  await expect(page.getByText(/Aluminium oxide film — striped band/)).toBeVisible()
+  // Comparison strip: guide order with the recorded Mg outcome and the Cu reference cell.
+  await expect(page.getByRole('heading', { name: /Guide activity order in copper sulfate/ })).toBeVisible()
+  await expect(page.locator('[data-compare-metal="Mg"]')).toContainText('1. Mg — Magnesium')
+  await expect(page.locator('[data-compare-metal="Cu"]')).toContainText('Copper reference — no displacement')
+  // Optional redox diagram: text points always visible, static SVG on toggle.
+  await expect(page.getByText(/Electrons are handed over at the metal surface/)).toBeVisible()
+  await page.getByRole('button', { name: 'Show the electron handover diagram' }).click()
+  await expect(page.getByTestId('exp2-redox-diagram-svg')).toBeVisible()
+  await page.getByRole('button', { name: 'Hide the electron handover diagram' }).click()
+  await expect(page.getByTestId('exp2-redox-diagram-svg')).toHaveCount(0)
   await expect(page.locator('[data-specimen="Pb"][data-outcome="none"]')).toBeVisible()
 
   await completeFromRun(page)

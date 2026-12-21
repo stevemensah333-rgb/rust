@@ -206,6 +206,59 @@ describe('experiment result output', () => {
       reflection: 'The liner stayed behind, even in strong acid.',
     })
   })
+
+  it('carries a completed Exp2 session: correct prediction, one first-try quiz miss recorded', async () => {
+    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
+      import('../sim/experiment'),
+      import('../content/experimentDefs'),
+      import('../data/experimentSessions'),
+    ])
+    const def = experimentDefFor('mr-copper-miss-sulfate')!
+    await putRecord('classes', classRecord)
+    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+
+    let state = initialExperimentState(def)
+    const act = (a: Parameters<typeof experimentReducer>[1]) => {
+      state = experimentReducer(state, a, def)
+    }
+    act({ type: 'setVariable', id: 'specimenMetal', value: 'Zn' })
+    act({ type: 'next' })
+    act({ type: 'predict', choiceId: 'deposit' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    expect(state.phase).toBe('explain')
+    // The redox item is missed first try, then answered correctly: the miss must travel.
+    for (const ans of [
+      ['order'],
+      ['copper-alone'],
+      ['both-change'],
+      ['ions-leave'],
+      ['film-delays'],
+      ['copper-not-rust'],
+      ['near-copper-rate'],
+      ['mg', 'al', 'zn', 'fe', 'sn', 'pb'],
+      ['different-ranking'],
+    ]) {
+      act({ type: 'answerExplain', answer: ans })
+    }
+    expect(state.phase).toBe('complete')
+    act({ type: 'setReflection', text: 'Dark copper coat on the zinc; the iron one is not rust either.' })
+    await saveExperimentSession(profile.id, state, db)
+
+    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 102))
+    expect(parsed.ok).toBe(true)
+    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'mr-copper-miss-sulfate') : undefined
+    expect(exp).toMatchObject({
+      completed: true,
+      predictionGrade: 'correct',
+      explanationAttempts: 9,
+      explanationFirstTryAll: false,
+      reflection: 'Dark copper coat on the zinc; the iron one is not rust either.',
+    })
+    expect(exp?.predictionChoice).toBe('deposit')
+    expect(exp?.firstTryMisses).toEqual(['displacement-redox'])
+  })
 })
 
 describe('teacher result import', () => {
