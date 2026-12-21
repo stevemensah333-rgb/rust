@@ -239,11 +239,89 @@ describe('Exp 2 activity series (H5): guide outcomes, Al delayed, Sn/Pb observat
       const o = deriveChannel(defOf('mr-copper-miss-sulfate'), { specimenMetal: metal }, channel)
       return o.status === 'reading' ? o.value : undefined
     }
-    expect(valueAt('Mg')).toBe('displacement-expected')
-    expect(valueAt('Al')).toBe('delayed-displacement-expected')
-    expect(valueAt('Sn')).toBe('slow-change-expected')
-    expect(valueAt('Pb')).toBe('little-change-expected')
+    expect(valueAt('Mg')).toBe('mg-rapid-deposit-bubbles')
+    expect(valueAt('Al')).toBe('al-delayed-deposit-fade')
+    expect(valueAt('Zn')).toBe('zn-dark-red-deposit')
+    expect(valueAt('Fe')).toBe('fe-red-copper-deposit')
+    expect(valueAt('Sn')).toBe('sn-slow-cloudy')
+    expect(valueAt('Pb')).toBe('pb-little-change')
     expect(valueAt('Cu')).toBe('no-displacement')
+  })
+
+  it('a full Mg session completes: setup → predict → run → observe → eight explain items → complete', () => {
+    const def = defOf('mr-copper-miss-sulfate')
+    let s = run(def, [
+      { type: 'setVariable', id: 'specimenMetal', value: 'Mg' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'deposit' },
+      { type: 'next' },
+    ])
+    expect(s.phase).toBe('run')
+    expect(s.prediction).toMatchObject({ questionId: 'displacement-outcome', choiceId: 'deposit', grade: 'right' })
+    expect(s.observations?.find((o) => o.channelId === 'displacement')).toMatchObject({ status: 'reading', value: 'mg-rapid-deposit-bubbles' })
+
+    s = run(def, [
+      { type: 'recordObservation', channelId: 'observed-change', text: 'Reddish coating on the magnesium and bubbles rising.' },
+      { type: 'next' },
+      { type: 'setReflection', text: 'The magnesium dissolved while copper appeared on it.' },
+      { type: 'next' },
+    ], s)
+    expect(s.phase).toBe('explain')
+
+    const answers: string[][] = [
+      ['order'],
+      ['both-change'],
+      ['ions-leave'],
+      ['film-delays'],
+      ['copper-not-rust'],
+      ['near-copper-rate'],
+      ['mg', 'al', 'zn', 'fe', 'sn', 'pb'],
+      ['different-ranking'],
+    ]
+    expect(def.explanation.map((item) => item.id)).toEqual([
+      'displacement-why',
+      'displacement-redox',
+      'displacement-blue-fade',
+      'displacement-al-delay',
+      'displacement-fe-not-rust',
+      'displacement-sn-pb-boundary',
+      'displacement-order',
+      'displacement-not-seawater',
+    ])
+    for (const answer of answers) s = experimentReducer(s, { type: 'answerExplain', answer }, def)
+    expect(s.phase).toBe('complete')
+    expect(s.checkpoints.map((c) => c.kind)).toEqual(['trial', 'explanation', 'completion'])
+    expect(completionSummary(def, s)).toEqual({
+      attempts: 1,
+      predictionFirstTry: { questionId: 'displacement-outcome', choiceId: 'deposit', grade: 'right', attempt: 1 },
+      predictionFirstTryRight: true,
+      explanationFirstTryAll: true,
+      evidenceCheckpoints: 3,
+      learnerObservations: 1,
+      simulatedMinutes: 0,
+      explanationAttempts: 8,
+      reflectionPresent: true,
+    })
+  })
+
+  it('prediction grading follows the guide outcome per specimen (Pb deposit guess is wrong)', () => {
+    const def = defOf('mr-copper-miss-sulfate')
+    const gradeFor = (metal: string, choiceId: string) =>
+      run(def, [
+        { type: 'setVariable', id: 'specimenMetal', value: metal },
+        { type: 'next' },
+        { type: 'predict', choiceId },
+        { type: 'next' },
+      ]).prediction?.grade
+    expect(gradeFor('Mg', 'deposit')).toBe('right')
+    expect(gradeFor('Al', 'deposit')).toBe('right')
+    expect(gradeFor('Zn', 'deposit')).toBe('right')
+    expect(gradeFor('Fe', 'deposit')).toBe('right')
+    expect(gradeFor('Sn', 'slow')).toBe('right')
+    expect(gradeFor('Pb', 'nothing')).toBe('right')
+    expect(gradeFor('Pb', 'deposit')).toBe('wrong')
+    expect(gradeFor('Sn', 'deposit')).toBe('wrong')
+    expect(gradeFor('Mg', 'nothing')).toBe('wrong')
   })
 })
 
@@ -255,10 +333,10 @@ describe('other experiments derivations (sourced or honestly qualitative)', () =
       const o = deriveChannel(def, { specimenMetal: m }, ch)
       return o.status === 'reading' ? String(o.value) : o.reason
     }
-    expect(value('Zn')).toBe('displacement-expected')
+    expect(value('Zn')).toBe('zn-dark-red-deposit')
     expect(value('Cu')).toBe('no-displacement')
-    expect(value('Sn')).toBe('slow-change-expected')
-    expect(value('Pb')).toBe('little-change-expected')
+    expect(value('Sn')).toBe('sn-slow-cloudy')
+    expect(value('Pb')).toBe('pb-little-change')
     expect(guideDisplacementOutcome('Fe')).toBe('deposit')
   })
 

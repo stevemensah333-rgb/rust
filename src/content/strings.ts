@@ -227,12 +227,14 @@ export const strings = {
     // Display labels for the qualitative values the domain derivations emit.
     // Every string value a derivation can produce must appear here (tested).
     observationValues: {
-      'displacement-expected': 'Copper pushed out — copper should coat the specimen',
-      'no-displacement-expected': 'No copper pushed out',
+      // Exp2 displacement guide observations (teacher guide pp. 9–16; proposal §6 table). Qualitative example outcomes — no times or rates.
+      'mg-rapid-deposit-bubbles': 'Rapid reaction — reddish copper deposit forms and bubbles rise',
+      'al-delayed-deposit-fade': 'Delayed start behind the oxide film, then copper deposits and the blue fades',
+      'zn-dark-red-deposit': 'Dark/reddish copper deposit forms on the specimen',
+      'fe-red-copper-deposit': 'Reddish copper deposit forms — deposited copper, not rust',
+      'sn-slow-cloudy': 'Slow, subtle change — the solution turns cloudy, with little obvious deposit',
+      'pb-little-change': 'Little visible change in the guide interval',
       'no-displacement': 'No copper pushed out',
-      'delayed-displacement-expected': 'Copper pushed out after a delay — the oxide film holds it back first',
-      'slow-change-expected': 'Slow, subtle change only — cloudiness, no obvious copper deposit',
-      'little-change-expected': 'Little visible change in this interval',
       // Exp1 steel-wool guide observations (teacher guide pp. 3–8; proposal §6 table). Example outcomes, not kinetics.
       'wool-little-early-change': 'Little visible change',
       'wool-murky-early': 'Some murkiness or small particles',
@@ -308,6 +310,13 @@ export const strings = {
     steelNotRecorded: 'Not recorded yet',
     steelChosen: 'Chosen',
     steelListTitle: 'Recorded observations by liquid',
+    // Exp2 displacement bench (guide pp. 9–16): six specimens in blue copper sulfate.
+    dispCaption:
+      'Six metal specimens in blue copper sulfate solution — Mr. Copper’s copper ions, ready to be pushed out. Choose a specimen, commit a prediction before running, then use “Try again” after finishing to compare another metal.',
+    dispRecordedNote: 'The beakers show your recorded evidence only — run a trial to record an outcome for that metal.',
+    dispNotTested: 'Not tested yet',
+    dispChosen: 'Chosen',
+    dispListTitle: 'Recorded observations by metal',
     polyCoatCaption:
       'Soda-can aluminium samples — with the polymer liner as supplied, or bare with the liner removed — compared in six environments. The vessels show recorded evidence only; bubbles and heat marks are symbolic cues, not measurements.',
     polyListTitle: 'Recorded observations by environment',

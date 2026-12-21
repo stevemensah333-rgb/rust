@@ -122,7 +122,8 @@ export interface QuizQuestion {
 
 export interface LessonPlan {
   id: string
-  missionId: string
+  /** Linked mission where one exists (the three shipyard-linked core labs). Exp2 has none: it is a workshop bench, so the field is omitted rather than faked. */
+  missionId?: string
   /** Optional linked experiment (fruit-cell lesson leading into the mission). */
   experimentId?: string
   title: string

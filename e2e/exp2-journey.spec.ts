@@ -1,0 +1,93 @@
+// Experiment 2 (Mr. Copper and Miss Sulfate) end-to-end learner journey on a
+// real build: a magnesium trial (rapid reaction, reddish deposit, bubbles)
+// completed through prediction, observation and the full eight-item
+// explanation/assessment (oxidation/reduction, blue-fade evidence, aluminium
+// passivation versus activity, deposit identity, the Sn/Pb boundary, the
+// activity-order sequence, and the not-seawater limit), then a second
+// lead trial (little visible change in the guide interval) with the first
+// trial's evidence still recorded on the bench.
+// Chromium-scoped like exp1-journey: the same machine science is covered on
+// Firefox/Edge by labframe.spec.ts, and the full specimen × outcome matrix
+// is covered by domain tests.
+import { expect, test } from './helpers.ts'
+
+const EXPLAIN_LABELS: readonly RegExp[] = [
+  /Metals above copper in the activity order/,
+  /The specimen metal is oxidised/,
+  /The blue is dissolved copper ions/,
+  /Activity order is about tendency to react/,
+  /The coating is copper metal deposited/,
+  /Both sit just above copper/,
+]
+
+const ORDER_WANTED: readonly string[] = ['Magnesium', 'Aluminium', 'Zinc', 'Iron (steel)', 'Tin', 'Lead']
+
+/** Move sequence rows until the wanted choice sits at each position, top first. */
+async function setSequence(page: import('@playwright/test').Page, wanted: readonly string[]) {
+  const rows = page.locator('.labframe-sequence-row')
+  for (let i = 0; i < wanted.length; i++) {
+    for (let guard = 0; guard < 12; guard++) {
+      const texts = await rows.allTextContents()
+      const at = texts.findIndex((t) => t.includes(wanted[i]!))
+      if (at === i) break
+      await page.getByRole('button', { name: new RegExp(`Move “${wanted[i]}” up`) }).click()
+    }
+  }
+}
+
+async function answerAll(page: import('@playwright/test').Page) {
+  for (const label of EXPLAIN_LABELS) {
+    await page.getByLabel(label).check()
+    await page.getByRole('button', { name: 'Check answer' }).click()
+  }
+  await setSequence(page, ORDER_WANTED)
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByLabel(/This order ranks metals by displacing copper/).check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+}
+
+async function completeFromRun(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: 'Explain your results' }).click()
+  await answerAll(page)
+}
+
+async function retry(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: 'Try again (new attempt)' }).click()
+  await page.getByRole('button', { name: 'Yes, continue' }).click()
+}
+
+/** Choose a specimen beaker, commit the prediction, and run the trial. */
+async function runSpecimen(page: import('@playwright/test').Page, metal: string, metalLabel: RegExp, predictLabel: string) {
+  await page.locator(`[data-specimen="${metal}"]`).click()
+  await expect(page.getByLabel(metalLabel).first()).toBeChecked()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel(predictLabel, { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+}
+
+test('Exp2 journey: magnesium rapid trial with bubbles, eight-item explanation, then lead little-change trial', async ({ page, browserName }) => {
+  test.setTimeout(300_000)
+  if (browserName !== 'chromium') test.skip(true, 'full journey is Chromium-scoped; see spec header')
+
+  await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await expect(page.getByRole('heading', { name: 'Experiment 2: Mr. Copper and Miss Sulfate' })).toBeVisible()
+  await expect(page.getByText(/Six metal specimens in blue copper sulfate/)).toBeVisible()
+
+  // --- Attempt 1: magnesium — rapid reaction, reddish deposit, bubbles. ---
+  await runSpecimen(page, 'Mg', /Magnesium/, 'A copper coating forms on the specimen')
+  await expect(page.getByRole('cell', { name: 'Rapid reaction — reddish copper deposit forms and bubbles rise' })).toBeVisible()
+  await expect(page.locator('[data-specimen="Mg"][data-outcome="mg-rapid-deposit-bubbles"][data-bubbles="true"][data-deposit="reddish"]')).toBeVisible()
+  await expect(page.locator('[data-specimen="Pb"][data-outcome="none"]')).toBeVisible()
+
+  await completeFromRun(page)
+
+  // --- Attempt 2: lead — little visible change; magnesium evidence stays recorded. ---
+  await retry(page)
+  await runSpecimen(page, 'Pb', /Lead/, 'Little or no visible change')
+  await expect(page.getByRole('cell', { name: 'Little visible change in the guide interval' })).toBeVisible()
+  await expect(page.locator('[data-specimen="Pb"][data-outcome="pb-little-change"][data-deposit="none"]')).toBeVisible()
+  await expect(page.locator('.labframe-exp2-list').getByText(/Rapid reaction — reddish copper deposit forms and bubbles rise/)).toBeVisible()
+  await expect(page.locator('[data-specimen="Mg"][data-outcome="mg-rapid-deposit-bubbles"]')).toBeVisible()
+})

@@ -4,25 +4,28 @@ import { lessonPlans } from './lessonPlans'
 import { missions } from './missions'
 import { quiz } from './quiz'
 
-const CORE = ['corrosion-exposure', 'fruit-juice-objective', 'poly-coat'] as const
+const CORE = ['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat'] as const
 
 const expectedTrace: Record<(typeof CORE)[number], string> = {
   'corrosion-exposure': 'pp. 3–8',
+  'mr-copper-miss-sulfate': 'pp. 9–16',
   'fruit-juice-objective': 'pp. 17–22',
   'poly-coat': 'pp. 23–28',
 }
 
 const expectedAssessmentWord: Record<(typeof CORE)[number], string> = {
   'corrosion-exposure': 'eight',
+  'mr-copper-miss-sulfate': 'eight',
   'fruit-juice-objective': 'eight',
   'poly-coat': 'ten',
 }
 
-describe('core lesson plans', () => {
-  it('covers exactly the three core labs, each linked to its mission and definition', () => {
+describe('implemented lesson plans', () => {
+  it('covers exactly the implemented labs, each linked to its definition (mission only where one exists)', () => {
     expect(lessonPlans.map((plan) => plan.experimentId)).toEqual([...CORE])
     for (const plan of lessonPlans) {
-      expect(missions.some((m) => m.id === plan.missionId)).toBe(true)
+      // Exp2 is a workshop bench with no linked mission: missionId is omitted, never faked.
+      if (plan.missionId !== undefined) expect(missions.some((m) => m.id === plan.missionId)).toBe(true)
       expect(experimentDefFor(plan.experimentId!)).toBeTruthy()
     }
   })
@@ -59,10 +62,12 @@ describe('core lesson plans', () => {
       expect(plan.sourceTrace.join(' ')).toContain(expectedTrace[id])
       expect(plan.assessment.join(' ').toLocaleLowerCase()).toContain(expectedAssessmentWord[id])
       expect(def.explanation.length).toBeGreaterThan(0)
-      // The mission quiz questions named in the assessment really travel with the linked mission.
-      const mission = missions.find((m) => m.id === plan.missionId)!
-      for (const qid of mission.explainQuestionIds) {
-        expect(quiz.some((q) => q.id === qid && q.missionId === mission.id)).toBe(true)
+      // Where a mission is linked, its quiz questions really travel with that mission.
+      if (plan.missionId !== undefined) {
+        const mission = missions.find((m) => m.id === plan.missionId)!
+        for (const qid of mission.explainQuestionIds) {
+          expect(quiz.some((q) => q.id === qid && q.missionId === mission.id)).toBe(true)
+        }
       }
     }
   })
@@ -72,6 +77,16 @@ describe('core lesson plans', () => {
     const exp1 = byId.get('corrosion-exposure')!.observationExamples.join(' ')
     expect(exp1).toContain('peroxide + salt has darkened and disintegrated')
     expect(exp1).toContain('not corrosion rates')
+
+    const exp2 = byId.get('mr-copper-miss-sulfate')!.observationExamples.join(' ')
+    expect(exp2).toContain('rapid reaction — a reddish copper deposit forms and bubbles rise')
+    expect(exp2).toContain('oxide film')
+    expect(exp2).toContain('blue fades')
+    expect(exp2).toContain('dark/reddish copper deposit')
+    expect(exp2).toContain('deposited copper, not rust')
+    expect(exp2).toContain('solution clouds')
+    expect(exp2).toContain('little visible change in the guide interval')
+    expect(exp2).toContain('not timed rates')
 
     const exp3 = byId.get('fruit-juice-objective')!.observationExamples.join(' ')
     for (const reading of ['1.800 V', '0.920 V', '0.820 V', '0.550 V', '0.400 V', '0.280 V']) {

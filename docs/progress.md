@@ -1271,3 +1271,33 @@ separate `.rustcoast` backup migrations (v1/v2→v3) are preserved and
 covered by existing suites; `docs/teacher-core-gate.md` records coverage
 and limitations. Gates: typecheck clean; **862 unit tests**; build within
 budgets (dist 3681.5 KB, dist-single 1848.7 KB, first-screen 244.9 KB gz).
+
+**Experiment 2 (Mr. Copper and Miss Sulfate) official implementation.** The
+workshop displacement lab is now a complete official lab (catalogue status
+`lab-ready`, "Complete lab · specialist bench ready"), built after the
+three-lab teacher core gate passed. Six virtual specimen trials in blue
+copper sulfate (Mg, Al, Zn, Fe, Sn, Pb) reproduce the cKit guide's example
+observations (teacher guide pp. 9–16): Mg rapid with bubbles and a reddish
+copper deposit; Al delayed behind its oxide film, then depositing copper as
+the blue fades; Zn dark/red deposit; Fe reddish copper deposit (explicitly
+not rust); Sn slow, subtle and cloudy; Pb little visible change in the guide
+interval. The domain emits one observation code per metal (`deriveDisplacement`
+in `src/sim/experiment.ts`); prediction grading keeps the guide's three
+outcome categories. A specialist bench (`DisplacementBench` +
+`displacementView`) draws the six beakers from recorded evidence only —
+deposit colour, bubbles, faded blue, cloudiness — and serves as the specimen
+radio control during setup. The explanation/assessment grew from two items
+to eight: displacement mechanism (specimen oxidised, copper ions reduced),
+blue-fade evidence, aluminium passivation versus intrinsic activity, deposit
+identity, the Sn/Pb near-copper boundary, the Mg→Al→Zn→Fe→Sn→Pb→Cu order
+sequence, and an explicit limit item refusing to derive seawater anode
+choices from this beaker order. Intrinsic activity, observed rate and
+passivation are kept separate throughout; no times, rates, quantities or
+preparation procedure are modelled anywhere. A typed lesson plan (no linked
+mission — `missionId` is now optional) traces to pp. 9–16 and
+`docs/science-sources.md` §9. Unit tests cover all six trials' derivations,
+per-specimen prediction grading, the full Mg session to completion, and the
+bench trait mapping; a new Chromium e2e journey (`e2e/exp2-journey.spec.ts`)
+proves the Mg loop plus a Pb second trial with evidence retained. Gates:
+typecheck clean; **871 unit tests**; build within budgets (dist 3729.5 KB,
+dist-single 1872.8 KB, first-screen 249.4 KB gz).

@@ -319,7 +319,19 @@ export const experimentDefs: ExperimentDefinition[] = [
   },
   {
     experimentId: 'mr-copper-miss-sulfate',
-    variables: [metalVar('specimenMetal', 'Metal specimen', ['Mg', 'Al', 'Zn', 'Fe', 'Sn', 'Pb'])],
+    // The specimen source is the guide's copper-sulfate activity order — deliberately
+    // not metalVar's seawater SERIES source: this ranking belongs to displacement in
+    // copper sulfate, a different condition and purpose from marine galvanic coupling.
+    variables: [
+      {
+        id: 'specimenMetal',
+        label: 'Metal specimen',
+        kind: 'metal',
+        required: true,
+        options: ['Mg', 'Al', 'Zn', 'Fe', 'Sn', 'Pb'],
+        source: GUIDE_EXP2,
+      },
+    ],
     channels: [
       {
         id: 'displacement',
@@ -329,7 +341,7 @@ export const experimentDefs: ExperimentDefinition[] = [
         reads: ['specimenMetal'],
         source: GUIDE_EXP2,
         assumption:
-          'Guide example outcomes in copper sulfate solution, including aluminium’s oxide-film delay and tin’s slow, subtle change. “How fast” is qualitative only (rapid / delayed / slow / little); no times or rates are quantified.',
+          'Guide example outcomes in copper sulfate solution (teacher guide pp. 9–16): Mg rapid with bubbles and a reddish copper deposit; Al delayed behind its oxide film, then depositing copper as the blue fades; Zn dark/red deposit; Fe reddish copper deposit; Sn slow, subtle and cloudy; Pb little visible change in the guide interval. “How fast” stays qualitative — no times or rates are quantified, and observed speed is not the activity order (aluminium is the passivation case).',
       },
       {
         id: 'observed-change',
@@ -368,6 +380,136 @@ export const experimentDefs: ExperimentDefinition[] = [
         source: GUIDE_EXP2,
       },
       {
+        id: 'displacement-redox',
+        kind: 'single',
+        prompt: 'Copper metal appears on the specimen. What is happening on each side?',
+        choices: [
+          {
+            id: 'both-change',
+            text: 'The specimen metal is oxidised: it loses electrons and dissolves into the solution as ions. The copper ions gain those electrons (reduction) and are deposited as copper metal on the specimen.',
+          },
+          {
+            id: 'copper-alone',
+            text: 'The copper ions gain electrons from the solution itself and turn into metal; the specimen metal does nothing.',
+            feedback: 'Electrons have to come from somewhere — here they come from the specimen metal, which is oxidised (dissolves) as the copper is deposited. If the specimen did nothing, no copper would appear.',
+          },
+          {
+            id: 'electrons-swim',
+            text: 'Electrons travel through the blue solution from the specimen to the copper ions.',
+            feedback: 'Electrons do not swim through the solution: at the metal surface the specimen hands electrons to copper ions where they meet. In the liquid, ions carry the charge — electrons stay in the metal and at its surface.',
+          },
+        ],
+        correctChoiceId: 'both-change',
+        hint: 'One side loses electrons, the other gains them. Which side is disappearing into the solution?',
+        feedbackCorrect: 'Right — displacement is a handover: the specimen is oxidised (loses electrons, dissolves as ions) and copper ions are reduced (gain electrons, deposit as metal).',
+        feedbackIncorrect: 'Not quite — the specimen supplies the electrons; copper ions take them at the surface and deposit.',
+        source: GUIDE_EXP2,
+      },
+      {
+        id: 'displacement-blue-fade',
+        kind: 'single',
+        prompt: 'With aluminium, after its delayed start, the blue colour gradually fades. What does the fading tell you?',
+        choices: [
+          {
+            id: 'ions-leave',
+            text: 'The blue is dissolved copper ions. As they deposit onto the specimen as copper metal, fewer remain dissolved — so the blue fades.',
+          },
+          {
+            id: 'bleach',
+            text: 'The aluminium bleaches the solution, like a dye remover.',
+            feedback: 'Nothing is bleaching the solution. The colour belongs to the dissolved copper ions themselves: as they leave the solution to become the deposit, the blue weakens.',
+          },
+          {
+            id: 'evaporates',
+            text: 'The copper sulfate solution is evaporating away.',
+            feedback: 'Evaporation would concentrate what remains, not fade it — and no heating is happening. The blue fades because copper ions are leaving the solution as metal on the specimen.',
+          },
+        ],
+        correctChoiceId: 'ions-leave',
+        hint: 'What gives copper sulfate solution its blue colour — and where does that copper end up?',
+        feedbackCorrect: 'Right — fading blue means dissolved copper ions are leaving the solution (deposited as copper metal on the specimen). Colour is evidence of what the ions are doing.',
+        feedbackIncorrect: 'Not quite — the blue belongs to dissolved copper ions; fading tracks them leaving the solution as deposit.',
+        source: GUIDE_EXP2,
+      },
+      {
+        id: 'displacement-al-delay',
+        kind: 'single',
+        prompt: 'Aluminium sits second in the activity order, yet magnesium looked faster. How can both be true?',
+        choices: [
+          {
+            id: 'film-delays',
+            text: 'Activity order is about tendency to react; observed speed also depends on the surface. Aluminium’s own oxide film delays its start (passivation), even though the metal underneath is highly reactive.',
+          },
+          {
+            id: 'fastest-most-active',
+            text: 'The fastest-looking metal must be the most reactive, so aluminium really belongs lower in the order.',
+            feedback: 'Observed speed and activity are different measures. Magnesium visibly starts fastest; aluminium is held back by its oxide film first — that delay is passivation, not low activity.',
+          },
+          {
+            id: 'al-below-zinc',
+            text: 'Aluminium is actually below zinc in the order, and its deposit came from something else.',
+            feedback: 'The guide places aluminium second, above zinc. Its later reaction is the film being got through — the position stays, the start is delayed.',
+          },
+        ],
+        correctChoiceId: 'film-delays',
+        hint: 'Two different questions: how reactive is the metal, and how fast does change show? What coats aluminium before it can react?',
+        feedbackCorrect: 'Right — intrinsic activity (order) is not observed rate. Passivation delays aluminium’s visible start without moving it down the order.',
+        feedbackIncorrect: 'Not quite — separate “how reactive” (order) from “how fast it shows”: aluminium’s oxide film delays the showing.',
+        source: GUIDE_EXP2,
+      },
+      {
+        id: 'displacement-fe-not-rust',
+        kind: 'single',
+        prompt: 'Iron comes out coated reddish-brown, and a learner calls the coating rust. What is wrong with that?',
+        choices: [
+          {
+            id: 'copper-not-rust',
+            text: 'The coating is copper metal deposited from the solution while the iron dissolves beneath it. Rust is iron oxide from corrosion in air/water — this coating arrived from the copper sulfate.',
+          },
+          {
+            id: 'always-rust',
+            text: 'Nothing is wrong: iron in a liquid always rusts reddish-brown.',
+            feedback: 'Iron in water can rust, but here the solution supplies copper ions and the coating grows as the iron underneath dissolves. The same reddish metal appears on magnesium and zinc too — it came from the solution.',
+          },
+          {
+            id: 'iron-became-copper',
+            text: 'The iron itself turned into copper where it touched the solution.',
+            feedback: 'Metals do not transmute in a beaker. Iron atoms leave the surface as ions; copper atoms arrive from the solution and build the coating. The specimen under the coating is being consumed, not converted.',
+          },
+        ],
+        correctChoiceId: 'copper-not-rust',
+        hint: 'Where could a reddish-brown metal coating come from? What is the blue solution full of?',
+        feedbackCorrect: 'Right — deposited copper, a displacement coating — not rust. The iron is dissolving (oxidised) underneath it.',
+        feedbackIncorrect: 'Not quite — the reddish coating is copper deposited from the solution as the iron dissolves beneath.',
+        source: GUIDE_EXP2,
+      },
+      {
+        id: 'displacement-sn-pb-boundary',
+        kind: 'single',
+        prompt: 'Tin changed slowly and the solution clouded; lead showed little visible change in the guide interval. What is the honest reading?',
+        choices: [
+          {
+            id: 'near-copper-rate',
+            text: 'Both sit just above copper in the guide’s activity order. Slow/subtle (tin) and little-visible-in-this-interval (lead) describe observed rate — not a place below copper.',
+          },
+          {
+            id: 'lead-below',
+            text: 'Lead showed nothing, so lead must sit below copper and can never displace it.',
+            feedback: 'A short interval with little visible change is a rate observation, not a position proof. The guide order places lead just above copper; “little seen in this interval” is the honest claim — and it is not the same as “below copper”.',
+          },
+          {
+            id: 'tin-thick-copper',
+            text: 'Tin’s cloudiness is a thick copper coating forming, like magnesium’s deposit.',
+            feedback: 'Cloudy solution is not a coating: the guide describes tin as slow and subtle with little obvious deposit. Cloudiness is its own observation — do not relabel it as a copper layer.',
+          },
+        ],
+        correctChoiceId: 'near-copper-rate',
+        hint: 'Compare position in the order with speed of visible change. What did the guide actually claim for tin and lead?',
+        feedbackCorrect: 'Right — near the copper boundary, small differences show up as rate differences. Keep “little visible in this interval” separate from “below copper”.',
+        feedbackIncorrect: 'Not quite — tin and lead sit just above copper in the guide order; what differs here is observed rate in the interval.',
+        source: GUIDE_EXP2,
+      },
+      {
         id: 'displacement-order',
         kind: 'sequence',
         prompt: 'Put the six sample metals in activity order against copper, most reactive first.',
@@ -385,12 +527,40 @@ export const experimentDefs: ExperimentDefinition[] = [
         feedbackIncorrect: 'Not quite — magnesium is most reactive, then aluminium (delayed by its oxide film), zinc, iron, tin, and lead last of the six.',
         source: GUIDE_EXP2,
       },
+      {
+        id: 'displacement-not-seawater',
+        kind: 'single',
+        prompt: 'Can this copper-sulfate activity order be used to choose a sacrificial anode for Kojo’s boat?',
+        choices: [
+          {
+            id: 'different-ranking',
+            text: 'No. This order ranks metals by displacing copper in copper sulfate. Seawater galvanic behaviour is a different ranking (the seawater series places steel and aluminium differently, and aluminium varies by alloy), so boat choices need the seawater values — not this classroom order.',
+          },
+          {
+            id: 'any-liquid',
+            text: 'Yes — activity order is activity order, whatever the liquid.',
+            feedback: 'The ranking is tied to its environment: displacing copper ions in a beaker is not the same condition as coupled metals in seawater. The app keeps the seawater galvanic series separate for exactly this reason.',
+          },
+          {
+            id: 'tin-lead-fittings',
+            text: 'Yes, for tin and lead at least — they barely reacted here, so they would make safe boat fittings.',
+            feedback: 'Barely reacting in copper sulfate says nothing about seawater coupling — tin is a known local-corrosion trap against steel in seawater. Boat material choices need the seawater series and its evidence, not this beaker order.',
+          },
+        ],
+        correctChoiceId: 'different-ranking',
+        hint: 'What exactly was ranked here — and in what liquid? Where does the app keep the seawater ranking?',
+        feedbackCorrect: 'Right — a copper-sulfate classroom order is not a seawater design ranking. Kojo’s anode choice uses the seawater galvanic series and its own values.',
+        feedbackIncorrect: 'Not quite — this order belongs to copper sulfate displacement; seawater couplings follow the separate galvanic series.',
+        source: GUIDE_EXP2,
+      },
     ],
     sources: [GUIDE_EXP2],
     assumptions: [
-      'Copper sulfate solution is a fixed condition of this experiment def, not a variable.',
-      'Outcomes are the teacher guide’s example observations (proposal §6): magnesium rapid, aluminium delayed by its oxide film then reacting, zinc and iron forming copper deposits, tin slow and subtle, lead little visible change.',
-      'This classroom activity series for copper sulfate is not the marine galvanic series used elsewhere in the app.',
+      'Copper sulfate solution is a fixed condition of this experiment def, not a variable; the virtual bench gives no concentration, quantity or preparation procedure, and none is needed.',
+      'Outcomes are the teacher guide’s example observations (pp. 9–16): Mg rapid with bubbles and a reddish copper deposit; Al delayed by its oxide film then depositing copper as the blue fades; Zn dark/red deposit; Fe reddish copper deposit; Sn slow, subtle and cloudy; Pb little visible change in the guide interval.',
+      '“Fast” is qualitative only (rapid / delayed / slow / little): no times, rates or quantities are modelled. Observed speed is not the activity order — aluminium’s delay is passivation, and tin/lead sit just above copper, so their subtle/little observations are rate statements, not positions below copper.',
+      'This classroom activity series for copper sulfate (Mg → Al → Zn → Fe → Sn → Pb → Cu) is not the marine galvanic series used elsewhere in the app: the liquid, the purpose and aluminium’s/steel’s places differ (aluminium alloys vary in seawater). No boat or fitting choice should be derived from this beaker order.',
+      'Deposits are deposited copper metal; the iron trial’s reddish coating is explicitly not rust. Oxidation (the specimen dissolves) and reduction (copper deposits) are taught qualitatively — electron bookkeeping without quantities; balanced equations and moles are outside this lab.',
     ],
   },
   {

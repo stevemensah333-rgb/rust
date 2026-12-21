@@ -31,11 +31,11 @@ describe('the six official experiments (V2 proposal §6)', () => {
     }
   })
 
-  it('ready words are earned: exactly the three core labs claim completeness', () => {
+  it('ready words are earned: exactly the four implemented official labs claim completeness', () => {
     const ready = experiments
       .filter((e) => e.status === 'bench-ready' || e.status === 'lab-ready')
       .map((e) => e.id)
-    expect(ready).toEqual(['corrosion-exposure', 'fruit-juice-objective', 'poly-coat'])
+    expect(ready).toEqual(['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat'])
     for (const e of experiments) expect(e.statusLine.trim(), `experiment ${e.number} status line`).not.toBe('')
   })
 })

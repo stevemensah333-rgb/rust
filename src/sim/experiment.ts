@@ -432,17 +432,34 @@ function deriveDisplacement(
   const metal = r.metals[0] ?? null
   if (!metal) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
   const provenance = channelProvenance(channel)
+  // cKit Experiment 2 teacher guide example observations (pp. 9–16; proposal
+  // §6 table) — qualitative only, one code per specimen so the bench can
+  // attribute each recorded trial to its metal:
+  //   Mg — rapid reaction, reddish copper deposit, bubbles
+  //   Al — delayed start behind the natural oxide film, then reaction with
+  //        the blue colour fading as copper leaves the solution
+  //   Zn — dark/red copper deposit
+  //   Fe — reddish copper deposit (deposited copper, not rust)
+  //   Sn — slower, subtle change; the solution clouds
+  //   Pb — little visible change within the guide interval
+  // Cu is not a selectable specimen in Exp2; it stays the no-displacement
+  // reference at the foot of the guide's activity order (Mg→Al→Zn→Fe→Sn→Pb→Cu).
+  // This classroom copper-sulfate order is NOT the seawater galvanic series.
   switch (metal) {
+    case 'Mg':
+      return reading(channel, 'mg-rapid-deposit-bubbles', provenance)
     case 'Al':
-      return reading(channel, 'delayed-displacement-expected', provenance)
+      return reading(channel, 'al-delayed-deposit-fade', provenance)
+    case 'Zn':
+      return reading(channel, 'zn-dark-red-deposit', provenance)
+    case 'Fe':
+      return reading(channel, 'fe-red-copper-deposit', provenance)
     case 'Sn':
-      return reading(channel, 'slow-change-expected', provenance)
+      return reading(channel, 'sn-slow-cloudy', provenance)
     case 'Pb':
-      return reading(channel, 'little-change-expected', provenance)
+      return reading(channel, 'pb-little-change', provenance)
     case 'Cu':
       return reading(channel, 'no-displacement', provenance)
-    default:
-      return reading(channel, 'displacement-expected', provenance)
   }
 }
 

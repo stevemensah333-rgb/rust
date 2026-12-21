@@ -252,12 +252,14 @@ test('poly-coat: bare sample in strong acid reacts vigorously; liner comparison 
 test('qualitative readings show words, not derivation codes', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/mr-copper-miss-sulfate')
-  await fieldset(page, 'Metal specimen').getByLabel(/steel/i).check()
+  // The specimen radio is visually hidden inside its beaker label (Exp1 pattern): click the beaker.
+  await page.locator('[data-specimen="Fe"]').click()
+  await expect(page.getByLabel(/Fe — Steel/)).toBeChecked()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel(/copper coating forms on the specimen/i).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
-  await expect(page.getByRole('cell', { name: /Copper pushed out — copper should coat the specimen/ })).toBeVisible()
-  await expect(page.getByText(/displacement-expected/)).toHaveCount(0)
+  await expect(page.getByRole('cell', { name: /Reddish copper deposit forms — deposited copper, not rust/ })).toBeVisible()
+  await expect(page.getByText(/fe-red-copper-deposit/)).toHaveCount(0)
 })
 
 test('fruit cell: each guide sample reads its guide potential against copper, sample as anode', async ({ page }) => {

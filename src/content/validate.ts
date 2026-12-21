@@ -156,7 +156,7 @@ export function validateContent(c: ContentBundle): string[] {
   }
   const experimentIds = new Set(experimentDefs.map((d) => d.experimentId))
   for (const lp of c.lessonPlans) {
-    if (!missionIds.has(lp.missionId)) {
+    if (lp.missionId !== undefined && !missionIds.has(lp.missionId)) {
       problems.push(`Lesson plan "${lp.id}" points at missing mission "${lp.missionId}"`)
     }
     if (lp.experimentId !== undefined && !experimentIds.has(lp.experimentId)) {
