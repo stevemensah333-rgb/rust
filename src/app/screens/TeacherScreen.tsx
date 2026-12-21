@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { strings } from '../../content/strings'
 import { missions } from '../../content/missions'
 import { lessonPlans } from '../../content/lessonPlans'
 import { experiments } from '../../content/experiments'
+import { experimentDefs } from '../../content/experimentDefs'
 import { quiz } from '../../content/quiz'
 import { classroomDemo } from '../../content/classroomDemo'
 import { db } from '../../data/db'
@@ -15,8 +17,11 @@ import {
   parseClassPack,
   parseResultFile,
   type ClassPackData,
+  type ExperimentResult,
   type ResultData,
 } from '../../classroom/contracts'
+import { experimentEvidenceSummaries } from '../../classroom/evidence'
+import { experimentHref } from '../router'
 import { createLocalClassId, importClassPack, importResultData } from '../../classroom/service'
 import { isTeacherUnlocked, lockTeacher, markTeacherUnlocked, saveTeacherPin, teacherPinIsSet, validTeacherPin, verifyTeacherPin } from '../../classroom/pin'
 import { PageLayout } from '../PageLayout'
@@ -82,6 +87,21 @@ function predictionPatterns(submissions: readonly ResultData[]): PatternRow[] {
   return [...counts.values()].sort((a, b) => b.count - a.count || a.answer.localeCompare(b.answer))
 }
 
+function quizPromptsForMission(missionId: string): string[] {
+  const mission = missions.find((m) => m.id === missionId)
+  if (!mission) return []
+  return mission.explainQuestionIds
+    .map((qid) => quiz.find((q) => q.id === qid)?.prompt)
+    .filter((prompt): prompt is string => Boolean(prompt))
+}
+
+function predictionOutcomeLabel(grade: ExperimentResult['predictionGrade']): string {
+  if (grade === 'correct') return t.predRight
+  if (grade === 'incorrect') return t.predWrong
+  if (grade === 'ungraded') return t.predUngraded
+  return t.predNotRecorded
+}
+
 function pinMessage(error: unknown): string {
   return error instanceof Error && error.message === 'pinHashUnavailable' ? t.pinUnavailable : t.pinInvalid
 }
@@ -111,6 +131,19 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
   const [busy, setBusy] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const [showDemo, setShowDemo] = useState(false)
+  const [printPlanId, setPrintPlanId] = useState('')
+  const printPlan = lessonPlans.find((plan) => plan.id === printPlanId)
+
+  useEffect(() => {
+    if (!printPlan) return
+    const frame = requestAnimationFrame(() => window.print())
+    const clear = () => setPrintPlanId('')
+    window.addEventListener('afterprint', clear)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('afterprint', clear)
+    }
+  }, [printPlan])
   const packInputRef = useRef<HTMLInputElement>(null)
   const resultInputRef = useRef<HTMLInputElement>(null)
 
@@ -158,24 +191,32 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
   const submissions = useMemo(() => latestSubmissions(classResults, selectedClassId), [classResults, selectedClassId])
   const patterns = useMemo(() => predictionPatterns(submissions), [submissions])
   const experimentRows = useMemo(() => {
-    const rows: { key: string; nickname: string; experimentTitle: string; completed: boolean; attempts: number; reflection?: string; firstTryAll?: boolean }[] = []
+    const rows: { key: string; nickname: string; experimentTitle: string; completed: boolean; attempts: number; reflection?: string; firstTryAll?: boolean; predictionText: string; misses: number }[] = []
     for (const submission of submissions) {
       for (const exp of submission.experiments ?? []) {
-        const def = experiments.find((d) => d.id === exp.experimentId)
-        if (!def) continue
+        const catalogue = experiments.find((d) => d.id === exp.experimentId)
+        const def = experimentDefs.find((d) => d.experimentId === exp.experimentId)
+        if (!catalogue || !def) continue
+        const outcome = predictionOutcomeLabel(exp.predictionGrade)
+        const choiceText = exp.predictionChoice
+          ? def.prediction.choices.find((c) => c.id === exp.predictionChoice)?.text
+          : undefined
         rows.push({
           key: `${submission.nickname}:${exp.experimentId}`,
           nickname: submission.nickname,
-          experimentTitle: def.title,
+          experimentTitle: catalogue.title,
           completed: exp.completed,
           attempts: exp.explanationAttempts,
           reflection: exp.reflection,
           firstTryAll: exp.explanationFirstTryAll,
+          predictionText: choiceText ? `${outcome}; ${t.predChoice(choiceText)}` : outcome,
+          misses: exp.firstTryMisses && exp.firstTryMisses.length > 0 ? exp.firstTryMisses.length : 0,
         })
       }
     }
     return rows
   }, [submissions])
+  const evidenceSummaries = useMemo(() => experimentEvidenceSummaries(submissions), [submissions])
   const latestByStudentMission = useMemo(() => {
     const map = new Map<string, ResultData['missions'][number]>()
     for (const submission of submissions) {
@@ -476,12 +517,15 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                 <ul className="coast-list">
                   {selectedClass.missionIds.map((id) => {
                     const mission = missions.find((item) => item.id === id)
-                    return mission ? <li key={id}>{mission.title} <span className="coast-help">({mission.explainQuestionIds.map((qid) => quiz.find((q) => q.id === qid)?.prompt).filter(Boolean).join('; ')})</span></li> : null
+                    if (!mission) return null
+                    const prompts = quizPromptsForMission(id)
+                    return <li key={id}>{mission.title}{prompts.length > 0 && <span className="coast-help"> ({t.quizLabel}: {prompts.join('; ')})</span>}</li>
                   })}
                 </ul>
                 <h3>{t.rosterTitle}</h3>
                 <ul className="coast-list">{rosterLines}</ul>
                 {selectedClass.missionIds.length === 0 && <p className="coast-notice">{t.classAssignmentsNeeded}</p>}
+                <LabPreviews />
                 <button type="button" className="coast-btn" disabled={selectedClass.missionIds.length === 0} onClick={() => exportPack(selectedClass)}>{t.exportPack}</button>
                 <button type="button" className="coast-btn coast-btn--quiet" onClick={() => { setEditedMissionIds([...selectedClass.missionIds]); setEditedHintsEnabled(selectedClass.hintsEnabled); setSettingsOpen(true) }}>{t.changeAssignments}</button>
                 {settingsOpen && (
@@ -489,7 +533,10 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                     <h3 id="class-settings-title">{t.changeAssignments}</h3>
                     <fieldset className="coast-choice-list">
                       <legend className="coast-label">{t.assignmentsLabel}</legend>
-                      {missions.map((mission) => <label className="coast-choice" key={mission.id}><input type="checkbox" checked={editedMissionIds.includes(mission.id)} onChange={(e) => setEditedMissionIds((ids) => e.target.checked ? [...ids, mission.id] : ids.filter((id) => id !== mission.id))} /><span>{mission.title}</span></label>)}
+                      {missions.map((mission) => {
+                        const prompts = quizPromptsForMission(mission.id)
+                        return <label className="coast-choice" key={mission.id}><input type="checkbox" checked={editedMissionIds.includes(mission.id)} onChange={(e) => setEditedMissionIds((ids) => e.target.checked ? [...ids, mission.id] : ids.filter((id) => id !== mission.id))} /><span>{mission.title}{prompts.length > 0 && <><br /><span className="coast-help">{t.quizLabel}: {prompts.join(' ')}</span></>}</span></label>
+                      })}
                     </fieldset>
                     <label className="coast-choice"><input type="checkbox" checked={editedHintsEnabled} onChange={(e) => setEditedHintsEnabled(e.target.checked)} /><span>{t.hintsLabel}</span></label>
                     <div className="coast-actions"><button type="button" className="coast-btn" disabled={busy} onClick={() => void saveClassSettings()}>{t.saveAssignments}</button><button type="button" className="coast-btn coast-btn--quiet" onClick={() => setSettingsOpen(false)}>{t.cancel}</button></div>
@@ -510,6 +557,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
               {selectedClass ? (
                 <>
                   <p>{t.resultsCount(classResults.length)}</p>
+                  {classResults.length === 0 && <p className="coast-notice">{t.noResultsYet}</p>}
                   <div className="coast-table-wrap" role="region" aria-label={t.tableCaption} tabIndex={0}>
                     <table className="coast-table">
                       <caption className="sr-only">{t.tableCaption}</caption>
@@ -551,15 +599,102 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                 <h2 id="teacher-experiments-title">{t.experimentsTitle}</h2>
                 <p>{t.experimentsIntro}</p>
                 {experimentRows.length > 0 ? (
-                  <ul className="coast-list">
-                    {experimentRows.map((row) => (
-                      <li key={row.key}>
-                        <strong>{row.nickname}</strong> — {row.experimentTitle} ({row.completed ? t.experimentCompleted : t.experimentInProgress}; {t.experimentAttempts(row.attempts)})
-                        {row.firstTryAll !== undefined ? <> · {row.firstTryAll ? t.experimentFirstTryAll : t.experimentFirstTryNotAll}</> : null}
-                        {row.reflection ? <> · {t.experimentReflection(row.reflection)}</> : null}
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    {evidenceSummaries.map((evidence) => {
+                      const catalogue = experiments.find((d) => d.id === evidence.experimentId)
+                      const def = experimentDefs.find((d) => d.experimentId === evidence.experimentId)
+                      if (!catalogue || !def) return null
+                      const showOlderNote =
+                        evidence.prediction.notRecorded > 0 ||
+                        evidence.explanation.firstTryNotRecorded > 0 ||
+                        (evidence.explanation.hadFirstTryMiss > 0 && evidence.explanation.missDetailLearners === 0)
+                      return (
+                        <div key={evidence.experimentId}>
+                          <h3>{catalogue.title}</h3>
+                          <div className="coast-table-wrap" role="region" aria-label={t.evidenceCaption(catalogue.title)} tabIndex={0}>
+                            <table className="coast-table">
+                              <caption className="sr-only">{t.evidenceCaption(catalogue.title)}</caption>
+                              <thead><tr><th scope="col">{t.measureColumn}</th><th scope="col">{t.countColumn}</th></tr></thead>
+                              <tbody>
+                                <tr><th scope="row">{t.evidenceLearners}</th><td>{evidence.evidenceLearners}</td></tr>
+                                <tr><th scope="row">{t.evidenceCompleted}</th><td>{evidence.completed}</td></tr>
+                                <tr><th scope="row">{t.evidencePredictionRight}</th><td>{evidence.prediction.correct}</td></tr>
+                                <tr><th scope="row">{t.evidencePredictionWrong}</th><td>{evidence.prediction.incorrect}</td></tr>
+                                <tr><th scope="row">{t.evidencePredictionUngraded}</th><td>{evidence.prediction.ungraded}</td></tr>
+                                {evidence.prediction.notRecorded > 0 && <tr><th scope="row">{t.evidencePredictionNotRecorded}</th><td>{evidence.prediction.notRecorded}</td></tr>}
+                                {evidence.completed > 0 && <tr><th scope="row">{t.explanationFirstTryAllRow}</th><td>{evidence.explanation.firstTryAll}</td></tr>}
+                                {evidence.completed > 0 && <tr><th scope="row">{t.explanationHadMissRow}</th><td>{evidence.explanation.hadFirstTryMiss}</td></tr>}
+                                {evidence.explanation.firstTryNotRecorded > 0 && <tr><th scope="row">{t.explanationUnrecordedRow}</th><td>{evidence.explanation.firstTryNotRecorded}</td></tr>}
+                                <tr><th scope="row">{t.evidenceAttemptsTotal}</th><td>{evidence.explanation.attemptsTotal}</td></tr>
+                              </tbody>
+                            </table>
+                          </div>
+                          {evidence.predictionChoices.length > 0 && (
+                            <>
+                              <h4>{t.choicesTitle}</h4>
+                              <div className="coast-table-wrap" role="region" aria-label={t.choicesCaption(catalogue.title)} tabIndex={0}>
+                                <table className="coast-table">
+                                  <caption className="sr-only">{t.choicesCaption(catalogue.title)}</caption>
+                                  <thead><tr><th scope="col">{t.choiceColumn}</th><th scope="col">{t.learnersColumn}</th><th scope="col">{t.rightFirstTryColumn}</th></tr></thead>
+                                  <tbody>
+                                    {evidence.predictionChoices.map((choice) => (
+                                      <tr key={choice.choiceId}>
+                                        <th scope="row">{def.prediction.choices.find((c) => c.id === choice.choiceId)?.text ?? choice.choiceId}</th>
+                                        <td>{choice.count}</td>
+                                        <td>{choice.correctFirstTry}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </>
+                          )}
+                          {evidence.explanation.missesByItem.length > 0 && (
+                            <>
+                              <h4>{t.missesTitle}</h4>
+                              <div className="coast-table-wrap" role="region" aria-label={t.missesCaption(catalogue.title)} tabIndex={0}>
+                                <table className="coast-table">
+                                  <caption className="sr-only">{t.missesCaption(catalogue.title)}</caption>
+                                  <thead><tr><th scope="col">{t.itemColumn}</th><th scope="col">{t.learnersColumn}</th></tr></thead>
+                                  <tbody>
+                                    {evidence.explanation.missesByItem.map((miss) => (
+                                      <tr key={miss.itemId}>
+                                        <th scope="row">{def.explanation.find((item) => item.id === miss.itemId)?.prompt ?? miss.itemId}</th>
+                                        <td>{miss.count}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </>
+                          )}
+                          {showOlderNote && <p className="coast-help">{t.experimentOlderNote}</p>}
+                          {evidence.reflections.length > 0 && (
+                            <>
+                              <h4>{t.reflectionsTitle}</h4>
+                              <ul className="coast-list">
+                                {evidence.reflections.map((reflection) => (
+                                  <li key={`${reflection.nickname}:${reflection.text}`}><strong>{reflection.nickname}</strong> — “{reflection.text}”</li>
+                                ))}
+                              </ul>
+                            </>
+                          )}
+                        </div>
+                      )
+                    })}
+                    <h3>{t.experimentRowsTitle}</h3>
+                    <ul className="coast-list">
+                      {experimentRows.map((row) => (
+                        <li key={row.key}>
+                          <strong>{row.nickname}</strong> — {row.experimentTitle} ({row.completed ? t.experimentCompleted : t.experimentInProgress}; {t.experimentAttempts(row.attempts)})
+                          {row.firstTryAll !== undefined ? <> · {row.firstTryAll ? t.experimentFirstTryAll : t.experimentFirstTryNotAll}</> : null}
+                          {` · ${row.predictionText}`}
+                          {row.misses > 0 ? <> · {t.missesSummary(row.misses)}</> : null}
+                          {row.reflection ? <> · {t.experimentReflection(row.reflection)}</> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 ) : <p>{t.experimentsEmpty}</p>}
               </section>
             )}
@@ -596,12 +731,21 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                           <li key={note}>{note}</li>
                         ))}
                       </ul>
+                      <h3>{t.standardsTitle}</h3>
+                      <ul className="coast-list">
+                        {plan.standards.map((note) => (
+                          <li key={note}>{note}</li>
+                        ))}
+                      </ul>
                       <h3>{t.modelLeavesOutTitle}</h3>
                       <ul className="coast-list">
                         {plan.modelLeavesOut.map((note) => (
                           <li key={note}>{note}</li>
                         ))}
                       </ul>
+                      <p>
+                        <button type="button" className="coast-btn coast-btn--quiet lesson-plan-print-btn" onClick={() => setPrintPlanId(plan.id)}>{t.printLesson}</button>
+                      </p>
                     </details>
                   )
                 })}
@@ -627,18 +771,22 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
             <fieldset className="coast-choice-list">
               <legend className="coast-label">{t.assignmentsLabel}</legend>
               <p className="coast-help">{t.assignmentHelp}</p>
-              {missions.map((mission) => (
-                <label className="coast-choice" key={mission.id}>
-                  <input type="checkbox" checked={missionIds.includes(mission.id)} onChange={(e) => setMissionIds((selected) => e.target.checked ? [...selected, mission.id] : selected.filter((id) => id !== mission.id))} />
-                  <span><strong>{mission.title}</strong><br />{mission.ckitTopic} · {mission.explainQuestionIds.length} explain questions</span>
-                </label>
-              ))}
+              {missions.map((mission) => {
+                const prompts = quizPromptsForMission(mission.id)
+                return (
+                  <label className="coast-choice" key={mission.id}>
+                    <input type="checkbox" checked={missionIds.includes(mission.id)} onChange={(e) => setMissionIds((selected) => e.target.checked ? [...selected, mission.id] : selected.filter((id) => id !== mission.id))} />
+                    <span><strong>{mission.title}</strong><br />{mission.ckitTopic} · {mission.explainQuestionIds.length} explain questions{prompts.length > 0 && <><br /><span className="coast-help">{t.quizLabel}: {prompts.join(' ')}</span></>}</span>
+                  </label>
+                )
+              })}
               {missions.length === 0 && <p>{strings.classroom.noAvailableMissions}</p>}
             </fieldset>
             <label className="coast-choice">
               <input type="checkbox" checked={hintsEnabled} onChange={(e) => setHintsEnabled(e.target.checked)} />
               <span>{t.hintsLabel}</span>
             </label>
+            <LabPreviews />
             {formError && <p role="alert" className="coast-notice coast-notice--error">{formError}</p>}
             <div className="coast-actions">
               <button type="submit" className="coast-btn" disabled={busy}>{t.saveClass}</button>
@@ -653,6 +801,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
           <h2 id="teacher-import-review-title">{pendingImportKind === 'result' ? t.resultReviewTitle : t.classPackReviewTitle}</h2>
           {pendingPack && <p>{pendingPack.name} · {t.rosterCount(pendingPack.nicknames.length)} · {pendingPack.missionIds.map((id) => missions.find((m) => m.id === id)?.title ?? id).join(', ')}</p>}
           {pendingResult && <p>{t.resultPreview(pendingResult.nickname, pendingResult.missions.length)}</p>}
+          {pendingResult?.experiments && pendingResult.experiments.length > 0 && <p>{t.resultPreviewExperiments(pendingResult.experiments.length)}</p>}
           <div className="coast-actions">
             <button type="button" className="coast-btn" disabled={busy} onClick={() => void confirmPendingImport()}>{pendingResult ? t.confirmImportResults : t.importClassPack}</button>
             <button type="button" className="coast-btn coast-btn--quiet" disabled={busy} onClick={cancelPendingImport}>{t.cancelImport}</button>
@@ -666,7 +815,69 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
         <button type="button" className="coast-btn coast-btn--quiet" onClick={() => setShowDemo(true)}>{t.demo}</button>
         <button type="button" className="coast-btn coast-btn--quiet" onClick={lockWorkspace}>{t.lock}</button>
       </div>
+      {printPlan && createPortal(
+        <section className="lesson-handout" aria-hidden="true">
+          <h1>{printPlan.title}</h1>
+          <p>{[experiments.find((e) => e.id === printPlan.experimentId)?.title, missions.find((m) => m.id === printPlan.missionId)?.title].filter(Boolean).join(' · ')}</p>
+          <h2>{t.objectivesTitle}</h2>
+          <ul>{printPlan.objectives.map((item) => <li key={item}>{item}</li>)}</ul>
+          <h2>{t.stepsTitle}</h2>
+          <ol>{printPlan.steps.map((item) => <li key={item}>{item}</li>)}</ol>
+          <h2>{t.safetyTitle}</h2>
+          <ul>{printPlan.safetyNotes.map((item) => <li key={item}>{item}</li>)}</ul>
+          <h2>{t.standardsTitle}</h2>
+          <ul>{printPlan.standards.map((item) => <li key={item}>{item}</li>)}</ul>
+          <h2>{t.modelLeavesOutTitle}</h2>
+          <ul>{printPlan.modelLeavesOut.map((item) => <li key={item}>{item}</li>)}</ul>
+          <p className="lesson-handout-footer">{t.lessonPrintFooter}</p>
+        </section>,
+        document.body,
+      )}
     </PageLayout>
+  )
+}
+
+function LabPreviews() {
+  return (
+    <>
+      <h3>{t.labPreviewsTitle}</h3>
+      <p className="coast-help">{t.labPreviewsHelp}</p>
+      {experiments.map((exp) => {
+        const def = experimentDefs.find((d) => d.experimentId === exp.id)
+        return (
+          <details key={exp.id} className="coast-details">
+            <summary>
+              <strong>{exp.title}</strong> · {exp.statusLine}
+            </summary>
+            <p>{exp.question}</p>
+            <p className="coast-help">{exp.benchSummary} {exp.townLink}</p>
+            {def && (
+              <>
+                <h4>{t.predictionLabel}</h4>
+                <p>{def.prediction.prompt}</p>
+                <ul className="coast-list">
+                  {def.prediction.choices.map((choice) => (
+                    <li key={choice.id}>{choice.text}</li>
+                  ))}
+                </ul>
+                <p className="coast-help">{t.labCounts(def.variables.length, def.channels.length, def.explanation.length)}</p>
+                {def.assumptions.length > 0 && (
+                  <>
+                    <h4>{t.modelLeavesOutTitle}</h4>
+                    <ul className="coast-list">
+                      {def.assumptions.map((assumption) => (
+                        <li key={assumption}>{assumption}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </>
+            )}
+            <p><a href={experimentHref(exp.id)}>{t.openLab(exp.title)}</a></p>
+          </details>
+        )
+      })}
+    </>
   )
 }
 

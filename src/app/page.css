@@ -412,3 +412,72 @@
     transform: none;
   }
 }
+
+/* Teacher workspace: collapsible previews and lesson plans. */
+.coast-details {
+  margin-block: 0.35rem;
+}
+
+.coast-details > summary {
+  cursor: pointer;
+  padding-block: 0.3rem;
+  min-height: 1.75rem;
+}
+
+.coast-details > summary:focus-visible {
+  outline: 2px solid var(--spray-deep, #0d6e77);
+  outline-offset: 2px;
+}
+
+/* Print handout: mounted only while printing a lesson plan (portal on
+   body), hidden on screen. In print it is the only thing that shows. */
+.lesson-handout {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 1.5cm;
+  }
+
+  body > *:not(.lesson-handout) {
+    display: none !important;
+  }
+
+  .app-bar {
+    display: none !important;
+  }
+
+  .lesson-plan-print-btn {
+    display: none !important;
+  }
+
+  .lesson-handout {
+    display: block;
+    color: #102a3c;
+    font-size: 11pt;
+    line-height: 1.45;
+  }
+
+  .lesson-handout h1 {
+    font-size: 18pt;
+    margin-block: 0 0.4rem;
+  }
+
+  .lesson-handout h2 {
+    font-size: 13pt;
+    margin-block: 1rem 0.35rem;
+    break-after: avoid;
+  }
+
+  .lesson-handout li {
+    margin-block: 0.15rem;
+  }
+
+  .lesson-handout-footer {
+    margin-top: 1.5rem;
+    font-size: 9.5pt;
+    border-top: 1px solid #102a3c;
+    padding-top: 0.5rem;
+  }
+}

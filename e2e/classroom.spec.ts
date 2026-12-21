@@ -45,11 +45,21 @@ test('teacher creates and exports a class, student plays in a separate profile, 
   await expect(page.getByRole('table')).toBeVisible()
   await expectNoAxeViolations(page, 'Teacher class dashboard')
 
+  // Honest empty state before any results arrive, and lab previews for planning.
+  await expect(page.getByText('No results have been imported for this class yet.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Lab previews' })).toBeVisible()
+  await page.locator('summary', { hasText: 'Corrosion Exposure' }).filter({ hasText: 'Complete lab' }).click()
+  // Exact text: the lesson-plan steps quote the same prompt inside a closed <details>.
+  await expect(page.getByText('Which container will show the most change by 24 hours?', { exact: true })).toBeVisible()
+  await expect(page.getByText('Hydrogen peroxide + salt water', { exact: true })).toBeVisible()
+
   // Teacher lesson entry: the source-backed Fruit Juice Objective lesson is listed and opens.
   await expect(page.getByRole('heading', { name: 'Lesson plans' })).toBeVisible()
   await page.getByText(/Fruit Juice Objective: a potential difference/).click()
   await expect(page.getByRole('heading', { name: 'Safety notes' })).toBeVisible()
   await expect(page.getByText(/never be reused as ship values/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Standards alignment' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Print lesson plan' })).toBeVisible()
 
   const [packDownload] = await Promise.all([
     page.waitForEvent('download'),
