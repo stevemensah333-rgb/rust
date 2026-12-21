@@ -295,6 +295,7 @@ export type ObservationDerivationKind =
   | 'coating-barrier'
   | 'tarnish-reversal-expectation'
   | 'plating-circuit'
+  | 'plating-appearance'
   | 'learner-recorded'
   /** Exp1 steel-wool guide observations: early checkpoint (15–20 simulated minutes). */
   | 'steel-wool-early'

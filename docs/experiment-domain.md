@@ -68,7 +68,7 @@ and never hardcoded):
 | 3 Fruit Juice Objective | potential difference (V + range), anode/cathode roles | `galvanicCouple`; same-metal true zero; disconnected ≠ 0 |
 | 4 Poly Coat | electrolyte presence, coating barrier (qualitative) | Coatings-domain rule; no Al/polymer rate exists in the repo, so none is reported |
 | 5 Quick Silver | electrolyte presence, tarnish-reversal expectation (qualitative) | Proposal §6 procedure; no kinetics sourced, warmth not quantified |
-| 6 Silver Pennies | plating-circuit expectation (qualitative, disconnect-aware) | Proposal §6 procedure; no deposition rate/thickness modelled |
+| 6 Silver Pennies | plating-circuit + penny-appearance expectations (qualitative) | cKit guide pp. 33–38: correct polarity (Zn anode +, penny cathode −), reversed/no-power/incomplete controls, possible hydrogen bubbles, duller prolonged look; simulated-minute bands are virtual checkpoints — no deposition rate/current/thickness modelled |
 
 Learner-recorded channels (what the learner saw) are stored and validated —
 channel, attempt, text, optional numeric value, forced unit — but never
@@ -143,8 +143,8 @@ and not a physical measurement.
   the chosen 2D/3D bench adapters for the galvanic bench (generic schematic
   otherwise), observations with simulated-time controls, evidence notebook,
   hints, undo and confirmed reset/retry. Specialist bespoke benches for
-  Experiments 1, 2, 4, 5 and 6 do not exist yet — the catalogue's status
-  lines say so — and only Experiment 3 additionally links its mission bench
+  Experiments 1, 2, 4 and 6 exist in-frame; Experiment 5's does not yet —
+  the catalogue's status lines say so — and only Experiment 3 additionally links its mission bench
   (the shipyard application challenge).
 - Qualitative derivations (Poly Coat barrier, Quick Silver reversal,
   Silver Pennies plating) encode the proposal §6 school procedures as

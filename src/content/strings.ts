@@ -279,9 +279,19 @@ export const strings = {
       'no-barrier': 'No coating — the metal is exposed',
       'reversal-expected': 'Tarnish should reverse (the silver brightens)',
       'no-reversal-expected': 'Tarnish should stay',
-      'deposition-expected': 'Coating should form on the penny',
-      'deposition-at-electrode-expected': 'Coating will form on the other electrode instead',
-      'no-deposition-expected': 'No coating should form',
+      // Exp6 silver-pennies guide outcomes (teacher guide pp. 33–38). Qualitative; no thickness is implied.
+      'zinc-coating-on-penny': 'Silver-coloured zinc coating should form on the penny',
+      'no-zinc-coating-on-penny': 'No zinc coating should form on the penny',
+      'silver-penny-not-applied': 'No visible coating yet — no powered time in this virtual trial',
+      'silver-penny-brief-bright':
+        'Silver-coloured zinc coating on the copper penny; hydrogen bubbles may occur',
+      'silver-penny-standard-bright':
+        'Silver-coloured zinc coating on the copper penny; hydrogen bubbles may occur',
+      'silver-penny-prolonged-duller':
+        'Silver-coloured zinc coating looking duller after prolonged plating; hydrogen bubbles may occur',
+      'silver-penny-reversed': 'No intended zinc coating on the penny — reversed polarity',
+      'silver-penny-no-power': 'No intended zinc coating on the penny — external power off',
+      'silver-penny-disconnected': 'No intended zinc coating on the penny — circuit incomplete',
     },
     compareTitle: 'Compare your observations',
     compareEmpty: 'Record an observation on this and another attempt to compare them here.',
@@ -353,6 +363,58 @@ export const strings = {
       'Reduction — copper ions gain those electrons at the surface and deposit as copper metal (for example, Cu²⁺ becoming Cu).',
       'Electrons are handed over at the metal surface; they do not swim through the solution. In the liquid, ions carry the charge.',
       'The reddish coating on iron is this deposited copper — not rust formed from the air.',
+    ],
+    // Exp6 silver-pennies bench (guide pp. 33–38): externally driven zinc plating on a copper penny.
+    silverCaption:
+      'Virtual plating cell: a copper penny and a zinc electrode in electrolyte, driven by an external battery. Choose the circuit arrangement and powered duration, predict, then run the trial. The penny’s coating appears only from recorded trial evidence.',
+    silverSafetyNote:
+      'Virtual circuit only — this page is not instructions for assembling a real battery, electrolyte or plating cell.',
+    silverPreviewNote:
+      'Arrangement preview before a trial: wiring and labels follow your settings, but no coating is drawn until a trial records one.',
+    silverModeTitle: 'Circuit arrangement (virtual)',
+    silverModeCorrect: 'Correct polarity — zinc anode (+), penny cathode (−)',
+    silverModeReversed: 'Reversed polarity — penny anode (+), zinc cathode (−)',
+    silverModeNoPower: 'No power — external source off',
+    silverModeDisconnected: 'Incomplete circuit — a lead is missing (virtual)',
+    silverModeNote:
+      'Correct polarity puts zinc at the positive anode and the penny at the negative cathode. The other arrangements are controls for testing polarity, power and circuit completeness.',
+    silverDurationTitle: 'Powered duration (virtual comparison)',
+    silverDurationNote:
+      'These minute settings are bench comparison checkpoints, not guide times and not coating-thickness measurements.',
+    silverDurationNone: 'No powered time yet',
+    silverDurationBrief: 'Short powered run',
+    silverDurationStandard: 'Standard powered run',
+    silverDurationProlonged: 'Prolonged powered run',
+    silverDurationCurrent: (band: string, when: string) => `${band} · ${when} simulated time`,
+    silverPennyLabel: 'Copper penny',
+    silverZincLabel: 'Zinc electrode',
+    silverBatteryLabel: 'External battery (virtual)',
+    silverElectrolyteLabel: 'Electrolyte (virtual)',
+    silverAnode: 'anode (+)',
+    silverCathode: 'cathode (−)',
+    silverNoDrive: 'no external drive',
+    silverIncomplete: 'circuit incomplete',
+    silverCoatingBright: 'Zinc coating — bright',
+    silverCoatingDuller: 'Zinc coating — duller',
+    silverCoatingNone: 'No zinc coating recorded',
+    silverBubblesChip: 'Hydrogen bubbles may occur',
+    silverNotSilverNote:
+      '“Silver” describes the zinc coating’s colour. The coating is zinc metal and the penny underneath remains copper.',
+    silverRecordedTitle: 'Recorded powered trials',
+    silverNotTested: 'Not tested yet',
+    silverRecordedEmpty: 'No powered trial recorded yet.',
+    silverRecordedAt: (when: string) => `recorded at ${when} simulated time`,
+    silverDiagramTitle: 'Optional diagram: externally driven plating',
+    silverDiagramShow: 'Show the plating diagram',
+    silverDiagramHide: 'Hide the plating diagram',
+    silverDiagramAlt:
+      'Diagram of electroplating: the zinc electrode is the positive anode where zinc is oxidised to zinc ions; an external battery drives electrons through the wires to the copper penny, the negative cathode, where zinc ions gain electrons and deposit as a silver-coloured zinc coating.',
+    silverDiagramPoints: [
+      'External energy drives the process: unlike a spontaneous galvanic cell, this plating does not run by itself.',
+      'Oxidation at the zinc anode (+) — zinc atoms lose electrons and enter the electrolyte as zinc ions.',
+      'Electrons travel through the metal wires; ions carry the charge through the electrolyte.',
+      'Reduction at the penny cathode (−) — zinc ions gain electrons at the surface and deposit as zinc metal.',
+      'The new layer is zinc, not silver metal; the copper penny underneath has not changed its bulk identity.',
     ],
     polyCoatCaption:
       'Soda-can aluminium samples — with the polymer liner as supplied, or bare with the liner removed — compared in six environments. The vessels show recorded evidence only; bubbles and heat marks are symbolic cues, not measurements.',

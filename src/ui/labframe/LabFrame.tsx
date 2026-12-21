@@ -36,6 +36,7 @@ import { Bench2D } from '../labbench/Bench2D'
 import { SteelWoolBench } from './SteelWoolBench'
 import { DisplacementBench } from './DisplacementBench'
 import { PolyCoatBench } from './PolyCoatBench'
+import { SilverPenniesBench } from './SilverPenniesBench'
 import {
   QUALITY_SETTINGS,
   highPermitted,
@@ -377,7 +378,8 @@ function SetupPanel({ api }: { api: FrameApi }) {
           (v) =>
             !(def.experimentId === 'corrosion-exposure' && v.id === 'medium') &&
             !(def.experimentId === 'mr-copper-miss-sulfate' && v.id === 'specimenMetal') &&
-            !(def.experimentId === 'poly-coat' && (v.id === 'sample' || v.id === 'environment')),
+            !(def.experimentId === 'poly-coat' && (v.id === 'sample' || v.id === 'environment')) &&
+            !(def.experimentId === 'silver-pennies' && v.id === 'circuitMode'),
         )
         .map((v) => {
         const applicable = v.requires === undefined || state.apparatus[v.requires.varId] === v.requires.equals
@@ -390,7 +392,8 @@ function SetupPanel({ api }: { api: FrameApi }) {
           </fieldset>
         )
       })}
-      <SimulatedTimeControls api={api} />
+      {/* Exp6 sets powered duration from bench presets instead of the generic steppers. */}
+      {def.experimentId !== 'silver-pennies' && <SimulatedTimeControls api={api} />}
       <p>
         <button type="button" className="labframe-primary" onClick={() => advance(api)}>
           {t.nextSetup}
@@ -979,6 +982,8 @@ function BenchStage({ api }: { api: FrameApi }) {
         <DisplacementBench def={def} state={state} dispatch={api.dispatch} />
       ) : def.experimentId === 'poly-coat' ? (
         <PolyCoatBench def={def} state={state} dispatch={api.dispatch} />
+      ) : def.experimentId === 'silver-pennies' ? (
+        <SilverPenniesBench def={def} state={state} dispatch={api.dispatch} />
       ) : mapping ? (
         <GalvanicBench mapping={mapping} reading={reading} slotLabels={slotLabels} />
       ) : (

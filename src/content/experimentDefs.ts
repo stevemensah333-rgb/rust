@@ -31,6 +31,8 @@ const GUIDE_EXP3 =
   'cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV'
 const GUIDE_EXP4 =
   'cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates'
+const GUIDE_EXP6 =
+  'cKit Experiment 6 teacher guide pp. 33–38 (proposal §6): a silver-coloured zinc coating forms on a copper penny under external power when zinc is the positive anode and the penny is the negative cathode; reversed polarity prevents the intended coating on the penny, hydrogen bubbles may occur, and prolonged plating can look duller in the guide example'
 
 const metalVar = (id: string, label: string, options: readonly MetalId[], required = true): ApparatusVariableDef => ({
   id,
@@ -1228,23 +1230,19 @@ export const experimentDefs: ExperimentDefinition[] = [
   },
   {
     experimentId: 'silver-pennies',
+    // The penny, zinc electrode, electrolyte and external battery are fixed
+    // parts of the guide's virtual setup, not learner-chosen metals. The
+    // learner chooses the circuit arrangement; simulated minutes supply the
+    // powered-duration comparison. No electrolyte composition, concentration,
+    // quantity or assembly procedure is given anywhere.
     variables: [
-      metalVar('substrateMetal', 'Penny', ['Cu']),
-      metalVar('electrodeMetal', 'Other electrode', ['Zn', 'Cu']),
       {
-        id: 'powerConnected',
-        label: 'Power connected',
-        kind: 'boolean',
-        required: true,
-        source: 'Bench procedure (proposal §6): an external source drives the coating; without power there is no deposition to expect.',
-      },
-      {
-        id: 'polarity',
-        label: 'Which way round',
+        id: 'circuitMode',
+        label: 'Circuit arrangement (virtual)',
         kind: 'option',
         required: true,
-        options: ['penny-negative', 'penny-positive'],
-        source: 'School-laboratory procedure (proposal §6): swapping the wires changes which electrode the coating forms on.',
+        options: ['correct', 'reversed', 'no-power', 'disconnected'],
+        source: `${GUIDE_EXP6}; correct polarity is zinc to the positive terminal (anode) and penny to the negative terminal (cathode)`,
       },
     ],
     channels: [
@@ -1253,67 +1251,252 @@ export const experimentDefs: ExperimentDefinition[] = [
         label: 'Coating expected on the penny',
         derivation: 'plating-circuit',
         unit: '—',
-        reads: ['powerConnected', 'polarity', 'electrodeMetal', 'substrateMetal'],
-        source: 'School-laboratory procedure (proposal §6)',
+        reads: ['circuitMode'],
+        source: GUIDE_EXP6,
         assumption:
-          'Qualitative circuit expectation only. No deposition rate, thickness or current is sourced in this repo, so none is modelled.',
+          'Qualitative externally driven electrolysis expectation only. Correct polarity deposits zinc at the penny cathode; reversed polarity, no power and an incomplete circuit prevent the intended zinc coating on the penny. No current, deposition rate or coating thickness is modelled.',
+      },
+      {
+        id: 'penny-appearance',
+        label: 'What the penny looks like after the powered run',
+        derivation: 'plating-appearance',
+        unit: '—',
+        reads: ['circuitMode'],
+        source: GUIDE_EXP6,
+        assumption:
+          'The guide example supports a silver-coloured zinc coating, possible hydrogen bubbles and a duller look after prolonged plating. Simulated-minute bands are virtual comparison checkpoints only — never measured thickness.',
       },
       {
         id: 'coating-observed',
         label: 'What you saw on the penny',
         derivation: 'learner-recorded',
         unit: '—',
-        reads: ['substrateMetal'],
+        reads: ['circuitMode'],
         source: 'Learner observation recorded at the bench; the domain stores and validates it, it does not measure it.',
       },
     ],
     prediction: {
       id: 'silver-pennies-outcome',
-      prompt: 'What will happen with the wires as set?',
+      prompt: 'With this circuit arrangement and powered duration, what will happen to the copper penny?',
       choices: [
-        { id: 'deposition-expected', text: 'Zinc will coat the penny' },
-        { id: 'deposition-at-electrode-expected', text: 'The coating will form on the other electrode instead' },
-        { id: 'no-deposition-expected', text: 'No coating will form' },
+        { id: 'zinc-coating-on-penny', text: 'A silver-coloured zinc coating forms on the penny' },
+        { id: 'coating-on-zinc-electrode', text: 'The zinc coating forms on the zinc electrode instead' },
+        { id: 'no-zinc-coating-on-penny', text: 'No zinc coating forms on the penny' },
       ],
       grading: { kind: 'channel-value', channelId: 'plating' },
-      source: 'School-laboratory procedure (proposal §6)',
+      source: `${GUIDE_EXP6}; deposition happens at the cathode, so polarity and a complete powered circuit decide where the intended coating can form`,
     },
     explanation: [
       {
-        id: 'silver-pennies-why-power',
+        id: 'silver-pennies-polarity',
         kind: 'single',
-        prompt: 'Why does this coating need an external power source?',
+        prompt: 'In the correct arrangement, which electrode is the anode and which is the cathode?',
         choices: [
-          { id: 'driven', text: 'The external source drives the reaction on purpose; it is not running itself like a galvanic cell.' },
-          { id: 'no-electrolyte', text: 'Copper and zinc cannot be in a liquid together without a battery.' },
-          { id: 'magnetism', text: 'The battery magnetises the zinc onto the penny.' },
+          {
+            id: 'zn-anode-penny-cathode',
+            text: 'Zinc is the anode connected to the positive terminal (+), and the copper penny is the cathode connected to the negative terminal (−).',
+          },
+          {
+            id: 'penny-anode-zn-cathode',
+            text: 'The copper penny is the anode (+), and zinc is the cathode (−), so zinc coats the zinc electrode.',
+            feedback: 'That reverses the guide arrangement. Zinc is oxidised at the positive anode; the penny is the negative cathode where zinc deposits.',
+          },
+          {
+            id: 'both-cathodes',
+            text: 'Both electrodes are cathodes because the battery pushes electrons into both.',
+            feedback: 'A powered electrolysis cell has opposite electrode roles: oxidation at the anode and reduction at the cathode. Zinc is the anode here; the penny is the cathode.',
+          },
         ],
-        correctChoiceId: 'driven',
-        hint: 'Compare this with the fruit-juice cell, which runs by itself.',
-        feedbackCorrect: 'Right — the external source drives this reaction on purpose.',
-        feedbackIncorrect: 'Not quite — unlike the fruit-juice cell, this reaction does not run itself.',
-        source: 'School-laboratory procedure (proposal §6)',
+        correctChoiceId: 'zn-anode-penny-cathode',
+        hint: 'Name the terminal signs as well as the roles: anode (+) zinc, cathode (−) penny.',
+        feedbackCorrect: 'Right — zinc is the positive anode and the penny is the negative cathode in the correct arrangement.',
+        feedbackIncorrect: 'Not quite — the correct pairing is zinc anode (+) with penny cathode (−).',
+        source: GUIDE_EXP6,
       },
       {
-        id: 'silver-pennies-swapped',
+        id: 'silver-pennies-cathode',
         kind: 'single',
-        prompt: 'What happens when the wires swap?',
+        prompt: 'What happens at the penny during correct plating?',
         choices: [
-          { id: 'wrong-electrode', text: 'The coating forms on the other electrode; the penny is no longer where deposition happens.' },
-          { id: 'nothing-changes', text: 'Nothing changes at all.' },
-          { id: 'penny-dissolves-instantly', text: 'The penny always dissolves instantly.' },
+          {
+            id: 'zinc-ions-reduced',
+            text: 'Zinc ions gain electrons at the penny surface (reduction) and deposit as zinc metal, forming a silver-coloured coating over copper that is still underneath.',
+          },
+          {
+            id: 'copper-becomes-silver',
+            text: 'Copper atoms in the penny turn into silver atoms where the coating appears.',
+            feedback: 'Atoms do not transmute in the cell. Zinc ions from the electrolyte deposit as a new zinc layer; the bulk penny underneath remains copper.',
+          },
+          {
+            id: 'zinc-atoms-stick-whole',
+            text: 'Whole zinc atoms travel through the liquid and stick to the penny without gaining electrons.',
+            feedback: 'The charge carriers in the electrolyte are ions, and deposition is reduction: zinc ions gain electrons at the cathode surface and become zinc metal there.',
+          },
         ],
-        correctChoiceId: 'wrong-electrode',
-        hint: 'Deposition happens at one particular electrode. Which one is the penny now?',
-        feedbackCorrect: 'Right — deposition follows the electrode arrangement, so swapping moves it.',
-        feedbackIncorrect: 'Not quite — deposition happens at one particular electrode. Which one is the penny now?',
-        source: 'School-laboratory procedure (proposal §6)',
+        correctChoiceId: 'zinc-ions-reduced',
+        hint: 'The penny is the cathode. Reduction is gaining electrons — what gains them at its surface?',
+        feedbackCorrect: 'Right — zinc ions are reduced at the penny cathode and deposit as zinc metal over the copper.',
+        feedbackIncorrect: 'Not quite — at the cathode, zinc ions gain electrons and deposit as zinc metal; the copper penny remains underneath.',
+        source: GUIDE_EXP6,
+      },
+      {
+        id: 'silver-pennies-anode',
+        kind: 'single',
+        prompt: 'What happens at the zinc electrode in the correct arrangement?',
+        choices: [
+          {
+            id: 'zinc-oxidised',
+            text: 'Zinc atoms lose electrons (oxidation) and enter the electrolyte as zinc ions, replacing ions deposited at the penny.',
+          },
+          {
+            id: 'zinc-plated',
+            text: 'Zinc ions gain electrons on the zinc electrode, so the zinc electrode plates itself.',
+            feedback: 'Gaining electrons is reduction at a cathode. In the correct arrangement the zinc electrode is the anode, where zinc loses electrons and is oxidised.',
+          },
+          {
+            id: 'zinc-inert',
+            text: 'The zinc electrode is only a support and does not take part chemically.',
+            feedback: 'The zinc electrode is the anode reactant: zinc atoms are oxidised to zinc ions as the external source drives the cell.',
+          },
+        ],
+        correctChoiceId: 'zinc-oxidised',
+        hint: 'Oxidation happens at the anode. What does metallic zinc lose there?',
+        feedbackCorrect: 'Right — the zinc anode is oxidised: zinc atoms lose electrons and enter the electrolyte as ions.',
+        feedbackIncorrect: 'Not quite — at the zinc anode, zinc loses electrons (oxidation) and dissolves as ions.',
+        source: GUIDE_EXP6,
+      },
+      {
+        id: 'silver-pennies-external-drive',
+        kind: 'single',
+        prompt: 'Why does this plating need an external battery?',
+        choices: [
+          {
+            id: 'source-drives-electrolysis',
+            text: 'The external source supplies energy and drives the electron flow, so this is electrolysis rather than a spontaneous galvanic cell.',
+          },
+          {
+            id: 'battery-magnetises-zinc',
+            text: 'The battery magnetises zinc atoms so they are attracted to the penny.',
+            feedback: 'Plating is not magnetism. The source drives charged-particle processes: oxidation at the anode, electron movement in the external circuit, and reduction at the cathode.',
+          },
+          {
+            id: 'battery-lights-indicator',
+            text: 'The battery only powers a lamp to show that the electrodes are present.',
+            feedback: 'The battery is the energy source for the whole driven cell. Without external energy there is no intended zinc deposition in this setup.',
+          },
+        ],
+        correctChoiceId: 'source-drives-electrolysis',
+        hint: 'Compare Exp3: a galvanic fruit cell runs by itself. This plating cell is driven.',
+        feedbackCorrect: 'Right — external electrical energy drives electrolysis; unlike a galvanic cell, the reaction does not run itself.',
+        feedbackIncorrect: 'Not quite — the battery drives electrolysis on purpose; this is not a spontaneous galvanic action.',
+        source: GUIDE_EXP6,
+      },
+      {
+        id: 'silver-pennies-controls',
+        kind: 'multiple',
+        prompt: 'Which arrangements prevent the intended zinc coating on the penny?',
+        choices: [
+          {
+            id: 'correct-arrangement',
+            text: 'Correct polarity with external power on and a complete circuit',
+            feedback: 'That is the arrangement that plates the penny: zinc anode (+), penny cathode (−), power on.',
+          },
+          { id: 'reversed-arrangement', text: 'Reversed polarity, so the penny is no longer the cathode' },
+          { id: 'no-power-control', text: 'No-power control: the external source is off' },
+          { id: 'incomplete-circuit', text: 'Incomplete/invalid connection: the circuit is not complete' },
+        ],
+        correctChoiceIds: ['reversed-arrangement', 'no-power-control', 'incomplete-circuit'],
+        hint: 'For the intended coating you need all three: correct polarity, power on, and a complete circuit.',
+        feedbackCorrect: 'Right — reversing polarity, switching power off, or leaving the circuit incomplete each prevents the intended coating on the penny.',
+        feedbackIncorrect: 'Not quite — the coating needs correct polarity, external power and a complete circuit together.',
+        source: GUIDE_EXP6,
+      },
+      {
+        id: 'silver-pennies-not-silver',
+        kind: 'single',
+        prompt: 'The penny now looks silver. What has actually happened?',
+        choices: [
+          {
+            id: 'zinc-coating-copper-underneath',
+            text: 'A silver-coloured zinc coating now covers the penny. The coating is zinc metal and the bulk penny underneath is still copper.',
+          },
+          {
+            id: 'penny-became-silver',
+            text: 'The penny has become a silver penny, all the way through.',
+            feedback: 'Only the surface changed. Zinc deposited on the outside; the penny was not converted into silver and its bulk identity remains copper.',
+          },
+          {
+            id: 'silver-ions-deposited',
+            text: 'Silver ions from the electrolyte deposited as silver metal.',
+            feedback: 'The deposited metal is zinc supplied by the zinc-ion electrolyte/electrode system, not silver. “Silver” describes the coating’s colour, not its identity.',
+          },
+        ],
+        correctChoiceId: 'zinc-coating-copper-underneath',
+        hint: 'Colour names the look. Which metal was deposited, and what is still underneath?',
+        feedbackCorrect: 'Right — a zinc coating makes the penny look silver; underneath, it is still a copper penny.',
+        feedbackIncorrect: 'Not quite — the coating is zinc metal on a copper penny, not silver metal or a transformed penny.',
+        source: GUIDE_EXP6,
+      },
+      {
+        id: 'silver-pennies-duration',
+        kind: 'single',
+        prompt: 'After a prolonged powered run the coating looks duller. What is the safe conclusion?',
+        choices: [
+          {
+            id: 'guide-example-duller-not-thickness',
+            text: 'In the guide example, prolonged plating can look duller. Appearance and duration alone do not provide a measured coating thickness.',
+          },
+          {
+            id: 'duration-equals-thickness',
+            text: 'Twice the powered time always means exactly twice the measured thickness.',
+            feedback: 'No source in this lab supports that conversion. Duration is a virtual comparison condition here, not a thickness measurement.',
+          },
+          {
+            id: 'duller-is-silver-tarnish',
+            text: 'Duller means the new silver coating has tarnished like household silver.',
+            feedback: 'The coating is zinc, not silver. The guide example describes a duller plated look after prolonged plating; do not relabel it as silver tarnish.',
+          },
+        ],
+        correctChoiceId: 'guide-example-duller-not-thickness',
+        hint: 'Separate the guide’s qualitative appearance observation from any measured thickness claim.',
+        feedbackCorrect: 'Right — prolonged plating can look duller in the guide example, but duration or dullness is not a measured thickness.',
+        feedbackIncorrect: 'Not quite — keep the guide’s duller-appearance observation qualitative; it does not measure thickness.',
+        source: GUIDE_EXP6,
+      },
+      {
+        id: 'silver-pennies-bubbles',
+        kind: 'single',
+        prompt: 'Small bubbles may be seen near the penny during correct plating. What is the safest interpretation?',
+        choices: [
+          {
+            id: 'hydrogen-may-occur',
+            text: 'Hydrogen bubbles may occur near the cathode; by themselves they do not prove the coating’s thickness or identity.',
+          },
+          {
+            id: 'bubbles-prove-silver',
+            text: 'Bubbles prove that the penny has turned into silver.',
+            feedback: 'Bubbles do not identify the coating metal. The deposited coating is zinc on copper; “may occur” is also weaker than proof.',
+          },
+          {
+            id: 'electrons-escape-through-liquid',
+            text: 'The bubbles are electrons escaping from the penny through the electrolyte.',
+            feedback: 'Electrons travel in the metal/external circuit and are handed over at surfaces. Ions carry charge through the electrolyte; bubbles are a separate possible cathode observation.',
+          },
+        ],
+        correctChoiceId: 'hydrogen-may-occur',
+        hint: 'Treat bubbles as a possible observation, not as a measuring instrument.',
+        feedbackCorrect: 'Right — hydrogen bubbles may occur, but they do not by themselves prove thickness or turn the coating into silver.',
+        feedbackIncorrect: 'Not quite — bubbles may occur near the cathode, but they are not proof of silver, thickness, or electrons swimming through the liquid.',
+        source: GUIDE_EXP6,
       },
     ],
-    sources: ['Proposal §6 procedure summary in src/content/experiments.ts'],
+    sources: [GUIDE_EXP6],
     assumptions: [
-      'Zinc electrode and a zinc-ion electrolyte are fixed by this def; electrolyte composition and concentration are not modelled.',
-      'The comparison with a copper electrode is modelled as “no deposition expected” — a qualitative expectation, not a measured rate.',
+      'The copper penny, zinc electrode, electrolyte and external battery are fixed parts of the virtual guide setup. The app gives no electrolyte composition, concentration, quantity or real battery/chemical assembly recipe.',
+      'Outcomes are qualitative guide expectations: with correct polarity and a complete powered circuit, zinc ions are reduced at the penny cathode and deposit as a silver-coloured zinc coating; the penny’s bulk remains copper. Hydrogen bubbles may occur, and prolonged plating can look duller in the guide example.',
+      'Controls are explicit: reversed polarity makes the penny the anode rather than the deposition cathode, no power removes the external drive, and an incomplete circuit prevents the intended driven deposition on the penny. The model does not claim detailed side reactions beyond preventing the intended coating.',
+      'Simulated-minute bands are virtual comparison checkpoints for powered duration, not guide times, rates or thickness measurements. Longer virtual duration is never converted into a measured coating thickness.',
+      'No stray-current extension is included in this official core lab; it is deferred rather than mixed into the guide-verified polarity/control comparisons.',
     ],
   },
 ]

@@ -14,6 +14,8 @@ import {
   deriveChannel,
   experimentReducer,
   guideDisplacementOutcome,
+  SILVER_PENNY_STANDARD_MINUTES,
+  SILVER_PENNY_PROLONGED_MINUTES,
   fromSessionCheckpoint,
   initialExperimentState,
   toSessionCheckpoint,
@@ -381,22 +383,153 @@ describe('other experiments derivations (sourced or honestly qualitative)', () =
     expect(code('scratched', 'water')).toBe('invalid')
   })
 
-  it('quick-silver and silver-pennies expectations are qualitative and disconnect-aware', () => {
+  it('quick-silver expectation is qualitative and disconnect-aware', () => {
     const qs = defOf('quick-silver')
     const rev = channelOf(qs, 'reversal')
     expect(deriveChannel(qs, { tarnishedSilver: true, contactMetal: 'Al', electrolyte: 'freshWater' }, rev)).toMatchObject({ value: 'reversal-expected' })
     expect(deriveChannel(qs, { tarnishedSilver: true, contactMetal: 'Cu', electrolyte: 'freshWater' }, rev)).toMatchObject({ value: 'no-reversal-expected' })
     const missing = deriveChannel(qs, { tarnishedSilver: false, contactMetal: 'Al', electrolyte: 'freshWater' }, rev)
     expect(missing.status === 'unavailable' && missing.reason).toBe('missing-apparatus')
+  })
+})
 
-    const sp = defOf('silver-pennies')
-    const plating = channelOf(sp, 'plating')
-    const base = { substrateMetal: 'Cu', electrodeMetal: 'Zn', powerConnected: true, polarity: 'penny-negative' }
-    expect(deriveChannel(sp, base, plating)).toMatchObject({ value: 'deposition-expected' })
-    expect(deriveChannel(sp, { ...base, polarity: 'penny-positive' }, plating)).toMatchObject({ value: 'deposition-at-electrode-expected' })
-    expect(deriveChannel(sp, { ...base, electrodeMetal: 'Cu' }, plating)).toMatchObject({ value: 'no-deposition-expected' })
-    const off = deriveChannel(sp, { ...base, powerConnected: false }, plating)
-    expect(off.status === 'unavailable' && off.reason).toBe('disconnected')
+describe('Exp6 Silver Pennies: polarity, controls and powered duration', () => {
+  const def = defOf('silver-pennies')
+  const plating = channelOf(def, 'plating')
+  const appearance = channelOf(def, 'penny-appearance')
+  const at = (channel: typeof plating, mode: string, minutes = 60) =>
+    deriveChannel(def, { circuitMode: mode }, channel, simulation, minutes)
+  const code = (channel: typeof plating, mode: string, minutes = 60) => {
+    const o = at(channel, mode, minutes)
+    return o.status === 'reading' ? o.value : o.reason
+  }
+
+  it('correct polarity names zinc as the positive anode and the penny as the negative cathode', () => {
+    expect(at(plating, 'correct')).toMatchObject({ status: 'reading', value: 'zinc-coating-on-penny', anode: 'Zn', cathode: 'Cu', unit: '—' })
+    expect(at(plating, 'correct').status === 'reading' && at(plating, 'correct').provenance.source).toContain('cKit Experiment 6')
+  })
+
+  it('reversed polarity swaps the anode/cathode roles and prevents the intended penny coating', () => {
+    expect(at(plating, 'reversed')).toMatchObject({ status: 'reading', value: 'no-zinc-coating-on-penny', anode: 'Cu', cathode: 'Zn' })
+    expect(code(appearance, 'reversed')).toBe('silver-penny-reversed')
+  })
+
+  it('no-power and disconnected controls prevent the intended coating, with distinct appearance codes', () => {
+    expect(code(plating, 'no-power')).toBe('no-zinc-coating-on-penny')
+    expect(code(plating, 'disconnected')).toBe('no-zinc-coating-on-penny')
+    expect(code(appearance, 'no-power')).toBe('silver-penny-no-power')
+    expect(code(appearance, 'disconnected')).toBe('silver-penny-disconnected')
+  })
+
+  it('powered-duration bands are deterministic and never a thickness value', () => {
+    expect(SILVER_PENNY_STANDARD_MINUTES).toBe(60)
+    expect(SILVER_PENNY_PROLONGED_MINUTES).toBe(180)
+    expect(code(plating, 'correct', 0)).toBe('no-zinc-coating-on-penny')
+    expect(code(appearance, 'correct', 0)).toBe('silver-penny-not-applied')
+    expect(code(appearance, 'correct', 1)).toBe('silver-penny-brief-bright')
+    expect(code(appearance, 'correct', 59)).toBe('silver-penny-brief-bright')
+    expect(code(appearance, 'correct', 60)).toBe('silver-penny-standard-bright')
+    expect(code(appearance, 'correct', 179)).toBe('silver-penny-standard-bright')
+    expect(code(appearance, 'correct', 180)).toBe('silver-penny-prolonged-duller')
+    expect(code(appearance, 'correct', 240)).toBe('silver-penny-prolonged-duller')
+    for (const minutes of [0, 1, 60, 180]) {
+      const o = at(appearance, 'correct', minutes)
+      expect(o.unit).toBe('—')
+      expect(o.status === 'reading' && typeof o.value).toBe('string')
+    }
+  })
+
+  it('missing and unknown circuit modes are unavailable, never a guessed outcome', () => {
+    expect(deriveChannel(def, {}, plating).status).toBe('unavailable')
+    expect(code(plating, 'half-connected')).toBe('invalid')
+    expect(code(appearance, 'half-connected')).toBe('invalid')
+  })
+
+  it('prediction grading follows polarity, controls and powered time', () => {
+    const gradeFor = (mode: string, minutes: number, choiceId: string) =>
+      run(def, [
+        { type: 'setVariable', id: 'circuitMode', value: mode },
+        { type: 'setSimulatedMinutes', minutes },
+        { type: 'next' },
+        { type: 'predict', choiceId },
+        { type: 'next' },
+      ]).prediction?.grade
+    expect(gradeFor('correct', 60, 'zinc-coating-on-penny')).toBe('right')
+    expect(gradeFor('correct', 240, 'zinc-coating-on-penny')).toBe('right')
+    expect(gradeFor('correct', 0, 'no-zinc-coating-on-penny')).toBe('right')
+    expect(gradeFor('correct', 0, 'zinc-coating-on-penny')).toBe('wrong')
+    expect(gradeFor('reversed', 60, 'no-zinc-coating-on-penny')).toBe('right')
+    expect(gradeFor('reversed', 60, 'zinc-coating-on-penny')).toBe('wrong')
+    expect(gradeFor('no-power', 60, 'no-zinc-coating-on-penny')).toBe('right')
+    expect(gradeFor('disconnected', 60, 'no-zinc-coating-on-penny')).toBe('right')
+    expect(gradeFor('correct', 60, 'coating-on-zinc-electrode')).toBe('wrong')
+  })
+
+  it('derivations are deterministic for the prolonged powered run', () => {
+    const apparatus = { circuitMode: 'correct' }
+    expect(deriveAllObservations(def, apparatus, simulation, 240)).toEqual(
+      deriveAllObservations(def, apparatus, simulation, 240),
+    )
+  })
+
+  it('a full correct-polarity session completes with evidence and eight explanation items', () => {
+    let s = run(def, [
+      { type: 'setVariable', id: 'circuitMode', value: 'correct' },
+      { type: 'setSimulatedMinutes', minutes: SILVER_PENNY_STANDARD_MINUTES },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'zinc-coating-on-penny' },
+      { type: 'next' },
+    ])
+    expect(s.phase).toBe('run')
+    expect(s.prediction).toMatchObject({ questionId: 'silver-pennies-outcome', choiceId: 'zinc-coating-on-penny', grade: 'right' })
+    expect(s.observations?.find((o) => o.channelId === 'penny-appearance')).toMatchObject({
+      status: 'reading',
+      value: 'silver-penny-standard-bright',
+    })
+
+    s = run(def, [
+      { type: 'recordObservation', channelId: 'coating-observed', text: 'A silver-coloured coating covers the copper penny.' },
+      { type: 'next' },
+      { type: 'setReflection', text: 'The coating is zinc on copper, not silver all the way through.' },
+      { type: 'next' },
+    ], s)
+    expect(s.phase).toBe('explain')
+
+    const answers: string[][] = [
+      ['zn-anode-penny-cathode'],
+      ['zinc-ions-reduced'],
+      ['zinc-oxidised'],
+      ['source-drives-electrolysis'],
+      ['reversed-arrangement', 'no-power-control', 'incomplete-circuit'],
+      ['zinc-coating-copper-underneath'],
+      ['guide-example-duller-not-thickness'],
+      ['hydrogen-may-occur'],
+    ]
+    expect(def.explanation.map((item) => item.id)).toEqual([
+      'silver-pennies-polarity',
+      'silver-pennies-cathode',
+      'silver-pennies-anode',
+      'silver-pennies-external-drive',
+      'silver-pennies-controls',
+      'silver-pennies-not-silver',
+      'silver-pennies-duration',
+      'silver-pennies-bubbles',
+    ])
+    for (const answer of answers) s = experimentReducer(s, { type: 'answerExplain', answer }, def)
+    expect(s.phase).toBe('complete')
+    expect(s.checkpoints.map((c) => c.kind)).toEqual(['trial', 'explanation', 'completion'])
+    expect(s.checkpoints[0]?.simulatedMinutes).toBe(SILVER_PENNY_STANDARD_MINUTES)
+    expect(completionSummary(def, s)).toEqual({
+      attempts: 1,
+      predictionFirstTry: { questionId: 'silver-pennies-outcome', choiceId: 'zinc-coating-on-penny', grade: 'right', attempt: 1 },
+      predictionFirstTryRight: true,
+      explanationFirstTryAll: true,
+      evidenceCheckpoints: 3,
+      learnerObservations: 1,
+      simulatedMinutes: SILVER_PENNY_STANDARD_MINUTES,
+      explanationAttempts: 8,
+      reflectionPresent: true,
+    })
   })
 })
 

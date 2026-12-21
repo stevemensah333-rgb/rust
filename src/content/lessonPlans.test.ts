@@ -4,13 +4,14 @@ import { lessonPlans } from './lessonPlans'
 import { missions } from './missions'
 import { quiz } from './quiz'
 
-const CORE = ['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat'] as const
+const CORE = ['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'silver-pennies'] as const
 
 const expectedTrace: Record<(typeof CORE)[number], string> = {
   'corrosion-exposure': 'pp. 3–8',
   'mr-copper-miss-sulfate': 'pp. 9–16',
   'fruit-juice-objective': 'pp. 17–22',
   'poly-coat': 'pp. 23–28',
+  'silver-pennies': 'pp. 33–38',
 }
 
 const expectedAssessmentWord: Record<(typeof CORE)[number], string> = {
@@ -18,6 +19,7 @@ const expectedAssessmentWord: Record<(typeof CORE)[number], string> = {
   'mr-copper-miss-sulfate': 'eight',
   'fruit-juice-objective': 'eight',
   'poly-coat': 'ten',
+  'silver-pennies': 'eight',
 }
 
 describe('implemented lesson plans', () => {
@@ -98,5 +100,14 @@ describe('implemented lesson plans', () => {
     expect(exp4).toContain('little detectable reaction in water')
     expect(exp4).toContain('deposited copper')
     expect(exp4).toContain('labelled model extension')
+
+    const exp6 = byId.get('silver-pennies')!.observationExamples.join(' ')
+    expect(exp6).toContain('silver-coloured zinc coating forms on the copper penny')
+    expect(exp6).toContain('hydrogen bubbles may occur')
+    expect(exp6).toContain('look duller')
+    expect(exp6).toContain('not become silver metal')
+    expect(exp6).toContain('bulk identity remains copper')
+    expect(exp6).toContain('not a measured thickness')
+    expect(byId.get('silver-pennies')!.supervisedLabSafetyNote).toContain('no practical battery/electrolyte assembly recipe')
   })
 })

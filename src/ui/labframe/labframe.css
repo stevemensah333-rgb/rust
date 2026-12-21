@@ -924,6 +924,105 @@ label.labframe-exp2-beaker {
   opacity: 0.85;
 }
 
+/* Exp6 silver-pennies bench: one virtual plating cell. Appearance (zinc
+   coating bright/duller, possible bubbles) comes only from recorded evidence
+   via silverPenniesView traits — see SilverPenniesBench. */
+.labframe-silver-scene {
+  margin: 0 0 0.8rem;
+}
+
+.labframe-silver-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 560px;
+}
+
+.labframe-silver-status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+  font-size: 0.92rem;
+}
+
+.labframe-silver-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 44rem) {
+  .labframe-silver-modes {
+    grid-template-columns: 1fr;
+  }
+}
+
+.labframe-silver-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-height: 44px;
+  padding: 0.6rem 0.7rem;
+  border: var(--outline) solid var(--line, #b9ac8e);
+  border-radius: var(--radius);
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.labframe-silver-mode:has(input:checked) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 5px var(--ink);
+}
+
+.labframe-silver-mode:focus-within {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.labframe-silver-mode input {
+  width: 20px;
+  height: 20px;
+  margin: 0 0 0.15rem;
+}
+
+.labframe-silver-mode-name {
+  font-weight: 700;
+}
+
+.labframe-silver-mode-desc {
+  font-size: 0.85rem;
+}
+
+.labframe-step[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.labframe-silver-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+@media (max-width: 44rem) {
+  .labframe-silver-compare {
+    grid-template-columns: 1fr;
+  }
+}
+
+.labframe-silver-compare-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.5rem 0.65rem;
+  border: var(--outline) solid var(--line, #b9ac8e);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-size: 0.88rem;
+}
+
 /* Exp1 corrosion-cell diagram: gentle electron-flow dash (motion only on request). */
 @media (prefers-reduced-motion: no-preference) {
   .labframe-corrosion-electron-path {
