@@ -167,7 +167,7 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     await expect(student.getByRole('status')).toContainText('Class pack loaded. Choose your nickname or initials.')
     await student.getByLabel('Choose your nickname or initials').selectOption({ label: 'Ama' })
     await student.getByRole('button', { name: 'Start as this student' }).click()
-    await expect(student.getByText('Welcome back, Ama')).toBeVisible()
+    await expect(student.getByRole('heading', { name: 'Welcome back, Ama' })).toBeVisible()
 
     // Assigned mission: predict, run, then the two explain/quiz questions (first one wrong, then right).
     await student.getByRole('link', { name: 'Start The shipyard' }).click()
