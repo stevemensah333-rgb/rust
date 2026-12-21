@@ -974,6 +974,12 @@ function BenchStage({ api }: { api: FrameApi }) {
     return [left, copperName.charAt(0).toUpperCase() + copperName.slice(1)]
   }, [mapping, def, state.apparatus])
   const empty = def.variables.every((v) => state.apparatus[v.id] === undefined)
+  // Exp6 is the flat 2D equivalent by design: report it through the same
+  // quality decision as the galvanic bench so a forced-2D / no-WebGL tier
+  // still renders the identical recorded outcome.
+  const [tier] = useState<QualityTier>(() => loadTier())
+  const [webglOk] = useState(probeWebGL2)
+  const presentation = presentationFor(tier, { webglAvailable: webglOk, contextLost: false }).presentation
   return (
     <section className="labframe-bench" aria-label={t.onTheBench}>
       {def.experimentId === 'corrosion-exposure' ? (
@@ -983,7 +989,7 @@ function BenchStage({ api }: { api: FrameApi }) {
       ) : def.experimentId === 'poly-coat' ? (
         <PolyCoatBench def={def} state={state} dispatch={api.dispatch} />
       ) : def.experimentId === 'silver-pennies' ? (
-        <SilverPenniesBench def={def} state={state} dispatch={api.dispatch} />
+        <SilverPenniesBench def={def} state={state} dispatch={api.dispatch} presentation={presentation === '3d' ? 'interactive' : 'static'} />
       ) : mapping ? (
         <GalvanicBench mapping={mapping} reading={reading} slotLabels={slotLabels} />
       ) : (

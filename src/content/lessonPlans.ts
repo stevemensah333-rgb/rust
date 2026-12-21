@@ -343,12 +343,12 @@ export const lessonPlans: LessonPlan[] = [
     pacingEstimate: 'Estimate 45–60 minutes: 5 minutes prediction, 15–20 minutes comparing correct/reversed/no-power/incomplete circuits and durations, 15 minutes explanation and 5–10 minutes discussion.',
     apparatusOverview: [
       'One virtual plating cell: a copper penny (substrate), a zinc electrode, a virtual electrolyte and a virtual external battery.',
-      'Four circuit arrangements to compare: correct polarity, reversed polarity, no power, and an incomplete/invalid connection.',
+      'Labelled positive/negative leads to place on the zinc or penny (plus a source toggle and tappable electrodes) mapping onto four circuit arrangements: correct polarity, reversed polarity, no power, and an incomplete/invalid connection.',
       'Powered-duration presets recorded as simulated minutes; the frozen evidence notebook keeps each trial’s arrangement, duration band and penny appearance.',
       'Optional labelled plating diagram separating oxidation at the zinc anode, electron movement in wires, ion movement in electrolyte and reduction at the penny cathode.',
     ],
     virtualSequence: [
-      'Choose a circuit arrangement and powered duration, then commit a prediction about the penny before running.',
+      'Connect the positive and negative leads, switch the source, choose a powered duration, then commit a prediction about the penny before running.',
       'Run the correct arrangement first: zinc anode (+), penny cathode (−), power on, complete circuit.',
       'Use “Try again” for the reversed, no-power and disconnected controls; earlier evidence stays frozen for comparison.',
       'Repeat the correct arrangement at a prolonged powered duration and compare bright versus duller appearance without converting duration into thickness.',
@@ -414,7 +414,7 @@ export const lessonPlans: LessonPlan[] = [
       'Working scientifically: polarity/control comparisons, prediction before evidence, separating observation from inference and stating model limits.',
     ],
     modelLeavesOut: [
-      'Guide outcomes (pp. 33–38) are qualitative: no deposition rate, current, charge, mass change or coating thickness is modelled, and simulated-minute bands are comparison checkpoints rather than guide times.',
+      'Guide outcomes (pp. 33–38) are qualitative: no deposition rate, current, charge, mass change or coating thickness is modelled, simulated-minute bands are comparison checkpoints rather than guide times, and the close-up patchy/broad zinc textures are visual cues for the recorded band only — never measured coverage or thickness.',
       'Electrolyte composition/concentration and half-equation stoichiometry are omitted; ion identities are treated only at the zinc-ion level needed for the explanation.',
       'Reversed/no-power/incomplete outcomes state only that the intended zinc coating does not form on the penny; detailed side reactions are outside this core model.',
       'The lab does not provide a real assembly recipe or engineering surface-treatment specification; coating performance in practice depends on materials, prep, electrolyte, current control, continuity and environment.',

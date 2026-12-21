@@ -1023,6 +1023,239 @@ label.labframe-exp2-beaker {
   font-size: 0.88rem;
 }
 
+
+/* Exp6 close-up tactile bench: large tap/keyboard targets for lead placement
+   and texture close-ups. Coverage/finish is drawn here from recorded traits
+   only (see silverPenniesView.silverCoverageTrait); the copper rim stays
+   visible so the coating reads as a layer over copper, never a new coin. */
+.labframe-silver-scene-svg {
+  max-width: 860px;
+}
+
+.labframe-silver-electrode {
+  cursor: pointer;
+  outline: none;
+}
+
+.labframe-silver-electrode-focus {
+  stroke: transparent;
+}
+
+.labframe-silver-electrode:focus-visible .labframe-silver-electrode-focus {
+  stroke: #7c3f16;
+  stroke-dasharray: 7 5;
+}
+
+.labframe-silver-closeups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 0.8rem;
+}
+
+.labframe-silver-closeup {
+  margin: 0;
+  padding: 0.7rem;
+  border: var(--outline) solid var(--line, #b9ac8e);
+  border-radius: var(--radius);
+  background: var(--paper);
+  text-align: center;
+}
+
+.labframe-silver-closeup figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.labframe-silver-penny-swatch {
+  position: relative;
+  width: 9.5rem;
+  height: 9.5rem;
+  margin: 0.2rem auto;
+  overflow: hidden;
+  border: 6px solid #7c2d12;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d99a5b, #b87333 55%, #8a4b1f);
+}
+
+.labframe-silver-penny-swatch.is-broad::after {
+  content: '';
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  background: repeating-linear-gradient(45deg, #eef2f5 0 5px, #aeb8bf 5px 10px);
+}
+
+.labframe-silver-penny-swatch.is-broad.is-duller::after {
+  background:
+    radial-gradient(circle at 30% 35%, #6b7780 0 2px, transparent 3px),
+    radial-gradient(circle at 65% 60%, #8a959e 0 2px, transparent 3px),
+    repeating-linear-gradient(45deg, #c3ccd2 0 4px, #9aa5ad 4px 9px);
+  background-size: 17px 17px, 19px 19px, auto;
+}
+
+.labframe-silver-penny-patch {
+  position: absolute;
+  border-radius: 45%;
+  background: repeating-linear-gradient(45deg, #eef2f5 0 5px, #aeb8bf 5px 10px);
+  opacity: 0;
+}
+
+.labframe-silver-penny-swatch.is-patchy .patch-a {
+  width: 58%;
+  height: 42%;
+  left: 7%;
+  top: 12%;
+  transform: rotate(-18deg);
+  opacity: 0.96;
+}
+
+.labframe-silver-penny-swatch.is-patchy .patch-b {
+  width: 52%;
+  height: 38%;
+  right: 9%;
+  bottom: 12%;
+  transform: rotate(14deg);
+  opacity: 0.92;
+}
+
+.labframe-silver-penny-core {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #6b2d12;
+  font-size: 1.6rem;
+  font-weight: 700;
+  opacity: 0.55;
+}
+
+.labframe-silver-penny-swatch.is-broad .labframe-silver-penny-core {
+  display: none;
+}
+
+.labframe-silver-zinc-swatch {
+  display: grid;
+  place-items: center;
+  width: 7.5rem;
+  height: 9.5rem;
+  margin: 0.2rem auto;
+  border: 3px solid #334155;
+  border-radius: 10px;
+  background: repeating-linear-gradient(90deg, #8d9aa5 0 8px, #c3ccd2 8px 11px, #71808b 11px 15px);
+}
+
+.labframe-silver-zinc-swatch span {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid #475569;
+  border-radius: 50%;
+  background: #dbe3e8;
+  color: #334155;
+  font-weight: 700;
+}
+
+.labframe-silver-coverage-note {
+  font-size: 0.85rem;
+}
+
+.labframe-silver-lead-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+
+.labframe-silver-leads {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.labframe-silver-lead-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.labframe-silver-lead-option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.55rem 0.65rem;
+  border: var(--outline) solid var(--line, #b9ac8e);
+  border-radius: var(--radius);
+  background: var(--paper);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.labframe-silver-lead-option:has(input:checked) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 5px var(--ink);
+}
+
+.labframe-silver-lead-option:focus-within {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.labframe-silver-lead-option input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.labframe-silver-source-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.55rem 0.65rem;
+  border: var(--outline) solid var(--line, #b9ac8e);
+  border-radius: var(--radius);
+  background: var(--paper);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.labframe-silver-source-toggle input {
+  width: 20px;
+  height: 20px;
+}
+
+.labframe-silver-feedback {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-left: 5px solid var(--ink);
+  background: var(--paper);
+  font-weight: 700;
+}
+
+.labframe-silver-tap-hint,
+.labframe-silver-mode-note {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 44rem) {
+  .labframe-silver-lead-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 30rem) {
+  .labframe-silver-closeups {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Exp1 corrosion-cell diagram: gentle electron-flow dash (motion only on request). */
 @media (prefers-reduced-motion: no-preference) {
   .labframe-corrosion-electron-path {

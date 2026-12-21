@@ -132,3 +132,80 @@ export function silverDurationBand(minutes: number): SilverDurationBand {
   if (minutes < SILVER_PENNY_PROLONGED_MINUTES) return 'standard'
   return 'prolonged'
 }
+
+
+/* Close-up tactile bench (2D equivalent): labelled lead connections map onto
+   the SAME `circuitMode` domain variable — this presentation layer adds no
+   new domain outcome, code, or chemistry. Coverage is a purely visual cue
+   derived from the recorded appearance band (brief = patchy, standard/
+   prolonged = broad); it is never a measured area or thickness. */
+
+export type SilverLeadTarget = 'zinc' | 'penny' | 'unconnected'
+
+export type SilverLeadFeedback =
+  | 'unset'
+  | 'correct'
+  | 'reversed'
+  | 'no-power'
+  | 'incomplete-missing'
+  | 'incomplete-same-electrode'
+
+export interface SilverLeadSelection {
+  positive: SilverLeadTarget
+  negative: SilverLeadTarget
+  sourceOn: boolean
+}
+
+export const SILVER_LEADS_UNSET: SilverLeadSelection = {
+  positive: 'unconnected',
+  negative: 'unconnected',
+  sourceOn: false,
+}
+
+/** Canonical lead placement reproducing each existing domain mode. */
+export const SILVER_LEADS_BY_MODE: Record<SilverMode, SilverLeadSelection> = {
+  correct: { positive: 'zinc', negative: 'penny', sourceOn: true },
+  reversed: { positive: 'penny', negative: 'zinc', sourceOn: true },
+  'no-power': { positive: 'zinc', negative: 'penny', sourceOn: false },
+  disconnected: { positive: 'zinc', negative: 'unconnected', sourceOn: true },
+}
+
+export function silverLeadsForMode(mode: SilverMode | undefined): SilverLeadSelection {
+  return mode ? { ...SILVER_LEADS_BY_MODE[mode] } : { ...SILVER_LEADS_UNSET }
+}
+
+/**
+ * Translate a lead placement into the existing domain `circuitMode`.
+ * Source off dominates (the no-power control); a missing lead or both leads
+ * on one electrode is the incomplete-circuit control; zinc(+)/penny(−) is
+ * correct; penny(+)/zinc(−) is reversed.
+ */
+export function silverModeForLeads(selection: SilverLeadSelection): SilverMode {
+  if (!selection.sourceOn) return 'no-power'
+  if (selection.positive === 'unconnected' || selection.negative === 'unconnected') return 'disconnected'
+  if (selection.positive === selection.negative) return 'disconnected'
+  if (selection.positive === 'zinc' && selection.negative === 'penny') return 'correct'
+  if (selection.positive === 'penny' && selection.negative === 'zinc') return 'reversed'
+  return 'disconnected'
+}
+
+export function silverLeadFeedback(selection: SilverLeadSelection): SilverLeadFeedback {
+  if (selection.positive === 'unconnected' && selection.negative === 'unconnected') return 'unset'
+  if (selection.positive === 'unconnected' || selection.negative === 'unconnected') {
+    return selection.sourceOn ? 'incomplete-missing' : 'no-power'
+  }
+  if (!selection.sourceOn) return 'no-power'
+  if (selection.positive === selection.negative) return 'incomplete-same-electrode'
+  if (selection.positive === 'zinc' && selection.negative === 'penny') return 'correct'
+  if (selection.positive === 'penny' && selection.negative === 'zinc') return 'reversed'
+  return 'incomplete-same-electrode'
+}
+
+export type SilverCoverageTrait = 'none' | 'patchy' | 'broad'
+
+/** Visual coverage cue for a recorded code — texture only, never a measurement. */
+export function silverCoverageTrait(code: string | undefined): SilverCoverageTrait {
+  if (code === 'silver-penny-brief-bright') return 'patchy'
+  if (code === 'silver-penny-standard-bright' || code === 'silver-penny-prolonged-duller') return 'broad'
+  return 'none'
+}

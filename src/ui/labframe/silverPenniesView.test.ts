@@ -14,7 +14,11 @@ import {
   currentSilverTraits,
   latestSilverByMode,
   recordedSilverTrials,
+  silverCoverageTrait,
   silverDurationBand,
+  silverLeadFeedback,
+  silverLeadsForMode,
+  silverModeForLeads,
   silverTraits,
 } from './silverPenniesView'
 
@@ -158,5 +162,53 @@ describe('silverDurationBand mirrors the domain comparison bands', () => {
     expect(silverDurationBand(179)).toBe('standard')
     expect(silverDurationBand(180)).toBe('prolonged')
     expect(silverDurationBand(1440)).toBe('prolonged')
+  })
+})
+
+
+describe('close-up lead selection maps onto the existing circuitMode outcomes', () => {
+  it('places zinc as anode and penny as cathode for the correct powered arrangement', () => {
+    const leads = silverLeadsForMode('correct')
+    expect(leads).toEqual({ positive: 'zinc', negative: 'penny', sourceOn: true })
+    expect(silverModeForLeads(leads)).toBe('correct')
+    expect(silverLeadFeedback(leads)).toBe('correct')
+  })
+
+  it('reports reversed polarity when the penny takes the positive lead', () => {
+    const leads = { positive: 'penny', negative: 'zinc', sourceOn: true } as const
+    expect(silverModeForLeads(leads)).toBe('reversed')
+    expect(silverLeadFeedback(leads)).toBe('reversed')
+  })
+
+  it('keeps source-off as the no-power control even with leads connected', () => {
+    const leads = { positive: 'zinc', negative: 'penny', sourceOn: false } as const
+    expect(silverModeForLeads(leads)).toBe('no-power')
+    expect(silverLeadFeedback(leads)).toBe('no-power')
+  })
+
+  it('treats a missing lead and a same-electrode pair as incomplete, with distinct feedback', () => {
+    const missing = { positive: 'zinc', negative: 'unconnected', sourceOn: true } as const
+    const same = { positive: 'zinc', negative: 'zinc', sourceOn: true } as const
+    expect(silverModeForLeads(missing)).toBe('disconnected')
+    expect(silverModeForLeads(same)).toBe('disconnected')
+    expect(silverLeadFeedback(missing)).toBe('incomplete-missing')
+    expect(silverLeadFeedback(same)).toBe('incomplete-same-electrode')
+  })
+
+  it('starts unset before any lead is placed', () => {
+    expect(silverLeadsForMode(undefined)).toEqual({
+      positive: 'unconnected',
+      negative: 'unconnected',
+      sourceOn: false,
+    })
+    expect(silverLeadFeedback(silverLeadsForMode(undefined))).toBe('unset')
+  })
+
+  it('derives coverage texture from the recorded band only', () => {
+    expect(silverCoverageTrait('silver-penny-brief-bright')).toBe('patchy')
+    expect(silverCoverageTrait('silver-penny-standard-bright')).toBe('broad')
+    expect(silverCoverageTrait('silver-penny-prolonged-duller')).toBe('broad')
+    expect(silverCoverageTrait('silver-penny-reversed')).toBe('none')
+    expect(silverCoverageTrait(undefined)).toBe('none')
   })
 })

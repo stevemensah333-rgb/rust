@@ -3,7 +3,7 @@
 // Experiment 3, keyboard-only interaction, mobile Bench/Notebook tabs,
 // undo, the reset confirmation, and resume after reload. All controls are
 // HTML; the bench drawings are decoration.
-import { expect, test } from './helpers.ts'
+import { expect, test, waitForServiceWorker } from './helpers.ts'
 
 const EXP3 = '#/experiment/fruit-juice-objective'
 
@@ -367,13 +367,176 @@ test('Exp6 bench: incomplete circuit leaves the penny uncoated', async ({ page }
   const bench = page.getByTestId('silver-pennies-bench')
   await page.getByLabel('Incomplete circuit — a lead is missing (virtual)', { exact: true }).check()
   await page.getByRole('button', { name: /Standard powered run/ }).click()
-  await expect(bench.getByText(/circuit incomplete/)).toBeVisible()
+  await expect(bench.getByText(/circuit incomplete/).first()).toBeVisible()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('No zinc coating forms on the penny', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
   await expect(bench).toHaveAttribute('data-appearance', 'silver-penny-disconnected')
   await expect(bench).toHaveAttribute('data-coating', 'none')
   await expect(page.getByRole('cell', { name: /No intended zinc coating on the penny — circuit incomplete/ })).toBeVisible()
+})
+
+
+test('Exp6 close-up bench: keyboard lead placement, electrode taps, invalid feedback, broad coating', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/silver-pennies')
+  const bench = page.getByTestId('silver-pennies-bench')
+  await expect(bench).toHaveAttribute('data-feedback', 'unset')
+  await expect(bench.locator('.labframe-silver-feedback')).toContainText('Connect both leads')
+
+  // Keyboard-only lead placement: focus each radio target and press Space.
+  const positiveZinc = page.getByLabel('Positive lead to zinc electrode', { exact: true })
+  await positiveZinc.focus()
+  await page.keyboard.press('Space')
+  await expect(positiveZinc).toBeChecked()
+  const negativePenny = page.getByLabel('Negative lead to copper penny', { exact: true })
+  await negativePenny.focus()
+  await page.keyboard.press('Space')
+  await expect(negativePenny).toBeChecked()
+  // Leads connected but the source is still off: the no-power control.
+  await expect(bench).toHaveAttribute('data-feedback', 'no-power')
+  await expect(bench.locator('.labframe-silver-feedback')).toContainText(/Source off: connected leads alone do not drive plating/)
+
+  const source = page.getByLabel('External battery on', { exact: true })
+  await source.focus()
+  await page.keyboard.press('Space')
+  await expect(source).toBeChecked()
+  await expect(bench).toHaveAttribute('data-mode', 'correct')
+  await expect(bench).toHaveAttribute('data-feedback', 'correct')
+
+  // Tap the zinc electrode: the most recent (negative) lead moves there too,
+  // so both leads share one electrode — invalid, with the reason announced.
+  await page.getByRole('button', { name: 'Zinc electrode — connect the selected lead here' }).click()
+  await expect(bench).toHaveAttribute('data-mode', 'disconnected')
+  await expect(bench).toHaveAttribute('data-feedback', 'incomplete-same-electrode')
+  await expect(bench.locator('.labframe-silver-feedback')).toContainText(/both leads are on the same electrode/)
+
+  // Keyboard-focus the penny electrode and press Enter to move the negative lead back.
+  const pennyTap = page.getByRole('button', { name: 'Copper penny — connect the selected lead here' })
+  await pennyTap.focus()
+  await page.keyboard.press('Enter')
+  await expect(bench).toHaveAttribute('data-mode', 'correct')
+  await expect(bench).toHaveAttribute('data-feedback', 'correct')
+
+  await page.getByRole('button', { name: /Standard powered run/ }).click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('A silver-coloured zinc coating forms on the penny', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(bench).toHaveAttribute('data-appearance', 'silver-penny-standard-bright')
+  await expect(bench).toHaveAttribute('data-coating', 'bright')
+  await expect(bench).toHaveAttribute('data-coverage', 'broad')
+  await expect(page.getByTestId('silver-penny-closeup')).toHaveAttribute('data-coverage', 'broad')
+  await expect(page.getByTestId('silver-penny-closeup')).toHaveAttribute('data-coating', 'bright')
+  // Setup controls retire after the run; the recorded coating stays as evidence.
+  await expect(page.getByLabel('Positive lead to zinc electrode', { exact: true })).toHaveCount(0)
+})
+
+test('Exp6 close-up bench: missing-lead feedback, then a brief correct run draws patchy zinc', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/silver-pennies')
+  const bench = page.getByTestId('silver-pennies-bench')
+  await page.getByLabel('External battery on', { exact: true }).check()
+  await page.getByLabel('Positive lead to zinc electrode', { exact: true }).check()
+  await expect(bench).toHaveAttribute('data-feedback', 'incomplete-missing')
+  await expect(bench.locator('.labframe-silver-feedback')).toContainText(/a lead is unconnected/)
+
+  await page.getByLabel('Negative lead to copper penny', { exact: true }).check()
+  await expect(bench).toHaveAttribute('data-feedback', 'correct')
+  await page.getByRole('button', { name: /Short powered run/ }).click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('A silver-coloured zinc coating forms on the penny', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(bench).toHaveAttribute('data-appearance', 'silver-penny-brief-bright')
+  await expect(bench).toHaveAttribute('data-coating', 'bright')
+  await expect(bench).toHaveAttribute('data-coverage', 'patchy')
+  await expect(page.getByTestId('silver-penny-closeup')).toHaveAttribute('data-coverage', 'patchy')
+  await expect(bench.locator('.labframe-silver-closeup').first()).toContainText(/patchy zinc/)
+})
+
+test('Exp6 close-up bench: forced 2D tier with WebGL unavailable renders the same recorded outcome', async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('rust-coast:render-quality:v1', '2d')
+    } catch {
+      // Storage-blocked fallback is covered elsewhere; the probe below still applies.
+    }
+  })
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      if (String(type).includes('webgl')) return null
+      return original.call(this, type, ...(rest as []))
+    } as typeof HTMLCanvasElement.prototype.getContext
+  })
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/silver-pennies')
+  const bench = page.getByTestId('silver-pennies-bench')
+  await expect(bench).toHaveAttribute('data-presentation', 'static')
+  await expect(page.getByTestId('silver-pennies-scene-svg')).toBeVisible()
+  await page.getByLabel('Correct polarity — zinc anode (+), penny cathode (−)', { exact: true }).check()
+  await page.getByRole('button', { name: /Standard powered run/ }).click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('A silver-coloured zinc coating forms on the penny', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(bench).toHaveAttribute('data-appearance', 'silver-penny-standard-bright')
+  await expect(bench).toHaveAttribute('data-coating', 'bright')
+  await expect(bench).toHaveAttribute('data-coverage', 'broad')
+  await expect(bench.getByText(/same recorded domain outcome appears with or without WebGL/)).toBeVisible()
+})
+
+test('Exp6 close-up bench: works offline and resumes the recorded coating after reload', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/silver-pennies')
+  await waitForServiceWorker(page)
+  await context.setOffline(true)
+  await page.reload()
+  const bench = page.getByTestId('silver-pennies-bench')
+  await expect(bench).toBeVisible()
+
+  await page.getByLabel('Positive lead to zinc electrode', { exact: true }).check()
+  await page.getByLabel('Negative lead to copper penny', { exact: true }).check()
+  await page.getByLabel('External battery on', { exact: true }).check()
+  await page.getByRole('button', { name: /Standard powered run/ }).click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('A silver-coloured zinc coating forms on the penny', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(bench).toHaveAttribute('data-appearance', 'silver-penny-standard-bright')
+
+  // Wait until the autosave durably holds the observed trial, then reload offline.
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(async () => {
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const open = indexedDB.open('rust-coast')
+            open.onsuccess = () => resolve(open.result)
+            open.onerror = () => reject(open.error)
+          })
+          try {
+            return await new Promise<string | null>((resolve, reject) => {
+              const req = db.transaction('meta', 'readonly').objectStore('meta').get('experimentSession:explore:silver-pennies')
+              req.onsuccess = () =>
+                resolve(
+                  String(
+                    (req.result as { value?: { state?: { checkpoints?: { kind?: string }[] } } } | undefined)?.value?.state?.checkpoints?.some(
+                      (cp) => cp.kind === 'trial',
+                    ) ?? false,
+                  ),
+                )
+              req.onerror = () => reject(req.error)
+            })
+          } finally {
+            db.close()
+          }
+        }),
+      { timeout: 15_000 },
+    )
+    .toBe('true')
+
+  await page.reload()
+  await expect(page.getByTestId('silver-pennies-bench')).toHaveAttribute('data-appearance', 'silver-penny-standard-bright')
+  await expect(page.getByTestId('silver-pennies-bench')).toHaveAttribute('data-coating', 'bright')
+  await expect(page.getByTestId('silver-penny-closeup')).toHaveAttribute('data-coverage', 'broad')
 })
 
 test('fruit cell: each guide sample reads its guide potential against copper, sample as anode', async ({ page }) => {
