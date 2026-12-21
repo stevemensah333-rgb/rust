@@ -1222,3 +1222,4 @@ claimed. Flagged placeholders in simulation.ts feed the mission bench only
 typecheck clean; **849 unit tests**; build within budgets (dist 3621.3 KB,
 dist-single 1818.6 KB, first-screen 233.9 KB gz). Availability recorded:
 Exp1/3/4 complete; Exp2/5/6 basic labs openable, specialist benches planned.
+CI run 50707103631 passes (23m42s).
