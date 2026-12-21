@@ -555,24 +555,73 @@ function deriveTarnishReversal(
   return reading(channel, metal === 'Al' ? 'reversal-expected' : 'no-reversal-expected', channelProvenance(channel))
 }
 
+/** Exp6 virtual powered-duration bands, in simulated minutes. These are app comparison checkpoints chosen for the bench — not guide times, rates or coating-thickness measurements. */
+export const SILVER_PENNY_STANDARD_MINUTES = 60
+export const SILVER_PENNY_PROLONGED_MINUTES = 180
+
+/**
+ * Exp6's externally driven plating expectation. The apparatus is fixed by the
+ * guide setup (copper penny, zinc electrode, electrolyte, external battery);
+ * the learner chooses only the circuit arrangement, and the trial's simulated
+ * minutes supply the powered duration. Correct polarity places zinc at the
+ * positive anode and the penny at the negative cathode, where zinc ions gain
+ * electrons and deposit as a silver-coloured zinc coating. Reversed polarity,
+ * no power and an incomplete circuit prevent that intended coating on the
+ * penny. Qualitative only: no current, rate or thickness is modelled.
+ */
 function derivePlatingCircuit(
   def: ExperimentDefinition,
   apparatus: Record<string, ApparatusValue>,
   channel: ObservationChannelDef,
   values: SimulationValues,
+  simulatedMinutes = 0,
 ): Observation {
   void values
-  const r = readsOf(def, apparatus, channel)
-  if (r.metals.some((m) => m === null)) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
-  const polarity = r.options[0] ?? null
-  if (polarity === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
-  if (r.connected !== true) return unavailable(channel, 'disconnected', channelProvenance(channel))
-  // The electrode is the first metal the channel reads (electrodeMetal before substrateMetal in the def).
-  const electrode = r.metals[0]
-  if (electrode !== 'Zn') return reading(channel, 'no-deposition-expected', channelProvenance(channel))
-  if (polarity === 'penny-negative') return reading(channel, 'deposition-expected', channelProvenance(channel))
-  if (polarity === 'penny-positive') return reading(channel, 'deposition-at-electrode-expected', channelProvenance(channel))
-  return unavailable(channel, 'invalid', channelProvenance(channel))
+  const mode = readsOf(def, apparatus, channel).options[0] ?? null
+  if (mode === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  const provenance = channelProvenance(channel)
+  switch (mode) {
+    case 'correct':
+      return simulatedMinutes > 0
+        ? reading(channel, 'zinc-coating-on-penny', provenance, { anode: 'Zn', cathode: 'Cu' })
+        : reading(channel, 'no-zinc-coating-on-penny', provenance, { anode: 'Zn', cathode: 'Cu' })
+    case 'reversed':
+      return reading(channel, 'no-zinc-coating-on-penny', provenance, { anode: 'Cu', cathode: 'Zn' })
+    case 'no-power':
+    case 'disconnected':
+      return reading(channel, 'no-zinc-coating-on-penny', provenance)
+    default:
+      return unavailable(channel, 'invalid', provenance)
+  }
+}
+
+/** Exp6's penny appearance after the powered run, including the guide example's duller prolonged look. */
+function derivePlatingAppearance(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+  simulatedMinutes = 0,
+): Observation {
+  void values
+  const mode = readsOf(def, apparatus, channel).options[0] ?? null
+  if (mode === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  const provenance = channelProvenance(channel)
+  switch (mode) {
+    case 'correct':
+      if (simulatedMinutes <= 0) return reading(channel, 'silver-penny-not-applied', provenance)
+      if (simulatedMinutes < SILVER_PENNY_STANDARD_MINUTES) return reading(channel, 'silver-penny-brief-bright', provenance)
+      if (simulatedMinutes < SILVER_PENNY_PROLONGED_MINUTES) return reading(channel, 'silver-penny-standard-bright', provenance)
+      return reading(channel, 'silver-penny-prolonged-duller', provenance)
+    case 'reversed':
+      return reading(channel, 'silver-penny-reversed', provenance)
+    case 'no-power':
+      return reading(channel, 'silver-penny-no-power', provenance)
+    case 'disconnected':
+      return reading(channel, 'silver-penny-disconnected', provenance)
+    default:
+      return unavailable(channel, 'invalid', provenance)
+  }
 }
 
 /** Derives one channel's observation from the apparatus. Learner-recorded channels are never derived. */
@@ -699,7 +748,9 @@ export function deriveChannel(
     case 'tarnish-reversal-expectation':
       return deriveTarnishReversal(def, apparatus, channel, values)
     case 'plating-circuit':
-      return derivePlatingCircuit(def, apparatus, channel, values)
+      return derivePlatingCircuit(def, apparatus, channel, values, simulatedMinutes)
+    case 'plating-appearance':
+      return derivePlatingAppearance(def, apparatus, channel, values, simulatedMinutes)
     case 'learner-recorded':
       return unavailable(channel, 'invalid', {
         kind: channel.source.startsWith('FIXTURE') ? 'fixture' : 'learner-recorded',
@@ -735,6 +786,7 @@ function gradeByRule(
   choiceId: string,
   grading: PredictionGrading,
   values: SimulationValues,
+  simulatedMinutes = 0,
 ): 'right' | 'wrong' | 'ungraded' {
   switch (grading.kind) {
     case 'not-graded':
@@ -788,7 +840,7 @@ function gradeByRule(
     case 'channel-value': {
       const channel = def.channels.find((c) => c.id === grading.channelId)
       if (!channel) return 'ungraded'
-      const obs = deriveChannel(def, apparatus, channel, values)
+      const obs = deriveChannel(def, apparatus, channel, values, simulatedMinutes)
       if (obs.status !== 'reading' || typeof obs.value !== 'string') return 'ungraded'
       return obs.value === choiceId ? 'right' : 'wrong'
     }
@@ -843,7 +895,7 @@ function appendCheckpoint(
 
 function runTrial(state: ExperimentSessionState, def: ExperimentDefinition, values: SimulationValues): ExperimentSessionState {
   if (state.prediction === null) return state
-  const grade = gradeByRule(def, state.apparatus, state.prediction.choiceId, def.prediction.grading, values)
+  const grade = gradeByRule(def, state.apparatus, state.prediction.choiceId, def.prediction.grading, values, state.simulatedMinutes)
   const graded: PredictionRecord = { ...state.prediction, grade }
   const observations = deriveAllObservations(def, state.apparatus, values, state.simulatedMinutes)
   const withTrial: ExperimentSessionState = {
