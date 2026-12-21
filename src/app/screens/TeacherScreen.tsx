@@ -5,6 +5,7 @@ import { missions } from '../../content/missions'
 import { lessonPlans } from '../../content/lessonPlans'
 import { experiments } from '../../content/experiments'
 import { experimentDefs } from '../../content/experimentDefs'
+import type { LessonPlan } from '../../content/types'
 import { quiz } from '../../content/quiz'
 import { classroomDemo } from '../../content/classroomDemo'
 import { db } from '../../data/db'
@@ -713,36 +714,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                         {experiment ? <> · {experiment.title}</> : null}
                         {mission ? <> · {mission.title}</> : null}
                       </summary>
-                      <h3>{t.objectivesTitle}</h3>
-                      <ul className="coast-list">
-                        {plan.objectives.map((objective) => (
-                          <li key={objective}>{objective}</li>
-                        ))}
-                      </ul>
-                      <h3>{t.stepsTitle}</h3>
-                      <ol className="coast-list">
-                        {plan.steps.map((step) => (
-                          <li key={step}>{step}</li>
-                        ))}
-                      </ol>
-                      <h3>{t.safetyTitle}</h3>
-                      <ul className="coast-list">
-                        {plan.safetyNotes.map((note) => (
-                          <li key={note}>{note}</li>
-                        ))}
-                      </ul>
-                      <h3>{t.standardsTitle}</h3>
-                      <ul className="coast-list">
-                        {plan.standards.map((note) => (
-                          <li key={note}>{note}</li>
-                        ))}
-                      </ul>
-                      <h3>{t.modelLeavesOutTitle}</h3>
-                      <ul className="coast-list">
-                        {plan.modelLeavesOut.map((note) => (
-                          <li key={note}>{note}</li>
-                        ))}
-                      </ul>
+                      <LessonPlanSections plan={plan} headingLevel={3} />
                       <p>
                         <button type="button" className="coast-btn coast-btn--quiet lesson-plan-print-btn" onClick={() => setPrintPlanId(plan.id)}>{t.printLesson}</button>
                       </p>
@@ -819,21 +791,59 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
         <section className="lesson-handout" aria-hidden="true">
           <h1>{printPlan.title}</h1>
           <p>{[experiments.find((e) => e.id === printPlan.experimentId)?.title, missions.find((m) => m.id === printPlan.missionId)?.title].filter(Boolean).join(' · ')}</p>
-          <h2>{t.objectivesTitle}</h2>
-          <ul>{printPlan.objectives.map((item) => <li key={item}>{item}</li>)}</ul>
-          <h2>{t.stepsTitle}</h2>
-          <ol>{printPlan.steps.map((item) => <li key={item}>{item}</li>)}</ol>
-          <h2>{t.safetyTitle}</h2>
-          <ul>{printPlan.safetyNotes.map((item) => <li key={item}>{item}</li>)}</ul>
-          <h2>{t.standardsTitle}</h2>
-          <ul>{printPlan.standards.map((item) => <li key={item}>{item}</li>)}</ul>
-          <h2>{t.modelLeavesOutTitle}</h2>
-          <ul>{printPlan.modelLeavesOut.map((item) => <li key={item}>{item}</li>)}</ul>
+          <LessonPlanSections plan={printPlan} headingLevel={2} />
           <p className="lesson-handout-footer">{t.lessonPrintFooter}</p>
         </section>,
         document.body,
       )}
     </PageLayout>
+  )
+}
+
+function LessonPlanSections({ plan, headingLevel }: { plan: LessonPlan; headingLevel: 2 | 3 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3'
+  const listSections: { title: string; items: readonly string[]; ordered?: boolean }[] = [
+    { title: t.objectivesTitle, items: plan.objectives },
+    { title: t.audiencePacingTitle, items: [plan.audience, plan.pacingEstimate] },
+    { title: t.apparatusOverviewTitle, items: plan.apparatusOverview },
+    { title: t.virtualSequenceTitle, items: plan.virtualSequence, ordered: true },
+    { title: t.stepsTitle, items: plan.steps, ordered: true },
+    { title: t.observationExamplesTitle, items: plan.observationExamples },
+    { title: t.misconceptionsTitle, items: plan.misconceptions },
+    { title: t.discussionTitle, items: plan.discussionPrompts },
+    { title: t.assessmentTitle, items: plan.assessment },
+    { title: t.safetyTitle, items: plan.safetyNotes },
+  ]
+  return (
+    <>
+      {listSections.map((section) => {
+        const ListTag = section.ordered ? 'ol' : 'ul'
+        return (
+          <div key={section.title}>
+            <Heading>{section.title}</Heading>
+            <ListTag className={headingLevel === 3 ? 'coast-list' : undefined}>
+              {section.items.map((item) => <li key={item}>{item}</li>)}
+            </ListTag>
+          </div>
+        )
+      })}
+      <div>
+        <Heading>{t.supervisedSafetyTitle}</Heading>
+        <p>{plan.supervisedLabSafetyNote}</p>
+      </div>
+      {[
+        { title: t.standardsTitle, items: plan.standards },
+        { title: t.sourceTraceTitle, items: plan.sourceTrace },
+        { title: t.modelLeavesOutTitle, items: plan.modelLeavesOut },
+      ].map((section) => (
+        <div key={section.title}>
+          <Heading>{section.title}</Heading>
+          <ul className={headingLevel === 3 ? 'coast-list' : undefined}>
+            {section.items.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        </div>
+      ))}
+    </>
   )
 }
 

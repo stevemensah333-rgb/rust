@@ -126,10 +126,24 @@ export interface LessonPlan {
   /** Optional linked experiment (fruit-cell lesson leading into the mission). */
   experimentId?: string
   title: string
+  /** Intended learners and access assumptions (Rust Coast target is ages 13–18). */
+  audience: string
+  /** Instructional-time estimate for the virtual activity; simulated bench time is separate. */
+  pacingEstimate: string
   objectives: string[]
+  apparatusOverview: string[]
+  virtualSequence: string[]
   steps: string[]
+  observationExamples: string[]
+  misconceptions: string[]
+  discussionPrompts: string[]
+  assessment: string[]
   safetyNotes: string[]
+  /** Guardrail for any teacher-supervised physical analogue; the app activity itself is virtual. */
+  supervisedLabSafetyNote: string
   standards: string[]
+  /** Page/section-level provenance for the guide outcomes and modelling choices. */
+  sourceTrace: string[]
   modelLeavesOut: string[]
 }
 
