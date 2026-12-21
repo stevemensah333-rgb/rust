@@ -9,6 +9,8 @@ import { COS30, SIN30, TILE } from '../project'
 export interface StructureArtProps {
   /** Corrosion of the structure's steel, 0 (clean) to 1 (failed). */
   level: number
+  /** A town challenge has fitted protection here (the shipyard's zinc block). The rust level is unchanged. */
+  protected?: boolean
 }
 
 /** A local point: x and y in tiles, z in px. */
@@ -127,6 +129,7 @@ export const SAND: Tones = { top: 'var(--sand-top)', left: 'var(--sand-left)', r
 /** Painted concrete, as in Decor's pale houses. */
 export const PALE: Tones = { top: 'var(--paper)', left: 'var(--spray)', right: 'var(--steel-top)' }
 export const STEEL: Tones = { top: 'var(--steel-top)', left: 'var(--steel-left)', right: 'var(--steel-right)' }
+export const ZINC: Tones = { top: 'var(--zinc-top)', left: 'var(--zinc-left)', right: 'var(--zinc-right)' }
 /** Harbour-blue paint (the shipyard crane): painted, so it never rusts. */
 export const PAINT: Tones = { top: 'var(--harbour-top)', left: 'var(--harbour-left)', right: 'var(--harbour-right)' }
 

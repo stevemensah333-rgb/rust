@@ -37,6 +37,16 @@ export const strings = {
       down: 'Look down',
     },
     places: 'Places',
+    challengeProtected: 'Town challenge protected',
+    mentorChallengeAction: 'Try the optional shipyard challenge',
+    labLog: {
+      navLabel: 'Town labs and challenges',
+      title: 'Labs to test town ideas',
+      challengeOpen: 'Optional town challenge at the shipyard',
+      challengeDone: 'Town challenge complete — zinc block fitted',
+      labDone: 'completed in the lab',
+      labOpen: 'not tested yet',
+    },
     orientation: {
       heading: 'Welcome to Rust Coast',
       body: 'I’m Engineer Ama. Help protect this town: investigate its rusty places, then choose a repair. The shipyard is a good place to start.',
@@ -44,6 +54,74 @@ export const strings = {
       explore: 'Explore on my own',
     },
     turnSideways: 'Turn your phone sideways to see the town.',
+  },
+  challenge: {
+    // The optional town challenge (src/app/screens/ChallengeScreen.tsx): a
+    // fictional decision model at the shipyard. It is not a lab, not a
+    // mission, and awards nothing — completion is recorded separately and
+    // only changes town dressing (the zinc block), never a lab result.
+    leaveNav: 'Leave the town challenge',
+    leave: 'Back to the town',
+    loading: 'Loading the town challenge',
+    notFound: "We couldn't find that town challenge.",
+    title: 'The shipyard challenge',
+    intro: 'An optional decision at the shipyard, with Engineer Ama. It does not count towards any lab or mission, and no lab comes before it.',
+    modelNote:
+      'Decision model: a simplified classroom model of galvanic protection. Real boats need qualified corrosion advice and proper inspection. No real corrosion rates, anode sizes or costs are shown here.',
+    skipDialogue: "Skip Ama's lines",
+    dialogueLines: [
+      'Kojo’s steel boat is back in the water. See the patch of rust creeping at the waterline, right by the copper propeller fitting?',
+      'One job, apprentice: choose how to protect the steel, then say why your plan should work.',
+    ],
+    problemTitle: 'The problem',
+    problem:
+      'The hull is steel. The propeller fitting is copper, bolted tight to the steel, and the same seawater touches both. Rust is already creeping at the waterline next to the fitting. What will actually protect the steel?',
+    choiceLegend: 'Choose a protection plan',
+    choices: {
+      'zinc-anode': 'Bolt a zinc block to the steel hull below the waterline, touching the steel.',
+      'paint-over-rust': 'Paint a thick coating straight over the rust, and leave the copper fitting bolted on.',
+      'copper-plate': 'Bolt a copper plate to the hull, so the outside matches the fitting.',
+    },
+    whyLegend: 'Why should your plan protect the steel?',
+    justifications: {
+      'zinc-more-reactive':
+        'Zinc is more reactive than steel. Sharing the seawater and touching the steel, the zinc corrodes instead — the steel is spared.',
+      'zinc-stronger': 'Zinc is a tougher metal, so it pushes rust away and makes the hull stronger.',
+      'seals-out-water': 'The plan seals water away from the steel, so rust cannot start.',
+    },
+    check: 'Check my plan',
+    chooseBoth: 'Choose a plan and a reason first.',
+    outcomeTitle: 'What the model shows',
+    outcomes: {
+      complete:
+        'Over time the zinc block slowly corrodes away in place of the steel, while the copper fitting sits unchanged. The rust already at the waterline is still rust — protection stops new attack, it does not undo damage. One day the worn block will need checking and replacing.',
+      'right-move-wrong-reason':
+        'Right move, wrong reason. The zinc block does protect the steel, but not by being tougher: zinc is more reactive than steel, so in the shared seawater the zinc corrodes first. Choose that reason and check again.',
+      'paint-over-rust':
+        'The model shows rust spreading under the painted film, fastest where the film is damaged. Painting over existing rust does not remove it, and the copper fitting is still joined to the steel in the same seawater. The steel keeps paying for the pair.',
+      'copper-plate':
+        'The model shows the steel rusting faster beside the new copper. Copper is the nobler metal of the pair, so bolted to steel in seawater it makes the steel the part that corrodes. You have bolted on a second attacker.',
+    },
+    retryHint: 'Change your choices and check again — the town only changes when the plan and its reason both fit the model.',
+    townChange: 'Back in town, the shipyard now shows its zinc block on the hull. The patch of rust at the waterline is still there: protection, not magic.',
+    diagramLabel: 'Model diagram: a steel hull and a copper fitting sharing the same seawater.',
+    diagram: {
+      steelHull: 'Steel hull',
+      copperFitting: 'Copper propeller fitting',
+      seawater: 'Seawater',
+      existingRust: 'Rust already there',
+      existingRustStays: 'Rust already there — still rust',
+      rustUnderFilm: 'Rust spreading under the film',
+      rustFaster: 'Rust spreading faster beside the copper',
+      zincBlock: 'Zinc block, wasting away in place of the steel',
+      paintFilm: 'Paint film over the rust',
+      copperPlate: 'New copper plate',
+    },
+    labTitle: 'Test the idea in the lab (optional)',
+    labBefore:
+      'The challenge is open now, with or without the lab. For evidence first, the galvanic lab pairs zinc, steel and copper in the same liquid and reads their voltages.',
+    labAfter: 'You have completed the galvanic lab. This challenge is extra practice either way — it does not change your lab result.',
+    labLink: 'Open the Fruit Juice Objective lab',
   },
   diorama: {
     region: 'The town diorama. Drag to look around, scroll to zoom. Every place is also a button below.',

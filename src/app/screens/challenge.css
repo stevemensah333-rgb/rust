@@ -1,0 +1,69 @@
+/* The town challenge screen: plain page furniture (coast-card & friends come
+   from page.css via PageLayout); only the mentor card, model note and the
+   modelled diagram need local rules. */
+
+.challenge-model-note {
+  padding: 0.7rem 0.9rem;
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-weight: 600;
+}
+
+.challenge-ama {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+
+.challenge-ama-bust {
+  flex: none;
+  display: block;
+  line-height: 0;
+  background: var(--spray);
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.challenge-ama-body p {
+  margin: 0 0 0.5rem;
+}
+
+.challenge-plan fieldset {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.challenge-plan legend {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.challenge-diagram {
+  margin: 1rem 0 0;
+  text-align: center;
+}
+
+.challenge-diagram svg {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+.challenge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 1.1rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.challenge-screen {
+  padding: 1rem;
+}

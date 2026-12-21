@@ -34,18 +34,21 @@ export const dialogue: DialogueScene[] = [
 
 /**
  * Engineer Ama's one line over the town, chosen by progress (src/town/townState.ts mentorLine): the line
- * for the first unsolved playable place, in the town's order, or allSolved. Each line may assume the
- * places before it are solved. Story copy agreed in the town redesign direction (16 December 2026).
+ * for the first unsolved playable place, in the town's order, or allSolved. The shipyardProtected moment
+ * replaces the shipyard line once the optional town challenge there is complete (the mission may still
+ * be unsolved). Each line may assume the places before it are solved. Story copy agreed in the town
+ * redesign direction (16 December 2026).
  */
 export const townMentor: {
   characterId: string
-  lines: Record<TownStructureId | 'allSolved', string>
-  expressions: Record<TownStructureId | 'allSolved', Expression>
+  lines: Record<TownStructureId | 'allSolved' | 'shipyardProtected', string>
+  expressions: Record<TownStructureId | 'allSolved' | 'shipyardProtected', Expression>
 } = {
   characterId: 'mentor',
-  expressions: { shipyard: 'thinking', bridge: 'happy', pipeline: 'happy', pier: 'happy', market: 'happy', allSolved: 'happy' },
+  expressions: { shipyard: 'thinking', shipyardProtected: 'happy', bridge: 'happy', pipeline: 'happy', pier: 'happy', market: 'happy', allSolved: 'happy' },
   lines: {
     shipyard: "The shipyard's boat is rusting through. Start there.",
+    shipyardProtected: "The zinc block is wasting so the steel doesn't have to. The rust already there stays rust — protection stops new damage.",
     bridge: 'The boat is safe. The bridge is next, when its mission is ready.',
     pipeline: 'The boat and the bridge are safe. The pipeline is next, when its mission is ready.',
     pier: 'The pier is next. Its railings are rusting in the salt spray.',

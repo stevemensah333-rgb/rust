@@ -3,7 +3,7 @@
 // it. Only the hull (sides, bow and deck) is bare steel, so only the hull rusts; the crane is
 // painted and the slipway is concrete. Local origin is the shipyard's tile;
 // the basin shore is at local y 1.5. All sizes are Game values.
-import { type StructureArtProps, type StructureShape, type V3, PAINT, PALE, SAND, box, boxOutline, facePoints, iso, maskFor, poly } from './geometry'
+import { type StructureArtProps, type StructureShape, type V3, PAINT, PALE, SAND, ZINC, box, boxOutline, facePoints, iso, maskFor, poly } from './geometry'
 import { PlainBox, SteelFace, SteelPoly, WARN_LEVEL, WarningSign } from './parts'
 
 const MASK = maskFor(0)
@@ -37,6 +37,17 @@ const CRADLES = [-0.15, 1.05].map((y) => {
   return box(HX0 + 0.05, y, z, HX1 - HX0 - 0.1, 0.18, HZ - z)
 })
 const WHEELHOUSE = box(HX0 + 0.08, HY1 - 0.5, HZ + HH, 0.34, 0.3, 16)
+// The town challenge's zinc block: bolted low on the hull's right face, near
+// the waterline. Drawn only when the challenge is recorded complete; the
+// hull's rust (level) is untouched, so the warning sign still shows.
+const ANODE = box(HX1 - 0.01, 0.45, HZ + 1, 0.06, 0.5, 12)
+const ANODE_BOLT_YZ: readonly (readonly [number, number])[] = [
+  [0.55, HZ + 3.5],
+  [0.85, HZ + 3.5],
+  [0.55, HZ + 10.5],
+  [0.85, HZ + 10.5],
+]
+const ANODE_BOLTS = ANODE_BOLT_YZ.map(([y, z]) => iso([HX1 + 0.055, y, z]))
 const WINDOW = poly([HX0 + 0.13, HY1 - 0.2, HZ + HH + 12], [HX0 + 0.37, HY1 - 0.2, HZ + HH + 12], [HX0 + 0.37, HY1 - 0.2, HZ + HH + 6], [HX0 + 0.13, HY1 - 0.2, HZ + HH + 6])
 
 // The gantry crane, on the yard to the left: two legs and a jib over the hull.
@@ -51,7 +62,7 @@ const HOOK_BOTTOM = iso([0.45, 0.3, HZ + HH + 26])
 /** A leaning warning sign on the yard beside the slip, while the hull is unfixed. */
 const WARN: V3 = [1.25, 0.55, 0]
 
-export function Shipyard({ level }: StructureArtProps) {
+export function Shipyard({ level, protected: isProtected }: StructureArtProps) {
   return (
     <g className="town-structure">
       <PlainBox b={LEG_BACK} tones={PAINT} />
@@ -71,6 +82,14 @@ export function Shipyard({ level }: StructureArtProps) {
         <SteelFace face={HULL.right} tone="right" level={level} mask={MASK} offset={60} />
         <SteelPoly points={BOW_SIDE} tone="right" level={level} mask={MASK} offset={30} />
         <SteelPoly points={DECK} tone="top" level={level} mask={MASK} offset={120} />
+        {isProtected && (
+          <g data-part="anode">
+            <PlainBox b={ANODE} tones={ZINC} />
+            {ANODE_BOLTS.map(([cx, cy], i) => (
+              <circle key={i} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={2.2} fill="var(--ink)" />
+            ))}
+          </g>
+        )}
         <PlainBox b={WHEELHOUSE} tones={PALE} />
         <polygon points={WINDOW} fill="var(--ink)" opacity={0.6} />
       </g>

@@ -10,6 +10,7 @@ import { strings } from '../../content/strings'
 import type { StructureView } from '../../town/townState'
 import type { ViewportKind } from '../../town/viewport'
 import { ART } from '../../ui/town/StructureHotspot'
+import { TownLabLog } from './TownLabLog'
 import { outlineBounds } from '../../ui/town/structures/geometry'
 
 /** Game value: room round the drawing inside its card, in px. */
@@ -69,7 +70,7 @@ function Card({ view, onComingSoon }: { view: StructureView; onComingSoon: (v: S
     <>
       <svg viewBox={viewBox} aria-hidden="true" focusable="false">
         <g ref={art}>
-          <Art level={view.level} />
+          <Art level={view.level} protected={view.challengeCompleted} />
         </g>
       </svg>
       {/* The label says "Shipyard. Not started"; the space keeps the visible words apart to match it. */}
@@ -96,10 +97,12 @@ function Card({ view, onComingSoon }: { view: StructureView; onComingSoon: (v: S
 export function PhoneTown({
   views,
   kind,
+  labsCompleted,
   onComingSoon,
 }: {
   views: StructureView[]
   kind: Exclude<ViewportKind, 'full'>
+  labsCompleted: ReadonlySet<string>
   onComingSoon: (v: StructureView) => void
 }): JSX.Element {
   return (
@@ -113,6 +116,12 @@ export function PhoneTown({
           <Card key={v.structure.id} view={v} onComingSoon={onComingSoon} />
         ))}
       </ul>
+      <TownLabLog
+        views={views}
+        labsCompleted={labsCompleted}
+        className="town-lablog town-lablog-visible"
+        headingId="town-lablog-phone"
+      />
     </>
   )
 }

@@ -672,3 +672,49 @@ a.town-orientation-start:visited {
     display: none;
   }
 }
+
+.town-mentor-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.town-mentor-action {
+  pointer-events: auto;
+  padding: 0.3rem 0.7rem;
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.94);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 0 rgb(16 42 60 / 0.2);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The phone lab log is plainly visible under the cards (no scene to reveal over). */
+.town-lablog-visible {
+  margin-top: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 0 rgb(16 42 60 / 0.2);
+}
+
+.town-lablog-visible h2 {
+  margin: 0 0 0.4rem;
+  font-size: var(--step-0);
+}
+
+.town-lablog-visible ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.town-lablog-visible a {
+  color: var(--ink);
+}
