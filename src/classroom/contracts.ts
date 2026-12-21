@@ -35,7 +35,16 @@ export interface ResultPrediction {
   answer?: MetalId
 }
 
-export interface MissionResult {
+export interface MissionQuizEvidence {
+  /** True when every explain/quiz question for the mission has been answered correctly. */
+  quizCompleted?: boolean
+  /** Present only with quizCompleted: true when every quiz question was right first try. */
+  quizFirstTryAll?: boolean
+  /** Quiz question ids missed on the first try; omitted when none were missed or not recorded. */
+  quizFirstTryMisses?: string[]
+}
+
+export interface MissionResult extends MissionQuizEvidence {
   missionId: string
   status: MissionProgress['status']
   stars: MissionProgress['stars']
@@ -289,10 +298,20 @@ export function isResultData(value: unknown): value is ResultData {
   for (const candidate of value.missions) {
     if (!isObject(candidate)) return false
     const mission = missions.find((item) => item.id === candidate.missionId)
-    const candidateKeys = Object.keys(candidate).sort().join(',')
+    const candidateKeys = Object.keys(candidate)
+    const allowedMissionKeys = new Set([
+      'missionId',
+      'predictions',
+      'quizCompleted',
+      'quizFirstTryAll',
+      'quizFirstTryMisses',
+      'stars',
+      'status',
+    ])
     if (
       !mission ||
-      candidateKeys !== 'missionId,predictions,stars,status' ||
+      !candidateKeys.every((key) => allowedMissionKeys.has(key)) ||
+      !('missionId' in candidate && 'predictions' in candidate && 'stars' in candidate && 'status' in candidate) ||
       seenMissions.has(mission.id) ||
       !['not-started', 'in-progress', 'solved'].includes(candidate.status as string) ||
       !Number.isInteger(candidate.stars) ||
@@ -303,6 +322,22 @@ export function isResultData(value: unknown): value is ResultData {
     ) {
       return false
     }
+    if (candidate.quizCompleted !== undefined && typeof candidate.quizCompleted !== 'boolean') return false
+    if (candidate.quizFirstTryAll !== undefined && (typeof candidate.quizFirstTryAll !== 'boolean' || candidate.quizCompleted !== true)) return false
+    if (candidate.quizCompleted === true && typeof candidate.quizFirstTryAll !== 'boolean') return false
+    if (candidate.quizFirstTryMisses !== undefined) {
+      const allowedQuizIds = new Set(mission.explainQuestionIds)
+      if (
+        !Array.isArray(candidate.quizFirstTryMisses) ||
+        candidate.quizFirstTryMisses.length > mission.explainQuestionIds.length ||
+        !candidate.quizFirstTryMisses.every((id) => isString(id) && allowedQuizIds.has(id)) ||
+        new Set(candidate.quizFirstTryMisses).size !== candidate.quizFirstTryMisses.length ||
+        (candidate.quizFirstTryAll === true && candidate.quizFirstTryMisses.length > 0)
+      ) {
+        return false
+      }
+    }
+    if (candidate.quizFirstTryAll === false && !(Array.isArray(candidate.quizFirstTryMisses) && candidate.quizFirstTryMisses.length > 0)) return false
     if (new Set(candidate.predictions.map((prediction) => (prediction as ResultPrediction).questionId)).size !== candidate.predictions.length) return false
     seenMissions.add(mission.id)
   }
@@ -340,6 +375,8 @@ export function resultDataFromProgress(args: {
   progress: readonly MissionProgress[]
   /** Optional experiment records, already shaped by the caller (see service). */
   experiments?: readonly ExperimentResult[]
+  /** Optional mission quiz evidence by mission id, derived by the caller from saved checkpoints. */
+  quizByMission?: Readonly<Record<string, MissionQuizEvidence>>
 }): ResultData {
   const byMission = new Map(args.progress.map((record) => [record.missionId, record]))
   return {
@@ -349,6 +386,7 @@ export function resultDataFromProgress(args: {
     exportedAt: args.exportedAt,
     missions: args.missionIds.map((missionId) => {
       const record = byMission.get(missionId)
+      const quiz = args.quizByMission?.[missionId]
       return {
         missionId,
         status: record?.status ?? 'not-started',
@@ -358,6 +396,11 @@ export function resultDataFromProgress(args: {
           correct: p.correct,
           ...(p.answer ? { answer: p.answer } : {}),
         })),
+        ...(quiz?.quizCompleted !== undefined ? { quizCompleted: quiz.quizCompleted } : {}),
+        ...(quiz?.quizFirstTryAll !== undefined ? { quizFirstTryAll: quiz.quizFirstTryAll } : {}),
+        ...(quiz?.quizFirstTryMisses && quiz.quizFirstTryMisses.length > 0
+          ? { quizFirstTryMisses: [...quiz.quizFirstTryMisses] }
+          : {}),
       }
     }),
     ...(args.experiments && args.experiments.length > 0 ? { experiments: args.experiments.map((e) => ({ ...e })) } : {}),

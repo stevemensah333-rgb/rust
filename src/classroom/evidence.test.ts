@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { experimentEvidenceSummaries } from './evidence'
+import { experimentEvidenceSummaries, missionQuizPatterns, missionQuizSummaries } from './evidence'
 import type { ResultData } from './contracts'
 
 function submission(nickname: string, experiments: ResultData['experiments']): ResultData {
@@ -134,5 +134,34 @@ describe('experimentEvidenceSummaries', () => {
     ])
     expect(summaries[0]!.prediction).toEqual({ correct: 0, incorrect: 0, ungraded: 1, notRecorded: 0 })
     expect(summaries[0]!.predictionChoices).toEqual([{ choiceId: 'sample', count: 1, correctFirstTry: 0 }])
+  })
+})
+
+describe('mission quiz evidence', () => {
+  function withQuiz(nickname: string, quiz: ResultData['missions'][number] extends infer _T ? Partial<ResultData['missions'][number]> : never): ResultData {
+    const base = submission(nickname, undefined)
+    return { ...base, missions: [{ ...base.missions[0]!, ...quiz }] }
+  }
+
+  it('summarises completed quizzes and counts first-try misses by question', () => {
+    const submissions = [
+      withQuiz('Ama', { quizCompleted: true, quizFirstTryAll: false, quizFirstTryMisses: ['shipyard-why-steel'] }),
+      withQuiz('Kofi', { quizCompleted: true, quizFirstTryAll: true }),
+      withQuiz('Esi', {}),
+    ]
+    expect(missionQuizSummaries(submissions)).toEqual([
+      { missionId: 'shipyard', submitted: 3, completed: 2, firstTryAll: 1, hadMiss: 1, notRecorded: 0 },
+    ])
+    expect(missionQuizPatterns(submissions)).toEqual([
+      { missionId: 'shipyard', questionId: 'shipyard-why-steel', count: 1 },
+    ])
+  })
+
+  it('returns empty patterns for legacy results without quiz fields', () => {
+    const submissions = [submission('Ama', undefined)]
+    expect(missionQuizPatterns(submissions)).toEqual([])
+    expect(missionQuizSummaries(submissions)).toEqual([
+      { missionId: 'shipyard', submitted: 1, completed: 0, firstTryAll: 0, hadMiss: 0, notRecorded: 0 },
+    ])
   })
 })

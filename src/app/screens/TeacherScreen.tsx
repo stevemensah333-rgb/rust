@@ -21,7 +21,7 @@ import {
   type ExperimentResult,
   type ResultData,
 } from '../../classroom/contracts'
-import { experimentEvidenceSummaries } from '../../classroom/evidence'
+import { experimentEvidenceSummaries, missionQuizPatterns, missionQuizSummaries } from '../../classroom/evidence'
 import { experimentHref } from '../router'
 import { createLocalClassId, importClassPack, importResultData } from '../../classroom/service'
 import { isTeacherUnlocked, lockTeacher, markTeacherUnlocked, saveTeacherPin, teacherPinIsSet, validTeacherPin, verifyTeacherPin } from '../../classroom/pin'
@@ -191,6 +191,8 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
   )
   const submissions = useMemo(() => latestSubmissions(classResults, selectedClassId), [classResults, selectedClassId])
   const patterns = useMemo(() => predictionPatterns(submissions), [submissions])
+  const quizPatterns = useMemo(() => missionQuizPatterns(submissions), [submissions])
+  const quizSummaries = useMemo(() => missionQuizSummaries(submissions), [submissions])
   const experimentRows = useMemo(() => {
     const rows: { key: string; nickname: string; experimentTitle: string; completed: boolean; attempts: number; reflection?: string; firstTryAll?: boolean; predictionText: string; misses: number }[] = []
     for (const submission of submissions) {
@@ -591,6 +593,24 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                     })}
                   </ul>
                 ) : <p>{t.noPatterns}</p>}
+                <h3>{t.quizPatternsTitle}</h3>
+                <p>{t.quizPatternsIntro}</p>
+                {quizSummaries.some((summary) => summary.completed > 0) ? (
+                  <ul className="coast-list">
+                    {quizSummaries.filter((summary) => summary.completed > 0).map((summary) => (
+                      <li key={summary.missionId}>
+                        <strong>{missions.find((m) => m.id === summary.missionId)?.title ?? summary.missionId}</strong> — {t.quizSummary(summary.completed, summary.firstTryAll, summary.hadMiss)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p>{t.noCompletedQuizzes}</p>}
+                {quizPatterns.length > 0 ? (
+                  <ul className="coast-list">
+                    {quizPatterns.map((pattern) => (
+                      <li key={`${pattern.missionId}:${pattern.questionId}`}>{t.quizPattern(quiz.find((q) => q.id === pattern.questionId)?.prompt ?? pattern.questionId, pattern.count)}</li>
+                    ))}
+                  </ul>
+                ) : <p>{t.noQuizPatterns}</p>}
                 {classResults.some((record) => isResultData(record.payload) && record.payload.missions.some((m) => m.predictions.some((p) => !p.correct && !p.answer))) && <p className="coast-help">{t.oldResultNote}</p>}
               </section>
             )}

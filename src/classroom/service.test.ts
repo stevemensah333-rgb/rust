@@ -224,3 +224,57 @@ describe('teacher result import', () => {
     expect(await db.results.count()).toBe(1)
   })
 })
+
+describe('mission quiz result output', () => {
+  it('exports first-try mission quiz misses from current and legacy v1 checkpoints', async () => {
+    const [{ missionReducer, initialState }, { missions }, { toCheckpoint }] = await Promise.all([
+      import('../mission/flow'),
+      import('../content/missions'),
+      import('../mission/progress'),
+    ])
+    const mission = missions.find((m) => m.id === 'shipyard')!
+    let state = initialState(mission, true)
+    state = missionReducer(state, { type: 'next' }, mission)
+    state = missionReducer(state, { type: 'setPair', pair: ['Fe', 'Cu'] }, mission)
+    state = missionReducer(state, { type: 'next' }, mission)
+    state = missionReducer(state, { type: 'predict', metal: 'Fe' }, mission)
+    state = missionReducer(state, { type: 'next' }, mission)
+    state = missionReducer(state, { type: 'next' }, mission)
+    expect(state.step).toBe('observe')
+    state = missionReducer(state, { type: 'next' }, mission)
+    expect(state.step).toBe('explain')
+    state = missionReducer(state, { type: 'answer', choiceId: 'strong' }, mission)
+    state = missionReducer(state, { type: 'answer', choiceId: 'active' }, mission)
+    state = missionReducer(state, { type: 'answer', choiceId: 'wire' }, mission)
+    expect(state).toMatchObject({ step: 'fix', explainDone: true, explainFirstTry: [false, true] })
+
+    await putRecord('classes', classRecord)
+    const cases = [
+      { nickname: 'Ama', checkpoint: toCheckpoint(state) },
+      // Legacy v1 checkpoints carry no question-id list; the shipyard ids are frozen in progress.ts.
+      { nickname: 'Kofi', checkpoint: { version: 1, state: { ...state, step: 'fix' } } },
+    ]
+    for (const { nickname, checkpoint } of cases) {
+      const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname, copyExploreProgress: false })
+      await putRecord('progress', {
+        id: `${profile.id}:shipyard`,
+        profileId: profile.id,
+        missionId: 'shipyard',
+        status: 'in-progress' as const,
+        stars: 0 as const,
+        checkpoint,
+        predictions: state.predictions,
+        updatedAt: 5,
+      })
+      const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 120))
+      expect(parsed.ok).toBe(true)
+      const missionResult = parsed.ok ? parsed.value.missions[0] : undefined
+      expect(missionResult).toMatchObject({
+        quizCompleted: true,
+        quizFirstTryAll: false,
+        quizFirstTryMisses: ['shipyard-why-steel'],
+        predictions: [{ questionId: 'shipyard-anode', correct: true, answer: 'Fe' }],
+      })
+    }
+  })
+})

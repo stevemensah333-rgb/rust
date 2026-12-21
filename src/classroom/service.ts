@@ -8,8 +8,11 @@ import {
   isResultData,
   resultDataFromProgress,
   type ClassPackData,
+  type MissionQuizEvidence,
   type ResultData,
 } from './contracts'
+import { missions } from '../content/missions'
+import { fromCheckpoint } from '../mission/progress'
 
 export type ClassPackImportResult = 'added' | 'alreadyPresent' | 'conflict'
 export type ResultImportResult = 'added' | 'duplicate' | 'unknownClass' | 'nicknameMismatch' | 'unassignedMission'
@@ -136,6 +139,23 @@ async function experimentResultsForProfile(profileId: string, database: RustCoas
   return results
 }
 
+function missionQuizEvidence(progress: readonly MissionProgress[]): Record<string, MissionQuizEvidence> {
+  const out: Record<string, MissionQuizEvidence> = {}
+  for (const record of progress) {
+    const mission = missions.find((m) => m.id === record.missionId)
+    if (!mission || mission.explainQuestionIds.length === 0) continue
+    const state = fromCheckpoint(record.checkpoint, mission)
+    if (!state) continue
+    const misses = mission.explainQuestionIds.filter((_id, i) => state.explainFirstTry[i] === false)
+    const evidence: MissionQuizEvidence = {
+      ...(state.explainDone ? { quizCompleted: true, quizFirstTryAll: misses.length === 0 } : {}),
+      ...(misses.length > 0 ? { quizFirstTryMisses: misses } : {}),
+    }
+    if (Object.keys(evidence).length > 0) out[mission.id] = evidence
+  }
+  return out
+}
+
 export async function buildStudentResultText(profileId: string, database: RustCoastDb = db, now = Date.now()): Promise<string> {
   const profile = await database.profiles.get(profileId)
   if (!profile?.classId) throw new Error('studentProfileMissing')
@@ -150,6 +170,7 @@ export async function buildStudentResultText(profileId: string, database: RustCo
     exportedAt: now,
     missionIds: classroom.missionIds,
     progress,
+    quizByMission: missionQuizEvidence(progress),
     experiments: await experimentResultsForProfile(profileId, database),
   })
   return createResultText(data)
