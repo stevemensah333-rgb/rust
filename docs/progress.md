@@ -1245,4 +1245,4 @@ and damaged states were already surfaced and remain. The sample dashboard
 stays clearly labelled sample data. No database, login, email or remote
 sync was added — the dashboard still shows imported files only. Gates:
 typecheck clean; **854 unit tests**; build within budgets (dist 3648.9 KB,
-dist-single 1832.5 KB, first-screen 236.8 KB gz).
+dist-single 1832.5 KB, first-screen 236.8 KB gz). CI run 50715330693 passes.
