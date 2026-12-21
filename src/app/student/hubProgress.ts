@@ -1,10 +1,12 @@
 // Pure derivations for the student hub: lab availability and notebook
 // evidence from real saved progress. No React, no DOM — unit-tested with
-// fixture records. Unbuilt experiments are always 'upcoming', never links.
+// fixture records. Every catalogue lab is openable in the lab frame today
+// (basic or complete), so no row is ever described as merely upcoming:
+// mission benches gate only their own button, never the lab link.
 import type { Experiment } from '../../content/experiments'
 import type { MissionProgress } from '../../data/schema'
 
-export type LabStatus = 'start' | 'resume' | 'review' | 'upcoming' | 'assigned-only'
+export type LabStatus = 'start' | 'resume' | 'review' | 'assigned-only' | 'lab-ready' | 'lab-basic'
 
 /** The mission behind an experiment's bench, parsed from its href (`#/mission/shipyard` → `shipyard`). */
 export function experimentMissionId(exp: Experiment): string | null {
@@ -16,8 +18,10 @@ export function experimentMissionId(exp: Experiment): string | null {
 /**
  * Availability for one catalogue row.
  * - `assignedMissionIds` null means the free Explore profile (no teacher gate);
- *   a set means a class profile, where only assigned benches open.
- * - No bench behind the experiment → 'upcoming', whatever any record says.
+ *   a set means a class profile, where only assigned mission benches open.
+ * - No mission bench behind the experiment → its lab availability straight
+ *   from the catalogue status: a complete lab ('lab-ready') or a completable
+ *   basic lab ('lab-basic'). The lab link shows either way.
  */
 export function labStatus(
   exp: Experiment,
@@ -25,7 +29,7 @@ export function labStatus(
   assignedMissionIds: ReadonlySet<string> | null,
 ): LabStatus {
   const missionId = experimentMissionId(exp)
-  if (missionId === null) return 'upcoming'
+  if (missionId === null) return exp.status === 'lab-ready' ? 'lab-ready' : 'lab-basic'
   if (assignedMissionIds !== null && !assignedMissionIds.has(missionId)) return 'assigned-only'
   if (record?.status === 'solved') return 'review'
   if (record?.status === 'in-progress') return 'resume'

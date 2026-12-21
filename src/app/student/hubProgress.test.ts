@@ -17,15 +17,16 @@ const record = (over: Partial<MissionProgress> = {}): MissionProgress => ({
 })
 
 const built = experiments.find((e) => e.number === 3)!
-const unbuilt = experiments.find((e) => e.number === 1)!
+const completeLab = experiments.find((e) => e.number === 1)!
+const basicLab = experiments.find((e) => e.number === 2)!
 
 describe('experimentMissionId', () => {
   it('parses the bench mission from the href', () => {
     expect(experimentMissionId(built)).toBe('shipyard')
   })
 
-  it('is null when the experiment has no running bench', () => {
-    expect(experimentMissionId(unbuilt)).toBeNull()
+  it('is null when the experiment has no mission bench (its lab still runs)', () => {
+    expect(experimentMissionId(completeLab)).toBeNull()
   })
 
   it('is null for a malformed href', () => {
@@ -35,9 +36,11 @@ describe('experimentMissionId', () => {
 })
 
 describe('labStatus', () => {
-  it('is upcoming for unbuilt experiments even with a record', () => {
-    expect(labStatus(unbuilt, record(), null)).toBe('upcoming')
-    expect(labStatus(unbuilt, undefined, new Set(['shipyard']))).toBe('upcoming')
+  it('labs without a mission bench report their own verified availability, never upcoming', () => {
+    expect(labStatus(completeLab, record(), null)).toBe('lab-ready')
+    expect(labStatus(completeLab, undefined, new Set(['shipyard']))).toBe('lab-ready')
+    expect(labStatus(basicLab, undefined, null)).toBe('lab-basic')
+    expect(labStatus(basicLab, record(), new Set())).toBe('lab-basic')
   })
 
   it('starts, resumes and reviews the built bench from real progress', () => {

@@ -3,14 +3,18 @@
 // opens in the shared experiment lab (src/ui/labframe) over its pure domain
 // session; `status` describes the specialist bench behind the entry:
 // `bench-ready` additionally links the matching mission bench that exists
-// today. A lab entry is never presented as that specialist bench.
+// today, and a specialist bench in the lab frame is never presented as that
+// mission bench. `status` records verified availability only: a ready word
+// appears exactly when the investigation behind the entry is complete.
 
 /**
- * - `bench-ready`: the specialist mission bench behind this entry runs today.
- * - `in-design`: a core experiment whose specialist bench is next to be built.
+ * - `bench-ready`: a complete lab whose specialist mission bench also exists (Exp 3).
+ * - `lab-ready`: a complete lab with its specialist bench in the lab frame (Exp 1, Exp 4).
+ * - `in-design`: a completable basic lab in the frame; its specialist bench is still to build.
  * - `planned`: fully designed in the proposal, built after the core three.
+ * Ready words are earned: experiments.test pins the ready set to Exp 1/3/4.
  */
-export type ExperimentStatus = 'bench-ready' | 'in-design' | 'planned'
+export type ExperimentStatus = 'bench-ready' | 'lab-ready' | 'in-design' | 'planned'
 
 export interface Experiment {
   /** Official cKit experiment number (1–6). */
@@ -43,8 +47,8 @@ export const experiments: Experiment[] = [
     question: 'What conditions affect the corrosion of iron or steel?',
     townLink: 'Waterfront steel fittings · shipyard and bridge',
     benchSummary: 'Compare steel wool in water, salt water and two peroxide jars, then look again later.',
-    status: 'in-design',
-    statusLine: 'Lab bench ready · specialist bench in design',
+    status: 'lab-ready',
+    statusLine: 'Complete lab · specialist bench ready',
   },
   {
     number: 2,
@@ -53,8 +57,8 @@ export const experiments: Experiment[] = [
     question: 'Why do different metals react differently with copper ions?',
     townLink: 'The workshop · choosing one metal over another',
     benchSummary: 'Put six metals into blue copper sulfate and watch which ones change, and how fast.',
-    status: 'planned',
-    statusLine: 'Lab bench ready · specialist bench planned',
+    status: 'in-design',
+    statusLine: 'Basic lab ready · specialist bench planned',
   },
   {
     number: 3,
@@ -75,8 +79,8 @@ export const experiments: Experiment[] = [
     question: 'Why can a protective layer change how aluminium behaves, and why does the environment matter?',
     townLink: 'Market goods and workshop coatings',
     benchSummary: 'Test coated aluminium samples in six different environments and inspect the layer afterwards.',
-    status: 'in-design',
-    statusLine: 'Lab bench ready · specialist bench in design',
+    status: 'lab-ready',
+    statusLine: 'Complete lab · specialist bench ready',
   },
   {
     number: 5,
@@ -85,8 +89,8 @@ export const experiments: Experiment[] = [
     question: 'Can an electrochemical reaction reverse the dark tarnish on silver?',
     townLink: 'Market and household workshop · restoring tarnished silver',
     benchSummary: 'Bring tarnished silver into contact with aluminium in a warm electrolyte and compare with a control.',
-    status: 'planned',
-    statusLine: 'Lab bench ready · specialist bench planned',
+    status: 'in-design',
+    statusLine: 'Basic lab ready · specialist bench planned',
   },
   {
     number: 6,
@@ -95,7 +99,7 @@ export const experiments: Experiment[] = [
     question: 'How can an external electrical source deposit a metal coating onto another metal?',
     townLink: 'The plating workshop · coating a penny with zinc',
     benchSummary: 'Use power, a zinc electrode and two wires to coat a copper penny — and test what happens when the wires swap.',
-    status: 'planned',
-    statusLine: 'Lab bench ready · specialist bench planned',
+    status: 'in-design',
+    statusLine: 'Basic lab ready · specialist bench planned',
   },
 ]

@@ -17,16 +17,25 @@ describe('the six official experiments (V2 proposal §6)', () => {
     }
   })
 
-  it('only links where a bench exists today, and that mission is real', () => {
+  it('only links where a mission bench exists today, and that mission is real', () => {
     for (const e of experiments) {
       if (e.status === 'bench-ready') {
         expect(e.benchHref, `experiment ${e.number} bench href`).toBeTruthy()
         const missionId = e.benchHref!.replace('#/mission/', '')
         expect(missions.some((m) => m.id === missionId), `experiment ${e.number} bench mission`).toBe(true)
       } else {
-        // An unbuilt experiment must never look playable.
-        expect(e.benchHref, `experiment ${e.number} must not link anywhere`).toBeUndefined()
+        // Every other status means: no mission-bench button. (The lab itself
+        // opens from the catalogue for all six; see experimentDefs.test.)
+        expect(e.benchHref, `experiment ${e.number} must not link a mission bench`).toBeUndefined()
       }
     }
+  })
+
+  it('ready words are earned: exactly the three core labs claim completeness', () => {
+    const ready = experiments
+      .filter((e) => e.status === 'bench-ready' || e.status === 'lab-ready')
+      .map((e) => e.id)
+    expect(ready).toEqual(['corrosion-exposure', 'fruit-juice-objective', 'poly-coat'])
+    for (const e of experiments) expect(e.statusLine.trim(), `experiment ${e.number} status line`).not.toBe('')
   })
 })
