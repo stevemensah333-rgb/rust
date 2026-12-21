@@ -440,7 +440,8 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     await expect(teacher.getByText(/first prediction: Hydrogen peroxide \+ salt water/)).toBeVisible()
     await expect(teacher.getByText(/prediction wrong first try/)).toBeVisible()
     await expect(teacher.getByText(/1 explanation item missed first try/)).toBeVisible()
-    await expect(teacher.getByText(/Gate evidence: strong acid bubbled vigorously/)).toBeVisible()
+    // The reflection text appears twice (per-learner lab row + evidence list); either proves it carried through.
+    await expect(teacher.getByText(/Gate evidence: strong acid bubbled vigorously/).first()).toBeVisible()
     await expectNoAxeViolations(teacher, 'Teacher core gate dashboard')
     testInfo.annotations.push({ type: 'dashboard', description: 'mission quiz + Exp1/3/4 evidence accurate after offline imports; duplicates rejected' })
   } finally {
