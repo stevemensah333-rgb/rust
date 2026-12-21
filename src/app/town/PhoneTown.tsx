@@ -119,7 +119,7 @@ export function PhoneTown({
       <TownLabLog
         views={views}
         labsCompleted={labsCompleted}
-        className="town-lablog town-lablog-visible"
+        className="town-lablog"
         headingId="town-lablog-phone"
       />
     </>

@@ -2,9 +2,10 @@
 // labs and the shipyard's optional town challenge, each marked from recorded
 // results only. This is a connection, not a gate: every lab and the challenge
 // stay open whether or not anything here is ticked, and mission places keep
-// their own Places list untouched. Rendered for keyboard and screen-reader
-// users on the full town (revealed on focus, like Places) and plainly on
-// phones, where the cards are the town's working surface.
+// their own Places list untouched. Like Places it is a screen-reader and
+// keyboard surface (revealed while focused) on every town layout, so the
+// phone cards keep their exact fit; the mentor card's action link is the
+// touch path to the challenge.
 import { experiments } from '../../content/experiments'
 import { strings } from '../../content/strings'
 import type { StructureView } from '../../town/townState'

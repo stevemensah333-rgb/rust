@@ -349,7 +349,7 @@ export function TownScreen() {
           <TownLabLog
             views={views}
             labsCompleted={extras.completedLabs}
-            className="town-places town-lablog"
+            className="town-lablog"
             headingId="town-lablog"
           />
         </>
