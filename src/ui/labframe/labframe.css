@@ -849,6 +849,81 @@ label.labframe-exp2-beaker {
   }
 }
 
+.labframe-exp2-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: center;
+}
+
+.labframe-exp2-chip {
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.05rem 0.45rem;
+  background: var(--paper);
+}
+
+.labframe-exp2-legend-title {
+  margin: 0.8rem 0 0.3rem;
+  font-weight: 700;
+}
+
+.labframe-exp2-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.labframe-exp2-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.labframe-exp2-swatch {
+  flex: none;
+  width: 24px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+.labframe-exp2-compare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.labframe-exp2-compare-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  min-width: 8.5rem;
+  padding: 0.45rem 0.6rem;
+  border: var(--outline) solid var(--line, #b9ac8e);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-size: 0.85rem;
+}
+
+.labframe-exp2-compare-item.is-reference {
+  border-style: dashed;
+}
+
+.labframe-exp2-compare-none {
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
 /* Exp1 corrosion-cell diagram: gentle electron-flow dash (motion only on request). */
 @media (prefers-reduced-motion: no-preference) {
   .labframe-corrosion-electron-path {

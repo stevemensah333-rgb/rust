@@ -4,7 +4,8 @@
 // never a chemistry outcome (the domain owns those).
 import { describe, expect, it } from 'vitest'
 import type { EvidenceCheckpoint, ExperimentSessionState, ObservationSummary } from '../../sim/experiment'
-import { recordedDisplacements, displacementTraits, DISPLACEMENT_METALS } from './displacementView'
+import { recordedDisplacements, displacementTraits, displacementTraitsFor, displacementChips, activityOrderFromDef, DISPLACEMENT_METALS } from './displacementView'
+import type { ExperimentDefinition } from '../../content/types'
 
 const summary = (channelId: string, value: string | null): ObservationSummary => ({
   channelId,
@@ -66,7 +67,7 @@ describe('recordedDisplacements attributes each recorded code to its specimen me
 })
 
 describe('displacementTraits draws only what the guide observation recorded', () => {
-  const CLEAN = { deposit: 'none', bubbles: false, blueFaded: false, cloudy: false }
+  const CLEAN = { deposit: 'none', bubbles: false, blueFaded: false, cloudy: false, film: 'none' }
 
   it('untested and lead-style codes draw a plain specimen in blue solution', () => {
     expect(displacementTraits(undefined)).toEqual(CLEAN)
@@ -75,14 +76,47 @@ describe('displacementTraits draws only what the guide observation recorded', ()
     expect(displacementTraits('some-unknown-code')).toEqual(CLEAN)
   })
 
-  it('magnesium draws bubbles over a reddish deposit; aluminium draws the faded blue', () => {
-    expect(displacementTraits('mg-rapid-deposit-bubbles')).toEqual({ deposit: 'reddish', bubbles: true, blueFaded: false, cloudy: false })
-    expect(displacementTraits('al-delayed-deposit-fade')).toEqual({ deposit: 'reddish', bubbles: false, blueFaded: true, cloudy: false })
+  it('magnesium draws bubbles over a copper deposit; aluminium draws the faded blue with its film breached', () => {
+    expect(displacementTraits('mg-rapid-deposit-bubbles')).toEqual({ deposit: 'copper', bubbles: true, blueFaded: false, cloudy: false, film: 'none' })
+    expect(displacementTraits('al-delayed-deposit-fade')).toEqual({ deposit: 'copper', bubbles: false, blueFaded: true, cloudy: false, film: 'breached' })
   })
 
-  it('zinc draws the dark deposit, iron the reddish one, tin only the cloudiness', () => {
-    expect(displacementTraits('zn-dark-red-deposit')).toEqual({ deposit: 'dark', bubbles: false, blueFaded: false, cloudy: false })
-    expect(displacementTraits('fe-red-copper-deposit')).toEqual({ deposit: 'reddish', bubbles: false, blueFaded: false, cloudy: false })
-    expect(displacementTraits('sn-slow-cloudy')).toEqual({ deposit: 'none', bubbles: false, blueFaded: false, cloudy: true })
+  it('zinc draws the dark copper deposit, iron the same patterned copper (never rust), tin only the cloudiness', () => {
+    expect(displacementTraits('zn-dark-red-deposit')).toEqual({ deposit: 'copperDark', bubbles: false, blueFaded: false, cloudy: false, film: 'none' })
+    expect(displacementTraits('fe-red-copper-deposit')).toEqual({ deposit: 'copper', bubbles: false, blueFaded: false, cloudy: false, film: 'none' })
+    expect(displacementTraits('sn-slow-cloudy')).toEqual({ deposit: 'none', bubbles: false, blueFaded: false, cloudy: true, film: 'none' })
+  })
+
+  it('aluminium carries its oxide film intact before any trial and breached after its recorded outcome', () => {
+    expect(displacementTraitsFor('Al', undefined).film).toBe('intact')
+    expect(displacementTraitsFor('Al', 'al-delayed-deposit-fade').film).toBe('breached')
+    expect(displacementTraitsFor('Mg', undefined).film).toBe('none')
+    expect(displacementTraitsFor('Pb', 'pb-little-change').film).toBe('none')
+  })
+})
+
+describe('displacementChips tags outcomes in words, derived from traits', () => {
+  it('maps each recorded outcome to its short tags', () => {
+    expect(displacementChips('mg-rapid-deposit-bubbles', displacementTraits('mg-rapid-deposit-bubbles'))).toEqual(['deposit', 'bubbles'])
+    expect(displacementChips('al-delayed-deposit-fade', displacementTraits('al-delayed-deposit-fade'))).toEqual(['deposit', 'fading'])
+    expect(displacementChips('zn-dark-red-deposit', displacementTraits('zn-dark-red-deposit'))).toEqual(['darkDeposit'])
+    expect(displacementChips('fe-red-copper-deposit', displacementTraits('fe-red-copper-deposit'))).toEqual(['deposit'])
+    expect(displacementChips('sn-slow-cloudy', displacementTraits('sn-slow-cloudy'))).toEqual(['cloudy'])
+    expect(displacementChips('pb-little-change', displacementTraits('pb-little-change'))).toEqual(['littleChange'])
+    expect(displacementChips(undefined, displacementTraits(undefined))).toEqual([])
+  })
+})
+
+describe('activityOrderFromDef reads the assessed sequence, never a hardcoded copy', () => {
+  const defWith = (correctOrder: string[]): ExperimentDefinition =>
+    ({ explanation: [{ id: 'displacement-order', kind: 'sequence', correctOrder }] }) as unknown as ExperimentDefinition
+
+  it('returns the sequence item’s correct order as metal ids', () => {
+    expect(activityOrderFromDef(defWith(['mg', 'al', 'zn', 'fe', 'sn', 'pb']))).toEqual(['Mg', 'Al', 'Zn', 'Fe', 'Sn', 'Pb'])
+  })
+
+  it('falls back to bench order when the item is missing or malformed', () => {
+    expect(activityOrderFromDef({ explanation: [] } as unknown as ExperimentDefinition)).toEqual([...DISPLACEMENT_METALS])
+    expect(activityOrderFromDef(defWith(['mg', 'al']))).toEqual([...DISPLACEMENT_METALS])
   })
 })
