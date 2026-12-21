@@ -539,20 +539,65 @@ function deriveCoatingBarrier(
   return reading(channel, 'metal-exposed', channelProvenance(channel))
 }
 
+/**
+ * Exp5 Quick Silver expectation. The apparatus is fixed by the guide setup
+ * (tarnished silver item, aluminium contact, warm virtual electrolyte); the
+ * learner chooses only the arrangement, and simulated minutes supply the
+ * virtual soak. With aluminium touching the silver in the electrolyte, the
+ * dark silver-compound tarnish is reduced at the surface and becomes less
+ * visible as the silver brightens. The guide's noncontact control (same
+ * electrolyte, no touching path) and a dry touching pair (no electrolyte
+ * path) both leave the tarnish in place. Qualitative only: no kinetics,
+ * temperature coefficient, timescale or finish measurement is modelled.
+ */
 function deriveTarnishReversal(
   def: ExperimentDefinition,
   apparatus: Record<string, ApparatusValue>,
   channel: ObservationChannelDef,
   values: SimulationValues,
+  simulatedMinutes = 0,
 ): Observation {
-  const r = readsOf(def, apparatus, channel)
-  const metal = r.metals[0] ?? null
-  if (r.connected !== true || metal === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
-  if (r.environment === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
-  if (!hasElectrolyte({ kind: r.environment, temperatureC: 25 }, values)) {
-    return unavailable(channel, 'no-electrolyte', sourcedProvenance([values.noElectrolyteIn]))
+  void values
+  const arrangement = readsOf(def, apparatus, channel).options[0] ?? null
+  if (arrangement === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  const provenance = channelProvenance(channel)
+  switch (arrangement) {
+    case 'contact':
+      return reading(channel, simulatedMinutes > 0 ? 'tarnish-lifts' : 'tarnish-stays', provenance)
+    case 'noncontact':
+    case 'dry':
+      return reading(channel, 'tarnish-stays', provenance)
+    default:
+      return unavailable(channel, 'invalid', provenance)
   }
-  return reading(channel, metal === 'Al' ? 'reversal-expected' : 'no-reversal-expected', channelProvenance(channel))
+}
+
+/** Exp5's silver appearance after the virtual soak, attributed per arrangement. */
+function deriveQuickSilverAppearance(
+  def: ExperimentDefinition,
+  apparatus: Record<string, ApparatusValue>,
+  channel: ObservationChannelDef,
+  values: SimulationValues,
+  simulatedMinutes = 0,
+): Observation {
+  void values
+  const arrangement = readsOf(def, apparatus, channel).options[0] ?? null
+  if (arrangement === null) return unavailable(channel, 'missing-apparatus', channelProvenance(channel))
+  const provenance = channelProvenance(channel)
+  switch (arrangement) {
+    case 'contact':
+      return reading(
+        channel,
+        simulatedMinutes > 0 ? 'quick-silver-lifted-bright' : 'quick-silver-not-applied',
+        provenance,
+      )
+    case 'noncontact':
+      return reading(channel, 'quick-silver-noncontact', provenance)
+    case 'dry':
+      return reading(channel, 'quick-silver-dry', provenance)
+    default:
+      return unavailable(channel, 'invalid', provenance)
+  }
 }
 
 /** Exp6 virtual powered-duration bands, in simulated minutes. These are app comparison checkpoints chosen for the bench — not guide times, rates or coating-thickness measurements. */
@@ -746,7 +791,9 @@ export function deriveChannel(
     case 'coating-barrier':
       return deriveCoatingBarrier(def, apparatus, channel, values)
     case 'tarnish-reversal-expectation':
-      return deriveTarnishReversal(def, apparatus, channel, values)
+      return deriveTarnishReversal(def, apparatus, channel, values, simulatedMinutes)
+    case 'quick-silver-appearance':
+      return deriveQuickSilverAppearance(def, apparatus, channel, values, simulatedMinutes)
     case 'plating-circuit':
       return derivePlatingCircuit(def, apparatus, channel, values, simulatedMinutes)
     case 'plating-appearance':

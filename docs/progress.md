@@ -1367,3 +1367,27 @@ through the shared render-quality decision as the flat 2D equivalent, so
 forced-2D/WebGL-unavailable rendering shows the identical outcome; e2e covers
 keyboard/tap lead placement, invalid feedback, patchy/broad coverage, forced-2D
 fallback and offline run + resume. Domain derivations were not touched.
+
+**Experiment 5 official implementation: Quick Silver tarnish-reversal lab.**
+Exp5 is now the sixth guide-verified lab (cKit teacher guide pp. 29–32) with a
+specialist bench, completing the catalogue: all six experiments are
+`lab-ready`. The virtual setup is fixed — tarnished silver item, aluminium
+contact, warm electrolyte frame — and the learner chooses the arrangement
+(contact; the guide's noncontact control; a clearly labelled dry validity
+pair) plus virtual soak checkpoints recorded in simulated minutes. Two
+qualitative domain channels derive whether the tarnish should lift and what
+the silver looks like after: contact brightens the silver and can darken the
+aluminium (tarnish compound reduced back to silver metal at the surface —
+never abrasion, never bulk-silver removal, no battery), while the noncontact
+and dry controls keep the tarnish for distinct reasons (broken electron path;
+no electrolyte path). Time and finish stay qualitative — longer soaks change
+no code, and no electrolyte recipe, quantity, temperature or smell prompt
+appears anywhere; the safety framing steers valuable/antique/mixed objects to
+professional assessment, not generic cleaning advice. Five explanation items
+cover the touching path, tarnish reduction, aluminium oxidation, control
+interpretation and responsible limits, with an optional atomic-level 2D
+diagram (electrons through touching metals, ions in the electrolyte). A typed
+teacher lesson plan, catalogue graduation, deterministic
+arrangement/control/soak domain tests, a teacher-result export test, a
+Chromium-scoped journey and cross-browser labframe visual tests are included.
+Educator review remains requested, not received (issue #38).

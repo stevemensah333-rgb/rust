@@ -4,13 +4,14 @@ import { lessonPlans } from './lessonPlans'
 import { missions } from './missions'
 import { quiz } from './quiz'
 
-const CORE = ['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'silver-pennies'] as const
+const CORE = ['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'quick-silver', 'silver-pennies'] as const
 
 const expectedTrace: Record<(typeof CORE)[number], string> = {
   'corrosion-exposure': 'pp. 3–8',
   'mr-copper-miss-sulfate': 'pp. 9–16',
   'fruit-juice-objective': 'pp. 17–22',
   'poly-coat': 'pp. 23–28',
+  'quick-silver': 'pp. 29–32',
   'silver-pennies': 'pp. 33–38',
 }
 
@@ -19,6 +20,7 @@ const expectedAssessmentWord: Record<(typeof CORE)[number], string> = {
   'mr-copper-miss-sulfate': 'eight',
   'fruit-juice-objective': 'eight',
   'poly-coat': 'ten',
+  'quick-silver': 'five',
   'silver-pennies': 'eight',
 }
 

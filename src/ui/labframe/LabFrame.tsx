@@ -37,6 +37,7 @@ import { SteelWoolBench } from './SteelWoolBench'
 import { DisplacementBench } from './DisplacementBench'
 import { PolyCoatBench } from './PolyCoatBench'
 import { SilverPenniesBench } from './SilverPenniesBench'
+import { QuickSilverBench } from './QuickSilverBench'
 import {
   QUALITY_SETTINGS,
   highPermitted,
@@ -379,7 +380,8 @@ function SetupPanel({ api }: { api: FrameApi }) {
             !(def.experimentId === 'corrosion-exposure' && v.id === 'medium') &&
             !(def.experimentId === 'mr-copper-miss-sulfate' && v.id === 'specimenMetal') &&
             !(def.experimentId === 'poly-coat' && (v.id === 'sample' || v.id === 'environment')) &&
-            !(def.experimentId === 'silver-pennies' && v.id === 'circuitMode'),
+            !(def.experimentId === 'silver-pennies' && v.id === 'circuitMode') &&
+            !(def.experimentId === 'quick-silver' && v.id === 'arrangement'),
         )
         .map((v) => {
         const applicable = v.requires === undefined || state.apparatus[v.requires.varId] === v.requires.equals
@@ -393,7 +395,7 @@ function SetupPanel({ api }: { api: FrameApi }) {
         )
       })}
       {/* Exp6 sets powered duration from bench presets instead of the generic steppers. */}
-      {def.experimentId !== 'silver-pennies' && <SimulatedTimeControls api={api} />}
+      {def.experimentId !== 'silver-pennies' && def.experimentId !== 'quick-silver' && <SimulatedTimeControls api={api} />}
       <p>
         <button type="button" className="labframe-primary" onClick={() => advance(api)}>
           {t.nextSetup}
@@ -990,6 +992,8 @@ function BenchStage({ api }: { api: FrameApi }) {
         <PolyCoatBench def={def} state={state} dispatch={api.dispatch} />
       ) : def.experimentId === 'silver-pennies' ? (
         <SilverPenniesBench def={def} state={state} dispatch={api.dispatch} presentation={presentation === '3d' ? 'interactive' : 'static'} />
+      ) : def.experimentId === 'quick-silver' ? (
+        <QuickSilverBench def={def} state={state} dispatch={api.dispatch} presentation={presentation === '3d' ? 'interactive' : 'static'} />
       ) : mapping ? (
         <GalvanicBench mapping={mapping} reading={reading} slotLabels={slotLabels} />
       ) : (

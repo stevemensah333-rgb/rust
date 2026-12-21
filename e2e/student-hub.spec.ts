@@ -39,9 +39,12 @@ test('the hub shows recent investigations, the six-lab catalogue and saved evide
   for (const title of TITLES) {
     await expect(page.locator('.hub-lab').getByRole('heading', { name: new RegExp(title) })).toBeVisible()
   }
-  await expect(page.getByText('Complete lab · specialist bench ready').first()).toBeVisible()
-  await expect(page.getByText('Basic lab ready · specialist bench planned').first()).toBeVisible()
-  // Every catalogue lab opens from the hub — complete ones and basic ones alike.
+  // All six catalogue labs are complete now: five carry the specialist-bench
+  // status line and Exp3 its galvanic-bench line; none is left "basic/planned".
+  await expect(page.getByText('Complete lab · specialist bench ready')).toHaveCount(5)
+  // Exp3 instead carries its shipyard bench action (asserted below via Continue).
+  await expect(page.getByText(/Basic lab ready/)).toHaveCount(0)
+  // Every catalogue lab opens from the hub.
   await expect(page.locator('a[href="#/experiment/corrosion-exposure"]')).toBeVisible()
   await expect(page.locator('a[href="#/experiment/poly-coat"]')).toBeVisible()
   await expect(page.locator('a[href="#/experiment/mr-copper-miss-sulfate"]')).toBeVisible()

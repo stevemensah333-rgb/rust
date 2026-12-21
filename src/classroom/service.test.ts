@@ -313,6 +313,57 @@ describe('experiment result output', () => {
     expect(exp?.predictionChoice).toBe('zinc-coating-on-penny')
     expect(exp?.firstTryMisses).toEqual(['silver-pennies-cathode'])
   })
+
+  it('carries a completed Exp5 session: contact prediction right, one first-try quiz miss recorded', async () => {
+    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
+      import('../sim/experiment'),
+      import('../content/experimentDefs'),
+      import('../data/experimentSessions'),
+    ])
+    const def = experimentDefFor('quick-silver')!
+    await putRecord('classes', classRecord)
+    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+
+    let state = initialExperimentState(def)
+    const act = (a: Parameters<typeof experimentReducer>[1]) => {
+      state = experimentReducer(state, a, def)
+    }
+    act({ type: 'setVariable', id: 'arrangement', value: 'contact' })
+    act({ type: 'setSimulatedMinutes', minutes: 10 })
+    act({ type: 'next' })
+    act({ type: 'predict', choiceId: 'tarnish-lifts' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    expect(state.phase).toBe('explain')
+    // The reduction item is missed first try ("bulk silver removed"), then corrected: the miss must travel.
+    for (const ans of [
+      ['path-complete'],
+      ['bulk-silver-removed'],
+      ['compound-reduced'],
+      ['aluminium-oxidised'],
+      ['control-shows-path-needed'],
+      ['professional-assessment'],
+    ]) {
+      act({ type: 'answerExplain', answer: ans })
+    }
+    expect(state.phase).toBe('complete')
+    act({ type: 'setReflection', text: 'The tarnish compound changed back to silver; the aluminium darkened instead of scrubbing.' })
+    await saveExperimentSession(profile.id, state, db)
+
+    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 104))
+    expect(parsed.ok).toBe(true)
+    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'quick-silver') : undefined
+    expect(exp).toMatchObject({
+      completed: true,
+      predictionGrade: 'correct',
+      explanationAttempts: 6,
+      explanationFirstTryAll: false,
+      reflection: 'The tarnish compound changed back to silver; the aluminium darkened instead of scrubbing.',
+    })
+    expect(exp?.predictionChoice).toBe('tarnish-lifts')
+    expect(exp?.firstTryMisses).toEqual(['quick-silver-reduction'])
+  })
 })
 
 describe('teacher result import', () => {
