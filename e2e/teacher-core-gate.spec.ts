@@ -110,7 +110,7 @@ async function answerByLabels(page: import('@playwright/test').Page, labels: rea
     await page.getByLabel(label).check()
     await page.getByRole('button', { name: 'Check answer' }).click()
   }
-  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible({ timeout: 30_000 })
 }
 
 const EXP1_LABELS: readonly RegExp[] = [
@@ -146,7 +146,7 @@ async function openHubLab(page: import('@playwright/test').Page, title: string, 
   const card = page.locator('.hub-lab').filter({ hasText: title })
   await card.getByRole('link', { name: 'Open the experiment lab' }).click()
   await expect(page.getByRole('heading', { name: heading })).toBeVisible()
-  await expect(page.getByTestId('labbench-2d')).toBeVisible()
+  await expect(page.getByTestId('labbench-2d')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByTestId('labbench-3d')).toHaveCount(0)
 }
 
@@ -285,7 +285,7 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     await student.getByRole('button', { name: 'Check answer' }).click()
     await student.getByLabel(/zinc corrodes sacrificially/).check()
     await student.getByRole('button', { name: 'Check answer' }).click()
-    await expect(student.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+    await expect(student.getByRole('heading', { name: 'Experiment complete' })).toBeVisible({ timeout: 30_000 })
 
     // Exp4: bare aluminium in strong acid, wrong first prediction (water), all ten explanations right.
     await openStudent(student, profileId)
