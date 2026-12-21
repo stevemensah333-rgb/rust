@@ -8,7 +8,14 @@
 // before a trial the item is simply tarnished (its starting condition), and
 // brightening plus aluminium darkening appear only when a contact trial
 // records them — as a surface compound reduced back to silver, captioned
-// every time as chemistry, not scrubbing or bulk-silver removal. No
+// every time as chemistry, not scrubbing or bulk-silver removal. The
+// brightening is deliberately limited: the same silver base fill always
+// shows; only the small dark tarnish-mask patches fade to faint traces and
+// a soft sheen streak appears (reflectance/texture cues, not a new item or
+// a measured finish), while the aluminium darkens as a distinct overlay.
+// The e− dots pulse only to mark a complete touching path in the chosen
+// arrangement — they never advance an outcome; only a recorded trial does.
+// No
 // electrolyte recipe, quantity, temperature value or smell prompt appears
 // anywhere. This flat 2D bench is the renderer-independent equivalent.
 
@@ -20,6 +27,7 @@ import { formatSimulatedMinutes, observationValueText } from './format'
 import {
   currentQuickCode,
   currentQuickTraits,
+  quickComparison,
   latestQuickByArrangement,
   quickDurationBand,
   quickFeedback,
@@ -72,13 +80,15 @@ interface SceneProps {
   arrangement: QuickArrangement | undefined
   tarnish: 'strong' | 'lifted'
   aluminium: 'bright' | 'darkened'
+  /** Text equivalent of the drawn state: chosen arrangement + recorded outcome wording. */
+  desc: string
 }
 
-function QuickScene({ arrangement, tarnish, aluminium }: SceneProps) {
+function QuickScene({ arrangement, tarnish, aluminium, desc }: SceneProps) {
   const uid = useId().replace(/:/g, '')
   const dry = arrangement === 'dry'
   const touching = arrangement === 'contact' || arrangement === 'dry'
-  const foilFill = aluminium === 'darkened' ? `url(#${uid}-foilDark)` : `url(#${uid}-foilBright)`
+  const foilDarkened = aluminium === 'darkened'
   // Foil polygon: touching the spoon bowl, or parked apart in the same bath.
   const foilPath = touching
     ? 'M 196 202 L 300 192 L 342 202 L 352 232 L 340 258 L 352 286 L 344 314 L 288 322 L 198 312 Z'
@@ -93,9 +103,10 @@ function QuickScene({ arrangement, tarnish, aluminium }: SceneProps) {
       aria-label={t.quickCaption}
       data-testid="quick-silver-scene-svg"
     >
+      <desc>{desc}</desc>
       <defs>
         <pattern id={`${uid}-tarnish`} width="13" height="13" patternUnits="userSpaceOnUse">
-          <rect width="13" height="13" fill="#454b50" opacity="0.72" />
+          <rect width="13" height="13" fill="#454b50" opacity="0.5" />
           <circle cx="3" cy="4" r="2.4" fill="#22262a" />
           <circle cx="9" cy="10" r="2" fill="#5d6468" />
           <circle cx="11" cy="3" r="1.5" fill="#2b2f33" />
@@ -110,8 +121,15 @@ function QuickScene({ arrangement, tarnish, aluminium }: SceneProps) {
           <line x1="2" y1="0" x2="2" y2="12" stroke="#9aa5ad" strokeWidth="2" />
           <line x1="7" y1="0" x2="7" y2="12" stroke="#4c565f" strokeWidth="1.6" />
         </pattern>
+        <linearGradient id={`${uid}-sheen`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+          <stop offset="55%" stopColor="#ffffff" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
         <clipPath id={`${uid}-spoon-clip`}>
           <ellipse cx="445" cy="256" rx="115" ry="70" />
+        </clipPath>
+        <clipPath id={`${uid}-handle-clip`}>
           <path d="M 540 238 L 722 266 L 728 298 L 548 274 Z" />
         </clipPath>
       </defs>
@@ -130,7 +148,9 @@ function QuickScene({ arrangement, tarnish, aluminium }: SceneProps) {
       ) : (
         <>
           <rect x="110" y="120" width="640" height="218" rx="16" fill="#f4f8fc" stroke="#7d8b98" strokeWidth="3" />
+          <rect x="110" y="120" width="640" height="16" rx="8" fill="#dbe4ec" stroke="#7d8b98" strokeWidth="2" />
           <rect x="124" y="168" width="612" height="156" rx="12" fill="#bfdbfe" opacity="0.5" />
+          <line x1="124" y1="168" x2="736" y2="168" stroke="#7dd3fc" strokeWidth="3" opacity="0.8" />
           <text x="430" y="150" textAnchor="middle" fontSize="15" fill="#334155">
             {t.quickElectrolyteLabel}
           </text>
@@ -139,48 +159,76 @@ function QuickScene({ arrangement, tarnish, aluminium }: SceneProps) {
 
       {/* Aluminium foil contact */}
       <g data-foil={arrangement ?? 'unset'}>
-        <path d={foilPath} fill={foilFill} stroke="#4b5563" strokeWidth="3" strokeLinejoin="round" />
+        <path d={foilPath} fill={`url(#${uid}-foilBright)`} stroke="#4b5563" strokeWidth="3" strokeLinejoin="round" />
+        <path
+          d={foilPath}
+          fill={`url(#${uid}-foilDark)`}
+          className={`labframe-quick-foil-dark${foilDarkened ? ' is-darkened' : ''}`}
+          data-foil-darkened={foilDarkened ? 'true' : 'false'}
+          pointerEvents="none"
+        />
         <text x={foilLabelX} y="352" textAnchor="middle" fontSize="15" fontWeight="700" fill="#1f2937">
           {t.quickAluminiumLabel}
         </text>
       </g>
 
-      {/* Path indicator between foil and spoon */}
-      {arrangement === 'contact' && (
-        <g>
-          <circle cx="322" cy="238" r="5" fill="#b91c1c" />
-          <circle cx="314" cy="256" r="5" fill="#b91c1c" />
-          <circle cx="322" cy="274" r="5" fill="#b91c1c" />
-          <text x="262" y="178" textAnchor="middle" fontSize="14" fontWeight="700" fill="#991b1b">e− path</text>
-        </g>
-      )}
-      {arrangement === 'noncontact' && (
-        <g>
-          <path d="M 238 262 L 322 262" stroke="#64748b" strokeWidth="3" strokeDasharray="7 7" />
-          <text x="280" y="250" textAnchor="middle" fontSize="20" fontWeight="700" fill="#64748b">×</text>
-        </g>
-      )}
-      {arrangement === 'dry' && (
-        <text x="336" y="220" textAnchor="middle" fontSize="20" fontWeight="700" fill="#64748b">×</text>
-      )}
-
-      {/* Silver item (spoon): tarnish texture over the same item in every state. */}
+      {/* Silver item (spoon): the same base silver in every state. Tarnish is a
+          small dark mask of patches on the bowl (plus faint speckle on the
+          handle); brightening fades only that mask and adds one soft sheen
+          streak — limited reflectance/texture cues for the recorded outcome. */}
       <g data-silver-item="spoon">
         <path d="M 540 238 L 722 266 L 728 298 L 548 274 Z" fill="#c3ccd2" stroke="#5b6a74" strokeWidth="3" strokeLinejoin="round" />
+        <g clipPath={`url(#${uid}-handle-clip)`}>
+          <rect x="536" y="234" width="196" height="68" fill={`url(#${uid}-tarnish)`} className={`labframe-quick-handle-tarnish is-${tarnish}`} />
+        </g>
         <ellipse cx="445" cy="256" rx="115" ry="70" fill="#ccd4da" stroke="#5b6a74" strokeWidth="3" />
         <g clipPath={`url(#${uid}-spoon-clip)`} data-tarnish-region="spoon">
-          <rect x="300" y="170" width="440" height="180" fill={`url(#${uid}-tarnish)`} opacity={tarnish === 'lifted' ? 0.14 : 0.95} />
-          {tarnish === 'lifted' && (
-            <ellipse cx="445" cy="256" rx="88" ry="52" fill="none" stroke="#f1f5f9" strokeWidth="3" opacity="0.8" />
-          )}
+          <g className={`labframe-quick-tarnish-mask is-${tarnish}`} data-tarnish-mask={tarnish}>
+            <path d="M 365 225 Q 410 198 455 208 Q 490 216 478 238 Q 462 258 420 254 Q 378 250 365 225 Z" fill={`url(#${uid}-tarnish)`} />
+            <path d="M 455 278 Q 500 262 535 278 Q 552 296 528 312 Q 488 324 460 306 Q 440 292 455 278 Z" fill={`url(#${uid}-tarnish)`} />
+            <path d="M 385 285 Q 415 272 438 286 Q 448 304 425 316 Q 395 322 382 306 Q 376 294 385 285 Z" fill={`url(#${uid}-tarnish)`} />
+          </g>
+          <path
+            d="M 376 306 L 476 206 L 504 224 L 408 318 Z"
+            fill={`url(#${uid}-sheen)`}
+            className={`labframe-quick-silver-sheen is-${tarnish}`}
+            data-sheen={tarnish}
+            pointerEvents="none"
+          />
         </g>
-        <text x="445" y="262" textAnchor="middle" fontSize="17" fontWeight="700" fill={tarnish === 'lifted' ? '#334155' : '#e5e7eb'}>
+        <text x="445" y="262" textAnchor="middle" fontSize="17" fontWeight="700" fill="#334155">
           Ag
         </text>
         <text x="445" y="352" textAnchor="middle" fontSize="16" fontWeight="700" fill="#1f2937">
           {t.quickSilverLabel}
         </text>
       </g>
+
+      {/* Path indicator at the foil–silver seam, drawn last so the contact
+          point stays visible. The dots pulse (CSS, reduced-motion safe)
+          only to mark a complete touching path for the chosen arrangement;
+          the outcome itself changes only from recorded trial evidence. */}
+      {arrangement === 'contact' && (
+        <g data-testid="quick-electron-path">
+          {([
+            [337, 232, 0],
+            [344, 252, 0.35],
+            [337, 272, 0.7],
+          ] as const).map(([cx, cy, delay]) => (
+            <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="7.5" fill="#b91c1c" stroke="#ffffff" strokeWidth="2" className="labframe-quick-electron-dot" style={{ animationDelay: `${delay}s` }} />
+          ))}
+          <text x="262" y="178" textAnchor="middle" fontSize="14" fontWeight="700" fill="#991b1b">{t.quickElectronPath}</text>
+        </g>
+      )}
+      {arrangement === 'noncontact' && (
+        <g>
+          <path d="M 238 262 L 326 262" stroke="#64748b" strokeWidth="4" strokeDasharray="7 7" />
+          <text x="282" y="256" textAnchor="middle" fontSize="28" fontWeight="700" fill="#64748b">×</text>
+        </g>
+      )}
+      {arrangement === 'dry' && (
+        <text x="336" y="220" textAnchor="middle" fontSize="20" fontWeight="700" fill="#64748b">×</text>
+      )}
     </svg>
   )
 }
@@ -311,6 +359,10 @@ export function QuickSilverBench({
   const traits = currentQuickTraits(state)
   const trials = useMemo(() => recordedQuickTrials(state), [state])
   const latestByArrangement = useMemo(() => latestQuickByArrangement(trials), [trials])
+  const comparison = quickComparison(latestByArrangement)
+  const sceneDesc = arrangement
+    ? `${ARRANGEMENT_LABELS[arrangement]}. ${code ? observationValueText(code) : t.quickPreviewNote}`
+    : t.quickPreviewNote
   const feedback = quickFeedback(arrangement)
 
   return (
@@ -331,7 +383,7 @@ export function QuickSilverBench({
       </p>
 
       <figure className="labframe-silver-scene">
-        <QuickScene arrangement={arrangement} tarnish={traits.tarnish} aluminium={traits.aluminium} />
+        <QuickScene arrangement={arrangement} tarnish={traits.tarnish} aluminium={traits.aluminium} desc={sceneDesc} />
         <figcaption className="labframe-silver-status">
           {arrangement && (
             <span>
@@ -456,6 +508,11 @@ export function QuickSilverBench({
           )
         })}
       </div>
+      {comparison && (
+        <p className="labframe-exp2-note" role="status" data-quick-comparison={comparison}>
+          {comparison === 'lift-vs-stay' ? t.quickCompareLiftVsStay : t.quickCompareBothStay}
+        </p>
+      )}
       {trials.length === 0 ? (
         <p className="labframe-exp2-note">{t.quickRecordedEmpty}</p>
       ) : (

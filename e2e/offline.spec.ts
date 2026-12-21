@@ -57,6 +57,53 @@ test('data saves and survives a reload', async ({ page }) => {
   expect(await exploreCreatedAt(page)).toBe(saved)
 })
 
+test('the Quick Silver bench runs offline and keeps its recorded trial', async ({ page, context }) => {
+  await page.goto('/#/explore')
+  await waitForServiceWorker(page)
+  await context.setOffline(true)
+
+  const fresh = await context.newPage()
+  await fresh.goto('/#/experiment/quick-silver')
+  const bench = fresh.getByTestId('quick-silver-bench')
+  await expect(bench).toBeVisible()
+  await fresh.getByLabel('Contact — aluminium touching the silver, both in electrolyte', { exact: true }).check()
+  await fresh.getByRole('button', { name: /Standard virtual soak/ }).click()
+  await fresh.getByRole('button', { name: 'Continue to prediction' }).click()
+  await fresh.getByLabel('Yes — with aluminium touching it in the electrolyte, the tarnish should fade and the silver brighten', { exact: true }).check()
+  await fresh.getByRole('button', { name: 'Run trial' }).click()
+  await expect(bench).toHaveAttribute('data-appearance', 'quick-silver-lifted-bright')
+  await expect(bench).toHaveAttribute('data-tarnish', 'lifted')
+  await expect(bench).toHaveAttribute('data-aluminium', 'darkened')
+
+  // Wait until the device-local checkpoint save has actually landed in
+  // IndexedDB (the save is queued async after the state change; reloading
+  // before it commits can lose the trial on a slow runner), then reload.
+  await expect
+    .poll(
+      () =>
+        fresh.evaluate(
+          () =>
+            new Promise<string>((resolve, reject) => {
+              const open = indexedDB.open('rust-coast')
+              open.onerror = () => reject(open.error)
+              open.onsuccess = () => {
+                const get = open.result.transaction('meta').objectStore('meta').getAll()
+                get.onsuccess = () => resolve(JSON.stringify(get.result))
+                get.onerror = () => reject(get.error)
+              }
+            }),
+        ),
+      { timeout: 15_000 },
+    )
+    .toContain('quick-silver-lifted-bright')
+
+  // The recorded trial-on evidence survives an offline reload (checkpoint resume).
+  await fresh.reload()
+  const resumed = fresh.getByTestId('quick-silver-bench')
+  await expect(resumed).toBeVisible()
+  await expect(resumed.locator('[data-recorded-code="quick-silver-lifted-bright"]')).toBeVisible({ timeout: 15_000 })
+})
+
 test('uses the bundled fonts, even offline', async ({ page, context }) => {
   await page.goto('/#/explore')
   await waitForServiceWorker(page)

@@ -61,6 +61,8 @@ test('Exp5 journey: contact lifts tarnish and darkens aluminium, five-item expla
   await expect(bench).toHaveAttribute('data-aluminium', 'darkened')
   await expect(bench.locator('[data-chip="tarnish-lifted"]')).toBeVisible()
   await expect(bench.locator('[data-chip="aluminium-darkened"]')).toBeVisible()
+  await expect(bench.getByTestId('quick-electron-path')).toBeVisible()
+  await expect(bench.locator('[data-quick-comparison]')).toHaveCount(0)
   await expect(page.getByTestId('quick-aluminium-closeup')).toHaveAttribute('data-aluminium', 'darkened')
   await expect(page.getByRole('cell', { name: /Tarnish much less visible/ }).first()).toBeVisible()
   // Optional atomic-level diagram: points always visible, static SVG on toggle.
@@ -87,6 +89,8 @@ test('Exp5 journey: contact lifts tarnish and darkens aluminium, five-item expla
   await expect(page.getByRole('cell', { name: /Tarnish remains — aluminium nearby but not touching/ })).toBeVisible()
   // Attempt 1's lifted-bright outcome stays recorded in the comparison cards and list.
   await expect(bench.locator('[data-latest-arrangement="contact"]')).toContainText('Tarnish much less visible')
+  await expect(bench.getByTestId('quick-electron-path')).toHaveCount(0)
+  await expect(bench.locator('[data-quick-comparison="lift-vs-stay"]')).toContainText(/touching path, with electrolyte, made the difference/)
   await expect(bench.locator('[data-recorded-code="quick-silver-lifted-bright"]')).toBeVisible()
   await expect(bench.locator('[data-recorded-code="quick-silver-noncontact"]')).toBeVisible()
 })

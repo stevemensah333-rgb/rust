@@ -549,6 +549,10 @@ test('Exp5 bench: contact lifts tarnish, brightens silver and darkens aluminium'
   await expect(bench).toHaveAttribute('data-duration-band', 'standard')
   await expect(bench.getByText(/not guide times/)).toBeVisible()
   await expect(bench.locator('.labframe-silver-feedback')).toContainText(/Path complete/)
+  // Complete touching path is marked at the seam; the tarnish mask is still the
+  // starting dark one — animation never advances the outcome before a trial.
+  await expect(bench.getByTestId('quick-electron-path')).toBeVisible()
+  await expect(bench.locator('[data-tarnish-mask="strong"]')).toBeVisible()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('Yes — with aluminium touching it in the electrolyte, the tarnish should fade and the silver brighten', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
@@ -557,6 +561,7 @@ test('Exp5 bench: contact lifts tarnish, brightens silver and darkens aluminium'
   await expect(bench).toHaveAttribute('data-aluminium', 'darkened')
   await expect(bench.locator('[data-chip="tarnish-lifted"]')).toBeVisible()
   await expect(bench.locator('[data-chip="aluminium-darkened"]')).toBeVisible()
+  await expect(bench.locator('[data-tarnish-mask="lifted"]')).toBeVisible()
   await expect(page.getByTestId('quick-silver-closeup')).toHaveAttribute('data-tarnish', 'lifted')
   await expect(page.getByTestId('quick-aluminium-closeup')).toHaveAttribute('data-aluminium', 'darkened')
   await expect(page.getByRole('cell', { name: /Tarnish much less visible/ })).toBeVisible()
@@ -570,6 +575,7 @@ test('Exp5 bench: noncontact control keeps the tarnish (guide control)', async (
   await page.getByLabel('Noncontact control — aluminium in the same electrolyte, not touching', { exact: true }).check()
   await page.getByRole('button', { name: /Standard virtual soak/ }).click()
   await expect(bench.locator('.labframe-silver-feedback')).toContainText(/Path broken/)
+  await expect(bench.getByTestId('quick-electron-path')).toHaveCount(0)
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('No — the tarnish should stay with this arrangement', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
