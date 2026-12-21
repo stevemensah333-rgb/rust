@@ -9,10 +9,10 @@
 
 /**
  * - `bench-ready`: a complete lab whose specialist mission bench also exists (Exp 3).
- * - `lab-ready`: a complete lab with its specialist bench in the lab frame (Exp 1, Exp 4).
+ * - `lab-ready`: a complete lab with its specialist bench in the lab frame (Exp 1, Exp 2, Exp 4, Exp 6).
  * - `in-design`: a completable basic lab in the frame; its specialist bench is still to build.
  * - `planned`: fully designed in the proposal, built after the core three.
- * Ready words are earned: experiments.test pins the ready set to Exp 1/3/4.
+ * Ready words are earned: experiments.test pins the ready set to the implemented labs.
  */
 export type ExperimentStatus = 'bench-ready' | 'lab-ready' | 'in-design' | 'planned'
 
@@ -99,7 +99,7 @@ export const experiments: Experiment[] = [
     question: 'How can an external electrical source deposit a metal coating onto another metal?',
     townLink: 'The plating workshop · coating a penny with zinc',
     benchSummary: 'Use power, a zinc electrode and two wires to coat a copper penny — and test what happens when the wires swap.',
-    status: 'in-design',
-    statusLine: 'Basic lab ready · specialist bench planned',
+    status: 'lab-ready',
+    statusLine: 'Complete lab · specialist bench ready',
   },
 ]

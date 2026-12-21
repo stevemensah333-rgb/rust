@@ -91,6 +91,28 @@ instructions, or reenactment anywhere in the app.
 | 4.12 | Explanation: fictional-panel protective choice (intact barrier + maintenance), labelled a classroom model | Transfer; no engineering claim | ☐ |
 | 4.13 | **Extension, labelled in-app:** scratched ("damaged") liner sample — attack localises at the break; kept strictly separate from guide trials | Extension codes, bench note, def assumptions | ☐ |
 
+## Experiment 6 — Silver Pennies (`silver-pennies`)
+
+Source basis: teacher guide pp. 33–38 — externally driven zinc plating of a
+copper penny; *qualitative outcomes, not rates or thicknesses*. All chemistry
+is virtual: no electrolyte composition, concentration, quantity, current or
+real battery/chemical assembly recipe anywhere in the app.
+
+| # | Learner-facing claim / task | Source mapping | Reviewer check |
+|---|---|---|---|
+| 6.1 | Fixed virtual setup: copper penny, zinc electrode, electrolyte, external battery; learner chooses circuit arrangement + powered duration | Guide setup; fixed conditions stated in def + assumptions | ☐ |
+| 6.2 | Correct polarity: zinc is anode (+), penny is cathode (−) | Guide arrangement; domain roles asserted in tests | ☐ |
+| 6.3 | Correct powered run: silver-coloured **zinc** coating on the penny; hydrogen bubbles may occur | Guide observation wording ("may occur") | ☐ |
+| 6.4 | Reversed polarity: roles swap and the intended coating does not form on the penny | Control comparison; no detailed side-reaction claim | ☐ |
+| 6.5 | No-power and incomplete-circuit controls: no intended coating | Control comparisons | ☐ |
+| 6.6 | Prolonged powered run can look duller; simulated-minute bands are virtual checkpoints, **not** thickness measurements | Guide example appearance + explicit app-band labelling | ☐ |
+| 6.7 | Prediction: coating on penny / on zinc electrode / no coating, graded by arrangement + duration | Domain channel-value grading | ☐ |
+| 6.8 | Explanation: cathode reduction (zinc ions deposit) and anode oxidation (zinc dissolves as ions) | Qualitative redox, no stoichiometry | ☐ |
+| 6.9 | Explanation: external energy drives electrolysis, unlike spontaneous galvanic action | Exp3 contrast item | ☐ |
+| 6.10 | Explanation: coating is zinc over copper — not silver metal, not a transformed penny | Identity misconception items | ☐ |
+| 6.11 | Explanation: bubbles/duration are not proof of identity or thickness | "May occur" + duration-limit items | ☐ |
+| 6.12 | **Deferred, not hidden:** no stray-current extension is mixed into the core lab | Def assumptions + lesson plan modelLeavesOut | ☐ |
+
 ## Cross-lab items for the reviewer
 
 | # | Item | Where to check | Reviewer check |
@@ -99,7 +121,7 @@ instructions, or reenactment anywhere in the app.
 | X.2 | Example-vs-data labelling: guide example outcomes never presented as measured real-time data; extensions labelled as extensions | 1.2, 3.1–3.2, 4.13 | ☐ |
 | X.3 | Safety framing: everything virtual; safety notes in lesson plans (`src/content/lessonPlans.ts`) forbid reenacting strong trials | Lesson plans + in-lab notes | ☐ |
 | X.4 | Teacher record sufficiency: completed / prediction grade / attempts / first-try-all / reflection per lab | `src/classroom/service.ts`, dashboard rows | ☐ |
-| X.5 | Availability honesty: Exp 1/3/4 complete (specialist benches in-frame); Exp 2/5/6 basic labs openable today, specialist benches planned — catalogue says exactly this | `src/content/experiments.ts`, landing + student hub | ☐ |
+| X.5 | Availability honesty: Exp 1/2/4/6 complete labs with specialist benches in-frame and Exp3 bench-ready; Exp5 remains a basic lab with its specialist bench planned — catalogue says exactly this | `src/content/experiments.ts`, landing + student hub | ☐ |
 
 ## Known items flagged for reviewer attention (not lab readings)
 
@@ -120,12 +142,12 @@ instructions, or reenactment anywhere in the app.
 
 ## Verification snapshot at time of request
 
-- Unit tests: 849 passing locally (typecheck clean), including per-lab
-  teacher-export tests for Exp 1, 3 and 4 and placeholder-free derivation
+- Unit tests: 895 passing locally (typecheck clean), including per-lab
+  teacher-export tests for Exp 1, 2, 3, 4 and 6 and placeholder-free derivation
   checks over every apparatus combination of every def.
-- Production build within budgets: dist 3621.3 KB / 5120 KB, single-file
-  1818.6 KB / 5120 KB, first-screen JS 233.9 KB gz / 500 KB.
+- Production build within budgets: dist 3831.9 KB / 5120 KB, single-file
+  1924.3 KB / 5120 KB, first-screen JS 255.8 KB gz / 500 KB.
 - Full browser CI (all suites, three browsers) is the production gate and
   runs on every change; latest run recorded in `docs/progress.md`.
-- Availability: Exp 1, 3, 4 complete investigations. Exp 2, 5, 6 basic
+- Availability: Exp 1, 2, 3, 4, 6 complete investigations. Exp 5 basic
   labs completable in the generic frame; specialist benches planned.

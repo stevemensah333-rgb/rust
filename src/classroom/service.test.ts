@@ -259,6 +259,60 @@ describe('experiment result output', () => {
     expect(exp?.predictionChoice).toBe('deposit')
     expect(exp?.firstTryMisses).toEqual(['displacement-redox'])
   })
+
+  it('carries a completed Exp6 session: correct plating prediction, one first-try quiz miss recorded', async () => {
+    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
+      import('../sim/experiment'),
+      import('../content/experimentDefs'),
+      import('../data/experimentSessions'),
+    ])
+    const def = experimentDefFor('silver-pennies')!
+    await putRecord('classes', classRecord)
+    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+
+    let state = initialExperimentState(def)
+    const act = (a: Parameters<typeof experimentReducer>[1]) => {
+      state = experimentReducer(state, a, def)
+    }
+    act({ type: 'setVariable', id: 'circuitMode', value: 'correct' })
+    act({ type: 'setSimulatedMinutes', minutes: 60 })
+    act({ type: 'next' })
+    act({ type: 'predict', choiceId: 'zinc-coating-on-penny' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    expect(state.phase).toBe('explain')
+    // The cathode item is missed first try ("copper becomes silver"), then corrected: the miss must travel.
+    for (const ans of [
+      ['zn-anode-penny-cathode'],
+      ['copper-becomes-silver'],
+      ['zinc-ions-reduced'],
+      ['zinc-oxidised'],
+      ['source-drives-electrolysis'],
+      ['reversed-arrangement', 'no-power-control', 'incomplete-circuit'],
+      ['zinc-coating-copper-underneath'],
+      ['guide-example-duller-not-thickness'],
+      ['hydrogen-may-occur'],
+    ]) {
+      act({ type: 'answerExplain', answer: ans })
+    }
+    expect(state.phase).toBe('complete')
+    act({ type: 'setReflection', text: 'Silver-coloured zinc on copper — the penny itself is still copper underneath.' })
+    await saveExperimentSession(profile.id, state, db)
+
+    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 103))
+    expect(parsed.ok).toBe(true)
+    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'silver-pennies') : undefined
+    expect(exp).toMatchObject({
+      completed: true,
+      predictionGrade: 'correct',
+      explanationAttempts: 9,
+      explanationFirstTryAll: false,
+      reflection: 'Silver-coloured zinc on copper — the penny itself is still copper underneath.',
+    })
+    expect(exp?.predictionChoice).toBe('zinc-coating-on-penny')
+    expect(exp?.firstTryMisses).toEqual(['silver-pennies-cathode'])
+  })
 })
 
 describe('teacher result import', () => {

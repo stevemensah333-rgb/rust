@@ -1324,3 +1324,28 @@ comparison strip and the redox toggle; labframe gains Al/Zn/Sn visual tests
 educator review (issue #38, requested not received) before being treated as
 reviewed teaching material. Gates: typecheck clean; **876 unit tests**; build
 within budgets (dist 3758.0 KB, dist-single 1887.2 KB, first-screen 250.2 KB gz).
+
+**Experiment 6 official implementation: Silver Pennies electroplating lab.**
+Exp6 is now a complete guide-verified lab (cKit teacher guide pp. 33–38) with
+a specialist plating bench. The virtual setup is fixed — copper penny, zinc
+electrode, electrolyte, external battery — and the learner chooses the circuit
+arrangement (correct polarity: zinc anode (+) / penny cathode (−); reversed;
+no power; incomplete circuit) plus a powered duration recorded in simulated
+minutes. The domain derives two qualitative channels: whether a zinc coating
+is expected on the penny (with explicit anode/cathode roles) and the penny's
+recorded appearance (bright zinc coating with possible hydrogen bubbles;
+duller after the prolonged virtual run; uncoated for every control). Duration
+bands are labelled app comparison checkpoints — never guide times, rates or
+measured thickness — and no electrolyte/battery recipe appears anywhere. The
+eight-item explanation covers polarity, cathode reduction, anode oxidation,
+external drive versus spontaneous galvanic action, the three controls,
+zinc-not-silver identity, duration limits and hydrogen bubbles. The bench
+draws only recorded evidence (hatched bright / speckled duller zinc over a
+copper penny, polarity labels, possible-bubble cue) with an optional static
+plating diagram; a stray-current extension is deliberately deferred. A typed
+teacher lesson plan, catalogue `lab-ready`, deterministic
+polarity/control/time domain tests, a teacher-result export test, a
+Chromium-scoped journey and cross-browser labframe visual tests are included.
+Educator review remains requested, not received (issue #38). Gates: typecheck
+clean; **895 unit tests**; build within budgets (dist 3831.9 KB, dist-single
+1924.3 KB, first-screen 255.8 KB gz).
