@@ -9,9 +9,11 @@ import type {
   Observation,
   ObservationSummary,
 } from '../../sim/experiment'
+import type { RecordedQuickTrial } from './quickSilverView'
 import {
   currentQuickCode,
   currentQuickTraits,
+  quickComparison,
   latestQuickByArrangement,
   quickDurationBand,
   quickFeedback,
@@ -152,5 +154,30 @@ describe('quickFeedback names path/electrolyte validity', () => {
     expect(quickFeedback('contact')).toBe('contact')
     expect(quickFeedback('noncontact')).toBe('noncontact')
     expect(quickFeedback('dry')).toBe('dry')
+  })
+})
+
+describe('quickComparison reads only the latest recorded contact + control trials', () => {
+  const trial = (tarnish: 'strong' | 'lifted'): RecordedQuickTrial => ({
+    seq: 1,
+    attempt: 1,
+    code: tarnish === 'lifted' ? 'quick-silver-lifted-bright' : 'quick-silver-noncontact',
+    arrangement: 'contact',
+    minutes: 10,
+    traits: { tarnish, aluminium: tarnish === 'lifted' ? 'darkened' : 'bright', arrangement: 'contact' },
+  })
+
+  it('lifted contact against a still-tarnished noncontact control is lift-vs-stay', () => {
+    expect(quickComparison({ contact: trial('lifted'), noncontact: trial('strong') })).toBe('lift-vs-stay')
+  })
+
+  it('both still tarnished (e.g. contact recorded with no soak) is both-stay', () => {
+    expect(quickComparison({ contact: trial('strong'), noncontact: trial('strong') })).toBe('both-stay')
+  })
+
+  it('needs both recorded trials before any comparison is drawn', () => {
+    expect(quickComparison({})).toBeNull()
+    expect(quickComparison({ contact: trial('lifted') })).toBeNull()
+    expect(quickComparison({ noncontact: trial('strong'), dry: trial('strong') })).toBeNull()
   })
 })

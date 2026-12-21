@@ -1391,3 +1391,21 @@ teacher lesson plan, catalogue graduation, deterministic
 arrangement/control/soak domain tests, a teacher-result export test, a
 Chromium-scoped journey and cross-browser labframe visual tests are included.
 Educator review remains requested, not received (issue #38).
+
+
+**Exp5 bench refinement: limited tarnish mask, purposeful path animation,
+explicit comparison.** The tarnish is now drawn as small dark speckled mask
+patches on the spoon bowl (faint handle speckle): the base silver fill never
+changes, and a recorded contact outcome only fades the mask to faint traces
+and adds one soft sheen streak — limited reflectance/texture cues, never an
+item swap. Aluminium darkening is a distinct animated overlay. Three haloed
+electron dots pulse at the foil–silver seam only while the chosen arrangement
+completes the touching path (CSS only, disabled under reduced motion; the
+noncontact/dry states show a static broken-path mark) — animation marks path
+state, never outcome progression, which still comes solely from recorded
+domain codes. Once contact and noncontact trials are both recorded, the
+bench states the controlled-comparison conclusion from those frozen trials.
+The scene SVG carries a text-equivalent description of the drawn state, and
+a new offline e2e flow runs the whole Exp5 contact trial offline and checks
+the recorded trial survives an offline reload. Teacher-result export and
+lesson coverage were already in place and remain green.

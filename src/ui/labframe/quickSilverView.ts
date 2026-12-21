@@ -103,6 +103,20 @@ export function latestQuickByArrangement(
   return latest
 }
 
+/** Controlled-comparison reading from the latest recorded trials (never from the current selection). */
+export type QuickComparison = 'lift-vs-stay' | 'both-stay'
+
+export function quickComparison(
+  latest: Partial<Record<QuickArrangement, RecordedQuickTrial>>,
+): QuickComparison | null {
+  const contact = latest.contact?.traits.tarnish
+  const noncontact = latest.noncontact?.traits.tarnish
+  if (contact === undefined || noncontact === undefined) return null
+  if (contact === 'lifted' && noncontact === 'strong') return 'lift-vs-stay'
+  if (contact === 'strong' && noncontact === 'strong') return 'both-stay'
+  return null
+}
+
 /** The virtual soak band a simulated-minutes setting falls in (comparison checkpoint, not a measurement). */
 export function quickDurationBand(minutes: number): QuickDurationBand {
   if (!Number.isFinite(minutes) || minutes <= 0) return 'none'

@@ -511,6 +511,11 @@ export const strings = {
     quickNotTested: 'Not tested yet',
     quickRecordedEmpty: 'No trial recorded yet.',
     quickRecordedAt: (when: string) => `recorded at ${when} simulated time`,
+    quickElectronPath: 'e− path',
+    quickCompareLiftVsStay:
+      'Comparison: with contact the tarnish became much less visible; with the noncontact control it stayed. The touching path, with electrolyte, made the difference.',
+    quickCompareBothStay:
+      'Comparison: the tarnish stayed in both recorded trials — contact also needs virtual soak time before any change is recorded.',
     quickRendererNote:
       'This bench is the flat 2D equivalent by design: the same recorded domain outcome appears with or without WebGL/3D rendering.',
     quickDiagramTitle: 'Optional atomic-level diagram (2D equivalent): electron handover at the surfaces',
