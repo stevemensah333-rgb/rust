@@ -1223,3 +1223,26 @@ typecheck clean; **849 unit tests**; build within budgets (dist 3621.3 KB,
 dist-single 1818.6 KB, first-screen 233.9 KB gz). Availability recorded:
 Exp1/3/4 complete; Exp2/5/6 basic labs openable, specialist benches planned.
 CI run 50707103631 passes (23m42s).
+
+**Teacher workspace evidence, previews and printable lessons.** The result
+schema gains two additive v1 fields — the learner's first prediction choice
+and the explanation items missed on the first try — validated against the
+experiment definition (known choice, known/unique item ids, consistency with
+`explanationFirstTryAll`); older files still import and land in honest
+"not recorded" buckets. The teacher dashboard now aggregates imported lab
+evidence per experiment (completion, first-prediction grades and choices,
+first-try explanation outcomes, per-item first-try misses, reflections) as
+accessible tables with captions, next to the per-learner rows. Class setup
+gains lab previews (question, prediction choices, setup/observation/
+explanation counts, model assumptions, link to the real lab) and shows each
+mission's quiz questions where assignments are chosen — quiz items travel
+with their mission in the existing pack schema. Lesson plans now include
+their standards alignment and print as a clean handout (objectives, steps,
+safety, standards, model limitations, virtual-lab footer) via a print-only
+portal that shows nothing else on paper. Empty-state copy covers "no results
+imported yet"; pack/result duplicate, conflict, wrong-type, newer-version
+and damaged states were already surfaced and remain. The sample dashboard
+stays clearly labelled sample data. No database, login, email or remote
+sync was added — the dashboard still shows imported files only. Gates:
+typecheck clean; **854 unit tests**; build within budgets (dist 3648.9 KB,
+dist-single 1832.5 KB, first-screen 236.8 KB gz).
