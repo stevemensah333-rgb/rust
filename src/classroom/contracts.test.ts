@@ -105,6 +105,38 @@ describe('versioned student result files', () => {
     expect(parseResultFile(createResultText(result)).ok).toBe(true)
   })
 
+  it('round-trips additive mission quiz evidence and rejects contradictions', () => {
+    const data = resultDataFromProgress({
+      resultId: 'result-1234', classId: classroom.id, nickname: 'Ama', exportedAt: 50,
+      missionIds: ['shipyard'], progress: [solved],
+      quizByMission: { shipyard: { quizCompleted: true, quizFirstTryAll: false, quizFirstTryMisses: ['shipyard-why-steel'] } },
+    })
+    expect(data.missions[0]).toMatchObject({
+      quizCompleted: true, quizFirstTryAll: false, quizFirstTryMisses: ['shipyard-why-steel'],
+    })
+    expect(parseResultFile(createResultText(data))).toEqual({ ok: true, value: data })
+
+    const badId = structuredClone(data)
+    badId.missions[0]!.quizFirstTryMisses = ['not-a-quiz']
+    expect(parseResultFile(createResultText(badId))).toEqual({ ok: false, error: 'damaged' })
+
+    const duplicate = structuredClone(data)
+    duplicate.missions[0]!.quizFirstTryMisses = ['shipyard-why-steel', 'shipyard-why-steel']
+    expect(parseResultFile(createResultText(duplicate))).toEqual({ ok: false, error: 'damaged' })
+
+    const firstTryAllAlone = structuredClone(data)
+    delete firstTryAllAlone.missions[0]!.quizCompleted
+    expect(parseResultFile(createResultText(firstTryAllAlone))).toEqual({ ok: false, error: 'damaged' })
+
+    const completedWithoutFlag = structuredClone(data)
+    delete completedWithoutFlag.missions[0]!.quizFirstTryAll
+    expect(parseResultFile(createResultText(completedWithoutFlag))).toEqual({ ok: false, error: 'damaged' })
+
+    const missWithoutIds = structuredClone(data)
+    delete missWithoutIds.missions[0]!.quizFirstTryMisses
+    expect(parseResultFile(createResultText(missWithoutIds))).toEqual({ ok: false, error: 'damaged' })
+  })
+
   it('rejects damaged checksums, unknown missions and wrong result files', () => {
     const data = resultDataFromProgress({
       resultId: 'result-1234', classId: classroom.id, nickname: 'Ama', exportedAt: 50,

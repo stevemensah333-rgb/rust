@@ -6,6 +6,52 @@ export const lessonPlans: LessonPlan[] = [
     missionId: 'shipyard',
     experimentId: 'corrosion-exposure',
     title: 'Corrosion Exposure: ACME and the steel-wool comparison',
+    audience: 'Learners aged 13–18, including low-connectivity classrooms; no prior electrochemistry assumed. Pair or single-device work is fine.',
+    pacingEstimate: 'Estimate 45–60 minutes: 5 minutes prediction, 20 minutes guided liquid comparisons, 15 minutes explanation, and 5–15 minutes discussion. The 24-hour look uses simulated time.',
+    apparatusOverview: [
+      'Four virtual containers holding identical steel wool; only the liquid changes (water, salt water, hydrogen peroxide, hydrogen peroxide + salt).',
+      'Simulated clock with an early look at 15–20 minutes and a later look at 24 hours.',
+      'Bench vessels and a frozen evidence notebook record colour, particles, bubbles and disintegration at each checkpoint.',
+      'Labelled ACME corrosion-cell diagram: anode, cathode, metallic pathway and electrolyte.',
+    ],
+    virtualSequence: [
+      'Set the liquid and simulated time, then commit the container prediction before running.',
+      'Record the early checkpoint exactly as observed before interpreting it.',
+      'Advance to 24 simulated hours and compare containers like-for-like; earlier evidence stays frozen in the notebook.',
+      'Use the ACME diagram to connect the observations to anode and cathode sites, electron movement in the metal and ion movement in the electrolyte.',
+      'Answer the eight explanation items, then discuss the fictional fitting choice and its limits.',
+    ],
+    observationExamples: [
+      'Early look: salt water turns murky with small particles; peroxide + salt shows extensive fizzing in the guide example.',
+      'Later look: water and salt water show visible rust; peroxide alone shows no visible rust; peroxide + salt has darkened and disintegrated.',
+      'These are qualitative guide example outcomes, not corrosion rates or guarantees for every real sample.',
+    ],
+    misconceptions: [
+      '“Bubbles prove hydrogen is being made.” Bubbles are an observation; peroxide can release oxygen, so judge corrosion from the wool itself.',
+      '“The water is the cathode and the wool is the whole anode.” Both reaction sites are distributed on the metal surface.',
+      '“Salt is a metal that corrodes.” Dissolved salt supplies ions that strengthen the electrolyte pathway.',
+      '“Peroxide alone must rust fastest because it is strongest.” The guide example stayed clean; compare evidence, not adjectives.',
+      '“Salt water corrodes at a precise multiple of plain water.” No rates are measured in this comparison.',
+    ],
+    discussionPrompts: [
+      'What could a camera record, and what did you infer afterwards?',
+      'Which comparison best isolates the effect of dissolved ions?',
+      'Why does peroxide alone staying clean challenge a “strongest chemical wins” rule?',
+      'What can this comparison not prove about rates, lifetimes or real coastal steel?',
+      'How would keeping the fitting dry or maintaining an intact barrier affect the ACME cell in the model?',
+    ],
+    assessment: [
+      'First prediction: which container changes most by 24 hours (peroxide + salt in the guide example).',
+      'Eight explanation items cover ACME labels and roles, observation versus interpretation, condition comparison, ions, bubbles, protection and limits.',
+      'Teacher import records prediction grade and choice, explanation attempts, first-try status and missed item ids as formative evidence, not a school grade.',
+      'When the shipyard mission is assigned, its prediction and two explain/quiz questions travel with that mission pack.',
+    ],
+    sourceTrace: [
+      'cKit teacher guide pp. 3–8 (qualitative steel-wool checkpoints); see GUIDE_EXP1 in src/content/experimentDefs.ts.',
+      'docs/science-sources.md §7 (Experiment 1 modelling decisions).',
+      'The peroxide + salt container is simulation-only; the app gives no real mixing procedure.',
+    ],
+    supervisedLabSafetyNote: 'Supervised-lab note: use the virtual bench by default. Any physical steel-wool comparison requires the school’s risk assessment, teacher supervision, eye protection, dilute reagents only, sharp-fibre controls and approved disposal; do not mix hydrogen peroxide with salt as a classroom demonstration.',
     objectives: [
       'Record observations (colour, particles, bubbles, disintegration) separately from mechanistic interpretation.',
       'Name the four ACME requirements of a corrosion cell and locate anode and cathode sites on one piece of steel wool.',
@@ -42,6 +88,53 @@ export const lessonPlans: LessonPlan[] = [
     missionId: 'shipyard',
     experimentId: 'fruit-juice-objective',
     title: 'Fruit Juice Objective: a potential difference in a fruit cell — then Kojo’s sacrificial anode',
+    audience: 'Learners aged 13–18, including low-connectivity classrooms; no prior electrochemistry assumed, with circuit vocabulary scaffolded in the lesson. Pair or single-device work is fine.',
+    pacingEstimate: 'Estimate 50–65 minutes: 5 minutes prediction, 20–25 minutes of pair/control trials, 15 minutes explanation and 10 minutes discussion. The optional shipyard transfer adds 10–15 minutes.',
+    apparatusOverview: [
+      'Sample strips (Mg, Al, Zn, Fe, Sn, Pb, Cu and a glass control) paired against copper in fruit juice.',
+      'Both meter clips attached or released, plus guide and reversed lead arrangements.',
+      'Voltmeter channel for potential difference and a linked anode/cathode channel.',
+      'Controls that must stay conceptually separate: glass gives no meaningful reading, copper against copper reads a true zero, and disconnected clips mean no reading.'
+    ],
+    virtualSequence: [
+      'Choose the sample strip, clips and lead arrangement, then predict which strip is the anode.',
+      'Run each guide pair against copper and record the signed potential difference.',
+      'Order the readings, then run the glass, copper-identical, reversed-lead and disconnected controls.',
+      'Trace electrons through the metal wire and ions through the liquid; distinguish open-circuit voltage from current.',
+      'Answer the eight explanation items before transferring the principle — not the fruit-cell numbers — to Kojo’s sacrificial anode.'
+    ],
+    observationExamples: [
+      'Guide example readings against copper: Mg 1.800 V, Al 0.920 V, Zn 0.820 V, Fe 0.550 V, Sn 0.400 V and Pb 0.280 V.',
+      'For the guide metals the sample strip is the anode; reversing the leads changes the sign, not the anode.',
+      'Glass is nonconductive and gives no meaningful reading; copper against copper reads a true 0 V.',
+      'These fruit-juice values are illustrative classroom examples, not standard potentials or measurements from a real device.'
+    ],
+    misconceptions: [
+      '“The juice creates voltage by itself.” Copper against copper reads zero; dissimilar strips create the potential difference.',
+      '“Electrons swim through the juice.” Ions carry charge in the liquid; electrons move through metal.',
+      '“Voltage flows through the wire.” Potential difference is between two points; current is the flow and is essentially absent at the voltmeter.',
+      '“Swapping leads makes the other strip the anode.” It reverses the sign only.',
+      '“Use the fruit-cell zinc value to size a ship anode.” Fruit-cell examples and seawater design values must stay separate.'
+    ],
+    discussionPrompts: [
+      'Why are “no meaningful reading” for glass and “true zero” for copper against copper different results?',
+      'What changes when the leads reverse, and what stays the same?',
+      'Where are the charge carriers in each leg of the circuit?',
+      'How can a meter show a potential difference while essentially no current flows?',
+      'Which part of the fruit-cell result transfers to the shipyard, and which numbers must not?'
+    ],
+    assessment: [
+      'First prediction: the sample strip is the anode for the guide metals; copper/glass controls are interpreted separately.',
+      'Eight explanation items cover dissimilar potentials, pathways, electron direction/order, lead reversal, glass, open-circuit voltage and shipyard transfer.',
+      'Teacher import records prediction grade and choice, explanation attempts, first-try status and missed item ids as formative evidence, not a school grade.',
+      'When the shipyard mission is assigned, its prediction and two explain/quiz questions travel with that mission pack.'
+    ],
+    sourceTrace: [
+      'cKit teacher guide pp. 17–22 (illustrative fruit-juice potentials against copper); see GUIDE_EXP3 in src/content/experimentDefs.ts.',
+      'docs/science-sources.md §1 (adopted classroom-cell values and the separate seawater series used by the shipyard mission).',
+      'Reversed-lead sign behaviour follows the guide setup recorded in the experiment definition.'
+    ],
+    supervisedLabSafetyNote: 'Supervised-lab note: use the virtual bench by default. Any physical fruit-cell analogue requires the school’s risk assessment, a no-tasting rule and handwashing, smoothed strip edges, an allergy-aware alternative, and correct meter terminals; never reuse fruit-cell values for real anode sizing.',
     objectives: [
       'Explain that two dissimilar metals in an electrolyte show a potential difference, and predict which strip is the anode.',
       'Describe the two pathways of a working cell: electrons through the metal wire, ions through the liquid.',
@@ -80,6 +173,53 @@ export const lessonPlans: LessonPlan[] = [
     missionId: 'shipyard',
     experimentId: 'poly-coat',
     title: 'Poly Coat: aluminium, oxide passivation and the polymer liner',
+    audience: 'Learners aged 13–18, including low-connectivity classrooms; no prior electrochemistry assumed, with acid/base and passivation vocabulary scaffolded in the lesson. Pair or single-device work is fine.',
+    pacingEstimate: 'Estimate 50–70 minutes: 5 minutes prediction, 20–25 minutes comparing samples and environments, 15–20 minutes explanation and 10 minutes discussion. The damaged-sample/panel extension is optional.',
+    apparatusOverview: [
+      'Soda-can aluminium samples: polymer-lined as supplied, bare with the liner removed, and a clearly labelled scratched/damaged model extension.',
+      'Six virtual environments: water, cola, vinegar, strong acid, strong base, and copper sulfate + salt.',
+      'Recorded reaction-observation channel and a layer cross-section that follows the selected trial.',
+      'Fictional panel-inspection strip for transfer; it reads recorded evidence and is not a structural safety judgement.'
+    ],
+    virtualSequence: [
+      'Choose a sample and environment, then predict which environment attacks bare aluminium most vigorously.',
+      'Run the bare sample across the environments and record only what happened to the aluminium.',
+      'Repeat key environments with the liner in place and compare like-for-like.',
+      'Try the labelled damaged-sample extension to locate attack at a barrier break.',
+      'Answer the ten explanation items, then justify a fictional panel coating and maintenance plan.'
+    ],
+    observationExamples: [
+      'Bare aluminium: little detectable reaction in water; slow, subtle dulling in cola/vinegar; vigorous bubbling and possible heat in strong acid or strong base; reddish-brown deposited copper in copper sulfate + salt.',
+      'With the polymer liner: little detectable reaction in the mild environments, while both strong environments can react vigorously and leave the polymer film behind.',
+      'Damaged-sample outcomes are a labelled model extension for barrier breaks, not guide observations.',
+      'Representative qualitative guide outcomes only — no dissolution rates, mass losses or guarantees for every sample.'
+    ],
+    misconceptions: [
+      '“Aluminium never reacts” or “the oxide and polymer liner are the same layer.” Passivation is natural; the liner is an applied polymer.',
+      '“Slow change means nothing happened” or “sugar in cola attacks it.” Vinegar shows the same slow pattern; weak acids disturb the oxide slowly.',
+      '“Only acids attack metals, so the strong-base result must be wrong.” Aluminium is amphoteric in these guide trials.',
+      '“Bubbles are automatically oxygen” and “the reddish coating is rust.” The modelled gas is hydrogen; the coating is deposited copper, and rust is iron oxide.',
+      '“Only the strongest pH matters” or “a coating protects forever.” Copper sulfate reacts without strong acid/base, and breaks in the barrier reopen the path.'
+    ],
+    discussionPrompts: [
+      'What evidence separates aluminium’s natural oxide film from the applied polymer liner?',
+      'Why do both strong acid and strong base attack the bare sample vigorously?',
+      'How do you know the reddish-brown coating is deposited copper rather than rust?',
+      'What does the copper-sulfate result warn against concluding from pH alone?',
+      'Why does barrier continuity and maintenance matter more than “coated once”?'
+    ],
+    assessment: [
+      'First prediction: strong acid or strong base is correct for the most vigorous bare-aluminium reaction in the guide pattern.',
+      'Ten explanation items cover passivation, polymer difference, observation versus interpretation, weak-acid disturbance, amphoteric attack, hydrogen, liner-remains, deposited copper, pH limits and panel choice.',
+      'Teacher import records prediction grade and choice, explanation attempts, first-try status, missed item ids and any reflection as formative evidence, not a school grade.',
+      'When the shipyard mission is assigned, its prediction and two explain/quiz questions travel with that mission pack.'
+    ],
+    sourceTrace: [
+      'cKit teacher guide pp. 23–28 (representative soda-can aluminium outcomes); see GUIDE_EXP4 in src/content/experimentDefs.ts.',
+      'docs/science-sources.md §8 (Experiment 4 modelling decisions).',
+      'The scratched/damaged sample and panel-inspection strip are labelled model extensions, separated from guide observations.'
+    ],
+    supervisedLabSafetyNote: 'Supervised-lab note: virtual bench only. Do not reenact the modelled strong-acid, strong-base or copper-sulfate trials; any physical analogue belongs only in teacher-demonstration territory under the institution’s risk assessment (with hydrogen, heat, eye-protection, dilute-quantity and approved-disposal controls).',
     objectives: [
       'Distinguish naturally occurring aluminium oxide passivation from an applied polymer coating (the can liner).',
       'Compare soda-can aluminium — lined versus bare — across six environments: water, cola, vinegar, strong acid, strong base, copper sulfate + salt.',

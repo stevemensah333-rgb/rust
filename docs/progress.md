@@ -1246,3 +1246,28 @@ stays clearly labelled sample data. No database, login, email or remote
 sync was added — the dashboard still shows imported files only. Gates:
 typecheck clean; **854 unit tests**; build within budgets (dist 3648.9 KB,
 dist-single 1832.5 KB, first-screen 236.8 KB gz). CI run 50715330693 passes.
+
+**Teacher core gate for Exp1/Exp3/Exp4.** Lesson plans are now fully typed
+(audience, pacing estimate, apparatus overview, virtual sequence,
+observation/example data, misconceptions, discussion prompts,
+quiz/assessment, supervised-lab safety note, standards, source trace),
+each traced to its cKit guide pages and `docs/science-sources.md` section,
+rendered in the teacher workspace and in the printable handout. Mission
+quiz evidence joins lab evidence in result files as additive v1 fields
+(`quizCompleted`, `quizFirstTryAll`, `quizFirstTryMisses`) derived from the
+saved checkpoint (current v2 and legacy v1), validated on import, and
+summarised with first-try miss patterns on the dashboard; older files
+without the fields still import. A new Chromium e2e gate
+(`e2e/teacher-core-gate.spec.ts`) proves the full exchange across three
+fresh browser contexts — teacher exports a pack, a fresh offline student
+imports it, completes the assigned mission quiz steps and all three core
+labs on the forced 2D bench, exports results, and a fresh offline teacher
+device verifies PIN lock/unlock (local mode separation, not security),
+duplicate pack/result refusal, corrupted and newer-version rejection,
+empty-state copy, printable handout isolation, and an accurate dashboard
+(mission row, quiz summary/patterns, Exp1/Exp3/Exp4 evidence) with an axe
+pass. Legacy classroom v1 files, mission checkpoint v1→v2 upgrades and the
+separate `.rustcoast` backup migrations (v1/v2→v3) are preserved and
+covered by existing suites; `docs/teacher-core-gate.md` records coverage
+and limitations. Gates: typecheck clean; **862 unit tests**; build within
+budgets (dist 3681.5 KB, dist-single 1848.7 KB, first-screen 244.9 KB gz).
