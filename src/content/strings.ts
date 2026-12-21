@@ -277,8 +277,14 @@ export const strings = {
       'barrier-intact': 'Intact layer — the environment cannot reach the metal',
       'metal-exposed': 'Breach — the environment can reach the metal',
       'no-barrier': 'No coating — the metal is exposed',
-      'reversal-expected': 'Tarnish should reverse (the silver brightens)',
-      'no-reversal-expected': 'Tarnish should stay',
+      'tarnish-lifts': 'Tarnish should become less visible (the silver brightens)',
+      'tarnish-stays': 'Tarnish should stay',
+      // Exp5 quick-silver guide outcomes (teacher guide pp. 29–32). Qualitative; no kinetics or measured finish.
+      'quick-silver-not-applied': 'Still tarnished — no virtual soak time yet',
+      'quick-silver-lifted-bright':
+        'Tarnish much less visible — silver looks brighter and aluminium can look darker',
+      'quick-silver-noncontact': 'Tarnish remains — aluminium nearby but not touching',
+      'quick-silver-dry': 'Tarnish remains — touching, but no electrolyte path',
       // Exp6 silver-pennies guide outcomes (teacher guide pp. 33–38). Qualitative; no thickness is implied.
       'zinc-coating-on-penny': 'Silver-coloured zinc coating should form on the penny',
       'no-zinc-coating-on-penny': 'No zinc coating should form on the penny',
@@ -458,6 +464,67 @@ export const strings = {
       'Reduction at the penny cathode (−) — zinc ions gain electrons at the surface and deposit as zinc metal.',
       'The new layer is zinc, not silver metal; the copper penny underneath has not changed its bulk identity.',
       'Plus signs in the liquid are zinc ions; electrons stay in the metal wires and at electrode surfaces.',
+    ],
+    // Exp5 quick-silver bench (guide pp. 29–32): tarnished silver + aluminium contact in a warm virtual electrolyte.
+    quickCaption:
+      'Virtual Quick Silver bench: a tarnished silver item and an aluminium contact in a warm electrolyte frame. Choose the arrangement and virtual soak, predict, then run the trial. Brightening appears only from recorded trial evidence.',
+    quickSafetyNote:
+      'Virtual bench only — this page is not a cleaning recipe. No electrolyte preparation, quantities or smell test are given, and valuable or mixed-material objects need professional assessment, not generic cleaning advice.',
+    quickPreviewNote:
+      'Arrangement preview before a trial: the item starts tarnished either way; any brightening is drawn only after a trial records it.',
+    quickArrangementTitle: 'Bench arrangement (virtual)',
+    quickArrangementContact: 'Contact — aluminium touching the silver, both in electrolyte',
+    quickArrangementNoncontact: 'Noncontact control — aluminium in the same electrolyte, not touching',
+    quickArrangementDry: 'Dry pair (validity control) — aluminium touching, no electrolyte',
+    quickArrangementNote:
+      'The guide comparison is contact versus the noncontact control. The dry pair is a labelled validity control showing what the electrolyte contributes.',
+    quickPathComplete: 'Path complete: aluminium touches the silver and the electrolyte carries ions between the surfaces.',
+    quickPathBroken: 'Path broken: aluminium is nearby but not touching, so electrons cannot flow between the metals.',
+    quickNoElectrolyte: 'No electrolyte path: the metals touch, but ions cannot carry charge through a bath that is not there.',
+    quickUnsetFeedback: 'Choose an arrangement: contact, the noncontact control, or the dry pair.',
+    quickSilverLabel: 'Tarnished silver item',
+    quickAluminiumLabel: 'Aluminium contact',
+    quickElectrolyteLabel: 'Warm electrolyte (virtual)',
+    quickAnodeRole: 'aluminium oxidised here',
+    quickSilverRole: 'tarnish reduced here',
+    quickNoReaction: 'no electron path here',
+    quickTarnishStrong: 'Tarnish — dark silver compound',
+    quickTarnishLifted: 'Tarnish much less visible — brighter silver',
+    quickAluminiumBright: 'Aluminium — unchanged look',
+    quickAluminiumDarkened: 'Aluminium — darker look',
+    quickNotAbrasionNote:
+      'The silver brightens without scrubbing or removing bulk silver: the tarnish compound at the surface changes back to silver metal (reduction), while the aluminium is oxidised.',
+    quickCloseSilverTitle: 'Silver surface close-up',
+    quickCloseAluminiumTitle: 'Aluminium close-up',
+    quickCloseAluminiumNote:
+      'The aluminium piece stays aluminium; only its darkened look changes when a contact trial records it.',
+    quickCoverageNote:
+      'Tarnish and darkening textures are qualitative cues for the recorded outcome only — not measured brightness, thickness or timing.',
+    quickDurationTitle: 'Virtual soak (comparison checkpoints)',
+    quickDurationNote:
+      'These soak settings are virtual checkpoints for a fair comparison, not guide times and not measured speeds or finishes.',
+    quickDurationNone: 'No soak time yet',
+    quickDurationShort: 'Short virtual soak',
+    quickDurationStandard: 'Standard virtual soak',
+    quickDurationCurrent: (band: string, when: string) => `${band} · ${when} simulated time`,
+    quickRecordedTitle: 'Recorded trials by arrangement',
+    quickNotTested: 'Not tested yet',
+    quickRecordedEmpty: 'No trial recorded yet.',
+    quickRecordedAt: (when: string) => `recorded at ${when} simulated time`,
+    quickRendererNote:
+      'This bench is the flat 2D equivalent by design: the same recorded domain outcome appears with or without WebGL/3D rendering.',
+    quickDiagramTitle: 'Optional atomic-level diagram (2D equivalent): electron handover at the surfaces',
+    quickDiagramShow: 'Show the Quick Silver diagram',
+    quickDiagramHide: 'Hide the Quick Silver diagram',
+    quickDiagramAlt:
+      'Atomic-level 2D diagram of Quick Silver: aluminium atoms at the touching foil give up electrons (oxidation) and the foil can darken; electrons pass through the touching metals to the silver surface, where the dark silver-compound tarnish gains electrons (reduction) and changes back to silver metal; ions carry the charge through the electrolyte between the surfaces. No battery is involved.',
+    quickDiagramPoints: [
+      'Oxidation at the aluminium — aluminium atoms lose electrons (the foil can look darker).',
+      'Electrons travel through the touching metals from aluminium to the silver surface; ions carry the charge through the electrolyte.',
+      'Reduction at the silver — the tarnish compound (mainly silver sulfide) gains electrons and changes back to silver metal, so the dark look becomes much less visible.',
+      'No scrubbing and no removal of bulk silver: the surface compound itself changes back.',
+      'Break the touching path (noncontact control) or remove the electrolyte, and neither change happens in this model.',
+      'No external battery drives this cell — the aluminium–silver pairing in the electrolyte is the electrochemical source (contrast Exp6 plating).',
     ],
     polyCoatCaption:
       'Soda-can aluminium samples — with the polymer liner as supplied, or bare with the liner removed — compared in six environments. The vessels show recorded evidence only; bubbles and heat marks are symbolic cues, not measurements.',

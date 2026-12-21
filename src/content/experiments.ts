@@ -88,9 +88,9 @@ export const experiments: Experiment[] = [
     title: 'Quick Silver',
     question: 'Can an electrochemical reaction reverse the dark tarnish on silver?',
     townLink: 'Market and household workshop · restoring tarnished silver',
-    benchSummary: 'Bring tarnished silver into contact with aluminium in a warm electrolyte and compare with a control.',
-    status: 'in-design',
-    statusLine: 'Basic lab ready · specialist bench planned',
+    benchSummary: 'Touch aluminium to tarnished silver in a warm electrolyte — and test the noncontact control.',
+    status: 'lab-ready',
+    statusLine: 'Complete lab · specialist bench ready',
   },
   {
     number: 6,

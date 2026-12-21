@@ -18,7 +18,7 @@ const record = (over: Partial<MissionProgress> = {}): MissionProgress => ({
 
 const built = experiments.find((e) => e.number === 3)!
 const completeLab = experiments.find((e) => e.number === 1)!
-const basicLab = experiments.find((e) => e.number === 5)! // still in-design; Exp2 graduated to lab-ready
+const basicLab: Experiment = { ...completeLab, status: 'in-design' } // synthetic: all six shipped labs are complete now
 
 describe('experimentMissionId', () => {
   it('parses the bench mission from the href', () => {

@@ -67,7 +67,7 @@ and never hardcoded):
 | 2 Mr. Copper and Miss Sulfate | displacement expectation | Series order vs Cu; disputed Sn/Pb-vs-Cu pairs are `unconfirmed`; no rate/timescale claimed |
 | 3 Fruit Juice Objective | potential difference (V + range), anode/cathode roles | `galvanicCouple`; same-metal true zero; disconnected ≠ 0 |
 | 4 Poly Coat | electrolyte presence, coating barrier (qualitative) | Coatings-domain rule; no Al/polymer rate exists in the repo, so none is reported |
-| 5 Quick Silver | electrolyte presence, tarnish-reversal expectation (qualitative) | Proposal §6 procedure; no kinetics sourced, warmth not quantified |
+| 5 Quick Silver | tarnish-reversal expectation + silver appearance (qualitative) | cKit guide pp. 29–32: contact in warm electrolyte lifts dark silver-sulfide tarnish (silver brightens, aluminium can darken); noncontact control and dry pair keep the tarnish; no kinetics, times or measured finish modelled |
 | 6 Silver Pennies | plating-circuit + penny-appearance expectations (qualitative) | cKit guide pp. 33–38: correct polarity (Zn anode +, penny cathode −), reversed/no-power/incomplete controls, possible hydrogen bubbles, duller prolonged look; simulated-minute bands are virtual checkpoints — no deposition rate/current/thickness modelled |
 
 Learner-recorded channels (what the learner saw) are stored and validated —
@@ -143,8 +143,8 @@ and not a physical measurement.
   the chosen 2D/3D bench adapters for the galvanic bench (generic schematic
   otherwise), observations with simulated-time controls, evidence notebook,
   hints, undo and confirmed reset/retry. Specialist bespoke benches for
-  Experiments 1, 2, 4 and 6 exist in-frame; Experiment 5's does not yet —
-  the catalogue's status lines say so — and only Experiment 3 additionally links its mission bench
+  Experiments 1, 2, 4, 5 and 6 exist in-frame
+  and only Experiment 3 additionally links its mission bench
   (the shipyard application challenge).
 - Qualitative derivations (Poly Coat barrier, Quick Silver reversal,
   Silver Pennies plating) encode the proposal §6 school procedures as

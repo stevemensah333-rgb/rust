@@ -294,6 +294,8 @@ export type ObservationDerivationKind =
   | 'electrolyte-presence'
   | 'coating-barrier'
   | 'tarnish-reversal-expectation'
+  /** Exp5 silver appearance after the virtual soak (arrangement × soak time). */
+  | 'quick-silver-appearance'
   | 'plating-circuit'
   | 'plating-appearance'
   | 'learner-recorded'

@@ -9,17 +9,8 @@
 // the repo has no sourced number (experiments 5 and 6 kinetics, polymer
 // coatings on aluminium), the channel is qualitative or learner-recorded and
 // the def says so in `assumptions`.
-import type {
-  ApparatusVariableDef,
-  EnvironmentKind,
-  ExperimentDefinition,
-  MetalId,
-} from './types'
+import type { ExperimentDefinition } from './types'
 
-const SERIES =
-  'Simulation values potentialsV (ACA flowing-seawater galvanic series, V vs SCE) in src/content/simulation.ts; docs/science-sources.md §1'
-const LADDER =
-  'Simulation values environmentRateUmPerYear and dryAirRateUmPerYear (ISO 9223 / EN 1993-5 carbon-steel ladder) in src/content/simulation.ts; docs/science-sources.md §3'
 const ELECTROLYTE_RULE =
   'Simulation values noElectrolyteIn (verified primary: NPL Guide No. 5 §3.4) in src/content/simulation.ts'
 
@@ -31,31 +22,10 @@ const GUIDE_EXP3 =
   'cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV'
 const GUIDE_EXP4 =
   'cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates'
+const GUIDE_EXP5 =
+  'cKit Experiment 5 teacher guide pp. 29–32 (proposal §6): dark silver-sulfide tarnish becomes less visible and the silver looks brighter when aluminium touches it in the warm electrolyte, while the aluminium can darken; the noncontact control keeps the tarnish'
 const GUIDE_EXP6 =
   'cKit Experiment 6 teacher guide pp. 33–38 (proposal §6): a silver-coloured zinc coating forms on a copper penny under external power when zinc is the positive anode and the penny is the negative cathode; reversed polarity prevents the intended coating on the penny, hydrogen bubbles may occur, and prolonged plating can look duller in the guide example'
-
-const metalVar = (id: string, label: string, options: readonly MetalId[], required = true): ApparatusVariableDef => ({
-  id,
-  label,
-  kind: 'metal',
-  required,
-  options,
-  source: SERIES,
-})
-
-const environmentVar = (
-  id: string,
-  label: string,
-  options: readonly EnvironmentKind[],
-  required = true,
-): ApparatusVariableDef => ({
-  id,
-  label,
-  kind: 'environment',
-  required,
-  options,
-  source: `${LADDER}; ${ELECTROLYTE_RULE}`,
-})
 
 export const experimentDefs: ExperimentDefinition[] = [
   {
@@ -322,7 +292,7 @@ export const experimentDefs: ExperimentDefinition[] = [
   {
     experimentId: 'mr-copper-miss-sulfate',
     // The specimen source is the guide's copper-sulfate activity order — deliberately
-    // not metalVar's seawater SERIES source: this ranking belongs to displacement in
+    // not a seawater galvanic-series source: this ranking belongs to displacement in
     // copper sulfate, a different condition and purpose from marine galvanic coupling.
     variables: [
       {
@@ -1156,76 +1126,201 @@ export const experimentDefs: ExperimentDefinition[] = [
   },
   {
     experimentId: 'quick-silver',
+    // The tarnished silver item, aluminium contact and warm electrolyte are
+    // fixed parts of the guide's virtual setup, not learner-chosen metals.
+    // The learner chooses only the arrangement (contact / the guide's
+    // noncontact control / a dry touching pair) and the virtual soak time.
+    // No electrolyte recipe, quantity, temperature value or smell prompt is
+    // given anywhere.
     variables: [
       {
-        id: 'tarnishedSilver',
-        label: 'Tarnished silver in the bath',
-        kind: 'boolean',
+        id: 'arrangement',
+        label: 'Bench arrangement (virtual)',
+        kind: 'option',
         required: true,
-        source: 'Bench procedure (proposal §6): a tarnished silver item is brought into contact with the other metal in a warm electrolyte.',
+        options: ['contact', 'noncontact', 'dry'],
+        source: `${GUIDE_EXP5}; the dry pair is a labelled validity control for the electrolyte's role (proposal §6: a connected path and electrolyte allow the processes), not a separate guide observation`,
       },
-      metalVar('contactMetal', 'Metal it touches', ['Al', 'Fe', 'Cu', 'Zn']),
-      environmentVar('electrolyte', 'Electrolyte', ['freshWater', 'seawater']),
     ],
     channels: [
       {
-        id: 'electrolyte',
-        label: 'Electrolyte present',
-        derivation: 'electrolyte-presence',
-        unit: '—',
-        reads: ['electrolyte'],
-        source: ELECTROLYTE_RULE,
-      },
-      {
         id: 'reversal',
-        label: 'Tarnish reversal expected',
+        label: 'Tarnish change expected',
         derivation: 'tarnish-reversal-expectation',
         unit: '—',
-        reads: ['tarnishedSilver', 'contactMetal', 'electrolyte'],
-        source: 'School-laboratory procedure (proposal §6): aluminium in contact with tarnished silver in an electrolyte reverses the dark tarnish.',
+        reads: ['arrangement'],
+        source: GUIDE_EXP5,
         assumption:
-          'Qualitative expectation from the procedure only. No kinetics, temperature coefficient or timescale for tarnish reversal is sourced in this repo, so none is modelled.',
+          'Qualitative expectation only. Touching aluminium in the electrolyte reduces the silver-compound tarnish at the surface so it becomes less visible; the noncontact control and the dry pair leave it in place. No kinetics, temperature coefficient, timescale or finish measurement is modelled.',
       },
       {
-        id: 'tarnish-after',
-        label: 'What the silver looked like after',
+        id: 'silver-appearance',
+        label: 'What the silver looks like after the soak',
+        derivation: 'quick-silver-appearance',
+        unit: '—',
+        reads: ['arrangement'],
+        source: GUIDE_EXP5,
+        assumption:
+          'The guide example supports a brighter silver with much less visible tarnish and aluminium that can darken. Virtual soak presets are app comparison checkpoints only — never guide times, speeds or measured finishes.',
+      },
+      {
+        id: 'tarnish-observed',
+        label: 'What you saw on the silver',
         derivation: 'learner-recorded',
         unit: '—',
-        reads: ['tarnishedSilver', 'contactMetal'],
+        reads: ['arrangement'],
         source: 'Learner observation recorded at the bench; the domain stores and validates it, it does not measure it.',
       },
     ],
     prediction: {
       id: 'quick-silver-lift',
-      prompt: 'Will the dark tarnish lift?',
+      prompt: 'Will the dark tarnish become less visible on the silver?',
       choices: [
-        { id: 'reversal-expected', text: 'Yes — with aluminium touching it in the electrolyte, the tarnish should reverse' },
-        { id: 'no-reversal-expected', text: 'No — not with this setup' },
+        { id: 'tarnish-lifts', text: 'Yes — with aluminium touching it in the electrolyte, the tarnish should fade and the silver brighten' },
+        { id: 'tarnish-stays', text: 'No — the tarnish should stay with this arrangement' },
       ],
       grading: { kind: 'channel-value', channelId: 'reversal' },
-      source: 'School-laboratory procedure (proposal §6)',
+      source: `${GUIDE_EXP5}; contact plus electrolyte completes the electrochemical path, the noncontact control breaks it`,
     },
     explanation: [
       {
-        id: 'quick-silver-why',
+        id: 'quick-silver-contact-path',
         kind: 'single',
-        prompt: 'Why does touching aluminium change the tarnish?',
+        prompt: 'Why does the aluminium touching the silver matter in the guide arrangement?',
         choices: [
-          { id: 'active-metal', text: 'Aluminium is the more active metal; the reaction it drives, completed by the electrolyte circuit, reverses the tarnish on the silver.' },
-          { id: 'scrubs', text: 'The aluminium scrubs the tarnish off like sandpaper.' },
-          { id: 'heat-only', text: 'Warmth alone always removes tarnish, whatever touches the silver.' },
+          {
+            id: 'path-complete',
+            text: 'Touching completes an electrical path, and the electrolyte lets ions carry charge, so electrons can flow from the aluminium to the silver surface.',
+          },
+          {
+            id: 'scrubs-off',
+            text: 'The aluminium rubs the tarnish off like sandpaper as soon as it touches.',
+            feedback: 'No rubbing is needed here: the control below shows touching matters electrically, not as sandpaper. The change is chemical — electrons move through the touching path while ions carry charge in the electrolyte.',
+          },
+          {
+            id: 'warmth-only',
+            text: 'The warm electrolyte alone melts the tarnish away, whatever touches the silver.',
+            feedback: 'The noncontact control tests exactly that: same electrolyte, no touching path — and the tarnish stays. Warmth alone is not the explanation in this model.',
+          },
         ],
-        correctChoiceId: 'active-metal',
-        hint: 'Compare aluminium with copper as the contact metal.',
-        feedbackCorrect: 'Right — aluminium’s activity, completed by the electrolyte circuit, reverses the tarnish.',
-        feedbackIncorrect: 'Not quite — compare aluminium with copper as the contact metal.',
-        source: 'School-laboratory procedure (proposal §6); aluminium’s active position is also in the galvanic series (simulation potentialsV)',
+        correctChoiceId: 'path-complete',
+        hint: 'Think about what is missing in the noncontact control: the touching electron path.',
+        feedbackCorrect: 'Right — contact plus electrolyte completes the pathway for electrons and ions; break the path and the tarnish stays.',
+        feedbackIncorrect: 'Not quite — compare the touching arrangement with the noncontact control: the path is what changes.',
+        source: GUIDE_EXP5,
+      },
+      {
+        id: 'quick-silver-reduction',
+        kind: 'single',
+        prompt: 'What happens to the dark tarnish compound itself?',
+        choices: [
+          {
+            id: 'compound-reduced',
+            text: 'The silver compound (mainly silver sulfide) gains electrons at the surface — reduction — and changes back to silver metal, so the dark tarnish becomes less visible.',
+          },
+          {
+            id: 'bulk-silver-removed',
+            text: 'A top layer of the silver itself is polished away, carrying the tarnish with it.',
+            feedback: 'The bulk silver is not rubbed or polished away. The tarnish compound at the surface is chemically reduced back to silver metal — that is why the same item can look brighter without losing its silver.',
+          },
+          {
+            id: 'new-silver-plated',
+            text: 'Fresh silver is plated onto the item from the electrolyte, burying the tarnish underneath.',
+            feedback: 'No silver is deposited from the electrolyte here (contrast Exp6). The silver already in the tarnish compound is reduced back to silver metal at the surface.',
+          },
+        ],
+        correctChoiceId: 'compound-reduced',
+        hint: 'Reduction means gaining electrons. Which material gains them at the silver surface?',
+        feedbackCorrect: 'Right — the tarnish compound is reduced to silver metal at the surface; the dark look fades because the compound changed, not because silver was removed.',
+        feedbackIncorrect: 'Not quite — follow the electrons: the silver compound gains them (reduction) and becomes silver metal again.',
+        source: GUIDE_EXP5,
+      },
+      {
+        id: 'quick-silver-aluminium-oxidation',
+        kind: 'single',
+        prompt: 'What happens to the aluminium, and why does it matter?',
+        choices: [
+          {
+            id: 'aluminium-oxidised',
+            text: 'Aluminium atoms give up electrons (oxidation) as the reaction proceeds, so the aluminium can look darker — it is changed chemically, not just used as a scrubber.',
+          },
+          {
+            id: 'aluminium-unchanged',
+            text: 'The aluminium is unchanged; it is only a reusable pad that lets the warmth work.',
+            feedback: 'The aluminium does change: it gives up electrons (oxidation) and can look darker. That paired change is evidence this is chemistry, not scrubbing.',
+          },
+          {
+            id: 'aluminium-coats-silver',
+            text: 'Aluminium melts or spreads a bright coating over the tarnish.',
+            feedback: 'No aluminium coating forms on the silver. Aluminium loses electrons at its surface; the silver compound gains electrons at its surface.',
+          },
+        ],
+        correctChoiceId: 'aluminium-oxidised',
+        hint: 'Oxidation is losing electrons. Where do the electrons reaching the silver surface come from?',
+        feedbackCorrect: 'Right — aluminium is oxidised (gives up electrons) and can darken, while the tarnish compound is reduced at the silver.',
+        feedbackIncorrect: 'Not quite — the electrons come from the aluminium: it is oxidised, which is why it can darken.',
+        source: GUIDE_EXP5,
+      },
+      {
+        id: 'quick-silver-control',
+        kind: 'single',
+        prompt: 'What does the noncontact control show?',
+        choices: [
+          {
+            id: 'control-shows-path-needed',
+            text: 'With the same electrolyte and soak but no touching path, the tarnish stays — so the contact/electron pathway is needed, not warmth alone.',
+          },
+          {
+            id: 'control-shows-warmth',
+            text: 'If the tarnish lifts in the control too, warmth and electrolyte alone explain the result.',
+            feedback: 'That is exactly what the control tests: it keeps warmth and electrolyte but breaks the touching path. In the guide outcome the tarnish stays there, so warmth alone does not explain the lift.',
+          },
+          {
+            id: 'control-unneeded',
+            text: 'A control adds nothing, because brightening on contact could just as well be scrubbing.',
+            feedback: 'The control is what separates the ideas: scrubbing and warmth do not need a touching electron path, but the guide outcome needs contact — chemistry, not abrasion.',
+          },
+        ],
+        correctChoiceId: 'control-shows-path-needed',
+        hint: 'The control changes one thing only: aluminium nearby in the electrolyte, but not touching.',
+        feedbackCorrect: 'Right — breaking the path while keeping the bath leaves the tarnish in place, isolating contact as the deciding condition.',
+        feedbackIncorrect: 'Not quite — the control isolates the touching path; without it, the tarnish stays.',
+        source: GUIDE_EXP5,
+      },
+      {
+        id: 'quick-silver-limits',
+        kind: 'single',
+        prompt: 'What is the sensible conclusion for a real tarnished object?',
+        choices: [
+          {
+            id: 'professional-assessment',
+            text: 'This model shows a chemical-reduction explanation for a fictional item; valuable, antique or mixed-material objects need professional assessment — it is not universal cleaning advice.',
+          },
+          {
+            id: 'always-safe',
+            text: 'This proves the method is always safe to use on silver antiques and jewellery at home.',
+            feedback: 'The virtual guide example does not make a real item safe to treat. Valuable or mixed objects can be damaged by generic recipes — they need professional assessment.',
+          },
+          {
+            id: 'stronger-rubbing',
+            text: 'Brighter means some bulk silver was removed, so stronger rubbing would clean even better.',
+            feedback: 'Brightness here comes from the tarnish compound being reduced back to silver metal, not from removing bulk silver. Rubbing harder is the wrong lesson — and can damage real silver.',
+          },
+        ],
+        correctChoiceId: 'professional-assessment',
+        hint: 'What does the virtual model not prove about real, valuable objects?',
+        feedbackCorrect: 'Right — a qualitative virtual explanation for a fictional item, with professional assessment for real valuables.',
+        feedbackIncorrect: 'Not quite — the model explains the fictional item; it does not license a universal real-world cleaning recipe.',
+        source: `${GUIDE_EXP5}; proposal §6 application caution: valuable artifacts and mixed materials need professional assessment, not generic cleaning advice`,
       },
     ],
-    sources: ['Proposal §6 procedure summary in src/content/experiments.ts', SERIES],
+    sources: [GUIDE_EXP5],
     assumptions: [
-      '“Warm” electrolyte is a bench condition of the original procedure; the domain does not quantify a temperature effect, because none is sourced here.',
-      'The comparison/control item in the original procedure is a presentation concern; the domain models the contact conditions of the trial item only.',
+      'A tarnished silver item, an aluminium contact and a warm virtual electrolyte are fixed parts of the guide setup; the learner chooses only the arrangement (contact / noncontact control / dry pair) and the virtual soak checkpoints.',
+      'Only the contact vs noncontact comparison is presented as the guide comparison. The dry touching pair is a clearly labelled validity control showing the electrolyte’s role (proposal §6: a connected path and electrolyte allow the processes); its stays-tarnished outcome is the logical negation, not a separate guide observation.',
+      '“Tarnish” here is mainly silver sulfide (dark silver compound). In the contact arrangement it is reduced at the surface back to silver metal and becomes less visible; bulk silver is not removed, and the aluminium can darken as it is oxidised. Time and finish are qualitative: no kinetics, temperature effect, timescale or measured brightness is modelled, and soak presets are app checkpoints, not guide times.',
+      'Virtual bench only: the interface gives no electrolyte recipe, composition, quantity or temperature value, no smell prompt (the physical guide mentions an odour — deliberately omitted), and no real cleaning procedure. This is not universal cleaning advice: valuable, antique or mixed-material objects need professional assessment.',
+      'No external battery drives this cell (contrast Exp6 electroplating): the aluminium–silver couple in the electrolyte is the electrochemical source in the guide arrangement.',
     ],
   },
   {

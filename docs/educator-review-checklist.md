@@ -91,6 +91,25 @@ instructions, or reenactment anywhere in the app.
 | 4.12 | Explanation: fictional-panel protective choice (intact barrier + maintenance), labelled a classroom model | Transfer; no engineering claim | ☐ |
 | 4.13 | **Extension, labelled in-app:** scratched ("damaged") liner sample — attack localises at the break; kept strictly separate from guide trials | Extension codes, bench note, def assumptions | ☐ |
 
+## Experiment 5 — Quick Silver (`quick-silver`)
+
+Source basis: teacher guide pp. 29–32 — aluminium contact with tarnished silver in a warm electrolyte; *qualitative outcomes, not kinetics or measured finishes*. All chemistry is virtual: no electrolyte recipe/composition/quantity/temperature, no smell prompt (the physical guide's odour mention is deliberately omitted), and no real cleaning procedure anywhere in the app.
+
+| # | Learner-facing claim / task | Source mapping | Reviewer check |
+|---|---|---|---|
+| 5.1 | Fixed virtual setup: tarnished silver item, aluminium contact, warm electrolyte frame; learner chooses arrangement + virtual soak | Guide setup; fixed conditions stated in def + assumptions | ☐ |
+| 5.2 | Contact arrangement: dark silver-sulfide tarnish becomes much less visible, silver looks brighter | Guide observation (pp. 29–32) | ☐ |
+| 5.3 | Aluminium can darken in the contact arrangement (it is oxidised) | Guide observation; paired-change evidence | ☐ |
+| 5.4 | Noncontact control (same electrolyte, no touching): tarnish remains | Guide control comparison (proposal §6) | ☐ |
+| 5.5 | Dry pair (touching, no electrolyte): tarnish remains — labelled validity control, not a separate guide observation | Path+electrolyte requirement (proposal §6), explicitly labelled | ☐ |
+| 5.6 | Virtual soak presets are app checkpoints; longer soaks change no outcome — no kinetics/times/finishes claimed | Explicit app-band labelling; derivation tests | ☐ |
+| 5.7 | Prediction: tarnish lifts / stays, graded by arrangement + soak | Domain channel-value grading | ☐ |
+| 5.8 | Explanation: touching path + electrolyte ions let electrons flow aluminium → silver surface | Qualitative electrochemistry, no stoichiometry | ☐ |
+| 5.9 | Explanation: tarnish compound reduced back to silver metal; bulk silver not removed; not abrasion, warmth-only or new plating | Identity/misconception items | ☐ |
+| 5.10 | Explanation: aluminium oxidised (loses electrons, can darken); no external battery (contrast Exp6) | Paired-change items | ☐ |
+| 5.11 | Responsible limits: fictional-item explanation only; valuable/antique/mixed objects need professional assessment — **not universal cleaning advice** | Application caution (proposal §6) | ☐ |
+| 5.12 | Safety framing: no recipe, quantities, temperatures or smell prompt; virtual bench only | Def assumptions + lesson plan safety notes | ☐ |
+
 ## Experiment 6 — Silver Pennies (`silver-pennies`)
 
 Source basis: teacher guide pp. 33–38 — externally driven zinc plating of a
@@ -124,7 +143,7 @@ real battery/chemical assembly recipe anywhere in the app.
 | X.2 | Example-vs-data labelling: guide example outcomes never presented as measured real-time data; extensions labelled as extensions | 1.2, 3.1–3.2, 4.13 | ☐ |
 | X.3 | Safety framing: everything virtual; safety notes in lesson plans (`src/content/lessonPlans.ts`) forbid reenacting strong trials | Lesson plans + in-lab notes | ☐ |
 | X.4 | Teacher record sufficiency: completed / prediction grade / attempts / first-try-all / reflection per lab | `src/classroom/service.ts`, dashboard rows | ☐ |
-| X.5 | Availability honesty: Exp 1/2/4/6 complete labs with specialist benches in-frame and Exp3 bench-ready; Exp5 remains a basic lab with its specialist bench planned — catalogue says exactly this | `src/content/experiments.ts`, landing + student hub | ☐ |
+| X.5 | Availability honesty: all six experiments are complete labs (Exp 1/2/4/5/6 with specialist benches in-frame, Exp3 bench-ready) — catalogue says exactly this | `src/content/experiments.ts`, landing + student hub | ☐ |
 
 ## Known items flagged for reviewer attention (not lab readings)
 

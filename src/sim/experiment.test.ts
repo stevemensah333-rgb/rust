@@ -383,13 +383,86 @@ describe('other experiments derivations (sourced or honestly qualitative)', () =
     expect(code('scratched', 'water')).toBe('invalid')
   })
 
-  it('quick-silver expectation is qualitative and disconnect-aware', () => {
+  it('quick-silver contact in electrolyte lifts tarnish qualitatively; path/electrolyte validity controls hold it', () => {
     const qs = defOf('quick-silver')
     const rev = channelOf(qs, 'reversal')
-    expect(deriveChannel(qs, { tarnishedSilver: true, contactMetal: 'Al', electrolyte: 'freshWater' }, rev)).toMatchObject({ value: 'reversal-expected' })
-    expect(deriveChannel(qs, { tarnishedSilver: true, contactMetal: 'Cu', electrolyte: 'freshWater' }, rev)).toMatchObject({ value: 'no-reversal-expected' })
-    const missing = deriveChannel(qs, { tarnishedSilver: false, contactMetal: 'Al', electrolyte: 'freshWater' }, rev)
-    expect(missing.status === 'unavailable' && missing.reason).toBe('missing-apparatus')
+    const appearance = channelOf(qs, 'silver-appearance')
+    const at = (channel: typeof rev, arrangement: string, minutes = 10) =>
+      deriveChannel(qs, { arrangement }, channel, simulation, minutes)
+    const code = (channel: typeof rev, arrangement: string, minutes = 10) => {
+      const o = at(channel, arrangement, minutes)
+      return o.status === 'reading' ? String(o.value) : o.reason
+    }
+    // Guide arrangement: touching aluminium + electrolyte + soak time -> tarnish lifts.
+    expect(code(rev, 'contact')).toBe('tarnish-lifts')
+    expect(code(appearance, 'contact')).toBe('quick-silver-lifted-bright')
+    const lifted = at(appearance, 'contact')
+    expect(lifted.unit).toBe('—')
+    expect(lifted.status === 'reading' && lifted.provenance.source).toContain('cKit Experiment 5')
+    // No soak time yet: still tarnished, never a guessed brightening.
+    expect(code(rev, 'contact', 0)).toBe('tarnish-stays')
+    expect(code(appearance, 'contact', 0)).toBe('quick-silver-not-applied')
+    // Guide noncontact control and dry validity control: tarnish stays, distinct codes.
+    expect(code(rev, 'noncontact')).toBe('tarnish-stays')
+    expect(code(appearance, 'noncontact')).toBe('quick-silver-noncontact')
+    expect(code(rev, 'dry')).toBe('tarnish-stays')
+    expect(code(appearance, 'dry')).toBe('quick-silver-dry')
+    // Longer virtual soak changes no code: time/finish stay qualitative, never a rate.
+    expect(code(appearance, 'contact', 10)).toBe(code(appearance, 'contact', 600))
+    expect(code(rev, 'contact', 10)).toBe(code(rev, 'contact', 600))
+    // Missing and unknown arrangements are unavailable, never a guessed outcome.
+    expect(deriveChannel(qs, {}, rev).status).toBe('unavailable')
+    expect(code(rev, 'half-touching')).toBe('invalid')
+    expect(code(appearance, 'half-touching')).toBe('invalid')
+  })
+
+  it('quick-silver prediction grading follows contact, controls and soak time', () => {
+    const qs = defOf('quick-silver')
+    const gradeFor = (arrangement: string, minutes: number, choiceId: string) =>
+      run(qs, [
+        { type: 'setVariable', id: 'arrangement', value: arrangement },
+        { type: 'setSimulatedMinutes', minutes },
+        { type: 'next' },
+        { type: 'predict', choiceId },
+        { type: 'next' },
+      ]).prediction?.grade
+    expect(gradeFor('contact', 10, 'tarnish-lifts')).toBe('right')
+    expect(gradeFor('contact', 10, 'tarnish-stays')).toBe('wrong')
+    expect(gradeFor('contact', 0, 'tarnish-stays')).toBe('right')
+    expect(gradeFor('noncontact', 10, 'tarnish-stays')).toBe('right')
+    expect(gradeFor('noncontact', 10, 'tarnish-lifts')).toBe('wrong')
+    expect(gradeFor('dry', 10, 'tarnish-stays')).toBe('right')
+  })
+
+  it('quick-silver derivations are deterministic and complete through the five explanation items', () => {
+    const qs = defOf('quick-silver')
+    const apparatus = { arrangement: 'contact' }
+    expect(deriveAllObservations(qs, apparatus, simulation, 10)).toEqual(
+      deriveAllObservations(qs, apparatus, simulation, 10),
+    )
+    expect(qs.explanation.map((e) => e.id)).toEqual([
+      'quick-silver-contact-path',
+      'quick-silver-reduction',
+      'quick-silver-aluminium-oxidation',
+      'quick-silver-control',
+      'quick-silver-limits',
+    ])
+    const done = run(qs, [
+      { type: 'setVariable', id: 'arrangement', value: 'contact' },
+      { type: 'setSimulatedMinutes', minutes: 10 },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'tarnish-lifts' },
+      { type: 'next' },
+      { type: 'next' },
+      { type: 'next' },
+      { type: 'answerExplain', answer: ['path-complete'] },
+      { type: 'answerExplain', answer: ['compound-reduced'] },
+      { type: 'answerExplain', answer: ['aluminium-oxidised'] },
+      { type: 'answerExplain', answer: ['control-shows-path-needed'] },
+      { type: 'answerExplain', answer: ['professional-assessment'] },
+    ])
+    expect(done.phase).toBe('complete')
+    expect(done.prediction).toMatchObject({ questionId: 'quick-silver-lift', choiceId: 'tarnish-lifts', grade: 'right' })
   })
 })
 
