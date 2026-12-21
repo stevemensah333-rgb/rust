@@ -34,6 +34,7 @@ import {
 import { missionHref } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
 import { SteelWoolBench } from './SteelWoolBench'
+import { DisplacementBench } from './DisplacementBench'
 import { PolyCoatBench } from './PolyCoatBench'
 import {
   QUALITY_SETTINGS,
@@ -375,6 +376,7 @@ function SetupPanel({ api }: { api: FrameApi }) {
         .filter(
           (v) =>
             !(def.experimentId === 'corrosion-exposure' && v.id === 'medium') &&
+            !(def.experimentId === 'mr-copper-miss-sulfate' && v.id === 'specimenMetal') &&
             !(def.experimentId === 'poly-coat' && (v.id === 'sample' || v.id === 'environment')),
         )
         .map((v) => {
@@ -973,6 +975,8 @@ function BenchStage({ api }: { api: FrameApi }) {
     <section className="labframe-bench" aria-label={t.onTheBench}>
       {def.experimentId === 'corrosion-exposure' ? (
         <SteelWoolBench def={def} state={state} dispatch={api.dispatch} />
+      ) : def.experimentId === 'mr-copper-miss-sulfate' ? (
+        <DisplacementBench def={def} state={state} dispatch={api.dispatch} />
       ) : def.experimentId === 'poly-coat' ? (
         <PolyCoatBench def={def} state={state} dispatch={api.dispatch} />
       ) : mapping ? (
