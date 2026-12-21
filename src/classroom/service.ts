@@ -118,6 +118,10 @@ async function experimentResultsForProfile(profileId: string, database: RustCoas
     const reflection = state.reflection.trim()
     const hasEvidence = summary !== null || state.explainAttempts.length > 0 || reflection !== '' || state.learnerObservations.length > 0
     if (!hasEvidence) continue
+    const firstPrediction = state.predictionHistory[0]
+    const firstTryMisses = def.explanation
+      .filter((_item, i) => state.explainFirstTry[i] === false)
+      .map((item) => item.id)
     results.push({
       experimentId: def.experimentId,
       completed: summary !== null,
@@ -125,6 +129,8 @@ async function experimentResultsForProfile(profileId: string, database: RustCoas
       explanationAttempts: state.explainAttempts.length,
       ...(summary ? { explanationFirstTryAll: summary.explanationFirstTryAll } : {}),
       ...(reflection ? { reflection } : {}),
+      ...(firstPrediction ? { predictionChoice: firstPrediction.choiceId } : {}),
+      ...(firstTryMisses.length > 0 ? { firstTryMisses } : {}),
     })
   }
   return results

@@ -159,6 +159,36 @@ describe('experiment results in result files (additive v1)', () => {
     expect(parseResultFile(createResultText(bad)).ok).toBe(false)
   })
 
+  it('round-trips the first prediction choice and first-try misses, and rejects invalid ones', () => {
+    const entry = {
+      experimentId: 'corrosion-exposure',
+      completed: false,
+      predictionGrade: 'incorrect' as const,
+      explanationAttempts: 2,
+      predictionChoice: 'water',
+      firstTryMisses: ['exposure-acme-labels'],
+    }
+    const data = base()
+    data.experiments = [entry]
+    expect(parseResultFile(createResultText(data))).toEqual({ ok: true, value: data })
+
+    const badChoice = base()
+    badChoice.experiments = [{ ...entry, predictionChoice: 'lava' }]
+    expect(parseResultFile(createResultText(badChoice))).toEqual({ ok: false, error: 'damaged' })
+
+    const badMiss = base()
+    badMiss.experiments = [{ ...entry, firstTryMisses: ['not-an-item'] }]
+    expect(parseResultFile(createResultText(badMiss))).toEqual({ ok: false, error: 'damaged' })
+
+    const duplicateMiss = base()
+    duplicateMiss.experiments = [{ ...entry, firstTryMisses: ['exposure-acme-labels', 'exposure-acme-labels'] }]
+    expect(parseResultFile(createResultText(duplicateMiss))).toEqual({ ok: false, error: 'damaged' })
+
+    const contradictory = base()
+    contradictory.experiments = [{ ...entry, completed: true, explanationFirstTryAll: true }]
+    expect(parseResultFile(createResultText(contradictory))).toEqual({ ok: false, error: 'damaged' })
+  })
+
   it('still imports older v1 files without an experiments section', () => {
     expect(parseResultFile(createResultText(base()))).toEqual({ ok: true, value: base() })
   })

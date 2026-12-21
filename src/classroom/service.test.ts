@@ -103,6 +103,9 @@ describe('experiment result output', () => {
     expect(parsed.ok).toBe(true)
     const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'fruit-juice-objective') : undefined
     expect(exp).toMatchObject({ completed: true, predictionGrade: 'correct', explanationAttempts: 9, explanationFirstTryAll: false })
+    // The learner's first prediction and the item missed on the first try travel with the evidence.
+    expect(exp?.predictionChoice).toBe('sample')
+    expect(exp?.firstTryMisses).toEqual(['fruit-juice-why-difference'])
   })
 
   it('carries a completed Exp1 session with first-try prediction and explanation', async () => {
@@ -147,6 +150,9 @@ describe('experiment result output', () => {
     const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'corrosion-exposure') : undefined
     expect(exp).toMatchObject({ completed: true, predictionGrade: 'correct', explanationAttempts: 8, explanationFirstTryAll: true })
     expect(exp?.reflection).toBeUndefined()
+    expect(exp?.predictionChoice).toBe('peroxideSalt')
+    // Nothing missed on the first try, so the field is omitted rather than empty.
+    expect(exp?.firstTryMisses).toBeUndefined()
   })
 
   it('carries a completed Exp4 session: wrong first prediction, clean explanation, reflection kept', async () => {

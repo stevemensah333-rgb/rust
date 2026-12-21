@@ -58,6 +58,14 @@ export interface ExperimentResult {
   explanationFirstTryAll?: boolean
   /** Optional open reflection in the learner's own words (unscored). */
   reflection?: string
+  /** The learner's first prediction choice id, when one was made (additive: older files omit it). */
+  predictionChoice?: string
+  /**
+   * Explanation item ids missed on the first try (additive). Evidence for
+   * reteaching, never a grade. Absent when nothing was missed or the file
+   * predates the field; when present it must agree with explanationFirstTryAll.
+   */
+  firstTryMisses?: string[]
 }
 
 export interface ResultData {
@@ -199,27 +207,59 @@ function isResultPrediction(value: unknown, allowedQuestionIds: Set<string>): va
 
 export const knownExperimentIds = new Set(experimentDefs.map((def) => def.experimentId))
 
+const EXPERIMENT_RESULT_KEYS: ReadonlySet<string> = new Set([
+  'completed',
+  'experimentId',
+  'explanationAttempts',
+  'explanationFirstTryAll',
+  'firstTryMisses',
+  'predictionChoice',
+  'predictionGrade',
+  'reflection',
+])
+
 function isExperimentResult(value: unknown): value is ExperimentResult {
   if (!isObject(value)) return false
-  const keys = Object.keys(value).sort().join(',')
-  const allowedKeySets = [
-    'completed,experimentId,explanationAttempts,predictionGrade',
-    'completed,experimentId,explanationAttempts,predictionGrade,reflection',
-    'completed,experimentId,explanationAttempts,explanationFirstTryAll,predictionGrade',
-    'completed,experimentId,explanationAttempts,explanationFirstTryAll,predictionGrade,reflection',
-  ]
-  if (!allowedKeySets.includes(keys)) return false
-  return (
-    isString(value.experimentId) &&
-    knownExperimentIds.has(value.experimentId) &&
-    typeof value.completed === 'boolean' &&
-    (value.predictionGrade === null || value.predictionGrade === 'correct' || value.predictionGrade === 'incorrect' || value.predictionGrade === 'ungraded') &&
-    Number.isInteger(value.explanationAttempts) &&
-    (value.explanationAttempts as number) >= 0 &&
-    (value.explanationAttempts as number) <= 1000 &&
-    (value.explanationFirstTryAll === undefined || typeof value.explanationFirstTryAll === 'boolean') &&
-    (value.reflection === undefined || (isString(value.reflection) && value.reflection.length <= 1000))
-  )
+  // Additive fields: the four core keys are required and no unknown keys are
+  // allowed, so older files still validate and newer fields can be added
+  // without enumerating every combination.
+  const keys = Object.keys(value)
+  if (!keys.every((key) => EXPERIMENT_RESULT_KEYS.has(key))) return false
+  if (!('completed' in value && 'experimentId' in value && 'explanationAttempts' in value && 'predictionGrade' in value)) return false
+  if (
+    !isString(value.experimentId) ||
+    !knownExperimentIds.has(value.experimentId) ||
+    typeof value.completed !== 'boolean' ||
+    !(value.predictionGrade === null || value.predictionGrade === 'correct' || value.predictionGrade === 'incorrect' || value.predictionGrade === 'ungraded') ||
+    !Number.isInteger(value.explanationAttempts) ||
+    (value.explanationAttempts as number) < 0 ||
+    (value.explanationAttempts as number) > 1000 ||
+    (value.explanationFirstTryAll !== undefined && typeof value.explanationFirstTryAll !== 'boolean') ||
+    (value.reflection !== undefined && !(isString(value.reflection) && value.reflection.length <= 1000))
+  ) {
+    return false
+  }
+  const def = experimentDefs.find((d) => d.experimentId === value.experimentId)!
+  if (
+    value.predictionChoice !== undefined &&
+    !(isString(value.predictionChoice) && def.prediction.choices.some((c) => c.id === value.predictionChoice))
+  ) {
+    return false
+  }
+  if (value.firstTryMisses !== undefined) {
+    const itemIds = new Set(def.explanation.map((item) => item.id))
+    if (
+      !Array.isArray(value.firstTryMisses) ||
+      value.firstTryMisses.length > def.explanation.length ||
+      !value.firstTryMisses.every((id) => isString(id) && itemIds.has(id)) ||
+      new Set(value.firstTryMisses).size !== value.firstTryMisses.length ||
+      // A clean-first-try claim with recorded misses is contradictory.
+      (value.explanationFirstTryAll === true && value.firstTryMisses.length > 0)
+    ) {
+      return false
+    }
+  }
+  return true
 }
 
 export function isResultData(value: unknown): value is ResultData {
