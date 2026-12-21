@@ -145,8 +145,21 @@ async function openStudent(page: import('@playwright/test').Page, profileId: str
 async function openHubLab(page: import('@playwright/test').Page, title: string, heading: string) {
   const card = page.locator('.hub-lab').filter({ hasText: title })
   await card.getByRole('link', { name: 'Open the experiment lab' }).click()
+  await expect(page).toHaveURL(/#\/experiment\//)
   await expect(page.getByRole('heading', { name: heading })).toBeVisible()
-  await expect(page.getByTestId('labbench-2d')).toBeVisible({ timeout: 30_000 })
+  // Wait for either bench adapter, then probe what actually rendered so a
+  // failure names the route, stored tier and adapter counts, not just a timeout.
+  await page
+    .waitForFunction(() => document.querySelector('[data-testid="labbench-2d"], [data-testid="labbench-3d"]') !== null, undefined, { timeout: 30_000 })
+    .catch(() => undefined)
+  const probe = await page.evaluate(() => ({
+    hash: location.hash,
+    tier: localStorage.getItem('rust-coast:render-quality:v1'),
+    bench2d: document.querySelectorAll('[data-testid="labbench-2d"]').length,
+    bench3d: document.querySelectorAll('[data-testid="labbench-3d"]').length,
+    loading3d: document.querySelectorAll('.labbench-loading').length,
+  }))
+  if (probe.bench2d !== 1) throw new Error(`expected the forced 2D bench; probe=${JSON.stringify(probe)}`)
   await expect(page.getByTestId('labbench-3d')).toHaveCount(0)
 }
 
