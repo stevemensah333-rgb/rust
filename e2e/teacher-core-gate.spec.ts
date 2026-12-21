@@ -69,6 +69,33 @@ async function setTeacherPin(page: import('@playwright/test').Page, pin = '2468'
   await page.getByRole('button', { name: 'Set PIN and continue' }).click()
 }
 
+/** The shipyard step saved in IndexedDB for this profile (null until a checkpoint lands). */
+async function savedMissionStep(page: import('@playwright/test').Page, profileId: string): Promise<string | null> {
+  return page.evaluate(
+    (pid) =>
+      new Promise<string | null>((resolve) => {
+        const open = indexedDB.open('rust-coast')
+        open.onerror = () => resolve(null)
+        open.onsuccess = () => {
+          const idb = open.result
+          const done = (v: string | null) => {
+            idb.close()
+            resolve(v)
+          }
+          if (!idb.objectStoreNames.contains('progress')) return done(null)
+          const all = idb.transaction('progress').objectStore('progress').getAll()
+          all.onerror = () => done(null)
+          all.onsuccess = () => {
+            const rows = all.result as Array<{ profileId?: string; missionId?: string; checkpoint?: { state?: { step?: string } } }>
+            const row = rows.find((r) => r.profileId === pid && r.missionId === 'shipyard')
+            done(row?.checkpoint?.state?.step ?? null)
+          }
+        }
+      }),
+    profileId,
+  )
+}
+
 function profileFromUrl(url: string): string {
   const profile = new URLSearchParams(new URL(url).hash.split('?')[1] ?? '').get('profile')
   if (!profile) throw new Error(`no profile in ${url}`)
@@ -207,9 +234,11 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     await student.getByRole('radio', { name: /^Through the metal wire/ }).check()
     await student.getByRole('button', { name: 'Check' }).click()
     await expect(student.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible()
-    // Offline reload resumes the same checkpoint (quiz record included).
+    // Offline reload resumes the same checkpoint (quiz record included). Wait for the
+    // debounced save to land in IndexedDB first, or the reload resumes an older step.
+    await expect.poll(() => savedMissionStep(student, profileId), { timeout: 30_000 }).toBe('fix')
     await student.reload()
-    await expect(student.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible()
+    await expect(student.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible({ timeout: 30_000 })
 
     // Exp1: peroxide + salt at 24 simulated hours, correct prediction, all eight explanations first try.
     await openStudent(student, profileId)
