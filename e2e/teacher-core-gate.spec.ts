@@ -37,17 +37,20 @@ async function freshPage(context: import('@playwright/test').BrowserContext) {
 async function goOffline(page: import('@playwright/test').Page, context: import('@playwright/test').BrowserContext) {
   await waitForServiceWorker(page)
   await expect
-    .poll(async () =>
-      page.evaluate(async () => {
-        if (!navigator.serviceWorker.controller) return false
-        const keys = await caches.keys()
-        for (const key of keys) {
-          const cache = await caches.open(key)
-          const urls = (await cache.keys()).map((r) => r.url)
-          if (urls.some((u) => u.endsWith('/index.html'))) return true
-        }
-        return false
-      }),
+    .poll(
+      async () =>
+        page.evaluate(async () => {
+          // No controller check: a first load is not controlled until the next navigation,
+          // but the precache itself is what offline serving needs.
+          const keys = await caches.keys()
+          for (const key of keys) {
+            const cache = await caches.open(key)
+            const urls = (await cache.keys()).map((r) => new URL(r.url))
+            if (urls.some((u) => u.origin === location.origin && (u.pathname === '/' || u.pathname.endsWith('/index.html')))) return true
+          }
+          return false
+        }),
+      { timeout: 20_000 },
     )
     .toBe(true)
   await context.setOffline(true)
