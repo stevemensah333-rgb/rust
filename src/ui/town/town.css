@@ -672,3 +672,73 @@ a.town-orientation-start:visited {
     display: none;
   }
 }
+
+.town-mentor-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.town-mentor-action {
+  pointer-events: auto;
+  padding: 0.3rem 0.7rem;
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.94);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 0 rgb(16 42 60 / 0.2);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The lab log follows the Places pattern (screen-reader first, revealed while
+   it has keyboard focus) under its own class, so Places locators and layout
+   stay untouched — on phones too, where the cards must keep the exact fit. */
+.town-lablog:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.town-lablog {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.town-lablog:focus-within {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 3;
+  translate: -50% 0;
+  max-width: calc(100% - 32px);
+  padding: 0.5rem 0.9rem;
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 0 rgb(16 42 60 / 0.2);
+}
+
+.town-lablog h2 {
+  margin: 0;
+  font-size: var(--step-0);
+}
+
+.town-lablog ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.town-lablog a {
+  color: var(--ink);
+}

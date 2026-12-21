@@ -62,6 +62,34 @@ describe('restoredCount', () => {
   })
 })
 
+describe('town challenge extras', () => {
+  const done = { completedChallenges: new Set(['shipyard-anode']) }
+  it('the shipyard carries its challenge link alongside the mission link, open by default', () => {
+    const v = structureViews(town, [])
+    const s = get(v, 'shipyard')
+    expect(s.href).toBe('#/mission/shipyard')
+    expect(s.challengeHref).toBe('#/challenge/shipyard-anode')
+    expect(s.challengeCompleted).toBe(false)
+    expect(s.label).toBe('Shipyard. Not started')
+    for (const other of ['bridge', 'pipeline', 'pier', 'market']) {
+      expect(get(v, other).challengeHref ?? null).toBeNull()
+    }
+  })
+  it('a recorded completion marks the label but leaves mission status and rust level untouched', () => {
+    const s = get(structureViews(town, [], done), 'shipyard')
+    expect(s.challengeCompleted).toBe(true)
+    expect(s.label).toBe('Shipyard. Not started · Town challenge protected')
+    expect(s.level).toBe(0.9)
+    expect(s.status).toBe('not-started')
+    expect(restoredCount(structureViews(town, [], done))).toEqual({ done: 0, total: 3 })
+  })
+  it('Ama reports the protected shipyard until its mission is solved, then moves on', () => {
+    expect(mentorMoment(structureViews(town, [], done))).toBe('shipyardProtected')
+    expect(mentorLine(structureViews(town, [], done))).toMatch(/zinc block is wasting/)
+    expect(mentorMoment(structureViews(town, [rec('shipyard', 'solved', 2)], done))).toBe('bridge')
+  })
+})
+
 describe('mentorLine', () => {
   const L = townMentor.lines
   it('points at the first unsolved playable place, in order, and says well done when all three are solved', () => {

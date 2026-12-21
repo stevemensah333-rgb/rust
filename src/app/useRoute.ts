@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { parseExperimentId, parseMissionId, parseNotebookId, parseRoute, type Route } from './router'
+import { parseChallengeId, parseExperimentId, parseMissionId, parseNotebookId, parseRoute, type Route } from './router'
 
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseRoute(window.location.hash))
@@ -38,6 +38,17 @@ export function useExperimentId(): string | null {
   const [id, setId] = useState(() => parseExperimentId(window.location.hash))
   useEffect(() => {
     const onChange = () => setId(parseExperimentId(window.location.hash))
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+  return id
+}
+
+/** The town-challenge id when the hash is a challenge route, otherwise null. */
+export function useChallengeId(): string | null {
+  const [id, setId] = useState(() => parseChallengeId(window.location.hash))
+  useEffect(() => {
+    const onChange = () => setId(parseChallengeId(window.location.hash))
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])

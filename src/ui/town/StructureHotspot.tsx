@@ -216,7 +216,7 @@ export function StructureHotspot({
         {ring('town-ring-ink')}
         {ring('town-ring-paper')}
         {ring('town-outline')}
-        <Art level={level} />
+        <Art level={level} protected={view.challengeCompleted} />
         {gleam && <Gleam shape={shape} onDone={onGleamDone ?? noop} />}
         <Signboard view={view} shape={shape} />
       </g>

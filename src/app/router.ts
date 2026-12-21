@@ -77,6 +77,17 @@ export function parseExperimentProfileId(hash: string): string {
   return profileId !== null && profileId.startsWith('student:') && profileId.length <= 180 ? profileId : 'explore'
 }
 
+/** '#/challenge/shipyard-anode' → 'shipyard-anode'. Null when the hash is not a challenge route or the id is empty. */
+export function parseChallengeId(hash: string): string | null {
+  const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '')
+  const m = /^challenge\/([^/]+)$/i.exec(path)
+  return m ? m[1]!.toLowerCase() : null
+}
+
+export function challengeHref(challengeId: string): string {
+  return `#/challenge/${encodeURIComponent(challengeId)}`
+}
+
 /** '#/notebook/shipyard' → 'shipyard'. Null when the hash is not a notebook route or the id is empty. */
 export function parseNotebookId(hash: string): string | null {
   const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '')

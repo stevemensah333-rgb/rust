@@ -15,11 +15,14 @@ export function TownMentor({
   size,
   orientation = false,
   onDismiss,
+  action,
 }: {
   which: MentorMoment
   size: number
   orientation?: boolean
   onDismiss?: () => void
+  /** An optional way onward under the line (e.g. the shipyard town challenge). */
+  action?: { href: string; label: string }
 }): JSX.Element {
   if (orientation) {
     return (
@@ -62,7 +65,14 @@ export function TownMentor({
       <span className="town-mentor-bust">
         <Bust expression={townMentor.expressions[which]} title={mentor.name} skin={mentor.skin} size={size} />
       </span>
-      <p className="town-mentor-line">{townMentor.lines[which]}</p>
+      <div className="town-mentor-text">
+        <p className="town-mentor-line">{townMentor.lines[which]}</p>
+        {action && (
+          <a className="town-mentor-action" href={action.href} onClick={() => sound.play('click')}>
+            {action.label}
+          </a>
+        )}
+      </div>
     </div>
   )
 }

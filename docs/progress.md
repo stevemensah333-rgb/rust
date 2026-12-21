@@ -1163,3 +1163,28 @@ creates a class first). Lesson plan and science-sources Topic 8 updated
 for extension separation. Gates: typecheck clean; **833 unit tests**;
 build within budgets (dist 3586.2 KB, dist-single 1801.0 KB,
 first-screen 228.8 KB gz). CI run 50673872857 passes (21m53s).
+
+## 2026-12-20 — Town connected to the core labs; shipyard protection challenge (PR #36)
+
+The coastal town gains a lab log (under the Places list on desktop, plainly
+visible under the phone cards): the three core labs — Corrosion Exposure,
+Fruit Juice Objective, Poly Coat — linked directly with the catalogue's own
+town-context lines, each marked from the recorded lab session (phase
+"complete" in the saved checkpoint) or "not tested yet". Nothing is gated:
+labs, missions and the challenge stay open regardless of ticks. At the
+shipyard, Engineer Ama's card offers an optional town challenge
+(`#/challenge/shipyard-anode`): a labelled fictional decision model with
+short skippable Ama dialogue, a contextual problem (steel hull, copper
+propeller fitting, shared seawater, rust already creeping), three
+protection plans, a justification choice, and a modelled outcome diagram
+(zinc block wasting in place of the steel; rust spreading under paint over
+rust; steel rusting faster beside added copper). No rates, sizes or costs;
+no stars or XP. Completion (plan + reason both fitting the model) records
+separately from labs and missions; back in town the shipyard draws its zinc
+block and Ama reports the protection — while the rust level, mission status
+and restored count stay untouched, because protection never un-rusts steel.
+Sourcing: science-sources Topics 1/4/5 orderings, qualitative only. New
+domain, persistence and townState tests plus a Chromium-scoped
+`town-challenge` journey. Gates: typecheck clean; **846 unit tests**; build
+within budgets (dist 3620.7 KB, dist-single 1818.3 KB, first-screen 233.8 KB gz).
+CI run 50701263814 passes (23m31s).

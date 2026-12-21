@@ -29,7 +29,10 @@ import { Ambient } from '../../ui/town/Ambient'
 import { TownScene } from '../../ui/town/TownScene'
 import { tileToWorld } from '../../ui/town/project'
 import { PhoneTown } from '../town/PhoneTown'
+import { TownLabLog } from '../town/TownLabLog'
 import { TownMentor } from '../town/TownMentor'
+import { useTownExtras } from '../town/useTownExtras'
+import { SHIPYARD_STRUCTURE_ID } from '../../town/challenge'
 import { usePan } from '../town/usePan'
 import { useRestore } from '../town/useRestore'
 import { restoreTarget, useTownProgress } from '../town/useTownProgress'
@@ -124,7 +127,10 @@ function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): num
 
 export function TownScreen() {
   const progress = useTownProgress()
-  const views = useMemo(() => structureViews(town, progress ?? []), [progress])
+  // Recorded lab and town-challenge completions (read-only here): they mark
+  // the lab log and the shipyard's zinc block, and change nothing else.
+  const extras = useTownExtras()
+  const views = useMemo(() => structureViews(town, progress ?? [], extras), [progress, extras])
   const [showOrientation, setShowOrientation] = useState(() => !orientationWasDismissed())
   const dismissFirstVisit = useCallback(() => {
     dismissOrientation()
@@ -233,10 +239,15 @@ export function TownScreen() {
 
   const ambient = useMemo(() => <Ambient counts={town.ambient} reducedMotion={reducedMotion} />, [reducedMotion])
 
+  const shipyardView = views.find((v) => v.structure.id === SHIPYARD_STRUCTURE_ID)
+  const mentorAction =
+    shipyardView?.challengeHref && !shipyardView.challengeCompleted
+      ? { href: shipyardView.challengeHref, label: strings.town.mentorChallengeAction }
+      : undefined
   const mentor = showOrientation ? (
     <TownMentor which={mentorMoment(views)} size={full ? 80 : 56} orientation onDismiss={dismissFirstVisit} />
   ) : progress === null ? null : (
-    <TownMentor which={mentorMoment(views)} size={full ? 80 : 56} />
+    <TownMentor which={mentorMoment(views)} size={full ? 80 : 56} action={mentorAction} />
   )
 
   return (
@@ -335,11 +346,17 @@ export function TownScreen() {
             ))}
           </div>
           <Places views={views} onComingSoon={onComingSoon} />
+          <TownLabLog
+            views={views}
+            labsCompleted={extras.completedLabs}
+            className="town-lablog"
+            headingId="town-lablog"
+          />
         </>
       ) : (
         <>
           {mentor}
-          <PhoneTown views={views} kind={kind} onComingSoon={onComingSoon} />
+          <PhoneTown views={views} kind={kind} labsCompleted={extras.completedLabs} onComingSoon={onComingSoon} />
         </>
       )}
       <p role="status" className="town-status">
