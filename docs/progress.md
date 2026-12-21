@@ -1409,3 +1409,31 @@ The scene SVG carries a text-equivalent description of the drawn state, and
 a new offline e2e flow runs the whole Exp5 contact trial offline and checks
 the recorded trial survives an offline reload. Teacher-result export and
 lesson coverage were already in place and remain green.
+
+
+**Independent full review of all six shipped official labs (content +
+integration).** A criterion-by-criterion audit (official ID/catalogue
+honesty, apparatus/conditions/controls, qualitative/example labelling,
+mechanism, prediction/explanation keys + feedback, sources, teacher lesson,
+import/export, 2D/3D evidence, offline resume, `.rustcoast` restore) is
+recorded in `docs/official-labs-review.md` with a PASS/FAIL/NOT TESTED
+completion matrix. Verdict: **6/6 labs fully working** on functional
+criteria — all six named distinctions verified in code and tests (classroom
+activity order kept separate from the seawater galvanic series; copper
+deposition never labelled rust; Exp3 teaches potential difference with
+essentially no current and no current channel anywhere; aluminium oxide
+film taught distinctly from the polymer liner; Exp6 deposits zinc, never
+silver; Exp5 reduction distinguished from abrasion/bulk removal). Gates this
+review: typecheck clean, 917 unit tests, build budgets OK, labframe e2e 24
+passed, six journeys 8 passed (Exp3 on both 2D and 3D bench tiers), and
+data/classroom/teacher-gate/offline/webgl-fallback/hub/notebook 25 passed —
+plus direct forced-static vs interactive runs showing identical recorded
+evidence (Exp5/Exp6) and a post-trial `.rustcoast` inspection confirming
+profiles/progress/classes/results restore while device-local session
+checkpoints stay out of backups by documented design (same-device resume
+unaffected). **Educator gate remains FAIL (0/6 approved):** issue #38 has
+zero comments and the review checklist stands at 68 unchecked / 0 checked —
+no educator feedback has been received, and no lab is described as
+educator-approved. No functional blockers were found, so no catalogue label
+changes; NOT TESTED locally remains Firefox/WebKit (CI covers them), Edge,
+real-device touch and real screen readers.
