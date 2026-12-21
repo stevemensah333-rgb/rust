@@ -743,7 +743,6 @@ export const strings = {
     catalogueTitle: 'Experiments',
     catalogueIntro:
       'Every official cKit investigation, with the question it asks. Built benches link straight in; the rest are labelled honestly until they are built and tested.',
-    upcoming: 'Upcoming',
     assignedOnly: 'Not assigned in your class pack',
     notebookKicker: 'Saved evidence',
     notebookTitle: 'Your notebook',

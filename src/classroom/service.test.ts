@@ -104,6 +104,102 @@ describe('experiment result output', () => {
     const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'fruit-juice-objective') : undefined
     expect(exp).toMatchObject({ completed: true, predictionGrade: 'correct', explanationAttempts: 9, explanationFirstTryAll: false })
   })
+
+  it('carries a completed Exp1 session with first-try prediction and explanation', async () => {
+    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
+      import('../sim/experiment'),
+      import('../content/experimentDefs'),
+      import('../data/experimentSessions'),
+    ])
+    const def = experimentDefFor('corrosion-exposure')!
+    await putRecord('classes', classRecord)
+    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+
+    let state = initialExperimentState(def)
+    const act = (a: Parameters<typeof experimentReducer>[1]) => {
+      state = experimentReducer(state, a, def)
+    }
+    act({ type: 'setVariable', id: 'medium', value: 'peroxideSalt' })
+    act({ type: 'setSimulatedMinutes', minutes: 1440 })
+    act({ type: 'next' })
+    act({ type: 'predict', choiceId: 'peroxideSalt' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    expect(state.phase).toBe('explain')
+    for (const ans of [
+      ['acme-correct'],
+      ['both-on-wool'],
+      ['obs-then-interp'],
+      ['pattern-correct'],
+      ['ions-conduct'],
+      ['bubbles-not-proof'],
+      ['protect-dry-barrier'],
+      ['qualitative'],
+    ]) {
+      act({ type: 'answerExplain', answer: ans })
+    }
+    expect(state.phase).toBe('complete')
+    await saveExperimentSession(profile.id, state, db)
+
+    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 100))
+    expect(parsed.ok).toBe(true)
+    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'corrosion-exposure') : undefined
+    expect(exp).toMatchObject({ completed: true, predictionGrade: 'correct', explanationAttempts: 8, explanationFirstTryAll: true })
+    expect(exp?.reflection).toBeUndefined()
+  })
+
+  it('carries a completed Exp4 session: wrong first prediction, clean explanation, reflection kept', async () => {
+    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
+      import('../sim/experiment'),
+      import('../content/experimentDefs'),
+      import('../data/experimentSessions'),
+    ])
+    const def = experimentDefFor('poly-coat')!
+    await putRecord('classes', classRecord)
+    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+
+    let state = initialExperimentState(def)
+    const act = (a: Parameters<typeof experimentReducer>[1]) => {
+      state = experimentReducer(state, a, def)
+    }
+    act({ type: 'setVariable', id: 'sample', value: 'bare' })
+    act({ type: 'setVariable', id: 'environment', value: 'strongAcid' })
+    act({ type: 'next' })
+    act({ type: 'predict', choiceId: 'water' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    act({ type: 'next' })
+    expect(state.phase).toBe('explain')
+    for (const ans of [
+      ['oxide-film'],
+      ['layers-differ'],
+      ['obs-dulled'],
+      ['slow-disturb'],
+      ['amphoteric'],
+      ['hydrogen'],
+      ['polymer-resists'],
+      ['copper-deposit'],
+      ['ph-not-everything'],
+      ['protect-intact-maintain'],
+    ]) {
+      act({ type: 'answerExplain', answer: ans })
+    }
+    expect(state.phase).toBe('complete')
+    act({ type: 'setReflection', text: 'The liner stayed behind, even in strong acid.' })
+    await saveExperimentSession(profile.id, state, db)
+
+    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 101))
+    expect(parsed.ok).toBe(true)
+    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'poly-coat') : undefined
+    expect(exp).toMatchObject({
+      completed: true,
+      predictionGrade: 'incorrect',
+      explanationAttempts: 10,
+      explanationFirstTryAll: true,
+      reflection: 'The liner stayed behind, even in strong acid.',
+    })
+  })
 })
 
 describe('teacher result import', () => {

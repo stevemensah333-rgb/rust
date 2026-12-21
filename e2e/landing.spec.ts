@@ -51,7 +51,7 @@ test('the landing page introduces Rust Coast and links onward honestly', async (
   // Only the built bench links into the mission; every experiment opens in the lab.
   await expect(page.getByRole('link', { name: /Open the shipyard bench/ })).toHaveAttribute('href', '#/mission/shipyard')
   await expect(page.getByRole('link', { name: /Poly Coat/ })).toHaveCount(0)
-  await expect(page.getByText('Lab bench ready · specialist bench in design').first()).toBeVisible()
+  await expect(page.getByText('Complete lab · specialist bench ready').first()).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open the experiment lab' }).first()).toHaveAttribute('href', '#/experiment/corrosion-exposure')
 
   await expect(page.getByRole('link', { name: /Open the teacher workspace/ })).toHaveAttribute('href', '#/teacher')

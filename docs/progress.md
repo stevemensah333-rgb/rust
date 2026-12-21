@@ -1188,3 +1188,38 @@ domain, persistence and townState tests plus a Chromium-scoped
 `town-challenge` journey. Gates: typecheck clean; **846 unit tests**; build
 within budgets (dist 3620.7 KB, dist-single 1818.3 KB, first-screen 233.8 KB gz).
 CI run 50701263814 passes (23m31s).
+
+## 2026-12-20 — Pre-extension audit of the three required labs (Exp 3, 1, 4); availability honesty; review pack (PR #37)
+
+Full review of the three required official labs as separate complete
+investigations: source mapping (every variable, channel, prediction and
+explanation item traces to the cKit guide or science-sources topic;
+provenance test-pinned), conditions/controls (Exp1 four media × early/late
+checkpoints; Exp3 strips/clips/leads/glass/Cu–Cu true zero; Exp4 3 surfaces
+× 6 environments with the damaged extension labelled and separated),
+terminology, domain transitions (prediction locked before run, observations
+freeze at run, completion only via explanation, first-try evidence kept),
+assessment (per-distractor misconception feedback in Exp1/Exp3; Exp4
+choice-in both-strong grading), persistence (autosave, strict checkpoint
+validation, damaged-restart), and independence from network/3D (no network
+references in lab code; Exp1/Exp4 benches are always 2D SVG, Exp3's bench
+falls back from probed-WebGL 3D to the identical 2D bench). Direct links,
+unknown-id pages, student-profile sessions, and the town lab log all route
+to the same domain. Two blockers fixed: (1) availability honesty — Exp1/Exp4
+still claimed "specialist bench in design" though their benches shipped,
+Exp2/5/6 claimed "planned" though completable, and the student hub hid
+every bench-less lab behind "Upcoming" with no link at all; catalogue gains
+a verified `lab-ready` status with truthful lines (ready set pinned to
+Exp1/3/4 by test), landing keys its ready presentation on it, and the hub
+now links every lab with its real availability. (2) Teacher-pipeline test
+gap — service tests now drive Exp1 and Exp4 sessions end-to-end (first-try
+correct; wrong prediction + reflection) alongside Exp3, and contracts
+round-trip carries a poly-coat record. Educator/AMPP review pack prepared
+at docs/educator-review-checklist.md with per-item observation/source
+traceability; the review is *requested, not received* — no review is
+claimed. Flagged placeholders in simulation.ts feed the mission bench only
+(provenance test proves no lab reading is placeholder-sourced). Gates:
+typecheck clean; **849 unit tests**; build within budgets (dist 3621.3 KB,
+dist-single 1818.6 KB, first-screen 233.9 KB gz). Availability recorded:
+Exp1/3/4 complete; Exp2/5/6 basic labs openable, specialist benches planned.
+CI run 50707103631 passes (23m42s).

@@ -16,7 +16,7 @@ import { Decor } from '../../ui/town/Decor'
 import { Terrain } from '../../ui/town/Terrain'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
 import { experimentHref, missionHref, notebookHref, parseStudentSection, routeHref, readStudentProfileParam, type StudentSection } from '../router'
-import { experimentMissionId, labStatus, notebookEvidence, recentInvestigations, type EvidenceEntry, type LabStatus } from '../student/hubProgress'
+import { experimentMissionId, labStatus, notebookEvidence, recentInvestigations, type EvidenceEntry } from '../student/hubProgress'
 import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
 import './student-hub.css'
@@ -39,7 +39,7 @@ function importErrorMessage(error: 'wrongType' | 'newer' | 'damaged'): string {
   return strings.teacher.packDamaged
 }
 
-const STATUS_KEY: Record<Exclude<LabStatus, 'upcoming' | 'assigned-only'>, MissionProgress['status']> = {
+const STATUS_KEY: Record<'start' | 'resume' | 'review', MissionProgress['status']> = {
   start: 'not-started',
   resume: 'in-progress',
   review: 'solved',
@@ -357,6 +357,11 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
               {experiments.map((exp) => {
                 const missionId = experimentMissionId(exp)
                 const status = labStatus(exp, missionId ? progressByMission.get(missionId) : undefined, assignedMissionIds)
+                const labLink = (
+                  <a className="rc-btn rc-btn--quiet rc-btn--sm" href={experimentHref(exp.id, hubProfileId)}>
+                    {strings.lab.openLab}
+                  </a>
+                )
                 return (
                   <li key={exp.id} className="hub-lab">
                     <span className="hub-lab-num" aria-hidden="true">
@@ -369,12 +374,28 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
                       <p className="hub-lab-town">{exp.townLink}</p>
                     </div>
                     <div className="hub-lab-action">
-                      {status === 'upcoming' && (
-                        <p className="hub-lab-status">
-                          <ClockIcon aria-hidden="true" size={16} weight="bold" /> {h.upcoming} · {exp.statusLine}
-                        </p>
+                      {status === 'lab-ready' && (
+                        <>
+                          <p className="hub-lab-status">
+                            <CheckCircleIcon aria-hidden="true" size={16} weight="bold" /> {exp.statusLine}
+                          </p>
+                          {labLink}
+                        </>
                       )}
-                      {status === 'assigned-only' && <p className="hub-lab-status">{h.assignedOnly}</p>}
+                      {status === 'lab-basic' && (
+                        <>
+                          <p className="hub-lab-status">
+                            <ClockIcon aria-hidden="true" size={16} weight="bold" /> {exp.statusLine}
+                          </p>
+                          {labLink}
+                        </>
+                      )}
+                      {status === 'assigned-only' && (
+                        <>
+                          <p className="hub-lab-status">{h.assignedOnly}</p>
+                          {labLink}
+                        </>
+                      )}
                       {(status === 'start' || status === 'resume' || status === 'review') && missionId && (
                         <>
                           <p className="hub-lab-status">
@@ -385,9 +406,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
                           <a className="rc-btn rc-btn--primary rc-btn--sm" href={missionHref(missionId, hubProfileId)}>
                             {t.missionAction[STATUS_KEY[status]]} {missionTitleFor(missionId)}
                           </a>
-                          <a className="rc-btn rc-btn--quiet rc-btn--sm" href={experimentHref(exp.id, hubProfileId)}>
-                            {strings.lab.openLab}
-                          </a>
+                          {labLink}
                         </>
                       )}
                     </div>

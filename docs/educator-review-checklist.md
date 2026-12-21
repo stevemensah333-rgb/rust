@@ -1,0 +1,131 @@
+# Educator / AMPP review request — official labs 1, 3 and 4
+
+**Status: review requested; no review received yet.** This document is the
+request pack. Nothing in it claims an educator or AMPP/CCI review has
+happened. Please record agreement, corrections or queries against the row
+numbers below (in a GitHub issue, annotation, or reply to the maintainer).
+
+Scope: the three required official labs as separate, complete investigations
+— **Experiment 1 Corrosion Exposure**, **Experiment 3 Fruit Juice Objective**,
+**Experiment 4 Poly Coat** — in the Rust Coast lab frame
+(`#/experiment/<id>`). Experiments 2, 5 and 6 are listed only for
+availability honesty; they are not under review yet.
+
+## How each lab is built (common pattern)
+
+Every lab is a pure domain session (`src/sim/experiment.ts`): set up →
+predict → run → observe → explain → complete. Prediction is locked before
+results; observations freeze when the trial runs; completion is possible
+only through the explanation; first-try evidence is kept across retries.
+Sessions autosave locally (IndexedDB `meta`, keyed by learner profile);
+unreadable saves restart fresh with a notice, never a guess. Benches are
+2D-first (SVG/HTML); the one 3D-capable bench (Exp 3's galvanic bench) has
+a probed WebGL fallback to the identical 2D bench. No lab makes network
+requests. Teachers receive, per lab: completed (yes/no), first-try
+prediction grade, explanation attempt count, first-try-all-correct flag,
+and the learner's optional reflection — exported/imported through the same
+validated `.rustcoast` contracts as missions (additive schema versions).
+
+## Experiment 1 — Corrosion Exposure (`corrosion-exposure`)
+
+Source basis: teacher guide pp. 3–8 (proposal §6 table) — qualitative
+steel-wool observations at 15–20 minutes and 24 hours; *example outcomes,
+not kinetics* (`docs/science-sources.md` Topic 8 area / def `sources`).
+
+| # | Learner-facing claim / task | Source mapping | Reviewer check |
+|---|---|---|---|
+| 1.1 | Four virtual containers: water, salt water, hydrogen peroxide, peroxide + salt | Guide conditions; screen states "virtual containers only — no real mixing procedure" | ☐ |
+| 1.2 | Early (15–20 min) and later (24 h) observations per medium, incl. "murky with small particles", peroxide + salt darkened and disintegrated by the later look | Guide example table, both checkpoints (simulated clock) | ☐ |
+| 1.3 | Prediction: most change by 24 h (graded against the guide's peroxide + salt outcome) | Guide table ordering | ☐ |
+| 1.4 | Explanation: ACME = anode, cathode, metallic pathway, electrolyte | Guide framing | ☐ |
+| 1.5 | Explanation: anode and cathode sites both on one piece of wool | Single-metal corrosion sites | ☐ |
+| 1.6 | Explanation: observation vs interpretation pairing ("camera test") | Wording mirrors guide example | ☐ |
+| 1.7 | Explanation: conditions comparison pattern across the four media | Guide table | ☐ |
+| 1.8 | Explanation: salt water conducts better (electrolyte ions), hence faster cell | Electrolyte role | ☐ |
+| 1.9 | Explanation: bubbles in peroxide are not proof of rusting | Observation discipline | ☐ |
+| 1.10 | Explanation: protection choice — dry + barrier (not shinier, not more salt) | Transfer to town/missions | ☐ |
+| 1.11 | Explanation: limits — qualitative only, no rates or times beyond the two checkpoints | Guide basis stated in-app | ☐ |
+
+## Experiment 3 — Fruit Juice Objective (`fruit-juice-objective`)
+
+Source basis: teacher guide illustrative potential differences vs copper in
+fruit juice, pp. 17–22 (values in `simulation.fruitCellGuideV`); galvanic
+ordering cross-checked against `docs/science-sources.md` Topic 1
+(seawater series) and Topic 2 (area effects) where the app generalises.
+
+| # | Learner-facing claim / task | Source mapping | Reviewer check |
+|---|---|---|---|
+| 3.1 | Sample strips Mg, Al, Zn, Fe, Sn, Pb vs copper; readings Mg 1.800 V … Pb 0.280 V | Guide illustrative values, labelled in-app as examples, *not* standard potentials | ☐ |
+| 3.2 | Copper-vs-copper sample reads a true zero (labelled identical-metal extension) | Extension, labelled in def + assumptions | ☐ |
+| 3.3 | Glass strip: nonconductive, no meaningful reading; released clips: unavailable, never 0 V | Bench procedure; "unavailable ≠ 0" rule | ☐ |
+| 3.4 | Lead swap (red on sample, black on copper) reverses the sign | Guide setup; sign convention stated in-app | ☐ |
+| 3.5 | Prediction: which strip is the anode (graded: every guide sample is the anode vs copper) | Guide potentials ordering | ☐ |
+| 3.6 | Explanation: why a potential difference appears (different potentials, not juice/maker battery) | Cu–Cu zero counterexample in feedback | ☐ |
+| 3.7 | Explanation: electrons in metal, ions in juice complete the loop | Charge-pathway model | ☐ |
+| 3.8 | Explanation: electron flow anode → cathode; flow-story sequence item | Electrochemistry convention | ☐ |
+| 3.9 | Explanation: lead swap flips sign only | 3.4 assessed | ☐ |
+| 3.10 | Explanation: glass shows nothing (open circuit) | 3.3 assessed | ☐ |
+| 3.11 | Explanation: open-circuit vs current — meter reading powers nothing | OCV/current distinction | ☐ |
+| 3.12 | Transfer: zinc block on a steel hull in seawater — zinc corrodes; do not bolt copper on | Link to town challenge; separate assumptions stated | ☐ |
+
+## Experiment 4 — Poly Coat (`poly-coat`)
+
+Source basis: teacher guide pp. 23–28 — representative qualitative
+observations for soda-can aluminium in six environments; *example outcomes,
+not rates*. All chemistry is virtual: no concentrations, mixing/handling
+instructions, or reenactment anywhere in the app.
+
+| # | Learner-facing claim / task | Source mapping | Reviewer check |
+|---|---|---|---|
+| 4.1 | Six environments (water, cola, vinegar, strong acid, strong base, copper sulfate + salt) × lined/bare can aluminium | Guide matrix, 12 qualitative outcomes | ☐ |
+| 4.2 | Water: little detectable; cola/vinegar: slow, subtle; strong acid/base: vigorous bubbling, possible heat, liner may be left behind | Guide wording; heat/bubbles are symbolic cues, captioned | ☐ |
+| 4.3 | Copper sulfate + salt: reaction with copper deposition — explicitly *not* rust (no iron present) | Guide outcome + deposited-copper distinction | ☐ |
+| 4.4 | Prediction: most vigorous environment (accepts strong acid *or* strong base) | Guide table (both vigorous) | ☐ |
+| 4.5 | Explanation: thin natural aluminium oxide film (passivation) | Oxide vs polymer distinction | ☐ |
+| 4.6 | Explanation: applied polymer liner differs from the natural oxide | Two-layer model, cross-section bench | ☐ |
+| 4.7 | Explanation: pure observation item ("dulled slightly") vs inferred oxide/hydrogen | Observation discipline | ☐ |
+| 4.8 | Explanation: weak acids slowly disturb the oxide film | Guide slow/subtle outcomes | ☐ |
+| 4.9 | Explanation: aluminium is amphoteric — strong acid and strong base both attack; hydrogen is the reaction product (virtual cue only) | Guide vigorous outcomes | ☐ |
+| 4.10 | Explanation: polymer liner resists and can be left behind as a shell | Guide outcome wording | ☐ |
+| 4.11 | Explanation: deposited copper ≠ rust; pH strength alone does not decide (copper sulfate counterexample) | Misconception items | ☐ |
+| 4.12 | Explanation: fictional-panel protective choice (intact barrier + maintenance), labelled a classroom model | Transfer; no engineering claim | ☐ |
+| 4.13 | **Extension, labelled in-app:** scratched ("damaged") liner sample — attack localises at the break; kept strictly separate from guide trials | Extension codes, bench note, def assumptions | ☐ |
+
+## Cross-lab items for the reviewer
+
+| # | Item | Where to check | Reviewer check |
+|---|---|---|---|
+| X.1 | Terminology consistency (potential difference, anode/cathode, electrolyte, observation vs interpretation, bath vs solution) | Defs in `src/content/experimentDefs.ts`; strings in `src/content/strings.ts` | ☐ |
+| X.2 | Example-vs-data labelling: guide example outcomes never presented as measured real-time data; extensions labelled as extensions | 1.2, 3.1–3.2, 4.13 | ☐ |
+| X.3 | Safety framing: everything virtual; safety notes in lesson plans (`src/content/lessonPlans.ts`) forbid reenacting strong trials | Lesson plans + in-lab notes | ☐ |
+| X.4 | Teacher record sufficiency: completed / prediction grade / attempts / first-try-all / reflection per lab | `src/classroom/service.ts`, dashboard rows | ☐ |
+| X.5 | Availability honesty: Exp 1/3/4 complete (specialist benches in-frame); Exp 2/5/6 basic labs openable today, specialist benches planned — catalogue says exactly this | `src/content/experiments.ts`, landing + student hub | ☐ |
+
+## Known items flagged for reviewer attention (not lab readings)
+
+- `src/content/simulation.ts` carries two honestly flagged `PLACEHOLDER`
+  values (a dry-air rate "set equal to carbon steel"; voltmeter display
+  jitter). Both feed the *mission* bench model only; a regression test
+  proves no lab derivation ever surfaces a placeholder reading. Reviewer
+  may still wish them sourced or removed.
+- The shipyard *mission* (outside these labs) uses game-value anode
+  costs/masses/budget, labelled as game values in code with the
+  design-life principle sourced to DNV-RP-B401 in `docs/science-sources.md`
+  Topic 4. The town challenge deliberately reuses none of those numbers.
+  Whether learner-facing mission copy labels the economy clearly enough
+  is a fair reviewer question.
+- Several UI mediums from an earlier internal review remain open (stage
+  navigation, control exposure, dialog focus, first-try labelling). They
+  do not affect domain correctness; list available on request.
+
+## Verification snapshot at time of request
+
+- Unit tests: 849 passing locally (typecheck clean), including per-lab
+  teacher-export tests for Exp 1, 3 and 4 and placeholder-free derivation
+  checks over every apparatus combination of every def.
+- Production build within budgets: dist 3621.3 KB / 5120 KB, single-file
+  1818.6 KB / 5120 KB, first-screen JS 233.9 KB gz / 500 KB.
+- Full browser CI (all suites, three browsers) is the production gate and
+  runs on every change; latest run recorded in `docs/progress.md`.
+- Availability: Exp 1, 3, 4 complete investigations. Exp 2, 5, 6 basic
+  labs completable in the generic frame; specialist benches planned.
