@@ -260,6 +260,58 @@ test('qualitative readings show words, not derivation codes', async ({ page }) =
   await page.getByRole('button', { name: 'Run trial' }).click()
   await expect(page.getByRole('cell', { name: /Reddish copper deposit forms — deposited copper, not rust/ })).toBeVisible()
   await expect(page.getByText(/fe-red-copper-deposit/)).toHaveCount(0)
+  // The beaker tags it as patterned copper deposit — words and hatch, never rust flecks.
+  const feBeaker = page.locator('[data-specimen="Fe"][data-deposit="copper"]')
+  await expect(feBeaker).toBeVisible()
+  await expect(feBeaker.getByText('Copper deposit', { exact: true })).toBeVisible()
+})
+
+test('Exp2 bench: aluminium starts behind its oxide film, then deposits as the blue fades', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/mr-copper-miss-sulfate')
+  const beaker = page.locator('[data-specimen="Al"]')
+  await expect(beaker).toHaveAttribute('data-film', 'intact')
+  await beaker.click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('A copper coating forms on the specimen', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(beaker).toHaveAttribute('data-film', 'breached')
+  await expect(beaker).toHaveAttribute('data-blue-faded', 'true')
+  await expect(beaker.getByText('Blue fading', { exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: /Delayed start behind the oxide film, then copper deposits and the blue fades/ })).toBeVisible()
+  // Optional oxide schematic: explanatory points always visible, static diagram on toggle.
+  await expect(page.getByText(/starts late \(passivation\)/)).toBeVisible()
+  await page.getByRole('button', { name: 'Show the oxide film schematic' }).click()
+  await expect(page.getByTestId('exp2-oxide-schematic-svg')).toBeVisible()
+  await page.getByRole('button', { name: 'Hide the oxide film schematic' }).click()
+  await expect(page.getByTestId('exp2-oxide-schematic-svg')).toHaveCount(0)
+})
+
+test('Exp2 bench: zinc draws the dark copper deposit, tin only clouds — subtle stays subtle', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await page.locator('[data-specimen="Zn"]').click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('A copper coating forms on the specimen', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  const zn = page.locator('[data-specimen="Zn"]')
+  await expect(zn).toHaveAttribute('data-deposit', 'copperDark')
+  await expect(zn.getByText('Dark copper deposit', { exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: /Dark\/reddish copper deposit forms on the specimen/ })).toBeVisible()
+})
+
+test('Exp2 bench: tin shows a slow cloudy change with no deposit drawn', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await page.locator('[data-specimen="Sn"]').click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('Only a slow, subtle change', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  const sn = page.locator('[data-specimen="Sn"]')
+  await expect(sn).toHaveAttribute('data-cloudy', 'true')
+  await expect(sn).toHaveAttribute('data-deposit', 'none')
+  await expect(sn.getByText('Cloudy solution', { exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: /Slow, subtle change — the solution turns cloudy/ })).toBeVisible()
 })
 
 test('fruit cell: each guide sample reads its guide potential against copper, sample as anode', async ({ page }) => {

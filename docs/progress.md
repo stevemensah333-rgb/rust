@@ -1301,3 +1301,26 @@ bench trait mapping; a new Chromium e2e journey (`e2e/exp2-journey.spec.ts`)
 proves the Mg loop plus a Pb second trial with evidence retained. Gates:
 typecheck clean; **871 unit tests**; build within budgets (dist 3729.5 KB,
 dist-single 1872.8 KB, first-screen 249.4 KB gz).
+
+**Experiment 2 bench upgrade: patterned copper visuals, oxide film, comparison strip, schematics.**
+The displacement bench now draws deposits as patterned copper — diagonal
+hatch for copper, cross-hatch for zinc's dark coat — with text chips and a
+legend (patterns, not colour alone), and never as rust flecks: iron's reddish
+coat is labelled and drawn as deposited copper. Aluminium carries its
+striped oxide-film band (intact before its trial, breached in its recorded
+delayed-start outcome with the blue faded). A comparison strip reads the
+guide activity order from the definition's own sequence item
+(Mg → Al → Zn → Fe → Sn → Pb, plus the Cu no-displacement reference) and tags
+each metal with its recorded chips. Two optional, always-text-accompanied
+static diagrams were added in the corrosion-diagram pattern: an oxide-film
+cross-section schematic (solution | film | aluminium) and an electron-handover
+diagram (oxidation = specimen dissolves; reduction = copper deposits). All
+visuals remain driven by recorded domain codes — no hardcoded outcomes, no
+fake progress; predictions, evidence recording, the eight-item quiz and the
+teacher result flow (now unit-tested for Exp2: correct prediction, one
+first-try miss recorded) are unchanged. E2E: journey asserts chips, legend,
+comparison strip and the redox toggle; labframe gains Al/Zn/Sn visual tests
+(film states, dark deposit, cloudy-with-no-deposit). The schematics await
+educator review (issue #38, requested not received) before being treated as
+reviewed teaching material. Gates: typecheck clean; **876 unit tests**; build
+within budgets (dist 3758.0 KB, dist-single 1887.2 KB, first-screen 250.2 KB gz).
