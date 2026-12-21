@@ -53,6 +53,11 @@ async function goOffline(page: import('@playwright/test').Page, context: import(
       { timeout: 20_000 },
     )
     .toBe(true)
+  // The first load is not service-worker controlled, so lazy route chunks
+  // fetched later would bypass the precache and fail offline. One online
+  // reload makes this page controlled; only then go offline for real.
+  await page.reload()
+  await waitForServiceWorker(page)
   await context.setOffline(true)
 }
 
@@ -171,8 +176,12 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
 
     // Assigned mission: predict, run, then the two explain/quiz questions (first one wrong, then right).
     await student.getByRole('link', { name: 'Start The shipyard' }).click()
+    await expect(student).toHaveURL(/#\/mission\/shipyard\?profile=student%3A/)
     const profileId = profileFromUrl(student.url())
-    await expect(student.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
+    await expect(student.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible({ timeout: 30_000 })
+    // The key listener attaches in the same effect that focuses Next; wait for
+    // focus (as in shipyard.spec) or a fast Escape can land before it exists.
+    await expect(student.locator('.scene-next')).toBeFocused()
     await student.keyboard.press('Escape')
     await expect(student.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
     await student.getByRole('button', { name: 'Skip tutorial' }).click()
