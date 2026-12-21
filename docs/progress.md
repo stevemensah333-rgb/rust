@@ -1349,3 +1349,21 @@ Chromium-scoped journey and cross-browser labframe visual tests are included.
 Educator review remains requested, not received (issue #38). Gates: typecheck
 clean; **895 unit tests**; build within budgets (dist 3831.9 KB, dist-single
 1924.3 KB, first-screen 255.8 KB gz).
+
+**Exp6 close-up tactile bench upgrade.** The specialist bench is now a
+close-up plating bench driven by the verified simulation state: learners place
+the labelled positive and negative leads (accessible radio targets, a source
+toggle, or tapping/keyboard-focusing an electrode) and the placement maps
+deterministically onto the existing `circuitMode` variable — correct, reversed,
+no-power and incomplete outcomes, appearance codes and assessment are unchanged.
+Invalid placements (a lead left unconnected, both leads on one electrode,
+source off) announce why they prevent the intended coating. The penny close-up
+shows zinc coverage/finish texture derived only from the recorded band
+(brief = patchy, standard/prolonged = broad bright/duller) over a visible
+copper rim, with a companion zinc-sample close-up; the optional diagram is now
+an atomic-level 2D schematic (Zn oxidation at the anode, Zn²⁺ in the electrolyte,
+electrons in the wires only, deposition at the cathode). The bench reports
+through the shared render-quality decision as the flat 2D equivalent, so
+forced-2D/WebGL-unavailable rendering shows the identical outcome; e2e covers
+keyboard/tap lead placement, invalid feedback, patchy/broad coverage, forced-2D
+fallback and offline run + resume. Domain derivations were not touched.

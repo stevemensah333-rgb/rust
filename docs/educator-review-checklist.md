@@ -112,6 +112,9 @@ real battery/chemical assembly recipe anywhere in the app.
 | 6.10 | Explanation: coating is zinc over copper — not silver metal, not a transformed penny | Identity misconception items | ☐ |
 | 6.11 | Explanation: bubbles/duration are not proof of identity or thickness | "May occur" + duration-limit items | ☐ |
 | 6.12 | **Deferred, not hidden:** no stray-current extension is mixed into the core lab | Def assumptions + lesson plan modelLeavesOut | ☐ |
+| 6.13 | Tactile lead placement (positive/negative targets, source toggle, electrode taps) maps onto the same `circuitMode` outcomes; same-electrode and missing-lead placements announce why they are invalid | Presentation mapping in `silverPenniesView.ts`; keyboard/tap e2e | ☐ |
+| 6.14 | Close-up coverage/finish textures (patchy brief, broad standard/prolonged) are visual cues from the recorded band only — copper rim remains visible; never an area or thickness claim | Bench close-ups + coverage note | ☐ |
+| 6.15 | Forced-2D / WebGL-unavailable rendering shows the identical recorded outcome (renderer-independent 2D equivalent) | `data-presentation` via shared quality decision; fallback e2e | ☐ |
 
 ## Cross-lab items for the reviewer
 

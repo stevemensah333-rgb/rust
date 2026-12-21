@@ -57,7 +57,7 @@ test('Exp6 journey: correct polarity plates the penny bright, eight-item explana
 
   await page.goto('#/experiment/silver-pennies')
   await expect(page.getByRole('heading', { name: 'Experiment 6: Silver Pennies' })).toBeVisible()
-  await expect(page.getByText(/Virtual plating cell: a copper penny and a zinc electrode/)).toBeVisible()
+  await expect(page.getByText(/Close-up virtual plating bench: a copper penny and a zinc electrode/)).toBeVisible()
   await expect(page.getByText(/not instructions for assembling a real battery/)).toBeVisible()
 
   // --- Attempt 1: correct polarity, standard powered run — bright zinc coating. ---
@@ -74,6 +74,8 @@ test('Exp6 journey: correct polarity plates the penny bright, eight-item explana
   await expect(bench).toHaveAttribute('data-appearance', 'silver-penny-standard-bright')
   await expect(bench).toHaveAttribute('data-coating', 'bright')
   await expect(bench).toHaveAttribute('data-bubbles', 'may-occur')
+  await expect(bench).toHaveAttribute('data-coverage', 'broad')
+  await expect(page.getByTestId('silver-penny-closeup')).toHaveAttribute('data-coverage', 'broad')
   await expect(bench.getByText('Zinc coating — bright', { exact: true })).toBeVisible()
   await expect(bench.getByText('Hydrogen bubbles may occur', { exact: true })).toBeVisible()
   await expect(bench.getByText(/coating is zinc metal and the penny underneath remains copper/)).toBeVisible()

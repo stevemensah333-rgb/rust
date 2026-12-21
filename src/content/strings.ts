@@ -366,18 +366,60 @@ export const strings = {
     ],
     // Exp6 silver-pennies bench (guide pp. 33–38): externally driven zinc plating on a copper penny.
     silverCaption:
-      'Virtual plating cell: a copper penny and a zinc electrode in electrolyte, driven by an external battery. Choose the circuit arrangement and powered duration, predict, then run the trial. The penny’s coating appears only from recorded trial evidence.',
+      'Close-up virtual plating bench: a copper penny and a zinc electrode in electrolyte, driven by an external battery. Connect the positive and negative leads, choose a powered duration, predict, then run the trial. The penny’s coating appears only from recorded trial evidence.',
     silverSafetyNote:
       'Virtual circuit only — this page is not instructions for assembling a real battery, electrolyte or plating cell.',
     silverPreviewNote:
       'Arrangement preview before a trial: wiring and labels follow your settings, but no coating is drawn until a trial records one.',
-    silverModeTitle: 'Circuit arrangement (virtual)',
+    silverModeTitle: 'Circuit arrangement presets (virtual)',
     silverModeCorrect: 'Correct polarity — zinc anode (+), penny cathode (−)',
     silverModeReversed: 'Reversed polarity — penny anode (+), zinc cathode (−)',
     silverModeNoPower: 'No power — external source off',
     silverModeDisconnected: 'Incomplete circuit — a lead is missing (virtual)',
     silverModeNote:
       'Correct polarity puts zinc at the positive anode and the penny at the negative cathode. The other arrangements are controls for testing polarity, power and circuit completeness.',
+    silverSourceEnergy:
+      'Energy source: the virtual external battery. It drives electrolysis — this plating does not run by itself like a galvanic cell.',
+    silverLeadPositiveTitle: 'Positive lead (+) connects to',
+    silverLeadNegativeTitle: 'Negative lead (−) connects to',
+    silverLeadZinc: 'Zinc electrode',
+    silverLeadPenny: 'Copper penny',
+    silverLeadUnconnected: 'Leave lead unconnected',
+    silverPosToZinc: 'Positive lead to zinc electrode',
+    silverPosToPenny: 'Positive lead to copper penny',
+    silverPosUnconnected: 'Leave positive lead unconnected',
+    silverNegToPenny: 'Negative lead to copper penny',
+    silverNegToZinc: 'Negative lead to zinc electrode',
+    silverNegUnconnected: 'Leave negative lead unconnected',
+    silverSourceOn: 'External battery on',
+    silverLeadUnsetFeedback:
+      'Connect both leads: choose a target for the positive lead and a target for the negative lead.',
+    silverLeadMissingFeedback:
+      'Invalid arrangement: a lead is unconnected, so the driven circuit is incomplete and no intended coating will form.',
+    silverLeadSameFeedback:
+      'Invalid arrangement: both leads are on the same electrode, so there is no anode–cathode pair across the cell.',
+    silverLeadNoPowerFeedback:
+      'Source off: connected leads alone do not drive plating. Turn the battery on to compare the powered arrangement.',
+    silverLeadCorrectFeedback:
+      'Correct arrangement: zinc is the anode (+), the penny is the cathode (−), and the battery is on.',
+    silverLeadReversedFeedback:
+      'Reversed arrangement: the penny is the anode (+) and zinc is the cathode (−), so the intended zinc coating will not form on the penny.',
+    silverCoverageNone: 'Coverage cue: none recorded',
+    silverCoveragePatchy: 'Coverage cue: patchy zinc',
+    silverCoverageBroad: 'Coverage cue: broad zinc',
+    silverCoverageNote:
+      'Coverage and finish textures are visual cues for the recorded appearance band only — not measured area percentages or coating thickness.',
+    silverClosePennyTitle: 'Penny close-up',
+    silverCloseZincTitle: 'Zinc electrode close-up',
+    silverCloseZincNote:
+      'The zinc sample stays zinc in the close-up; only its anode/cathode role label changes with the leads.',
+    silverLeadsUnsetBadge: 'leads unset',
+    silverTapHint:
+      'Tactile shortcuts: tap or keyboard-focus an electrode in the scene to connect the most recently chosen lead to it.',
+    silverTapZinc: 'Zinc electrode — connect the selected lead here',
+    silverTapPenny: 'Copper penny — connect the selected lead here',
+    silverRendererNote:
+      'This bench is the flat 2D equivalent by design: the same recorded domain outcome appears with or without WebGL/3D rendering.',
     silverDurationTitle: 'Powered duration (virtual comparison)',
     silverDurationNote:
       'These minute settings are bench comparison checkpoints, not guide times and not coating-thickness measurements.',
@@ -404,17 +446,18 @@ export const strings = {
     silverNotTested: 'Not tested yet',
     silverRecordedEmpty: 'No powered trial recorded yet.',
     silverRecordedAt: (when: string) => `recorded at ${when} simulated time`,
-    silverDiagramTitle: 'Optional diagram: externally driven plating',
+    silverDiagramTitle: 'Optional atomic-level schematic (2D equivalent): externally driven plating',
     silverDiagramShow: 'Show the plating diagram',
     silverDiagramHide: 'Hide the plating diagram',
     silverDiagramAlt:
-      'Diagram of electroplating: the zinc electrode is the positive anode where zinc is oxidised to zinc ions; an external battery drives electrons through the wires to the copper penny, the negative cathode, where zinc ions gain electrons and deposit as a silver-coloured zinc coating.',
+      'Atomic-level 2D schematic of electroplating: the zinc electrode is the positive anode where zinc is oxidised to zinc ions; an external battery drives electrons through the wires to the copper penny, the negative cathode, where zinc ions gain electrons and deposit as a silver-coloured zinc coating. Plus signs in the electrolyte represent zinc ions; e− labels mark electrons in the wires only.',
     silverDiagramPoints: [
       'External energy drives the process: unlike a spontaneous galvanic cell, this plating does not run by itself.',
       'Oxidation at the zinc anode (+) — zinc atoms lose electrons and enter the electrolyte as zinc ions.',
       'Electrons travel through the metal wires; ions carry the charge through the electrolyte.',
       'Reduction at the penny cathode (−) — zinc ions gain electrons at the surface and deposit as zinc metal.',
       'The new layer is zinc, not silver metal; the copper penny underneath has not changed its bulk identity.',
+      'Plus signs in the liquid are zinc ions; electrons stay in the metal wires and at electrode surfaces.',
     ],
     polyCoatCaption:
       'Soda-can aluminium samples — with the polymer liner as supplied, or bare with the liner removed — compared in six environments. The vessels show recorded evidence only; bubbles and heat marks are symbolic cues, not measurements.',
