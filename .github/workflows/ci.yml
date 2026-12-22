@@ -7,7 +7,9 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Three-browser e2e plus setup took 20–25 min on the personal repo and
+    # overran 30 min on the team runner (run 51089648607, cancelled mid-e2e).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
