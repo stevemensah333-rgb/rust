@@ -1,42 +1,35 @@
 # RUST COAST
 ## An interactive field notebook for corrosion science
 
-**Comprehensive product, design and technical proposal — v2.2 (development specification)**  
-**Digital cKit Challenge | 20 December 2026 (updated)**  
+**Comprehensive product, design and technical proposal — v3.0 (refinement specification)**  
+**Digital cKit Challenge | 22 December 2026 (updated)**  
 **Project owner:** Stephen • **Status:** Owner-directed development baseline; implementation and performance validation pending
 
 > Rust Coast makes the invisible chemistry of corrosion tangible. Students investigate a coastal town, conduct virtual experiments, record evidence in a field notebook, and apply what they discover to protect the places and objects that matter to the community.
 
-This proposal consolidates the design direction, official cKit experiment coverage, implementation approach, and competition delivery strategy. It is intended to become the shared specification for Stephen, Codex, Claude Code and other development tools for development. It is not a claim that v2 has been built, nor the final competition submission. The target is a useful, finished learning product, not a technology showcase at the expense of the science.
+This proposal consolidates the design direction, official cKit experiment coverage, implementation approach, and competition delivery strategy. It is intended to become the shared specification for Stephen, Codex, Claude Code and other development tools for development. It specifies the refinement of the existing Arena-built prototype, not a claim that V3 is implemented or the final competition submission. The target is a useful, finished learning product, not a technology showcase at the expense of the science.
 
 ---
 
 ## 1. Product decisions at a glance
 
-| Area | Direction |
+**An interactive field notebook for corrosion science.** A student investigates a coastal town, uses official cKit experiments to explain what they observe, and collects scientific evidence. The town is not a second game; it is the spatial interface to the same curriculum.
+
+| Component | One responsibility |
 |---|---|
-| Product identity | Interactive field notebook, with a playable miniature coastal world |
-| Learning model | Predict → experiment → observe → explain → apply |
-| Platform | Offline-first browser app/PWA plus portable standalone HTML |
-| Audience | Learners aged 13–18 and teachers, including low-connectivity Ghanaian classrooms |
-| Visual style | Stylized, handcrafted-looking 3D/2.5D miniature diorama; readable scientific instruments and illustrations |
-| Interaction | Controlled camera, tactile virtual lab instruments, no open-world walking or complex controls |
-| Core curriculum | Six official cKit experiments designed; minimum three complete and tested for competition |
-| Recommended core release | Experiments 1, 3 and 4, with full teacher workflows; then 2, 6 and 5 |
-| Existing project | Preserve Rust Coast's stable engineering foundation; replace/refactor the experience incrementally |
-| Rendering | Three.js/WebGL 2, React Three Fiber selectively, with complete accessible 2D equivalents |
-| Runtime | Local-first React/TypeScript, no required servers, cloud AI, subscriptions, CDN or accounts; optional on-device vision pack |
-| Offline intelligence | Ama adaptive field companion (deterministic, source-reviewed hints); optional Field Scan photo-based corrosion recognition and manual guide |
-| AI development | Arena.ai as primary UI and interactive prototype builder; Codex for repository integration, build/offline verification and optimization; Claude Code for review |
-| Release principle | A beautiful scene is optional; a working experiment, intelligible explanation and offline access are not |
+| Landing | Establish the world, start/resume, direct experiment access, teacher entry, local progress files |
+| Town | Encounter authentic questions and enter the six official investigations |
+| Lab | Conduct official experiments with one canonical state and evidence record per attempt |
+| Field Scan | Bring real observations into the learning loop; manual-first and optional validated on-device recognition |
+| Notebook | Collect predictions, observations, results, explanations, field records and reflections |
+| Ama | Contextual offline guide, hints and evidence-based next steps |
+| Teacher | Assign, inspect and assess the same official investigations through local exchange |
+
+**Platform:** retain React/TypeScript/Vite, offline PWA and portable standalone HTML. Three.js is a presentation layer, not a prerequisite for learning. Keep six official experiments, teacher workflow, local .rustcoast files, and optional separately installed ML.
 
 ### 1.1 What Rust Coast is — and is not
 
-Rust Coast is a learning environment with a game-like sense of place, agency and discovery. Its central interface is a field notebook rather than a conventional menu-heavy school dashboard or a sprawling simulation.
-
-It is not a corrosion prediction tool, a substitute for supervised laboratory procedures, a 3D open-world adventure, a multiplayer service or a general-purpose game engine. It does not need characters with full skeletal animation, realistic physics, dynamic weather, realistic ocean simulations, or an online AI tutor.
-
-The project's most important innovation is linking observable laboratory evidence to practical corrosion decisions in a coherent miniature world. Graphics serve that purpose. Technical spectacle alone is not a measure of success.
+A coherent educational website with an immersive virtual laboratory, not a collection of unrelated minigames, a city-building simulator, a commercial corrosion diagnosis tool or a cloud chatbot. Do not rebuild the application from scratch. Use the [V3 refinement playbook](Rust_Coast_V3_Refinement_Playbook.md) for execution and the existing [Field Scan and Ama playbook](Rust_Coast_Field_Scan_and_Ama_Playbook.md) for model work.
 
 ## 2. Competition alignment and existing project audit
 
@@ -62,176 +55,115 @@ Before public sharing or submission, verify the participant agreement/portal rul
 
 ### 2.2 What exists today
 
-References: [current repository](https://github.com/stevemensah333-rgb/rust), [current deployment](https://rust-sepia.vercel.app/), current source, `CLAUDE.md` and existing design/proposal documentation.
+The [deployed prototype](https://rust-sepia.vercel.app/) and [repository](https://github.com/stevemensah333-rgb/rust) are the refinement baseline. The owner has completed the initial Arena prompt sequence. The product now presents a landing page, town including earlier trial missions, six official experiment screens, a notebook, teacher functionality and Field Scan/Ama features. Screen availability is not proof of scientific correctness, full completion, working ML, or offline performance.
 
-- React/TypeScript/Vite application; Zustand, Dexie, Motion, Phosphor, locally bundled fonts; automated Vitest and Playwright/axe checks.
-- A flat/isometric SVG town, role selection, student and teacher routes, Shipyard mission content, and Bridge/Pipeline locations that are not yet complete equivalent missions.
-- Local student profile/progress, class-pack and student-result exchange, versioned/checksummed export data, PWA and a portable single-file build.
-- The existing mission data substantially centers on Shipyard; lesson-plan data is empty and the quiz seed is limited. The application cannot yet be counted as three complete official cKit experiments merely because it teaches corrosion.
-- The repository documents a checkpoint of 557 unit tests and 142 end-to-end tests, build sizes of roughly 875 KB PWA / 887 KB single-file and 165.6 KB gzipped initial JavaScript. These are prior recorded results, not newly executed benchmarks; rerun on the actual selected baseline. Review temporary browser test flags that relax web security and do not use them as evidence of production compatibility.
-- The original spec explicitly prioritizes 2D and a small self-contained runtime. This proposal changes the graphics direction, not the requirements for small downloads, offline portability, plain-language learning and rigorous testing.
+The visual review identified congestion, a primary action below the first desktop fold, redundant decorative notebook labels, inconsistent laboratory styling, simplistic flat harbor artwork, promising but underdeveloped 3D composition, and duplicated practice paths. Some town locations still advertise unfinished content. One previously saved Corrosion Exposure attempt displayed completion while a later observation was not recorded; audit whether this is legacy state or a rule defect. Do not certify historical attempts without evidence.
+
+Earlier recorded checkpoints (557 unit tests, 142 end-to-end tests, ~875 KB PWA/~887 KB single-file, 165.6 KB initial gzipped JS) are historical, not current measurements. Rerun on the actual baseline, without relying on security-relaxing browser flags as compatibility evidence.
 
 ### 2.3 Keep, revise, build
 
-| Keep | Revise | Build |
+| Keep | Revise | Build or verify |
 |---|---|---|
-| Local-first architecture, PWA and standalone distribution | Separate scientific experiment schemas from town missions | Six official experiment models and lesson plans |
-| Student/teacher role and data exchange | Navigation, town camera, visual components and notebook | Reusable lab bench and evidence controls |
-| Existing accessible fonts, icons, palette semantics | Rust rendering, character treatment and map | Accessible 2D/3D renderer adapters |
-| Testing, storage and versioning conventions | Quiz and mastery schema, profile/class workflow where needed | Teacher dashboard coverage for every shipped experiment |
-| Existing repo/history, working deployment and .rustcoast progress backups | Documentation and performance budgets after measured proof | Science review, real-device and offline acceptance evidence |
+| Existing repository, six labs, scientific sources and state | Unify town and official lab routes | Canonical location-to-experiment registry and migration tests |
+| Local storage, backups, class packs, portable build | Landing, shared shell, lab and notebook presentation | Completion criteria derived from required evidence |
+| Existing renderer assets and accessible equivalents | Environmental composition, tactile bench and contextual controls | Measured graphics and offline gates |
+| Field Scan and Ama foundations | Cross-feature context, uncertainty and guide behavior | Real validated model pack only if gates pass |
 
-**Repository decision:** retain the Rust Coast project and its history instead of starting over. Record the pre-v2 baseline in Git history. Stephen has directed that the new specification and eventual verified v2 implementation go to main, not a separate permanent product branch. Use reversible commits, test each change before pushing, and do not force-push. The existing repository is public; keep private contest materials out of it and use the official team repository for the authorized submission. Main may trigger Vercel deployment, so do not commit untested application changes. Do not commit supplied confidential/copyrighted kit PDFs into a public repository.
+Keep history and small reversible commits on main; no wholesale replacement.
 
 ## 3. Learning experience
 
 ### 3.1 Audience and outcomes
 
-A student should be able to explain why metals deteriorate, distinguish oxidation from other visible changes, identify the components of an electrochemical corrosion cell, interpret observations and simple voltage measurements, and choose an appropriate protection strategy with evidence. The target age is 13–18: scaffold terminology, show particles/ions only where useful, and avoid assuming prior electrochemistry knowledge.
-
-A teacher should be able to teach the same experiment without running a hazardous physical demonstration or requiring internet for every student. They can assign an experiment, prepare a discussion, collect local results, assess comprehension and identify misconceptions. Rust Coast complements classroom teaching; it does not prescribe real-world chemical handling procedures.
+Secondary-school learners and teachers; accessible to curious independent learners. Students predict, control variables, observe, explain corrosion and protection mechanisms, distinguish model outputs from real measurements, and transfer evidence to new situations.
 
 ### 3.2 Core learning loop
 
-1. **Encounter.** Choose an investigation or notice a corrosion-related problem in the coastal town.
-2. **Predict.** Select or type a hypothesis before observing results. No penalty for a wrong prediction.
-3. **Investigate.** Manipulate virtual apparatus; control conditions, compare samples and advance simulated time.
-4. **Record.** Log observations and instrument readings in the field notebook; distinguish what was measured from what was inferred.
-5. **Explain.** Answer short evidence-based questions. Feedback addresses the misconception, not just the score.
-6. **Apply.** Optional linked town challenge requires transferring the concept to a real-world context.
-7. **Reflect.** Record the evidence that changed the prediction; revisit or retry.
+Encounter a town question or field observation → choose the corresponding official experiment → predict → manipulate apparatus → observe and record required evidence → explain/assess → optionally apply the finding to the town or field observation. Notebook entries accrue from these same actions. Ama gives targeted hints rather than answering the investigation for the learner.
 
-Lab completion and town success are separate. Exploration is not gated by a perfect answer, and no experiment is locked behind cinematic story progression. A teacher can select an experiment directly. Progress represents demonstrated learning, not arbitrary XP, coins or streaks.
+Three equivalent entry routes: town hotspot, direct experiment catalogue/teacher assignment, and Field Scan recommendation. All resolve to the same stable official experiment ID and current attempt for the active learner/class context. Preserve that attempt on navigation; allow an explicit new attempt. No duplicate labs, assessments, stars or progression systems. Direct access is always available without story gates. Anonymous exploration and class records remain distinct.
 
 ### 3.3 World and story
 
-The fictional coastal town is inspired by Ghana's coast (particularly Tema's industrial and harbor setting), not a literal copy of real infrastructure. It is a compact scenic map, with the harbor/shipyard, bridge, market and homes, workshop, pipeline/energy area and waterfront. Small contextual details — fishing canoes, painted shutters, a repair shed, concrete quays — make it distinct without cluttering the navigation.
+A fictional miniature West African coastal town informed by Ghana's coast, not a literal recreation of a real site. Six canonical locations form a navigable expedition:
 
-Ama welcomes the learner as a field investigator and offers succinct context. Other fictional mentors can represent distinct trades and corrosion-related careers. Dialogue is short (roughly one to three lines per interaction), skippable, written in natural speech and never a prerequisite for learning. Local details are respectful and intentional, not stereotypes. A mission's mentor has a problem, not a lecture.
+| Location | Official investigation | Context question |
+|---|---|---|
+| Harbor / waterfront steel fittings | 1 — Corrosion Exposure | Why does steel deteriorate differently in different environments? |
+| Materials workshop | 2 — Mr. Copper and Miss Sulfate | What happens when metals and solutions interact? |
+| Shipyard | 3 — Fruit Juice Objective | How can an electrochemical cell help explain corrosion protection? |
+| Market / household materials | 4 — Poly Coat | How do coatings and conditions influence corrosion? |
+| Restoration studio | 5 — Quick Silver | How can surface tarnish be addressed? |
+| Plating facility | 6 — Silver Pennies | How can a metal surface be modified? |
 
-The town gradually reflects successfully completed application challenges: cleaned/protected samples or repaired infrastructure show visual change. This is a motivating, simplified feedback model, not a prediction of actual structural safety or an assumption that existing corrosion is magically reversed by coatings.
+These are contextual links, not substitutions for the official procedure. In particular the fruit cell is a teaching analogue, not a measurement of seawater or actual ship corrosion. Each hotspot opens a short problem, the official bench and optional evidence-based field decision. Bridge/pipeline/pier may remain scenery or context for a linked investigation, never separate practice tracks, unfinished destinations or independent progress.
+
+Town feedback may illustrate a scientifically appropriate protection decision. Do not magically reverse corrosion or imply verified safety. Investigation completion and optional application outcome are distinct within one canonical record. Show progress such as 2/6 investigations complete, derived from evidence, not stars or visits. Preserve historical town missions only as legacy data unless exact evidence equivalence is independently verified.
 
 ## 4. Design language and art direction
 
 ### 4.1 Signature aesthetic
 
-A tactile scientific field notebook meets a small sculpted coastal diorama. The clean form language of a miniature model, warm daylight, crisp silhouettes, soft layered shadows and readable materials create the premium effect. Use stylization rather than photorealism: plausible objects and recognizable instruments, simplified geometry, curated contrast, intelligent framing. One camera language, one palette, one material style.
-
-The visual goal is a browser experience that *feels* like a well-made small game, as inspired by the breadth of experiences curated by [VibeGamer](https://vibegamer.io/), not a copy of any particular game, interface or asset. Its existence is not evidence that all its games are offline, efficient or suitable for this target hardware.
+An interactive field notebook meets a contemporary coastal science museum: cinematic, mature, tactile, legible and exploratory. Use AMPP-inspired red and white for the product identity, natural materials and coastal colors for the world. Do not imply official endorsement or use an official logo without permission. The [Bright Futures Framer reference](https://brightfutureskids.framer.website/) informs compact navigation, a strong focal image, clear first-fold action and restrained program gateways; do not copy its exact interface, preschool aesthetic, assets or marketing content. Retain the existing codebase rather than rebuilding in Framer.
 
 ### 4.2 Visual tokens and rules
 
-Retain approved Rust Coast visual semantics and extend them to 3D:
+Proposed starting tokens (verify contrast and actual palette before adoption):
 
-| Token | Value | Use |
-|---|---|---|
-| Harbour | #1E6FA8 | Sea, primary actions and navigation |
-| Spray | #BFE6EE | Sky, pale surfaces and atmosphere |
-| Sand | #F2D7A0 | Land and warm environmental details |
-| Galvanized | #8FA3B0 | Clean metal and instrument bodies |
-| Rust 1–4 | #E8A15B, #C8632A, #8A3A1C, #4A2312 | Steel rust/damage only; progressive pitting and flakes |
-| Zinc spark | #3FE0C5 | Protection and electron-flow cues; special accent |
-| Painted violet | #6A4FA3 (light #8A71C4, shade #4A347A) | Approved accent for painted non-metal scenery, not status UI |
-| Notebook paper (proposed) | #F9F6ED | Reading surface, journal pages |
-| Ink (proposed) | #172C39 | Long-form text, labels and high contrast controls |
+| Role | Token |
+|---|---|
+| Brand crimson / active action | #C8102E |
+| Warm white / surface | #F8F7F3 |
+| Ink / charcoal | #202326 |
+| Steel neutral | #A4ADB4 |
+| Oxide / material rust | #A4512D |
+| Ocean / environmental blue | #245C7A |
+| Protection accent, sparing | #3FE0C5 |
 
-The sea is harbor blue rather than a competing saturated teal. Copper deposits, silver tarnish, zinc coatings, aluminum corrosion and iron oxide must look chemically distinct: do not use the rust ramp to imply all corrosion is iron rust. If real reaction colors compete with interface colors, labels, shapes and patterns disambiguate. Update existing color-vision tests when introducing new material colors; every intended distinction must also be readable without color.
-
-- **Typography:** Bricolage Grotesque for titles and standout figures; Atkinson Hyperlegible for body, form labels, instructions and notes. Keep fonts local (OFL). Body text normally 16–18 px, never shrinking essential instructions to accommodate the art. Strong hierarchy, short headings, tabular numerals for instruments where available.
-- **UI grammar:** warm paper-like panels, thin structural borders, restrained shadows, functional tabs, a compact top bar, clear focus outlines, generous spacing. The notebook may suggest ruled pages or a spine at the margins but must not sacrifice readability. Avoid faux handwriting for essentials, clutter, skeuomorphic drawers that hide key controls, redundant badges and large decorative headings.
-- **Shapes:** chunky rounded silhouettes, chamfered object edges, subtle side shading; interactive objects receive a distinct outline on hover/focus or selection. Instruments remain recognizable.
-- **Camera:** fixed orthographic or near-orthographic three-quarter view of town; constrained pan/zoom and optional reset; no free orbit by default. Lab uses an intentional fixed/limited angle and clear apparatus spacing. UI remains normal HTML, not projected onto 3D geometry.
-- **Material:** matte painted wood, concrete, metal with a limited roughness/reflectivity range, stylized water and controlled specular highlights. Small shadows baked or faked where practical. Rust spreads through masks; pitting and flaking communicate damage but do not overwhelm the underlying shape.
-- **Animation:** meaningful short movements for clipping, pouring, switching, comparing, time-lapse and restoration. No perpetual complex animated scene when nothing is happening. Reduced-motion mode replaces zooms/morphs with fades or immediate updates.
-- **Sound:** optional local short effects (clip snap, clink, fizz, waves and feedback), muted on demand and configurable by teacher. Music is lowest priority. All dialogue and outcomes are text-first; browser read-aloud is optional because offline speech availability varies.
+Warm white may replace redundant paper tones; use paper texture subtly, not on every surface. Keep existing locally bundled Bricolage Grotesque and Atkinson Hyperlegible if they work for the refined system. Typography should be human-scaled, consistent, readable, with clear hierarchy. Brand red is not synonymous with hazard or oxide: use semantic labels/icons/patterns alongside colors, reserve rust textures for appropriate materials, verify contrast. Avoid excessive cards, decorative numbering, nested frames, badges, huge headings and repeated copy.
 
 ### 4.3 The three scales
 
-| Scale | Experience | Purpose |
-|---|---|---|
-| Town | Miniature map and investigation hotspots | Context, navigation and application |
-| Bench | Close-up physical apparatus, samples and instruments | Student-controlled tests and observations |
-| Atomic/cell | Optional diagrams or small animated model of ions, electron flow and reactions | Explain what the eye cannot see |
-
-A signature transition can take students into a water droplet before showing the electrochemical cell, a local lightweight visual effect using a circular mask, highlight and simple embedded animation. If shader-based refraction is too expensive, use a 2D mask. The animation is skippable and never necessary to understand the content.
+- **Website:** editorial, concise, strong hero composition. A clear start/resume action, secondary experiment access and visible local progress entry.
+- **World:** a composed orthographic or near-orthographic diorama with believable terrain, shoreline, water, industrial structures, vegetation, wear and lighting. Six hotspots with labels; purposeful camera motion and a complete accessible list. No open world or simulated crowds.
+- **Bench:** tactile, recognizable apparatus, clear scale and readable controls. Staged lighting and material differentiation, stable viewpoint with limited optional inspection. UI does not cover apparatus. Chemistry state is independent of rendering. Notebook feels like a genuine collection of discoveries, not a dashboard of unrelated metrics.
 
 ### 4.4 Art production without manual 3D modeling
 
-All primary geometry can be written programmatically: extruded paths, boxes and bevels, tubes, cylinders, instancing, curves, vertex colors and small generated texture masks. AI can produce Three.js geometry and shader code, or asset-generation scripts, and generate visual mood boards. Stephen chooses among directions and plays the builds; he is not expected to use Blender manually.
-
-Start with procedural reusable pieces (a quay, boat, steel girder, tank, beaker, leads, sample strips, meter, electrodes and connector), then compose them into scenes. Only introduce GLB/glTF assets if they visibly improve quality beyond procedural geometry and meet license/download/memory budgets. Prefer a single curated source of compatible assets, not a mixture of arbitrary generated styles.
-
-Use static references from AI tools for mood boards, not automatically shipped graphics. Assets in the release must have verified reuse and redistribution rights; maintain asset provenance, attribution and licenses in CREDITS.md. Existing fonts/icons are already a sensible foundation. If necessary, use one compatible CC0 asset pack (e.g. Kenney) rather than importing large scene collections. A generated asset remains subject to licensing and the applicable terms; do not assume it is legally equivalent to CC0.
+Arena and coding agents generate original low-poly procedural assets, local textures and Three.js scene components. Use reusable primitives/instancing, small compressed assets and static composition. No manual Blender requirement, no runtime remote imagery, no heavy physics engine or cinematic video dependency. Preserve complete 2D alternatives; avoid decorative SVG overload. Profile before adding postprocessing, shadows, reflections or higher geometry. License and credit all imported assets.
 
 ## 5. UI and UX specification
 
 ### 5.1 Information architecture
 
-```
-Public landing page / primary website interface
-├── Start investigation / continue / restore .rustcoast backup
-├── Experiments preview / offline download / about
-├── Student field notebook
-│   ├── Explore coastal town (optional direct navigation)
-│   ├── Experiments — six cKit lab entries, status and objectives
-│   │   └── Predict → Bench → Evidence → Explain → Apply
-│   ├── Notebook — predictions, recorded observations, conclusions
-│   ├── Field Scan — manual photo investigation / optional local model
-│   ├── Skills, mastery and careers (contextual)
-│   └── Settings / offline status / export / resume
-└── Teacher workspace
-    ├── Class dashboard
-    ├── Lesson plans & experiment preview
-    ├── Assignments & quiz selection
-    ├── Class pack export / student result import
-    └── Class results / export / data management
-```
-
-The teacher interface is a professional, compact data workspace, not a game scene. Student and teacher roles stay immediately visible and switchable. No required sign-in or online account. A local teacher PIN can discourage accidental changes, but is not a security boundary.
+Landing is the public entry. Student experience shares one shell: Explore (town), Experiments, Field Scan, Notebook; secondary Settings / Your data; teacher workspace separately styled but consistent. Ama follows investigation context and is available as a small help affordance, never a competing top-level destination or forced modal. A lab opened from any route has the same URL/state identity; retain origin for return navigation only.
 
 ### 5.2 Screen and component contracts
 
-| Screen | Layout and controls | Required behaviour |
+| Screen | Primary purpose | Required behaviors |
 |---|---|---|
-| Landing page | Wordmark, concise headline, diorama hero, start/continue/load progress, experiments preview, teacher route and offline download | Functions as the primary website interface; lightweight first screen; no account; direct routes to labs and teacher workspace |
-| Welcome / profile setup | Compact local profile and optional join-class import after entering; skippable context | Resume local work; no compulsory tour or story gate |
-| Student home | Town scene, notebook and experiments tabs, compact progress and offline status | Map markers named and accessible, direct lab listing always available; navigation independent of 3D |
-| Lab catalogue | Six named official experiments, plain-language question, duration guidance, mastery/status | Teacher assignments marked; unfinished future experiments honest and disabled, not presented as playable |
-| Lab | Wide bench, objective and stage heading, sample/control inventory, bottom evidence/time/reset toolbar, adjacent collapsible journal | Consistent visual affordances; experiment state deterministic; action feedback; no drag-only action |
-| Evidence | Table of trials/readings, comparison view, timeline or small chart only when explanatory, notes | Data logged only for completed actions, units/conditions clearly labeled; exportable |
-| Explanation | Cause-and-effect diagram, short assessment, hints and feedback | Correct misconception; show scientific interpretation after learner's attempt; retry without clearing evidence |
-| Town challenge | Related structure/problem, constrained choices, state changes and short rationale | Success requires evidence-based decisions, not guessing or pointless clicking |
-| Notebook | Investigation entries with hypothesis, evidence, conclusion, completion and optional reflection | Review offline, reopen lab, delete/reset with confirmation, preserve data across reload |
-| Field Scan | Capture/import, crop/inspect, context questions, possible visual finding/manual comparison, notebook and related lab | Always works manually; actual model inference only if installed and validated; uncertainty, local privacy, no definitive diagnosis |
-| Ama | Small field companion, contextual hints, evidence-based misconception feedback and hint ladder | Deterministic source-backed behavior, user controls, no chatbot/API; accessible and offline |
-| Teacher dashboard | Assignment controls and learner list by nickname/ID, experiment completion, quiz, misconceptions and reviewed lesson suggestions | Import validation, duplicate warning, feedback, useful empty state, no implied live sync |
-| Lesson plan | Objectives, curriculum alignment, apparatus overview, virtual procedure, discussion, assessment and safety note | Print-friendly and offline; use teacher guide as source, no requirement to handle chemicals |
-| Settings | Graphics quality, reduce motion, sound, text sizing, offline/download status, data controls | Settings persist; immediate feedback; fallback mode reachable at all times |
+| Landing | Welcome and enter learning | Start/continue, direct experiment catalogue, save/load, teacher entry, Field Scan discoverability |
+| Town | Spatial navigation and question | Six canonical locations, accessible list, status from shared records, clear entry and return |
+| Experiment catalogue | Fast direct access | Same six official IDs, actual status, title and concise learning question, no duplicate routes |
+| Lab | Perform science | Apparatus centerpiece, step and context controls, prediction and evidence, assessment, durable resume/reset; accessible 2D |
+| Field Scan | Observe and connect | Capture/file/manual, explicit consent, uncertainty, learner confirmation, recommend relevant lab, notebook record |
+| Notebook | Scientific record | Browse by investigation/field record, actual evidence timeline, editable reflections, missing evidence explicit, save progress |
+| Ama | Contextual assistance | Short reviewed hints, escalating only when requested/appropriate, no spoilers by default, accessible dismissal |
+| Teacher | Local class workflow | Assignments, lesson plans, result import, canonical evidence/coverage, printable views |
+| Your data | Portable continuity | Offline readiness, download/load .rustcoast, confirm replace, clear errors, graphics/settings, optional model pack |
 
 ### 5.3 Primary website / landing experience
 
-The public-facing root route is a designed website, not a bare role picker or the in-game map. It establishes Rust Coast's product identity and helps both audiences understand what they can do before starting.
-
-- **Header:** distinctive wordmark, Experiments, Teacher workspace, and Offline/Download. Keep navigation concise and mobile-friendly.
-- **Hero:** editorial headline such as “Investigate a coast. Discover the science of corrosion.” Pair it with a carefully composed, stylized miniature coastal diorama. Use the approved palette, typography and material style; avoid generic edtech graphics, stock gamification badges or a dashboard as the first screen. The exact headline is editable based on playtesting.
-- **Primary action:** Start investigating. If browser progress exists, show Continue investigation prominently. Also provide Load saved progress (.rustcoast) with the existing backup workflow.
-- **Experiment overview:** compact preview of all six official investigations, with clear availability status; direct access to completed labs and visible identification of upcoming content. No false claims that an unimplemented experiment is playable.
-- **Teacher and offline access:** a visible teacher workspace entry, brief explanation of student/teacher workflow, authentic offline readiness status and a portable file download when available. Distinguish downloading the app itself from exporting a learner's progress file.
-- **Performance:** render meaningful hero text/navigation before loading 3D. Use a lightweight local visual fallback and lazy-load the scene only if appropriate; no mandatory autoplay video, remote art, expensive background rendering or forced WebGL download for the landing experience. Hero navigation works completely in 2D, offline and with reduced motion. Reuse the town's geometry/art where worthwhile.
-- **Responsive design:** the landing page remains a real website on phones: readable type, naturally flowing sections and obvious entry points. In-game chrome (bench, notebook and time controls) appears only after entry. The landing page remains reachable from all views.
+Compact desktop header, cinematic coastal hero (locally bundled static fallback, optional lazy-loaded 3D), concise value proposition and one strong start/continue action visible in the initial viewport. Secondary experiment entry and clear save/load controls. A small gateway section can communicate the six investigations, Field Scan and notebook without repeating the hero. Teacher access clear. No autoplay media, oversized heading, promotional filler, unrelated statistics or stacked explanatory cards. On mobile prioritize useful content and controls rather than forcing identical desktop composition.
 
 ### 5.4 Responsive layout
 
-- **Desktop/laptop:** scene and apparatus occupy the majority of the content area; a right-hand notebook/panel provides the objective and evidence without crowding. Controls sit within normal tab order. Full-screen toggle optional.
-- **Tablet:** side panel collapses to a drawer or bottom sheet; larger tap targets, no hidden hover requirements.
-- **Mobile portrait:** explicit one-column experiment sequence. Scene is framed to fit without requiring precision panning; bottom sheet or tabs present controls and evidence. Prefer native scroll; preserve visible back/home and avoid forcing landscape. The fully functional 2D view may be default on low-spec mobile.
-- **All sizes:** minimum target size recommended 44 × 44 CSS pixels; readable at 200% zoom without missing critical controls; visible focus, non-color cues, ordered landmarks and a reduced-motion path. Screen-reader announcements report meaningful readings/status rather than every animation frame. WCAG 2.2 AA is the target, not a claim of conformance before testing.
+Desktop lab: focused apparatus plus compact contextual actions, collapsible notebook/evidence drawer, minimal navigation chrome. Mobile: apparatus first with accessible controls and evidence below/in a non-obstructive panel; no horizontal scrolling, avoid pinned panels trapping the viewport. Town scene and selection list remain usable independently. Honor zoom, keyboard, focus, touch, screen readers and reduced motion. Test actual narrow and wide viewports; no first-fold button guarantee at extreme text zoom if it compromises accessibility.
 
 ### 5.5 Interaction patterns
 
-Bench actions have both direct physical interaction and equivalent HTML controls. Dragging a lead onto a metal, for example, must be paired with selecting the lead then choosing the metal via keyboard or touch. Snap to valid locations, clarify why invalid actions are rejected, let students undo/reset, and keep the result accessible in text. Simulated time controls are explicitly labeled, including changes that represent minutes or hours. Show elapsed simulated time, not misleading real-time measurements.
-
-Buttons and objects are purposeful. Avoid action overload, decorative stats, lengthy onboarding, dopamine mechanics or reward loops detached from learning. Every state (loading, offline ready, empty, attempted, invalid input, completed, context loss, recovery and retry) has an intelligible UI. A lesson can be resumed after accidental reload; clearing student data requires confirmation.
+Direct tap/drag/keyboard as equivalent commands; explicit labels for samples, meters, polarity and states; distinguish unavailable, not observed, zero and failed measurement. Simulated time is clearly marked. Refold scientific citations under a source/methodology section without removing traceability. Show action feedback, undo where scientifically valid, durable autosave and confirmed reset. Never auto-complete a trial merely from visiting its stage. Missing required conditions/checkpoints/assessment must prevent completion. Reflect user learning in notebook and teacher outputs without fabricating observations or grading open text with AI.
 
 ## 6. The six official cKit experiments
 
@@ -242,7 +174,7 @@ Each experiment ships with an objective, prediction, controls and apparatus, rec
 ### Experiment 1 — Corrosion Exposure
 
 **Investigation:** What conditions affect the corrosion of iron/steel?  
-**Town link:** Waterfront steel fittings; shipyard or bridge.  
+**Town link:** Harbor / waterfront steel fittings.  
 **Source:** cKit Exp. 1; teacher guide printed pp. 3–8.  
 **Core release priority:** Required.
 
@@ -272,7 +204,7 @@ These observations reproduce the pattern in the guide, not fixed outcomes for ev
 ### Experiment 2 — Mr. Copper and Miss Sulfate
 
 **Investigation:** Why do different metals react differently with dissolved copper ions?  
-**Town link:** Workshop or material selection investigation.  
+**Town link:** Materials workshop.  
 **Source:** cKit Exp. 2; teacher guide pp. 9–16.  
 **Release priority:** First additional official experiment.
 
@@ -339,7 +271,7 @@ Readings are examples from the supplied guide, not universal standard electrode 
 ### Experiment 4 — Poly Coat
 
 **Investigation:** Why can a protective layer change aluminum's corrosion behavior, and why does the environment matter?  
-**Town link:** Market/household materials, workshop coatings.  
+**Town link:** Market / household materials.  
 **Source:** cKit Exp. 4; teacher guide pp. 23–28.  
 **Core release priority:** Required.
 
@@ -371,7 +303,7 @@ The guide's strong acid/base trials can leave the polymer liner behind as metal 
 ### Experiment 5 — Quick Silver
 
 **Investigation:** Can electrochemical reactions reverse visible silver tarnish?  
-**Town link:** Household restoration or jewelry/workshop conservation.  
+**Town link:** Restoration studio.  
 **Source:** cKit Exp. 5; teacher guide pp. 29–32.  
 **Release priority:** Final official stretch investigation; still included in full design.
 
@@ -394,7 +326,7 @@ The guide's strong acid/base trials can leave the polymer liner behind as metal 
 ### Experiment 6 — Silver Pennies
 
 **Investigation:** How can an external electrical source deposit a metal coating onto another metal?  
-**Town link:** Plating workshop, surface protection/manufacturing.  
+**Town link:** Plating facility.  
 **Source:** cKit Exp. 6; teacher guide pp. 33–38.  
 **Release priority:** Second additional official investigation.
 
@@ -456,28 +388,16 @@ Rust Coast already lets users save local progress to a portable .rustcoast file 
 - **Different files, different jobs:** .rustcoast progress backups restore an individual's or browser's supported saved data; class packs and result exports exchange teacher assignments/results; the standalone HTML file is the application. Preserve the existing format definitions and make these distinctions obvious.
 - **Acceptance:** test offline save/restore, cross-browser/device transfer, old version fixtures, corrupted/wrong file, replacement confirmation, empty state, storage failure and portable file:// build. Save/restore should work even when WebGL is unavailable. If the browser blocks persistent storage, provide export before exit and a clear warning.
 
-## 8. Application challenges, careers and roadmap
+## 8. Integrated application, Field Scan, Ama and roadmap
 
-An optional engineering challenge comes *after* a related official experiment, or is reachable freely with a linked prerequisite recommendation. It has an authentic question, a manageable trade-off, and feedback grounded in available evidence. Retain shipyard, bridge and pipeline themes, but refactor existing content into this separate application layer.
-
-| Location | Related labs | Possible practical decision (game model) |
-|---|---|---|
-| Shipyard | 1, 3 | Explain a corrosion cell; arrange a generic sacrificial anode in a sound way |
-| Bridge/waterfront | 1, 4 | Inspect exposure and damaged barrier; prioritize maintenance |
-| Workshop | 2, 6 | Interpret metal pair reactions and identify a suitable coating process |
-| Market/household | 4, 5 | Explain material/coating/tarnish changes |
-| Energy/pipeline | 1, 3, 6 | Identify protection principles and electrical-contact issues |
-
-Teach the limitations of simplified decisions (environment, geometry, material history, correct protection design). Do not represent a classroom game as professional structural inspection or corrosion control guidance. Where information goes beyond cKit, source it separately from authoritative corrosion/engineering educational references and get a content review.
-
-Careers fit naturally through mentors and short contextual cards: marine corrosion technicians, bridge/infrastructure engineers, coating inspectors, corrosion specialists in energy, aerospace and defense-related materials, and manufacturing/plating work. Describe what practitioners actually do, using reliable sources, and avoid unverified earnings or credential claims.
+Optional application decisions use evidence from the corresponding official investigation and remain part of that investigation's record. They are short contextual extensions, not separate missions or scores. No mandatory detours, and no duplicated activity for the shipyard, bridge or pipeline. The notebook and teacher view record application outcomes separately from official completion. Preserve the authoritative cKit method and distinguish simplified field applications from verified real engineering advice.
 
 ### 8.1 Field Scan — photo-based corrosion investigation (approved expansion)
 
 Field Scan expands the field notebook beyond simulations. A learner selects or captures a photograph of a safely accessible object, crops a visible region, records material/exposure/contact/coating context if known, compares visual evidence and saves an observation with a related official experiment. The interface is available from the landing page and the student notebook; manual identification remains complete without a model or camera. It is not an engineering inspection tool and must not diagnose structural safety, material identity or hidden corrosion mechanisms from a photograph alone.
 
 - **V1: manual guide and visible-rust recognition.** Train a small model on real, rights-cleared photographs to distinguish visually apparent iron/steel rust from no visible rust on a metal crop and reviewed lookalikes. A separate unable-to-classify state handles ambiguity/poor quality. No visible rust does not mean corrosion-free or structurally safe.
-- **V2 stretch: visual-pattern suggestions.** With sufficient scientifically reviewed examples, distinguish widespread rust-like, localized pit-like, copper patina-like and silver tarnish-like appearances. Galvanic/crevice mechanisms require contextual evidence; never label them definitively from a photo. Use student-supplied unknown-permitted context and curated explanations.
+- **Optional stretch: visual-pattern suggestions.** With sufficient scientifically reviewed examples, distinguish widespread rust-like, localized pit-like, copper patina-like and silver tarnish-like appearances. Galvanic/crevice mechanisms require contextual evidence; never label them definitively from a photo. Use student-supplied unknown-permitted context and curated explanations.
 - **Dataset pipeline:** candidate Roboflow ICDT/JNMP/Steel Reuse/Rust 2.0, Mendeley field/Purdue datasets, Ostrava Zenodo, individually licensed Wikimedia examples and AMPP-approved/owner field photos. Audit licence, provenance, labels and actual access before acquisition. Many candidates are CC BY 4.0, outside the current shipped-asset policy; approval and downstream rights review required. Store manifests, attribution, reviewed labels and specimen-aware grouped splits; raw datasets stay out of public repo and runtime. No arbitrary image scraping, unreviewed AI labels or synthetic-only training. Real holdout and locally relevant Ghanaian test photos are important.
 - **Training:** Codex/Claude generate reproducible Python/Colab scripts, run actual transfer learning (MobileNetV3Small/MobileNetV2 or measured smaller baseline), assess per-class metrics, hard negatives, real independent holdout, calibration and abstention, then export quantized ONNX or TensorFlow.js if supported. Use validation for tuning and freeze before blind test. Proposed pilot precision/recall target >=0.80 for visible rust on independent real data; report sample counts and uncertainty. If evidence is inadequate, retain manual only; no simulated confidence or fake model. 
 - **Offline distribution:** optional model pack includes all required model/runtime/WASM assets, version/hash, input/output metadata, model card, licences and thresholds. Explicit install from approved same-origin static assets, local cache, remove/retry, no automatic background download, no third-party requests/inference. Measure full pack size (proposed <=10 MB) and latency on low-end devices; 5 MB core and 500 KB initial JS budgets remain. Core standalone includes fully offline manual Field Scan and Ama, not mandatory model weights; a separate model-enabled portable distribution only if tested on file:// or a clearly documented supported offline launch. No model pack must block labs.
@@ -522,46 +442,30 @@ Pin dependency versions in the package lock and check current compatibility/docu
 ### 9.2 Architecture boundary
 
 ```
-Official curriculum definitions + validated example datasets
-                      │
-      Deterministic experiment domain / rules
-       conditions → events → observable results
-                      │
-       Shared session store + assessment engine
-            ┌─────────┼──────────────┐
-            │         │              │
-  Accessible UI    3D adapter    2D adapter
-  & notebook       town/bench    town/bench
-            │         │              │
-            └─────────┼──────────────┘
-                      │
-        Local persistence + teacher exchange
-                      │
-              PWA | standalone build
+Town hotspot | Catalogue / assignment | Field Scan recommendation
+                         ↓
+          Canonical official experiment identity
+                         ↓
+       Existing pure TypeScript simulation / rules
+                         ↓
+             Shared learner/class attempt
+           ↙          ↓            ↘
+     2D / 3D UI    Notebook      Ama hints
+                         ↓
+      Local persistence / teacher exchange / backup
+                         ↓
+                PWA | standalone HTML
 ```
 
-The domain layer owns valid actions and results, not the renderer. Both presentation modes dispatch the same actions and receive the same state. A failed WebGL context must not lose an experiment's evidence or reset it. Teacher view reads the shared domain schema and persisted outputs, not canvas pixels.
-
-Suggested organization (adapt to actual repository conventions rather than imposing needless moves):
-
-- `src/content/experiments/`: official objective, source notes, observations/checkpoints, assessments and lesson references.
-- `src/domain/experiments/`: pure state machines/transition functions, typed actions, polarity/control validation, evidence model.
-- `src/content/challenges/`: town scenarios linked to official IDs, with separate educational sources and simplified decision rules.
-- `src/features/lab/`: shared lab frame, inventory, controls, evidence, notebook, assessment; renderer-neutral orchestration.
-- `src/features/town/`, `src/renderers/three/`, `src/renderers/two/`: scene composition and adapters.
-- `src/features/teacher/`: plans, assignment/class packs, import/export and dashboard.
-- `src/storage/`: schema migration, validation, settings, local persistence, portable file compatibility.
-- `docs/`: proposal, source traceability, architecture decisions, test results, submission docs; `CREDITS.md` as asset/license register.
+Use a single canonical registry connecting existing stable experiment IDs, locations, lesson plans, assessment requirements and source references. Reuse existing paths, stores and domain conventions rather than duplicating or renaming indiscriminately. Renderers dispatch the same domain commands; context loss or quality changes must not reset a run. Field Scan observations link to experiment IDs and optional attempt IDs without auto-marking official work. Ama reads contextual events and reviewed hint rules, not canvas pixels or remote services.
 
 ### 9.3 Data model and invariants
 
-A versioned experiment definition contains stable ID, title, curriculum/source metadata, available apparatus and choices, required trials and checkpoints, hints, assessment items and linked challenge IDs. A run has profile/class context, experiment/version IDs, status, prediction, typed action events or state snapshot, recorded observations, answers, attempts and timestamps where appropriate. Observation fields include condition ID, simulated elapsed time, observation type/value, units and data provenance. A complete run meets explicit evidence and learning-check requirements. Teacher imports preserve version and distinguish missing work from incorrect answers.
-
-- Deterministic simulation results for the same action sequence; no randomized scientific result to make the game exciting.
-- A disconnected/incomplete configuration is distinct from a numerical zero reading.
-- No false precision: qualitative observations remain qualitative; labeled examples do not imply measurements.
-- No sensitive real student details required. Validate imported file schema, size, supported version and content before accepting; do not execute imported strings or HTML.
-- Keep existing class-pack version/checksum contract where possible. A checksum helps detect accidental corruption; it is not authentication or encryption. Migrate compatible data, clearly reject incompatible versions, and always offer a safe export/reset path.
+- Key by learner/class scope, stable official experiment ID and attempt ID; preserve experiment version and source provenance. Store typed predictions, trial actions/state, required observations (condition ID, simulated time, type, units, provenance), assessment and optional application result. Never equate route origin with identity.
+- Derive canonical completion from explicit experiment-specific required trials, checkpoints and assessment submission; distinguish attempt, completion and mastery. A repeat visit resumes the current attempt unless learner explicitly starts a new one. Teacher data and notebook derive from the same state.
+- Audit the existing legacy town IDs and completion flags. Preserve historical records; migrate only verifiably equivalent evidence. Revalidate legacy completion against current requirements; label insufficient evidence, do not silently delete or fabricate. Version migration, backup/restore and teacher exchange; test fixtures from previous supported versions.
+- Field observation: optional bounded local photo, learner description, visible-pattern suggestion and uncertainty/model version if used, confirmation/correction and linked experiment. Manual entries require no model. No default photo in backups/results and no sharing without deliberate action.
+- Deterministic science, no invented numeric values or false precision. Distinguish disconnected and zero. No sensitive data required. Validate imported sizes, format, version and checksum; checksum is not authentication or encryption. Confirm destructive operations and preserve export/reset path.
 
 ### 9.4 Graphics engineering plan
 
@@ -594,7 +498,7 @@ Both builds support full student and teacher work offline. Browser cache may be 
 
 ### 10.2 Proposed budgets and proof
 
-These are engineering targets inherited or proposed for v2, not measured v2 performance.
+These are engineering targets inherited from V2 and retained for V3, not measured current performance.
 
 | Metric | Target / measurement |
 |---|---|
@@ -642,7 +546,7 @@ Stephen is the product lead, visual decision-maker and playtester. He does not n
 
 Arena's Code Arena supports web application generation, previews, code inspection and iterative prompting; its [official guide](https://help.arena.ai/articles/5701270322-arena-how-to-code-arena) describes these capabilities. The [WebDev leaderboard](https://arena.ai/leaderboard/code/webdev) includes 3D, gaming and simulations. The browser preview does not prove that a generated app is portable, offline-complete, dependency-compatible, or efficient on target devices. Exact project export/GitHub synchronization, build access and supported packages depend on the user's Arena workflow; verify the actual interface rather than assuming one-click repository round-trip.
 
-**Arena-first sequence:** supply this specification as context and start with the landing page and shared navigation, then build a working Experiment 3 slice with local state and an explicit 2D equivalent. Iterate separately on the town diorama and experiment visual polish. Preserve the existing backup file schema, import/export and teacher workflows instead of letting Arena replace them with fake buttons or a cloud service. Extract the actual code after each approved milestone using available code/export features. If Arena returns a self-contained prototype, integrate the useful components into the existing Vite/React project rather than overwriting the repository blindly. Codex or Claude can do the merge, dependency reconciliation, migration tests, production build, performance measurement and main commit. Use precise prompts and a running list of acceptance criteria; a visually appealing preview alone is not done.
+**Arena refinement sequence:** audit canonical routes and completion first; prototype landing/shared navigation and a tactile Experiment 3 bench with the same state and an explicit 2D equivalent. Iterate separately on the town diorama and experiment visual polish. Preserve the existing backup file schema, import/export and teacher workflows instead of letting Arena replace them with fake buttons or a cloud service. Extract the actual code after each approved milestone using available code/export features. If Arena returns a self-contained prototype, integrate the useful components into the existing Vite/React project rather than overwriting the repository blindly. Codex or Claude can do the merge, dependency reconciliation, migration tests, production build, performance measurement and main commit. Use precise prompts and a running list of acceptance criteria; a visually appealing preview alone is not done.
 
 Arena's capabilities and supported frameworks vary by selected model and environment. Ask for React/TypeScript/Three.js code and bundled local assets compatible with the existing project. Do not allow an unconstrained full replacement codebase. Codex/Claude can generate Three.js code, but must verify actual installed API versions and inspect the result. Do not publish sensitive team information, student data, contest materials, private specifications or secrets to third-party services without permission. The public repository does not make all project materials public.
 
@@ -696,35 +600,26 @@ Do not install every listed dependency. Start with the existing stack and add on
 
 ## 12. Implementation plan and milestones
 
-The hackathon began December 18; as of the December 20 update, approximately 15 calendar days remain to the January 4 deadline. The full six-experiment product is ambitious for one AI-led development stream. These are target checkpoints, not promises. Maintain the working baseline and prioritize complete end-to-end official labs over broad partial implementation.
+The December 22 refinement starts from the deployed prototype. Deadline January 4, 2027, 23:59 UTC per kit (confirm portal). Avoid a rewrite. Checkpoints are proposed, not completion promises.
 
-| Dates (Ghana, 2026–27) | Work and deliverables | Gate |
-|---|---|---|
-| Dec 18–19 | Approve proposal; confirm competition/AI/team rules; tag and test baseline; review current data schemas; make 3D/2D vertical spike; finalize art tokens and wireframe | Reproducible build, measured renderer decision, official source traceability |
-| Dec 20–24 | Core Experiment 3 vertical slice; bounded Field Scan dataset rights audit and Arena manual scan/Ama prototype only if capacity permits | First official experiment works end-to-end, both formats, both graphics modes; scientific review; no claim of model until trained |
-| Dec 21–27 (optional, no core delay) | Approve dataset, curate grouped splits and train/evaluate lightweight V1 detector; integrate only if rights, evidence and budget gates pass | Real held-out evaluation, model card, optional offline pack or manual-only decision |
-| Dec 25–27 | Experiment 1 and its four trials; Experiment 4 and its six trials; shared reusable graphics, teacher plans and quiz integration | Three complete official experiments with reviewable learning evidence |
-| Dec 28–30 | Teacher dashboard/import/export hardening, responsive and accessible UI, real-device/low-network testing; repair high-priority issues. Add Experiment 2 then 6 then 5 only if all core gates pass | Core submission candidate; each additional lab separately reviewed and tested |
-| Dec 31 | Feature freeze; validate portable/PWA artifact sizes and permissions; finish missing content and fix blockers; no new risky frameworks | Signed-off release candidate, documented limitations |
-| Jan 1–3 | Repeat playthroughs, prepare one-page summary and teacher guide using templates, release notes, source/credits/design docs, optional ≤3-minute video | Submission package, reproducible official repository, usable prototype |
-| Jan 4 | Commit/deliver early in the official team repository; verify required files and any applicable submission confirmation; use remaining buffer for submission problems, not risky development | Confirm submission before 23:59 UTC |
+| Dates (Ghana) | Gate |
+|---|---|
+| Dec 22–23 | Baseline audit, source/route/storage inventory, reproduce completion bug, canonical registry and migration plan; Arena style prototypes only |
+| Dec 23–25 | Unify official lab entry routes, remove duplicate practice, fix completion and resume, verify class separation and legacy round trips |
+| Dec 25–27 | Integrate shared visual shell, landing and town; tactile bench pattern and polish official labs 3, 1, 4 first; review scientific sources |
+| Dec 27–29 | Refine remaining existing labs 2, 6, 5, notebook, manual Field Scan and Ama; teacher parity and responsive accessibility |
+| Dec 22–29, separate optional track | Dataset rights, real held-out model evaluation and local browser integration using the existing ML playbook; cut model if gates fail |
+| Dec 30–31 | Feature freeze; actual offline PWA and standalone, storage compatibility, size and device testing, teacher journey, release candidate |
+| Jan 1–3 | Final playthrough, required written submission templates, source/credits, optional demo, fix blockers only |
+| Jan 4 | Submit early to official repository/portal; confirm receipt before deadline |
 
 ### 12.1 Work breakdown and dependency order
 
-1. **Baseline and decisions:** Git tag, existing screenshots, source and test inventory, known bugs, explicit architecture decision for renderer and offline package.
-2. **Domain foundation:** official IDs; action/state schemas; experiment 3 unit tests; migration; shared result model; renderer interface.
-3. **Vertical slice:** scene and fallback; accessible lead connection/meter; prediction, record, explain; teacher plan and quiz; local export/import; actual offline dist.
-4. **Reusable lab kit:** apparatus geometry, sample labels and interactive controls; comparison table/timeline; hints, reset/resume; consistent states, responsive layouts.
-5. **Additional core science:** experiments 1 and 4, each with reference checks, domain/UI tests, teacher content; at least one coherent application challenge.
-6. **Teacher hardening and shell:** dashboard data displays, assignment flow, clear empty/error states, local privacy, print layouts; map and careers refinements.
-7. **Stretch labs:** 2, then 6, then 5; one fully functional and tested lab at a time. Add bounded Field Scan and Ama work using the companion playbook; dataset/ML work must not delay core, and any trained model requires independent validation and offline pack acceptance. Never present placeholders as functional.
-8. **Polish and release:** visual consistency, accessibility audit, optimization, deployment, QA notes and submission materials.
-
-Issue-level definition: objective, references, acceptance checks, expected changed files, no implicit new dependencies, tests and reviewer. Use feature flags only if necessary and do not expose a half-built official experiment as complete.
+Follow the [V3 refinement playbook](Rust_Coast_V3_Refinement_Playbook.md). Codex/Claude establish baseline and contracts first; Arena produces bounded visual components against those contracts; coding agents integrate and test, then commit to main. Each slice preserves working science and storage. Prioritize verified core experiments 3, 1, 4 before optional improvements, retain all six existing functional experiments where validated.
 
 ### 12.2 Scope reduction order if behind
 
-Cut in this order: optional music and special transitions; visual embellishments/high mode; advanced town challenges and career interactions; advanced classification/optional model pack, AR or extra asset work (manual scan and Ama may be retained if already verified); optional demo video; then extra official labs in reverse implementation priority. Switch to improved 2D if WebGL threatens readiness. Do not cut the three official experiments, teacher module, scientific accuracy, accessibility, offline operation, competition-required documents or required source delivery.
+Cut motion/music, advanced lighting and graphics, optional town application polish, career extras and optional ML pack/AR (manual Scan and deterministic Ama remain if verified), then optional demo. Keep a complete accessible 2D route. If necessary defer unvalidated extra labs rather than label incomplete work complete. Never cut three official labs, teacher module, scientific accuracy, offline operation, accessibility, required docs or source delivery.
 
 ## 13. Testing and definition of done
 
@@ -767,13 +662,11 @@ A prior passing test count is not proof a new renderer, lesson or portable build
 
 ## 15. Decision record and next action
 
-**Previously agreed or retained:** Rust Coast identity; interactive field notebook; coastal setting; game-like browser presentation; low-connectivity/offline-first; no manual 3D requirement; hybrid Three.js/WebGL approach with fallback; preserve useful existing work; official cKit alignment, six-experiment product vision and teacher module; locally bundled palette, violet style accent, fonts and accessibility goals.
+Owner-directed V3: retain existing repository/main; one investigation architecture instead of parallel town missions; six official cKit labs as source of truth; town as context and navigation; notebook as scientific evidence; Field Scan as real-world entry and Ama as contextual local companion; AMPP-inspired red/white visual identity; compact cinematic landing, environmental town depth, tactile bench, genuine notebook. Retain .rustcoast backups, class exchange, offline PWA and portable HTML, local data and optional independently validated vision.
 
-**Provisional refinements to validate:** specific notebook paper/ink tokens and screen structure; official implementation order 3 → 1 → 4 → 2 → 6 → 5; specific experiment UI and extensions; the quality tiers, 3-second cached startup aspiration, test/device gates, work schedule and design details. These are deliberate recommendations, not already verified outcomes. The updated proposal supersedes the previous 2D-only direction for planned work. Stephen explicitly requested main as the destination and a landing page with .rustcoast backups retained. WebGL remains conditional on the spike; application changes must pass gates before pushing.
+Proposed implementation decisions subject to audit: location mapping, specific palette hexes, responsive composition, migration strategies, performance tier/device targets and schedule. Confirm source/contest rules, chemistry educator and device access; do not assume the prototype has met any release gate. Existing ML playbook remains valid under V3 shared context and IDs. Do not rerun the previous 50+ build prompts as a replacement for targeted refinements.
 
-**Open before implementation:** confirm team eligibility, participant agreement and official submission access; identify a representative low-spec school device and an available chemistry educator; confirm scope/final UI preferences, browser target and any teacher feedback. The first technical task is the baseline/spike, not a wholesale rewrite.
-
-**Success statement:** a learner with a modest laptop or phone can investigate corrosion, perform the completed official cKit experiments without a live internet connection, explain why the observed changes happen, and return their learning evidence to a teacher. The depth and beauty of Rust Coast are in service of that result.
+Next: baseline audit and canonical-route/completion tests before risky UI integration. Use the V3 refinement playbook.
 
 ---
 
