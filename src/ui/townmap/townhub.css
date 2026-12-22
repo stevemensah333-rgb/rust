@@ -1,0 +1,559 @@
+/* The town hub (V3.1 A05): the map (3D or illustrated), the selected place
+   and the six-place list. Side by side on wide and landscape screens, stacked
+   on portrait phones. Colours are design-system tokens only; status reads by
+   text and shape (number, check mark), never by colour alone. */
+
+.th {
+  display: grid;
+  margin: 0;
+  background: var(--bg);
+}
+
+.th[data-layout='side'] {
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 32vw, 420px);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.th[data-layout='stack'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---- The stage: one map, edge to edge in its cell ---- */
+
+.th-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--spray);
+}
+
+.th[data-layout='stack'] .th-stage {
+  height: clamp(280px, 46vh, 460px);
+}
+
+.th-stage-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  color: var(--ink);
+  font-family: var(--font-body);
+  text-align: center;
+}
+
+.th-mode {
+  left: auto;
+  right: 12px;
+  transform: none;
+}
+
+.th[data-layout='stack'] .th-mode {
+  top: 8px;
+}
+
+.th-mode .town-mode-btn {
+  min-height: 36px;
+}
+
+.th-mode .town-mode-btn:focus-visible,
+.town-diorama-btn:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--paper);
+}
+
+.th-lite-note,
+.th-map-hint {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(249 246 237 / 0.9);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.th-map-hint {
+  top: auto;
+  bottom: 10px;
+}
+
+@media (max-width: 560px), (max-height: 480px) {
+  .th-lite-note,
+  .th-map-hint {
+    display: none;
+  }
+}
+
+/* Landscape phones: the view switch sits in the panel, clear of the pins. */
+.th-panel .th-mode {
+  position: static;
+  align-self: flex-start;
+  transform: none;
+}
+
+/* ---- The illustrated map ---- */
+
+.th-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.th-map-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.th-map-pins {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---- Location pins (both maps) ---- */
+
+.th-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 12px 4px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translate(-50%, calc(-100% - 9px));
+  box-shadow: 0 3px 10px rgb(16 42 60 / 0.28);
+  transition: background-color var(--motion-fast, 0.12s) linear, color var(--motion-fast, 0.12s) linear;
+}
+
+/* The stem: a short line down to the exact spot. */
+.th-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 9px;
+  background: var(--ink);
+  transform: translateX(-50%);
+}
+
+.th-pin::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 7px);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  transform: translateX(-50%);
+}
+
+.th-pin[data-compact] {
+  padding-right: 4px;
+}
+
+.th-pin-disc {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.th-pin[data-status='in-progress'] .th-pin-disc {
+  background: var(--harbour);
+  border-color: var(--harbour);
+  color: var(--paper);
+}
+
+.th-pin[data-status='done'] .th-pin-disc {
+  background: var(--protection);
+  color: var(--protection-ink);
+}
+
+.th-pin:hover {
+  background: var(--notebook);
+}
+
+.th-pin[data-selected] {
+  z-index: 3;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.th-pin[data-selected] .th-pin-disc {
+  border-color: var(--paper);
+}
+
+.th-pin:focus-visible {
+  z-index: 4;
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--paper), 0 3px 10px rgb(16 42 60 / 0.28);
+}
+
+.th-pin-next {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  transform: translateX(-50%);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--action-ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* 3D pins are placed each frame; keep them out of sight until placed. */
+.town-diorama-hotspots .th-pin {
+  pointer-events: auto;
+  transition: opacity 0.15s linear, background-color 0.12s linear;
+}
+
+/* ---- The panel ---- */
+
+.th-panel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 1rem 1.25rem;
+  background: var(--bg);
+  font-family: var(--font-body);
+  color: var(--ink);
+}
+
+.th[data-layout='side'] .th-panel {
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+}
+
+.th[data-layout='stack'] .th-panel {
+  padding-inline: 16px;
+}
+
+.th-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: var(--leading-display, 1.1);
+}
+
+.th-head h1:focus {
+  outline: none;
+}
+
+
+.th-progress p {
+  margin: 0.3rem 0 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.th-progress-bar {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.th-progress-bar span {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  border: 1px solid var(--line-strong);
+}
+
+.th-progress-bar span[data-filled] {
+  background: var(--protection);
+  border-color: var(--ink);
+}
+
+/* The selected place: the one primary action on the hub. */
+.th-selected {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 1rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--paper);
+}
+
+.th-selected-place {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.th-selected-next,
+.th-row-next {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--action-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.th-selected-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+
+.th-selected-official {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.th-selected-question {
+  margin: 0.15rem 0 0;
+  line-height: var(--leading-body, 1.45);
+}
+
+.th-selected-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0.2rem 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.th-selected-status[data-status='in-progress'] span:first-child {
+  color: var(--harbour-right);
+}
+
+.th-selected-step {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.th-go {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  text-decoration: none;
+}
+
+a.th-go:link,
+a.th-go:visited {
+  color: var(--action-ink);
+}
+
+a.th-app-go:link,
+a.th-app-go:visited {
+  color: var(--strong-ink, var(--paper));
+}
+
+.th-go:focus-visible,
+.th-app-go:focus-visible,
+.th-all:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 3px;
+}
+
+.th-app {
+  margin-top: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.th-app p {
+  margin: 0 0 0.3rem;
+}
+
+.th-app-kicker {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.th-app-title {
+  font-weight: 700;
+}
+
+.th-app-brief,
+.th-app-note {
+  font-size: 0.9rem;
+}
+
+.th-app-note {
+  color: var(--ink-soft);
+}
+
+.th-app-go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.th-turn {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+/* The six places as a list: the same choices as the pins. */
+.th-list h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.th-list ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.th-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 10px 6px 6px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.th-row:hover {
+  background: var(--notebook);
+}
+
+.th-row[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+
+.th-row:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.th-row-num {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.th-row[data-status='in-progress'] .th-row-num {
+  background: var(--harbour);
+  border-color: var(--harbour);
+  color: var(--paper);
+}
+
+.th-row[data-status='done'] .th-row-num {
+  background: var(--protection);
+}
+
+.th-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.th-row-place {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.th-row-title {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+}
+
+.th-row-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.th-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0.5rem;
+  color: var(--link, var(--harbour-right));
+  font-weight: 700;
+}
+
+.th-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .th-pin,
+  .town-diorama-hotspots .th-pin {
+    transition: none;
+  }
+}

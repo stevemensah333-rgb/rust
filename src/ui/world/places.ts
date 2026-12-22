@@ -13,24 +13,9 @@ import type { TownStructureId } from '../../content/types'
 import * as THREE from 'three'
 import { COLORS as C, RUST } from './palette'
 import type { Kit } from './kit'
-import { addPad, heightAt, lagoonX, shoreZ, SEA_LEVEL } from './terrain'
+import { addPad, BRIDGE, COMPOUNDS, heightAt, HOUSES, type HouseStyle, JETTY, LIGHTHOUSE, PIER, ROAD_Z, SEA_LEVEL, shoreZ, SITES } from './geo'
 
-/** Where each place stands. Coordinates are design values, coordinated with A05's hotspots. */
-export const SITES = {
-  shipyard: { x: 22, z: 146, r: 26 },
-  harbour: { x: 76, z: 138, r: 16 },
-  market: { x: 100, z: 88, r: 26 },
-  'materials-workshop': { x: 30, z: 80, r: 22 },
-  'restoration-studio': { x: 208, z: 86, r: 18 },
-  'plating-facility': { x: 262, z: 72, r: 24 },
-} as const satisfies Record<InvestigationLocationId, { x: number; z: number; r: number }>
-
-/** The coast road (east–west) and where it crosses the lagoon. */
-export const ROAD_Z = 118
-export const BRIDGE = { x: lagoonX(ROAD_Z), z: ROAD_Z, span: 46 } as const
-export const PIER = { x: 92, z0: shoreZ(92) - 10, z1: 214 } as const
-export const JETTY = { x: 244, z0: 150, z1: 206 } as const
-export const LIGHTHOUSE = { x: 306, z: 184 } as const
+export { BRIDGE, JETTY, LIGHTHOUSE, PIER, registerPads, ROAD_Z, SITES } from './geo'
 
 export interface PlaceContext {
   kit: Kit
@@ -58,7 +43,7 @@ function waterTank(k: Kit, x: number, y: number, z: number): void {
  * A shophouse: one or two storeys, a ground-floor veranda on posts facing +z,
  * shuttered windows, a zinc roof (gable or hip) and often a water tank.
  */
-export function shophouse(k: Kit, x: number, z: number, ry: number, o: { w?: number; d?: number; floors?: 1 | 2; wall?: string; roof?: string; shutter?: string; hip?: boolean; tank?: boolean; veranda?: boolean } = {}): void {
+export function shophouse(k: Kit, x: number, z: number, ry: number, o: HouseStyle = {}): void {
   const w = o.w ?? 12
   const d = o.d ?? 9
   const floors = o.floors ?? 1
@@ -535,35 +520,6 @@ function rot(x: number, y: number, z: number, rx: number): THREE.Matrix4 {
 
 // ---- The everyday town -------------------------------------------------------
 
-/** Houses along the streets: a varied but coherent mix, all clear of the six places. */
-const HOUSES: { x: number; z: number; ry: number; o: Parameters<typeof shophouse>[4] }[] = [
-  // Coast road, west of the market
-  { x: 52, z: 102, ry: 0, o: { floors: 2, wall: C.whitewash, shutter: C.shutterBlue } },
-  { x: 68, z: 103, ry: 0.02, o: { floors: 1, wall: C.paleBlue, roof: C.roofBlue } },
-  { x: 124, z: 101, ry: -0.03, o: { floors: 2, wall: C.paleYellow, shutter: C.shutterGreen, hip: true } },
-  // Coast road, south side (facing north toward the road)
-  { x: 58, z: 132, ry: Math.PI, o: { floors: 1, wall: C.mint, roof: C.roofGreen } },
-  { x: 116, z: 133, ry: Math.PI, o: { floors: 2, wall: C.whitewash, shutter: C.shutterGreen } },
-  // East of the lagoon along the road
-  { x: 180, z: 102, ry: 0, o: { floors: 2, wall: C.mint, shutter: C.shutterBlue, hip: true } },
-  { x: 196, z: 103, ry: 0.03, o: { floors: 1, wall: C.whitewash } },
-  { x: 180, z: 132, ry: Math.PI, o: { floors: 1, wall: C.paleBlue, roof: C.roofSlate } },
-  { x: 198, z: 134, ry: Math.PI - 0.04, o: { floors: 2, wall: C.cream, shutter: C.shutterGreen } },
-  { x: 214, z: 132, ry: Math.PI, o: { floors: 1, wall: C.lilac, roof: C.roofBlue, tank: false } },
-  // West end
-  { x: 2, z: 103, ry: 0.06, o: { floors: 1, wall: C.cream, roof: C.roofGreen } },
-  { x: -14, z: 104, ry: 0.1, o: { floors: 2, wall: C.paleBlue, shutter: C.shutterBlue, hip: true } },
-  // Up the hill streets
-  { x: 72, z: 62, ry: 0.2, o: { floors: 1, wall: C.whitewash, roof: C.zinc } },
-  { x: 132, z: 60, ry: -0.15, o: { floors: 2, wall: C.mint, hip: true } },
-  { x: 184, z: 62, ry: 0.1, o: { floors: 1, wall: C.paleYellow } },
-  { x: 230, z: 110, ry: -0.2, o: { floors: 1, wall: C.whitewash, roof: C.roofSlate } },
-]
-const COMPOUNDS: [number, number, number, string][] = [
-  [58, 40, 0.3, C.cream], [96, 34, -0.1, C.whitewash], [126, 30, 0.2, C.paleYellow], [196, 40, -0.25, C.mint],
-  [8, 56, 0.15, C.whitewash], [226, 40, 0.1, C.cream], [40, 30, -0.3, C.paleBlue],
-]
-
 function town(k: Kit): void {
   for (const h of HOUSES) shophouse(k, h.x, h.z, h.ry, h.o)
   for (const [x, z, ry, wall] of COMPOUNDS) compound(k, x, z, ry, wall)
@@ -654,13 +610,6 @@ function rocks(k: Kit): void {
   for (const [x, z, sz] of spots) k.lump(x, Math.max(heightAt(x, z), SEA_LEVEL - 1.2) + sz * 0.25, z, sz * 1.6, sz, sz * 1.4, i3(x) ? C.concreteDark : '#8d8a80', x)
 }
 const i3 = (x: number) => Math.round(x) % 3 === 0
-
-/** Registers every flat building pad before any height is read (so the terrain and buildings agree). */
-export function registerPads(): void {
-  for (const [id, s] of Object.entries(SITES)) if (id !== 'shipyard') addPad(s.x, s.z, s.r)
-  addPad(SITES.shipyard.x, SITES.shipyard.z - 6, SITES.shipyard.r)
-  addPad(LIGHTHOUSE.x, LIGHTHOUSE.z, 8)
-}
 
 /** Builds every place into the kit. */
 export function buildPlaces(ctx: PlaceContext): void {

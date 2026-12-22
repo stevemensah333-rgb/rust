@@ -12,18 +12,18 @@ test('works offline after the first visit', async ({ page, context }) => {
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
 })
 
-test('[first-visit-orientation] shows and dismisses from the cached app while offline', async ({ page, context }) => {
+test('the town hub works offline: six pins, the illustrated map and a lab link', async ({ page, context }) => {
   await page.goto('/#/explore')
-  const cue = page.getByRole('region', { name: 'Welcome to Rust Coast' })
-  await expect(cue).toBeVisible()
+  await expect(page.locator('main .th-pin')).toHaveCount(6)
   await waitForServiceWorker(page)
 
   await context.setOffline(true)
   await page.reload()
-  await expect(cue).toBeVisible()
-  await cue.getByRole('button', { name: 'Explore on my own' }).click()
-  await expect(cue).toHaveCount(0)
-  await expect(page.getByRole('link', { name: /^Shipyard\. / }).first()).toBeVisible()
+  await expect(page.locator('main .th-pin')).toHaveCount(6)
+  await expect(page.getByTestId('town-map')).toBeVisible()
+  await page.locator('main .th-pin[data-location="restoration-studio"]').click()
+  await page.locator('.th-selected').getByRole('link', { name: 'Start investigation' }).click()
+  await expect(page.getByRole('heading', { name: 'Experiment 5: Quick Silver' })).toBeVisible()
 })
 
 test('deep link opens offline', async ({ page, context }) => {

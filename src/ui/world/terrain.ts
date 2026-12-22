@@ -7,89 +7,10 @@
 // headland with a lighthouse, and low green hills behind the town. Design
 // values only; nothing here is a measurement.
 import * as THREE from 'three'
+import { BOUNDS, heightAt, lagoonDist, SEA_LEVEL, shoreZ, smooth, smoothPath } from './geo'
 import { COLORS } from './palette'
 
-/** World extents (x east, z toward the sea). The town lives in roughly 0..300 × 0..190. */
-export const BOUNDS = { minX: -140, maxX: 420, minZ: -150, maxZ: 340 } as const
-export const SEA_LEVEL = 0
-
-const gauss = (x: number, mu: number, w: number) => Math.exp(-(((x - mu) / w) ** 2))
-const smooth = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
-  return t * t * (3 - 2 * t)
-}
-
-/** The shoreline: the z where land meets the sea, for a given x. */
-export function shoreZ(x: number): number {
-  return 168 + 9 * Math.sin((x + 30) / 52) - 20 * gauss(x, 82, 46) + 30 * gauss(x, 300, 34) - 6 * gauss(x, -40, 40)
-}
-
-/** The lagoon channel: a gentle curve from inland down to its mouth on the sea. */
-export function lagoonX(z: number): number {
-  return 150 + 10 * Math.sin(z / 34) - 0.05 * (z - 120)
-}
-const LAGOON_TOP = 46
-const lagoonHalfWidth = (z: number) => (9 + 9 * smooth(110, 175, z) + 7 * gauss(z, 74, 16)) * smooth(LAGOON_TOP, LAGOON_TOP + 22, z)
-
-/** Distance (in x) from the lagoon channel, or Infinity above its head. */
-function lagoonDist(x: number, z: number): number {
-  if (z < LAGOON_TOP) return Infinity
-  return Math.abs(x - lagoonX(z)) - lagoonHalfWidth(z)
-}
-
-/** Low, smooth bumps (deterministic): no random seed, the same coast every time. */
-function bumps(x: number, z: number): number {
-  return 1.6 * Math.sin(x / 37 + 1.3) * Math.sin(z / 29 - 0.4) + 0.9 * Math.sin(x / 13.7) * Math.sin(z / 17.3 + 2)
-}
-
-/** Flat building pads: each place sits level, blended into the land around it. */
-const PADS: { x: number; z: number; r: number; h: number }[] = []
-export function addPad(x: number, z: number, r: number): number {
-  const found = PADS.find((p) => p.x === x && p.z === z)
-  if (found) return found.h
-  const h = landHeight(x, z)
-  PADS.push({ x, z, r, h })
-  return h
-}
-export function clearPads(): void {
-  PADS.length = 0
-}
-
-/** Ground height before building pads. */
-function landHeight(x: number, z: number): number {
-  const d = shoreZ(x) - z // > 0 inland
-  if (d < 0) {
-    // Seabed: shelving gently, deeper off the headland.
-    return SEA_LEVEL - 0.6 - Math.min(-d * 0.11, 9) - 2 * gauss(x, 300, 40) * smooth(0, 30, -d)
-  }
-  const beach = 0.35 + 1.5 * smooth(0, 16, d)
-  // The town shelf is gentle; hills rise behind it (small z) and on the headland.
-  const townCalm = 0.35 + 0.65 * (1 - gauss(z, 105, 70) * gauss(x, 140, 150))
-  // Hills behind the town: a main ridge with spurs and saddles, and the headland's knoll.
-  const ridge = 30 * smooth(60, -70, z) * (0.75 + 0.25 * Math.sin(x / 47 + 0.8) + 0.12 * Math.sin(x / 19))
-  const hills = ridge + 7 * smooth(45, -10, z) * Math.max(0, Math.sin(x / 31 - 1.1)) + 12 * gauss(x, 300, 30) * smooth(40, 150, z) * smooth(0, 30, d)
-  let h = beach + (d > 16 ? bumps(x, z) * townCalm * smooth(16, 40, d) : 0) + hills * smooth(8, 50, d)
-  // Lagoon: carve a channel and soften its banks.
-  const ld = lagoonDist(x, z)
-  // The channel fades out toward its head, so it ends as a gentle creek, not a cliff.
-  if (ld < 14) h = THREE.MathUtils.lerp(SEA_LEVEL - 1.8, h, smooth(-3, 14, ld))
-  return h
-}
-
-/** The height of the ground at (x, z), building pads included. */
-export function heightAt(x: number, z: number): number {
-  let h = landHeight(x, z)
-  for (const pad of PADS) {
-    const dist = Math.hypot(x - pad.x, z - pad.z)
-    if (dist < pad.r * 1.6) h = THREE.MathUtils.lerp(pad.h, h, smooth(pad.r, pad.r * 1.6, dist))
-  }
-  return h
-}
-
-/** True where the surface is water (sea or lagoon). */
-export function isWater(x: number, z: number): boolean {
-  return heightAt(x, z) < SEA_LEVEL + 0.05
-}
+export { addPad, BOUNDS, clearPads, heightAt, isWater, lagoonX, SEA_LEVEL, shoreZ } from './geo'
 
 const cA = new THREE.Color()
 const cB = new THREE.Color()
@@ -220,22 +141,6 @@ export function discTerrainGeometry(clip: Clip, rings = 56, segs = 168): { top: 
   skirt.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3))
   skirt.computeVertexNormals()
   return { top, skirt }
-}
-
-/** Rounds a path's corners (two passes of Chaikin's corner cutting), keeping its ends. */
-function smoothPath(points: readonly [number, number][]): [number, number][] {
-  let p = points.map(([x, z]) => [x, z] as [number, number])
-  for (let pass = 0; pass < 2 && p.length > 2; pass++) {
-    const out: [number, number][] = [p[0]!]
-    for (let i = 0; i < p.length - 1; i++) {
-      const [ax, az] = p[i]!
-      const [bx, bz] = p[i + 1]!
-      out.push([ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25], [ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75])
-    }
-    out.push(p[p.length - 1]!)
-    p = out
-  }
-  return p
 }
 
 /** Evenly spaced points along a polyline, about `step` apart. */

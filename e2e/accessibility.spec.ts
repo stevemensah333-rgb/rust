@@ -4,7 +4,7 @@
 //    role="img" (axe nested-interactive) and their accessible names must
 //    include the visible Zn/Cu text (axe label-content-name-mismatch).
 //    The electrodes stay keyboard-operable (Enter/Space) like the radios.
-//  - Standalone links (lab back-link, town Places/Lab log lists) must be
+//  - Standalone links (lab back-link, town hub list) must be
 //    at least 24 CSS px tall (WCAG 2.2 AA target size minimum).
 //  - The Exp3 bench must not overflow horizontally at 320 CSS px
 //    (WCAG 2.2 AA reflow).
@@ -49,19 +49,19 @@ test('lab back-link is at least 24px tall at 360px', async ({ page }) => {
   expect(box!.height).toBeGreaterThanOrEqual(24)
 })
 
-test('town lab-log links are at least 24px tall at 360px once revealed', async ({ page }) => {
+test('town hub pins, list rows and the primary action are big enough to tap at 360px', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/#/explore')
-  const first = page.locator('.town-lablog a').first()
-  await expect(first).toBeAttached()
-  // The lab log is screen-reader-first and reveals itself while it has
-  // keyboard focus; measure it in that revealed state.
-  await first.focus()
-  const heights = await page.locator('.town-lablog a').evaluateAll((els) =>
-    els.map((el) => Math.round(el.getBoundingClientRect().height)),
-  )
-  expect(heights.length).toBeGreaterThan(0)
-  for (const h of heights) expect(h).toBeGreaterThanOrEqual(24)
+  await expect(page.locator('main .th-pin')).toHaveCount(6)
+  for (const target of [page.locator('main .th-pin'), page.locator('.th-row'), page.locator('.th-go')]) {
+    const sizes = await target.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] }))
+    expect(sizes.length).toBeGreaterThan(0)
+    for (const [w, h] of sizes) {
+      expect(w).toBeGreaterThanOrEqual(44)
+      expect(h).toBeGreaterThanOrEqual(44)
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test('exp3 bench does not overflow horizontally at 320px', async ({ page }) => {

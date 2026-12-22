@@ -11,8 +11,9 @@ import type { InvestigationLocationId } from '../../content/investigations'
 import type { TownStructureId } from '../../content/types'
 import { createFinishes, Kit, templateFrom } from './kit'
 import { COLORS as C, RUST } from './palette'
-import { BRIDGE, buildPlaces, canoe, fishingBoat, PIER, registerPads, ROAD_Z, SITES } from './places'
-import { BOUNDS, clearPads, discTerrainGeometry, heightAt, lagoonX, ribbonGeometry, SEA_LEVEL, shoreZ, terrainGeometry, type Clip } from './terrain'
+import { BOUNDS, BRIDGE, clearPads, hash, heightAt, lagoonX, registerPads, roadPaths, ROAD_Z, SEA_LEVEL, shoreZ, vegetationSpots } from './geo'
+import { buildPlaces, canoe, fishingBoat } from './places'
+import { discTerrainGeometry, ribbonGeometry, terrainGeometry, type Clip } from './terrain'
 
 export interface Floater {
   obj: THREE.Object3D
@@ -58,13 +59,7 @@ export interface CoastWorldOptions {
 }
 
 /** Ground height at (x, z) for the world last built (for pinning effects to the ground). */
-export const groundAt = (x: number, z: number) => Math.max(heightAt(x, z), SEA_LEVEL)
-
-/** Deterministic hash in [0, 1): the same coast every time, no random seed. */
-function hash(i: number, j: number, k = 0): number {
-  const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453
-  return s - Math.floor(s)
-}
+export { groundAt } from './geo'
 
 // ---- Vegetation templates (instanced) ----------------------------------------
 
@@ -136,33 +131,6 @@ function shrubTemplate(): THREE.BufferGeometry {
 }
 
 // ---- Roads -------------------------------------------------------------------
-
-type Path = { points: [number, number][]; width: number; color: string; edge?: string }
-
-function roadPaths(): Path[] {
-  const west = BRIDGE.x - BRIDGE.span / 2
-  const east = BRIDGE.x + BRIDGE.span / 2
-  const asphalt = { width: 9, color: C.asphalt, edge: C.kerb }
-  const lane = { width: 6, color: C.asphalt, edge: C.kerb }
-  const dirt = { width: 5, color: C.dirt }
-  return [
-    // The coast road, in two halves either side of the lagoon bridge.
-    { points: [[BOUNDS.minX, ROAD_Z + 4], [-60, ROAD_Z + 2], [0, ROAD_Z], [west + 2, ROAD_Z]], ...asphalt },
-    { points: [[east - 2, ROAD_Z], [230, ROAD_Z], [290, ROAD_Z - 6], [350, ROAD_Z - 18], [BOUNDS.maxX, ROAD_Z - 26]], ...asphalt },
-    // Side streets to each place.
-    { points: [[SITES.shipyard.x + 10, ROAD_Z], [SITES.shipyard.x + 10, 132]], ...lane },
-    { points: [[86, ROAD_Z], [88, 136], [PIER.x, PIER.z0 + 1]], ...lane },
-    { points: [[SITES.market.x, ROAD_Z], [SITES.market.x, 106]], ...lane },
-    { points: [[SITES['materials-workshop'].x + 4, ROAD_Z], [SITES['materials-workshop'].x + 4, 94]], ...lane },
-    { points: [[SITES['restoration-studio'].x, ROAD_Z], [SITES['restoration-studio'].x - 2, 100]], ...lane },
-    { points: [[SITES['plating-facility'].x - 4, ROAD_Z - 5], [SITES['plating-facility'].x - 6, 92]], ...lane },
-    // Dirt tracks up into the hills and out to the lighthouse.
-    { points: [[60, ROAD_Z], [62, 84], [74, 62], [96, 44], [114, 54]], ...dirt },
-    { points: [[186, ROAD_Z], [188, 82], [184, 62], [198, 42]], ...dirt },
-    { points: [[290, ROAD_Z - 6], [300, 140], [306, 172]], ...dirt },
-    { points: [[22, ROAD_Z], [14, 84], [8, 60]], ...dirt },
-  ]
-}
 
 /** Road height: ramps up onto the bridge deck near the lagoon, follows the ground elsewhere. */
 function roadHeight(x: number, z: number): number | null {
@@ -342,41 +310,13 @@ export function buildCoastWorld(opts: CoastWorldOptions = {}): CoastWorld {
   const palms: THREE.Matrix4[] = []
   const trees: THREE.Matrix4[] = []
   const shrubs: THREE.Matrix4[] = []
-  const busy = busyZones()
-  const step = lite ? 11 : 8
   const tmp = new THREE.Object3D()
-  const place = (list: THREE.Matrix4[], x: number, z: number, s: number, ry: number, lean = 0) => {
-    tmp.position.set(x, heightAt(x, z) - 0.2, z)
-    tmp.rotation.set(0, ry, lean)
-    tmp.scale.setScalar(s)
+  for (const p of vegetationSpots(clip, lite)) {
+    tmp.position.set(p.x, heightAt(p.x, p.z) - 0.2, p.z)
+    tmp.rotation.set(0, p.ry, p.lean)
+    tmp.scale.setScalar(p.s)
     tmp.updateMatrix()
-    list.push(tmp.matrix.clone())
-  }
-  const x0 = clip ? clip.x - clip.r : BOUNDS.minX + 4
-  const x1 = clip ? clip.x + clip.r : BOUNDS.maxX - 4
-  const z0 = clip ? clip.z - clip.r : BOUNDS.minZ + 4
-  const z1 = clip ? clip.z + clip.r : BOUNDS.maxZ - 4
-  for (let gx = x0; gx <= x1; gx += step) {
-    for (let gz = z0; gz <= z1; gz += step) {
-      const i = Math.round(gx)
-      const j = Math.round(gz)
-      const x = gx + (hash(i, j, 1) - 0.5) * step * 0.9
-      const z = gz + (hash(i, j, 2) - 0.5) * step * 0.9
-      if (clip && Math.hypot(x - clip.x, z - clip.z) > clip.r - 6) continue
-      const h = heightAt(x, z)
-      if (h < SEA_LEVEL + 0.5) continue
-      if (busy(x, z)) continue
-      const d = shoreZ(x) - z
-      const ld = Math.abs(x - lagoonX(z))
-      const r = hash(i, j, 3)
-      const ry = hash(i, j, 4) * Math.PI * 2
-      // Groves, not carpets: a slow 'grove' field clusters trees and leaves open grass between.
-      const grove = 0.5 + 0.5 * Math.sin(x / 23 + Math.sin(z / 17) * 1.7) * Math.cos(z / 29 - x / 61)
-      if (d > 3 && d < 30 && r < 0.42) place(palms, x, z, 0.85 + hash(i, j, 5) * 0.45, ry, (hash(i, j, 6) - 0.5) * 0.35)
-      else if (ld < 26 && z > 20 && r < 0.5) place(r < 0.3 ? shrubs : trees, x, z, 0.75 + hash(i, j, 5) * 0.5, ry)
-      else if (z < 60 && r < 0.05 + 0.4 * grove) place(r < 0.03 + 0.24 * grove ? trees : r < 0.5 ? shrubs : palms, x, z, 0.85 + hash(i, j, 5) * 0.65, ry, (hash(i, j, 6) - 0.5) * 0.15)
-      else if (d >= 30 && r < 0.18) place(r < 0.09 ? palms : r < 0.13 ? trees : shrubs, x, z, 0.8 + hash(i, j, 5) * 0.4, ry, (hash(i, j, 6) - 0.5) * 0.2)
-    }
+    ;(p.kind === 'palm' ? palms : p.kind === 'tree' ? trees : shrubs).push(tmp.matrix.clone())
   }
   const veg: [string, THREE.BufferGeometry, THREE.Matrix4[]][] = [
     ['palms', palmTemplate(), palms],
@@ -492,28 +432,3 @@ function mergeAll(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return out
 }
 
-/** Areas kept clear of vegetation: building pads, roads and the town's houses. */
-function busyZones(): (x: number, z: number) => boolean {
-  const discs: [number, number, number][] = Object.values(SITES).map((s) => [s.x, s.z, s.r * 1.25])
-  discs.push([SITES.shipyard.x, SITES.shipyard.z + 24, 16], [306, 184, 14])
-  // Houses and compounds sit along the road and up the hill (see places.ts).
-  for (let x = -24; x <= 236; x += 8) {
-    discs.push([x, 102, 9], [x, 133, 9])
-  }
-  for (const [x, z] of [[58, 40], [96, 34], [126, 30], [196, 40], [8, 56], [226, 40], [40, 30], [72, 62], [132, 60], [184, 62], [230, 110], [116, 50]] as const) discs.push([x, z, 12])
-  const lines = roadPaths()
-  return (x, z) => {
-    for (const [cx, cz, r] of discs) if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) return true
-    for (const p of lines) {
-      for (let i = 0; i < p.points.length - 1; i++) {
-        const [ax, az] = p.points[i]!
-        const [bx, bz] = p.points[i + 1]!
-        const dx = bx - ax
-        const dz = bz - az
-        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
-        if (Math.hypot(x - (ax + t * dx), z - (az + t * dz)) < p.width / 2 + 4) return true
-      }
-    }
-    return false
-  }
-}

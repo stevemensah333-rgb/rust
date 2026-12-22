@@ -65,6 +65,31 @@ export const strings = {
     },
     turnSideways: 'Turn your phone sideways to see the town.',
   },
+  // The town hub (V3.1 A05): six official locations on one map, a selected
+  // place and its one action, and the same six as a plain list.
+  townHub: {
+    mapLabel: 'Town map. Each pin is a place with an investigation.',
+    listTitle: 'Six investigations',
+    selectedTitle: 'Selected place',
+    objective: 'Next',
+    objectiveSr: 'current objective',
+    loading: 'Loading the town',
+    failed: "The town's investigations couldn't be loaded. Your saved work is not affected.",
+    turnFor3d: 'Turn your phone sideways to see the town in 3D.',
+    slow3d: 'The 3D town ran slowly on this device, so the map is shown. You can still choose the 3D model.',
+    lite3d: 'The 3D town is in light mode on this device.',
+    optionalTitle: 'Optional',
+    statusDone: 'Investigation complete',
+    selected: (place: string) => `${place} selected`,
+    allTasks: 'See all tasks',
+    officialLabel: 'Official investigation',
+    questionLabel: 'The question',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    resetView: 'Show the whole town',
+    mapHint: 'Tap a pin to see its investigation',
+    hint3d: 'Drag to look around. Scroll or pinch to zoom.',
+  },
   challenge: {
     // The optional town challenge (src/app/screens/ChallengeScreen.tsx): a
     // fictional decision model at the shipyard. It is not a lab, not a

@@ -1,0 +1,112 @@
+// The illustrated town map (V3.1 A05): the 2D way into the town, and the
+// default on portrait phones. The same coast as the 3D world, drawn from the
+// shared geography, with the six official places pinned where the 3D pins
+// stand (LOCATION_ANCHORS). The drawing is decoration; the pins are real
+// buttons and the location list beside the map offers the same choices.
+//
+// The map always fits the six places into its box, whatever its shape, and
+// shows more sea or hill around them when there is room. No dragging needed.
+import { useLayoutEffect, useRef, useState } from 'react'
+import { LOCATION_ANCHORS } from '../world/geo'
+import type { HubLocation } from '../../town/hub'
+import { ART, MapArt } from './MapArt'
+import { LocationPin } from './LocationPin'
+
+/** Design values: the box around the six places and their buildings, in world units. */
+const CORE = { x0: -8, x1: 298, z0: 44, z1: 226 } as const
+
+/** Below this width (px) the pins show only their number until selected. */
+const COMPACT_PX = 620
+
+export interface IllustratedMapProps {
+  locations: readonly HubLocation[]
+  selectedId: HubLocation['locationId'] | null
+  onSelect: (id: HubLocation['locationId']) => void
+  label: string
+}
+
+interface View {
+  x: number
+  z: number
+  w: number
+  h: number
+  px: number
+}
+
+/**
+ * Room (px) kept around the six places for their pins: a pin stands above
+ * its spot (label, stem, the Next tag), and full labels are wide.
+ */
+function pinRoom(compact: boolean) {
+  return compact ? { top: 64, side: 28, bottom: 14 } : { top: 70, side: 96, bottom: 14 }
+}
+
+/** The visible window (world units) that fits CORE, plus room for the pins, into a w×h box, kept inside the drawing. */
+export function fitView(w: number, h: number): View {
+  const room = pinRoom(w < COMPACT_PX)
+  const cw = CORE.x1 - CORE.x0
+  const ch = CORE.z1 - CORE.z0
+  const innerW = Math.max(1, w - 2 * room.side)
+  const innerH = Math.max(1, h - room.top - room.bottom)
+  const scale = Math.min(innerW / cw, innerH / ch)
+  const vw = Math.min(w / scale, ART.x1 - ART.x0)
+  const vh = Math.min(h / scale, ART.z1 - ART.z0)
+  // Centre CORE in the padded box, then keep the window inside the drawing.
+  const x0 = CORE.x0 - room.side / scale - (innerW / scale - cw) / 2
+  const z0 = CORE.z0 - room.top / scale - (innerH / scale - ch) / 2
+  const x = Math.min(ART.x1 - vw, Math.max(ART.x0, x0))
+  const z = Math.min(ART.z1 - vh, Math.max(ART.z0, z0))
+  return { x, z, w: vw, h: vh, px: w }
+}
+
+export function IllustratedMap({ locations, selectedId, onSelect, label }: IllustratedMapProps) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState<View>(() => fitView(800, 480))
+
+  useLayoutEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    const measure = () => {
+      const w = host.clientWidth
+      const h = host.clientHeight
+      if (w > 0 && h > 0) setView(fitView(w, h))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(host)
+    return () => ro.disconnect()
+  }, [])
+
+  const compact = view.px < COMPACT_PX
+  return (
+    <div className="th-map" ref={hostRef} role="group" aria-label={label} data-testid="town-map">
+      <svg
+        className="th-map-art"
+        viewBox={`${view.x.toFixed(2)} ${view.z.toFixed(2)} ${view.w.toFixed(2)} ${view.h.toFixed(2)}`}
+        preserveAspectRatio="xMidYMid meet"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <MapArt />
+      </svg>
+      <div className="th-map-pins">
+        {locations.map((loc) => {
+          const a = LOCATION_ANCHORS[loc.locationId]
+          const left = ((a.x - view.x) / view.w) * 100
+          const top = ((a.z - view.z) / view.h) * 100
+          return (
+            <LocationPin
+              key={loc.locationId}
+              location={loc}
+              selected={loc.locationId === selectedId}
+              compact={compact}
+              onSelect={onSelect}
+              style={{ left: `${left.toFixed(2)}%`, top: `${top.toFixed(2)}%` }}
+            />
+          )
+        })}
+      </div>
+    </div>
+  )
+}

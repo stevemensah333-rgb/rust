@@ -9,6 +9,7 @@ import { structureViews } from '../../town/townState'
 import { buildCoastWorld } from './world'
 import { heightAt, SEA_LEVEL } from './terrain'
 import { SITES } from './places'
+import { LOCATION_ANCHORS } from './geo'
 
 const levelsFrom = (views: ReturnType<typeof structureViews>) => Object.fromEntries(views.map((v) => [v.structure.id, v.level]))
 
@@ -17,6 +18,15 @@ describe('buildCoastWorld', () => {
     const world = buildCoastWorld()
     expect([...world.locations.keys()].sort()).toEqual(investigations.map((i) => i.locationId).sort())
     expect([...world.structures.keys()].sort()).toEqual(town.structures.map((s) => s.id).sort())
+    world.dispose()
+  })
+
+  it('pins each location where the illustrated map pins it', () => {
+    const world = buildCoastWorld()
+    for (const [id, a] of Object.entries(LOCATION_ANCHORS)) {
+      const p = world.locations.get(id as keyof typeof LOCATION_ANCHORS)!
+      expect([p.x, p.z], id).toEqual([a.x, a.z])
+    }
     world.dispose()
   })
 

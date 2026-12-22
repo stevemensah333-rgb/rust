@@ -1,10 +1,10 @@
-// The shipyard town challenge end to end on a real build: from Ama's town
-// card into the optional decision model (never gated on labs or missions),
+// The shipyard town challenge end to end on a real build: from the town
+// hub's shipyard card into the optional decision model (never gated on labs),
 // a paint-over-rust plan modelled honestly, a right move with a wrong
 // reason sent back to the justification, then the zinc block with the
-// reactive-zinc reason completing it. Back in town the shipyard shows its
-// anode block and Ama's protected line, while its rust level and mission
-// status stay exactly as they were — protection is not restoration.
+// reactive-zinc reason completing it. Back in town the shipyard shows the
+// decision as done, while Exp3 and the 0 of 6 count stay exactly as they
+// were — an optional decision is not an investigation.
 // Chromium-scoped like the lab journeys; the recorded-result and gating
 // logic is covered by domain tests.
 import { expect, test } from './helpers.ts'
@@ -15,8 +15,12 @@ test('town challenge: paint over rust fails, zinc with its reason protects the s
   await page.goto('/#/explore')
   await expect(page.getByRole('heading', { name: 'Explore the town' })).toBeVisible()
 
-  // Ama's card offers the optional challenge; no lab or mission comes first.
-  await page.getByRole('link', { name: 'Try the optional shipyard challenge' }).click()
+  // The shipyard's card offers the optional challenge; no lab or mission comes first.
+  await page.locator('main .th-pin[data-location="shipyard"]').click()
+  const app = page.locator('.th-selected .th-app')
+  await expect(app).toContainText('Optional')
+  await expect(app).toContainText('Not started')
+  await app.getByRole('link', { name: 'Open the challenge' }).click()
   await expect(page.getByRole('heading', { name: 'The shipyard challenge' })).toBeVisible()
   await expect(page.getByText(/simplified classroom model of galvanic protection/)).toBeVisible()
   await expect(page.getByText(/No real corrosion rates/)).toBeVisible()
@@ -52,19 +56,16 @@ test('town challenge: paint over rust fails, zinc with its reason protects the s
   await expect(page.getByText(/protection, not magic/)).toBeVisible()
   await expect(page.locator('[data-diagram="complete"]')).toBeVisible()
 
-  // Back in town: the anode block is drawn, Ama reports protection — and the
-  // rust level is unchanged (0.90, the unsolved hull), because the mission
-  // is untouched and the challenge never claimed to un-rust anything.
+  // Back in town: the decision shows as done, but Exp3 is untouched and the
+  // count stays 0 of 6, because the challenge never claimed to be a lab.
   await page.locator('.challenge-outcome').getByRole('link', { name: 'Back to the town' }).click()
   await expect(page.getByRole('heading', { name: 'Explore the town' })).toBeVisible()
-  await expect(page.locator('[data-structure="shipyard"]')).toHaveAttribute('data-level', '0.90')
-  await expect(page.locator('[data-structure="shipyard"] [data-part="anode"]')).toBeVisible()
-  await expect(page.locator('[data-mentor="shipyardProtected"]')).toBeVisible()
-  await expect(page.locator('[data-mentor="shipyardProtected"]')).toContainText('zinc block is wasting')
-  await expect(page.getByRole('list', { name: 'Places' })).toContainText('Town challenge protected')
-  const lablog = page.locator('nav[aria-label="Town labs and challenges"]')
-  await expect(lablog).toContainText('zinc block fitted')
-  await expect(lablog.locator('a[href="#/experiment/fruit-juice-objective?from=town"]')).toHaveCount(1)
+  await expect(page.locator('main .th-pin[data-location="shipyard"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('main .th-pin[data-location="shipyard"]')).toHaveAttribute('data-status', 'not-started')
+  await expect(app).toContainText('Done')
+  await expect(app.getByRole('link', { name: 'Review your decision' })).toHaveAttribute('href', '#/challenge/shipyard-anode')
+  await expect(page.locator('.th-selected').getByRole('link', { name: 'Start investigation' })).toHaveAttribute('href', '#/experiment/fruit-juice-objective?from=town')
+  await expect(page.locator('.th-progress')).toContainText('0 of 6 investigations complete')
 
   // The completion is recorded: reopening the challenge restores its outcome.
   await page.goto('/#/challenge/shipyard-anode')

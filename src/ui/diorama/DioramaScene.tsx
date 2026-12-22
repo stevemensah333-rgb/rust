@@ -1,15 +1,20 @@
 // The town diorama's renderer: a lazy Three.js/WebGL2 scene of the shared coast
 // world (src/ui/world, A04) under a fixed three-quarter perspective camera. Pan by
-// drag, zoom by wheel/pinch/buttons, reset to the home view. Semantics never live in the canvas: structure navigation is DOM hotspots
-// projected from the 3D anchors each frame (keyboard-first, always in tab order),
-// and the canvas itself is aria-hidden decoration. If WebGL fails, onFail renders
-// the retained 2D town instead.
+// drag, zoom by wheel/pinch/buttons, reset to the home view. Semantics never live
+// in the canvas: the six official locations are DOM pins (the same LocationPin
+// as the illustrated map) projected from the 3D anchors each frame, always in
+// tab order, and the canvas itself is aria-hidden decoration. If WebGL fails,
+// onFail hands the town back to the illustrated map.
+//
+// A05: after it opens, the scene measures its own frame times (onPerf), so the
+// hub can tell a device that merely has WebGL from one that runs it well.
 import { useEffect, useRef, useState } from 'react'
 import type * as THREE from 'three'
 import { strings } from '../../content/strings'
-import type { StructureView } from '../../town/townState'
-import { sound } from '../../audio/sound'
-import { useReducedMotion } from '../sky/SkyLayer'
+import type { HubLocation } from '../../town/hub'
+import type { InvestigationLocationId } from '../../content/investigations'
+import { medianFrame } from '../../town/renderMode'
+import { LocationPin } from '../townmap/LocationPin'
 import type { CoastWorld } from '../world/world'
 
 export interface DioramaStats {
@@ -20,23 +25,38 @@ export interface DioramaStats {
   triangles: number
 }
 
+export interface DioramaPerf {
+  /** Median frame interval (ms) after warm-up; null when too few frames were seen. */
+  medianMs: number | null
+  frames: number
+  software: boolean
+  /** Time from mount to the first drawn frame (ms). */
+  readyMs: number
+}
+
 export interface DioramaSceneProps {
-  views: readonly StructureView[]
-  /** Structure that just restored (zinc pulse). */
-  glintId: string | null
-  /** Structure to centre on (returning from its mission). */
-  focusId: string | null
+  locations: readonly HubLocation[]
+  selectedId: InvestigationLocationId | null
+  onSelect: (id: InvestigationLocationId) => void
+  /** Glide to this place; `focus.key` changes each time a glide is asked for. */
+  focus: { id: InvestigationLocationId; key: number } | null
+  /** Light mode: fewer plants, coarser ground, smaller shadow map. */
+  lite: boolean
   onFail: () => void
-  onComingSoon?: (view: StructureView) => void
   onStats?: (stats: DioramaStats) => void
+  onPerf?: (perf: DioramaPerf) => void
 }
 
 interface DioramaApi {
   reset: () => void
   zoom: (step: number) => void
-  focus: (id: string) => void
-  pulse: (id: string) => void
+  focus: (id: InvestigationLocationId) => void
 }
+
+/** Game value: frames measured after the scene opens (the first ten are warm-up). */
+const MEASURE_FRAMES = 70
+/** Below this stage width (px) the pins show only their number until selected. */
+const COMPACT_PX = 620
 
 /** The home view: the whole town, framed from the sea. `half` is half the view height at the target. */
 const HOME = { x: 146, z: 110, half: 98 } as const
@@ -44,23 +64,27 @@ const MIN_HALF = 26
 const MAX_HALF = 170
 const PAN = { minX: -40, maxX: 330, minZ: 10, maxZ: 230 } as const
 
-export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, onStats }: DioramaSceneProps) {
+export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onFail, onStats, onPerf }: DioramaSceneProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const spotRefs = useRef(new Map<string, HTMLElement>())
   const apiRef = useRef<DioramaApi | null>(null)
-  const viewsRef = useRef(views)
-  viewsRef.current = views
+  const locationsRef = useRef(locations)
+  locationsRef.current = locations
   const onFailRef = useRef(onFail)
   onFailRef.current = onFail
   const onStatsRef = useRef(onStats)
   onStatsRef.current = onStats
+  const onPerfRef = useRef(onPerf)
+  onPerfRef.current = onPerf
   const [ready, setReady] = useState(false)
-  const reduced = useReducedMotion()
+  // Small stages show each pin's number only, and the selected pin's name.
+  const [compact, setCompact] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     let cleanup: (() => void) | undefined
+    const mountedAt = performance.now()
 
     // Keep `import('three').then((THREE) => …)` as its own call: the bundler can
     // only drop unused parts of Three.js when it sees the namespace used this way.
@@ -93,15 +117,15 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
       }
       canvas.addEventListener('webglcontextlost', onContextLost)
 
-      const levels = Object.fromEntries(viewsRef.current.map((v) => [v.structure.id, v.level]))
-      let build: CoastWorld | null = worldMod.buildCoastWorld({ levels, lite: !finePointer || software })
+      const light = lite || !finePointer || software
+      let build: CoastWorld | null = worldMod.buildCoastWorld({ lite: light })
       const { stats } = build
       onStatsRef.current?.({ geometries: stats.geometries, materials: stats.materials, meshes: stats.meshes, rustPatches: stats.rustPatches, triangles: stats.triangles })
-      const anchors = build.structures
+      const anchors = build.locations
       const scene = new THREE.Scene()
       scene.add(build.root)
       const removeSky = stageMod.addSky(scene, 420, 1500)
-      const lights = stageMod.addLights(scene, new THREE.Vector3(build.focus.x, 0, build.focus.z), 210, finePointer ? 2048 : 1024)
+      const lights = stageMod.addLights(scene, new THREE.Vector3(build.focus.x, 0, build.focus.z), 210, light ? 1024 : 2048)
 
       const camera = new THREE.PerspectiveCamera(stageMod.FOV, 1, 1, 3000)
       const state = { target: new THREE.Vector3(HOME.x, 0, HOME.z), half: HOME.half as number }
@@ -128,6 +152,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         const w = host!.clientWidth || 1
         const h = host!.clientHeight || 1
         renderer.setSize(w, h, false)
+        setCompact(w < COMPACT_PX || h < 420)
         camera.aspect = w / h
         camera.updateProjectionMatrix()
         dirty = true
@@ -149,14 +174,18 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         if (!build) return
         const w = host!.clientWidth
         const h = host!.clientHeight
-        for (const view of viewsRef.current) {
-          const el = spotRefs.current.get(view.structure.id)
-          const anchor = anchors.get(view.structure.id)
+        for (const loc of locationsRef.current) {
+          const el = spotRefs.current.get(loc.locationId)
+          const anchor = anchors.get(loc.locationId)
           if (!el || !anchor) continue
           projected.copy(anchor).project(camera)
           const x = ((projected.x + 1) / 2) * w
           const y = ((1 - projected.y) / 2) * h
-          el.style.transform = `translate(-50%, -135%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+          // Keep the whole label on the stage: a pin near the edge slides inward (its stem still points down).
+          const half = el.offsetWidth / 2
+          const cx = Math.min(w - half - 6, Math.max(half + 6, x))
+          el.style.left = `${cx.toFixed(1)}px`
+          el.style.top = `${y.toFixed(1)}px`
           const behind = projected.z >= 1 || projected.z <= -1
           el.style.opacity = behind ? '0' : '1'
           el.style.pointerEvents = behind ? 'none' : 'auto'
@@ -197,13 +226,27 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         placeHotspots()
         renderer.render(scene, camera)
       }
-      function frame() {
+      // Frame measurement: MEASURE_FRAMES consecutive frames once the scene
+      // first draws (drawn even under reduced motion; the camera is still).
+      const intervals: number[] = []
+      let lastAt = 0
+      let measuring = true
+      let firstDrawAt = 0
+      function frame(now: number) {
         raf = requestAnimationFrame(frame)
-        if (reducedNow) {
+        if (measuring) {
+          if (lastAt > 0) intervals.push(now - lastAt)
+          lastAt = now
+          if (intervals.length >= MEASURE_FRAMES) {
+            measuring = false
+            onPerfRef.current?.({ medianMs: medianFrame(intervals), frames: intervals.length, software, readyMs: Math.round(firstDrawAt - mountedAt) })
+          }
+        } else if (reducedNow) {
           if (!dirty) return
           dirty = false
         }
         renderFrame()
+        if (firstDrawAt === 0) firstDrawAt = performance.now()
       }
       const start = () => {
         if (running) return
@@ -216,6 +259,9 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
       const stop = () => {
         running = false
         cancelAnimationFrame(raf)
+        // A hidden tab pauses frames: start the measurement again when it returns.
+        lastAt = 0
+        intervals.length = 0
       }
       const io = new IntersectionObserver(
         (entries) => (entries.some((e) => e.isIntersecting) ? start() : stop()),
@@ -274,31 +320,6 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
       canvas.addEventListener('pointercancel', onPointerUp)
       canvas.addEventListener('wheel', onWheel, { passive: false })
 
-      const pulse = (id: string) => {
-        if ((window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)) return
-        const anchor = anchors.get(id as never)
-        if (!anchor) return
-        const mat = new THREE.MeshBasicMaterial({ color: 0x3fe0c5, transparent: true, opacity: 0.95, depthWrite: false })
-        const ring = new THREE.Mesh(new THREE.RingGeometry(5, 6, 40), mat)
-        ring.rotation.x = -Math.PI / 2
-        ring.position.set(anchor.x, worldMod.groundAt(anchor.x, anchor.z) + 0.6, anchor.z)
-        scene.add(ring)
-        const startAt = performance.now()
-        const tick = () => {
-          const p = (performance.now() - startAt) / 1400
-          if (p >= 1) {
-            scene.remove(ring)
-            ring.geometry.dispose()
-            mat.dispose()
-            return
-          }
-          ring.scale.setScalar(1 + p * 3.2)
-          mat.opacity = 0.95 * (1 - p)
-          requestAnimationFrame(tick)
-        }
-        requestAnimationFrame(tick)
-      }
-
       apiRef.current = {
         reset: () => {
           goal.target.set(HOME.x, 0, HOME.z)
@@ -311,14 +332,13 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
           dirty = true
         },
         focus: (id) => {
-          const anchor = anchors.get(id as never)
+          const anchor = anchors.get(id)
           if (!anchor) return
           goal.target.set(anchor.x, 0, anchor.z)
           goal.half = Math.max(MIN_HALF, Math.min(goal.half, 70))
           glideUntil = performance.now() + 4000
           dirty = true
         },
-        pulse,
       }
       setReady(true)
 
@@ -349,17 +369,14 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
       cancelled = true
       cleanup?.()
     }
-  }, [views])
+  }, [lite])
 
-  // Glide to a restored structure when returning from its mission.
+  // Glide to a place the learner picked from the list.
+  const focusId = focus?.id
+  const focusKey = focus?.key
   useEffect(() => {
-    if (focusId) apiRef.current?.focus(focusId)
-  }, [focusId, ready])
-
-  // Zinc pulse on the just-restored place (skipped under reduced motion).
-  useEffect(() => {
-    if (glintId && ready && !reduced) apiRef.current?.pulse(glintId)
-  }, [glintId, ready, reduced])
+    if (focusId && ready) apiRef.current?.focus(focusId)
+  }, [focusId, focusKey, ready])
 
   const setSpot = (id: string) => (el: HTMLElement | null) => {
     if (el) spotRefs.current.set(id, el)
@@ -370,48 +387,23 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
     <div className="town-diorama" ref={hostRef} data-testid="town-diorama" data-ready={ready || undefined}>
       <canvas ref={canvasRef} className="town-diorama-canvas" aria-hidden="true" />
       <div className="town-diorama-hotspots">
-        {views.map((view) => {
-          const { structure, name, status, label, href } = view
-          const cls = `town-diorama-hotspot${status === 'solved' ? ' is-restored' : ''}${glintId === structure.id ? ' is-glint' : ''}`
-          // The visible label is the accessible name (no aria-label override), so the
-          // status line shows only the status, not "<name>. <status>" a second time.
-          const statusText = status === 'solved' ? strings.town.restored(name) : label.replace(`${name}. `, '')
-          const body = (
-            <>
-              <span className="town-diorama-hotspot-name">{name}</span>
-              <span className="town-diorama-hotspot-status">{statusText}</span>
-            </>
-          )
-          return href ? (
-            <a key={structure.id} href={href} className={cls} onClick={() => sound.play('click')} ref={setSpot(structure.id)}>
-              {body}
-            </a>
-          ) : (
-            <button
-              key={structure.id}
-              type="button"
-              className={cls}
-              onClick={() => onComingSoon?.(view)}
-              ref={setSpot(structure.id) as never}
-            >
-              {body}
-            </button>
-          )
-        })}
+        {locations.map((loc) => (
+          <LocationPin key={loc.locationId} ref={setSpot(loc.locationId)} location={loc} selected={loc.locationId === selectedId} compact={compact} onSelect={onSelect} />
+        ))}
       </div>
       <div className="town-diorama-controls">
-        <button type="button" className="town-diorama-btn" onClick={() => apiRef.current?.zoom(0.8)} aria-label={strings.diorama.zoomIn}>
+        <button type="button" className="town-diorama-btn" onClick={() => apiRef.current?.zoom(0.8)} aria-label={strings.townHub.zoomIn}>
           +
         </button>
-        <button type="button" className="town-diorama-btn" onClick={() => apiRef.current?.zoom(1.25)} aria-label={strings.diorama.zoomOut}>
+        <button type="button" className="town-diorama-btn" onClick={() => apiRef.current?.zoom(1.25)} aria-label={strings.townHub.zoomOut}>
           −
         </button>
-        <button type="button" className="town-diorama-btn" onClick={() => apiRef.current?.reset()} aria-label={strings.diorama.resetView}>
+        <button type="button" className="town-diorama-btn" onClick={() => apiRef.current?.reset()} aria-label={strings.townHub.resetView}>
           ⌂
         </button>
       </div>
       <p className="town-diorama-hint" aria-hidden="true">
-        {strings.diorama.hint}
+        {strings.townHub.hint3d}
       </p>
     </div>
   )

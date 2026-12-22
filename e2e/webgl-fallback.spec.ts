@@ -1,7 +1,7 @@
 // The performance gate's fallback checks, in a real browser: with WebGL
-// unavailable, and again when the town diorama's context is lost at runtime,
-// the flat map takes over (announced), the 3D toggle disables, saved
-// evidence survives, and the science (mission screens) stays reachable.
+// unavailable the hub offers only the illustrated map, and when the town
+// diorama's context is lost at runtime the map takes over (announced), saved
+// evidence survives, and the science (labs and missions) stays reachable.
 // The helpers fixture also fails the test on any cross-origin request.
 import { expect, exploreCreatedAt, test } from './helpers.ts'
 
@@ -16,12 +16,13 @@ test('with WebGL unavailable the town stays flat and the mission still opens', a
 
   await page.goto('/#/explore')
   await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
-  await page.getByRole('button', { name: '3D model' }).click()
-
-  await expect(page.locator('[data-town-view]')).toHaveAttribute('data-town-view', 'map', { timeout: 15_000 })
-  await expect(page.getByRole('button', { name: '3D model' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Flat map' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.town-status')).toContainText('flat map is shown instead')
+  // WebGL missing: no 3D on offer at all, and the whole hub works on the map.
+  await expect(page.locator('main .th-pin')).toHaveCount(6)
+  await expect(page.locator('[data-town-view]')).toHaveAttribute('data-town-view', 'map')
+  await expect(page.getByRole('button', { name: '3D model' })).toHaveCount(0)
+  await expect(page.getByTestId('town-map')).toBeVisible()
+  await page.locator('main .th-pin[data-location="harbour"]').click()
+  await expect(page.locator('.th-selected').getByRole('link', { name: 'Start investigation' })).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=town')
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
 
   // The science does not need WebGL: the mission (2.5D bench) opens as usual.
@@ -35,6 +36,8 @@ const FALLBACK = 'flat map is shown instead'
 test('losing the town diorama context falls back to the flat map and keeps evidence', async ({ page }) => {
   await page.goto('/#/explore')
   await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+  await expect(page.locator('main .th-pin')).toHaveCount(6)
+  test.skip((await page.getByRole('button', { name: '3D model' }).count()) === 0, 'No WebGL in this browser: covered by the test above')
   await page.getByRole('button', { name: '3D model' }).click()
   // Headless browsers may lack WebGL (diorama.spec.ts polls the same way):
   // either the scene reports ready, or the honest fallback is announced.
@@ -54,8 +57,7 @@ test('losing the town diorama context falls back to the flat map and keeps evide
   if ((await page.locator('main').getAttribute('data-town-view')) !== 'diorama') {
     // No WebGL in this browser: the fallback already landed on the flat map
     // (covered above); the lose-context path is exercised where WebGL exists.
-    await expect(page.getByRole('button', { name: '3D model' })).toBeDisabled()
-    await expect(page.locator('.town-status')).toContainText(FALLBACK)
+    await expect(page.locator('.th-status')).toContainText(FALLBACK)
     expect(await exploreCreatedAt(page)).toBe(saved)
     return
   }
@@ -68,8 +70,9 @@ test('losing the town diorama context falls back to the flat map and keeps evide
   })
 
   await expect(page.locator('[data-town-view]')).toHaveAttribute('data-town-view', 'map', { timeout: 15_000 })
-  await expect(page.getByRole('button', { name: '3D model' })).toBeDisabled()
-  await expect(page.locator('.town-status')).toContainText('flat map is shown instead')
+  await expect(page.getByRole('button', { name: 'Flat map' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.th-status')).toContainText('flat map is shown instead')
+  await expect(page.locator('main .th-pin')).toHaveCount(6)
 
   // Evidence retention: the same saved record, before and after the loss.
   expect(await exploreCreatedAt(page)).toBe(saved)

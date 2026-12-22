@@ -701,7 +701,7 @@ async function solveWithinBudget(page: Page) {
 
 const restoredHull = (page: Page) => page.getByRole('img', { name: /0 percent of the safety margin is used up/ })
 
-test('success restores the boat, shows the career card and three stars, and Explore shows the shipyard solved', async ({ page }) => {
+test('success restores the boat, shows the career card and three stars; the town still counts only official labs', async ({ page }) => {
   await openFix(page)
   await solveWithinBudget(page)
 
@@ -732,15 +732,15 @@ test('success restores the boat, shows the career card and three stars, and Expl
   await expect(page.getByText('Predictions right: 1 of 1')).toBeVisible()
   await expect.poll(() => savedStatus(page)).toBe('solved')
 
-  // Explore shows it.
   await page.getByRole('link', { name: 'Back to Explore' }).click()
-  const shipyard = page.locator('[data-structure="shipyard"]')
-  await expect(shipyard).toBeVisible()
-  await expect(shipyard).toHaveAttribute('aria-label', /Solved/)
-  await expect(shipyard).toHaveAttribute('aria-label', /3 of 3 stars/)
+  // The town hub lists only the six official investigations: a legacy mission is history, not one of them (A05).
+  await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+  await expect(page.locator('main .th-pin')).toHaveCount(6)
+  await expect(page.locator('main .th-pin[data-location="shipyard"]')).toHaveAttribute('data-status', 'not-started')
+  await expect(page.locator('main')).not.toContainText(/\bstars?\b/i)
 })
 
-test('Explore shows no stars until the mission is solved', async ({ page }) => {
+test('Explore never shows mission stars, before or after the run', async ({ page }) => {
   await openFix(page)
   await chooseAnodes(page, 'Aluminium', 2)
   await fastForward(page).click()
@@ -749,9 +749,11 @@ test('Explore shows no stars until the mission is solved', async ({ page }) => {
   await expect.poll(() => savedStep(page)).toBe('outcome')
   expect(await savedStatus(page)).toBe('in-progress')
   await page.goto('#/explore')
-  const shipyard = page.locator('[data-structure="shipyard"]')
-  await expect(shipyard).toHaveAttribute('aria-label', /In progress/)
-  await expect(shipyard).not.toHaveAttribute('aria-label', /stars/)
+  // The town hub lists only the six official investigations: a legacy mission is history, not one of them (A05).
+  await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+  await expect(page.locator('main .th-pin')).toHaveCount(6)
+  await expect(page.locator('main .th-pin[data-location="shipyard"]')).toHaveAttribute('data-status', 'not-started')
+  await expect(page.locator('main')).not.toContainText(/\bstars?\b/i)
 })
 
 test('reopening a solved mission in the same session goes straight to the career card', async ({ page }) => {
@@ -763,14 +765,9 @@ test('reopening a solved mission in the same session goes straight to the career
   await expect.poll(() => savedStep(page)).toBe('payoff')
   await expect.poll(() => savedStatus(page)).toBe('solved')
   await page.getByRole('link', { name: 'Back to Explore' }).click()
-  // The town first paints without places while IndexedDB loads. Confirm its saved state, then
-  // reopen through the regular Places link (the test is about persistence, not SVG hit testing).
-  const shipyard = page.locator('[data-structure="shipyard"]')
-  await expect(shipyard).toHaveAttribute('aria-label', /Solved/)
-  const shipyardLink = page.locator('.town-places').getByRole('link', { name: /shipyard/i })
-  await shipyardLink.focus()
-  await expect(shipyardLink).toBeFocused()
-  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+  // The town no longer links legacy missions (A05); the mission route still reopens it.
+  await page.goto('#/mission/shipyard')
   await expect(page).toHaveURL(/#\/mission\/shipyard$/)
   await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('heading', { level: 1, name: 'The boat is restored' })).toHaveCount(0)
@@ -1005,9 +1002,11 @@ test('play again returns to the bench and keeps the stars', async ({ page }) => 
   await expect.poll(() => savedStep(page)).toBe('setup')
   expect(await savedStatus(page)).toBe('solved')
   await page.goto('#/explore')
-  const shipyard = page.locator('[data-structure="shipyard"]')
-  await expect(shipyard).toHaveAttribute('aria-label', /Solved/)
-  await expect(shipyard).toHaveAttribute('aria-label', /3 of 3 stars/)
+  // The town hub lists only the six official investigations: a legacy mission is history, not one of them (A05).
+  await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+  await expect(page.locator('main .th-pin')).toHaveCount(6)
+  await expect(page.locator('main .th-pin[data-location="shipyard"]')).toHaveAttribute('data-status', 'not-started')
+  await expect(page.locator('main')).not.toContainText(/\bstars?\b/i)
 })
 
 test('confirming a reset from setup closes the question and clears the bench', async ({ page }) => {
@@ -1152,14 +1151,12 @@ async function playMission(page: Page, who: Actor, startFromTown = false) {
   const line = page.locator('[aria-live="polite"]')
 
   if (startFromTown) {
+    // The town hub offers only the six official labs (A05); the legacy mission keeps its own route.
     await page.goto('#/explore')
     await h1('Explore the town')
-    await expect(page.getByRole('region', { name: 'Welcome to Rust Coast' })).toBeVisible()
-    await who.press(page.getByRole('link', { name: 'Start at the shipyard' }))
-    await expect(page).toHaveURL(/#\/mission\/shipyard$/)
-  } else {
-    await page.goto('#/mission/shipyard')
+    await expect(page.locator('main a[href^="#/mission/"]')).toHaveCount(0)
   }
+  await page.goto('#/mission/shipyard')
 
   // Brief: three lines, then Done.
   await expect(line).toContainText(LINE_1)
@@ -1247,15 +1244,16 @@ async function playMission(page: Page, who: Actor, startFromTown = false) {
   await expect.poll(() => savedStatus(page)).toBe('solved')
 }
 
-test('[first-visit-orientation] completes the whole shipyard workflow from town through restored town', async ({ page }) => {
+test('completes the whole shipyard mission and returns to the town hub', async ({ page }) => {
   test.setTimeout(60_000)
   await playMission(page, pointer(page), true)
   await page.getByRole('link', { name: 'Back to Explore' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Welcome to Rust Coast' })).toHaveCount(0)
-  const shipyard = page.locator('[data-structure="shipyard"]')
-  await expect(shipyard).toBeVisible()
-  await expect(shipyard).toHaveAttribute('aria-label', /Solved/)
+  // The town hub lists only the six official investigations: a legacy mission is history, not one of them (A05).
+  await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+  await expect(page.locator('main .th-pin')).toHaveCount(6)
+  await expect(page.locator('main .th-pin[data-location="shipyard"]')).toHaveAttribute('data-status', 'not-started')
+  await expect(page.locator('main')).not.toContainText(/\bstars?\b/i)
 })
 
 test('full journey with a pointer: brief, tutorial, bench, predict, run, observe, dive, explain, fix, payoff', async ({ page }) => {

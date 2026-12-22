@@ -1,6 +1,6 @@
 // V3.1 C02: one official investigation, one saved attempt, whichever route
 // the learner takes. Exp1 is started from the landing catalogue, then reopened
-// from the town lab log and from the student hub: each time the same attempt
+// from the town hub and from the student hub: each time the same attempt
 // resumes (prediction stage, same liquid), and only the "back" link changes.
 import { expect, test } from './helpers.ts'
 
@@ -37,9 +37,12 @@ test('landing, town and hub open the same Exp1 attempt; back follows the route',
   await expect(page.getByRole('heading', { name: 'Your prediction' })).toBeVisible()
   await expect.poll(() => savedPhase(page)).toBe('predict')
 
-  // Town lab log (a keyboard/screen-reader surface) → the same attempt resumes.
+  // Town hub: the harbour's selected place → the same attempt resumes, by keyboard.
   await page.goto('/#/explore')
-  const townLink = page.getByRole('navigation', { name: 'Town labs and challenges' }).getByRole('link', { name: /Corrosion Exposure/ })
+  const harbour = page.locator('main .th-pin[data-location="harbour"]')
+  await harbour.focus()
+  await page.keyboard.press('Enter')
+  const townLink = page.locator('.th-selected').getByRole('link', { name: /investigation/ })
   await expect(townLink).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=town')
   await townLink.focus()
   await page.keyboard.press('Enter')

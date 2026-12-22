@@ -1,0 +1,92 @@
+// V3.1 A05: the town hub shows the six official locations from the C16
+// projection — canonical IDs, real status, one route — and nothing else.
+import { describe, expect, it } from 'vitest'
+import { experimentDefFor } from '../content/experimentDefs'
+import { investigations, OFFICIAL_EXPERIMENT_IDS, type OfficialExperimentId } from '../content/investigations'
+import { resolveInvestigation } from '../app/investigationRoute'
+import { completeOfficially } from '../test/completionKit'
+import { projectTasks, type TaskEvidenceInput } from '../tasks/projection'
+import { hubModel, initialSelection, isLocationId } from './hub'
+
+const def = (id: OfficialExperimentId) => experimentDefFor(id)!
+const input = (over: Partial<TaskEvidenceInput> = {}): TaskEvidenceInput => ({ scope: 'explore', labSessions: {}, fieldObservations: [], applications: {}, ...over })
+
+describe('hubModel', () => {
+  it('lists exactly the six official locations, in official order, with canonical IDs', () => {
+    const model = hubModel(projectTasks(input()))
+    expect(model.locations.map((l) => l.number)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(model.locations.map((l) => l.experimentId).sort()).toEqual([...OFFICIAL_EXPERIMENT_IDS].sort())
+    expect(model.locations.map((l) => l.locationId)).toEqual(['harbour', 'materials-workshop', 'shipyard', 'market', 'restoration-studio', 'plating-facility'])
+    for (const l of model.locations) {
+      const inv = investigations.find((i) => i.experimentId === l.experimentId)!
+      expect(l.locationId).toBe(inv.locationId)
+    }
+  })
+
+  it('names Exp1 by its official title and The Rusting Pier at the harbour', () => {
+    const harbour = hubModel(projectTasks(input())).locations[0]!
+    expect(harbour.title).toBe('Experiment 1: Corrosion Exposure')
+    expect(harbour.contextTitle).toBe('The Rusting Pier')
+    expect(harbour.place).toBe('Harbour waterfront')
+  })
+
+  it('links every place to the same canonical attempt the resolver gives, returning to the town', () => {
+    for (const scope of ['explore', 'student:class-1:kofi']) {
+      const model = hubModel(projectTasks(input({ scope })))
+      for (const l of model.locations) {
+        const resolved = resolveInvestigation({ target: { locationId: l.locationId }, scope, origin: 'town' })!
+        expect(l.href).toBe(resolved.href)
+        expect(l.experimentId).toBe(resolved.experimentId)
+      }
+    }
+  })
+
+  it('starts at 0 of 6, everything not started, the first place the objective', () => {
+    const model = hubModel(projectTasks(input()))
+    expect(model.official).toEqual({ completed: 0, total: 6 })
+    expect(model.locations.every((l) => l.status === 'not-started' && l.actionLabel === 'Start investigation')).toBe(true)
+    expect(model.objective).toBe('harbour')
+    expect(initialSelection(model)).toBe('harbour')
+  })
+
+  it('shows in-progress and done only from canonical evidence', () => {
+    // One real condition's evidence only: in progress, not complete.
+    const exp2Def = def('mr-copper-miss-sulfate')
+    const started = completeOfficially(exp2Def, { only: [exp2Def.completion.conditions[0]!.id] })
+    const model = hubModel(
+      projectTasks(input({ labSessions: { 'corrosion-exposure': completeOfficially(def('corrosion-exposure')), 'mr-copper-miss-sulfate': started } })),
+    )
+    const [exp1, exp2] = model.locations
+    expect(exp1!.status).toBe('done')
+    expect(exp1!.actionLabel).toBe('Review investigation')
+    expect(model.official.completed).toBe(1)
+    expect(exp2!.status).toBe('in-progress')
+    expect(exp2!.actionLabel).toBe('Resume investigation')
+    expect(exp2!.next).toMatch(/^Next: /)
+    expect(model.locations.filter((l) => l.status === 'done')).toHaveLength(1)
+  })
+
+  it('has one objective at most, and no scores, stars or locks', () => {
+    const model = hubModel(projectTasks(input()))
+    expect(model.locations.filter((l) => l.isObjective).length).toBeLessThanOrEqual(1)
+    for (const l of model.locations) {
+      expect(Object.keys(l).some((k) => /star|score|lock|rank/i.test(k))).toBe(false)
+      expect(l.href).toMatch(/^#\/experiment\//)
+    }
+  })
+
+  it('attaches the optional shipyard decision to Exp3 only, and only in Explore', () => {
+    const explore = hubModel(projectTasks(input()))
+    const withApps = explore.locations.filter((l) => l.applications.length > 0)
+    expect(withApps.map((l) => l.experimentId)).toEqual(['fruit-juice-objective'])
+    expect(withApps[0]!.applications[0]!.href).toBe('#/challenge/shipyard-anode')
+    const klass = hubModel(projectTasks(input({ scope: 'student:class-1:kofi' })))
+    expect(klass.locations.find((l) => l.experimentId === 'fruit-juice-objective')!.applications[0]!.href).toBeNull()
+  })
+
+  it('recognises location IDs', () => {
+    expect(isLocationId('harbour')).toBe(true)
+    expect(isLocationId('pier')).toBe(false)
+    expect(isLocationId(null)).toBe(false)
+  })
+})

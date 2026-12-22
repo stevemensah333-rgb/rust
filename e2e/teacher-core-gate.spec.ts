@@ -10,9 +10,8 @@
 // carry the same domain derivations on every browser.
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, waitForServiceWorker } from './helpers.ts'
+import { expect, TOWN_VIEW_KEY, test, waitForServiceWorker } from './helpers.ts'
 import { finishRemaining } from './labRun.ts'
-import { ORIENTATION_DISMISSED_KEY } from '../src/app/town/firstVisit.ts'
 
 const TIER_KEY = 'rust-coast:render-quality:v1'
 
@@ -26,11 +25,11 @@ async function freshPage(context: import('@playwright/test').BrowserContext) {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.addInitScript((key) => {
     try {
-      localStorage.setItem(key, '1')
+      localStorage.setItem(key, '2d')
     } catch {
       // Storage-blocked fallbacks are covered elsewhere.
     }
-  }, ORIENTATION_DISMISSED_KEY)
+  }, TOWN_VIEW_KEY)
   return page
 }
 

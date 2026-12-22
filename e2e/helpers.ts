@@ -1,5 +1,4 @@
 import { test as base, expect, type Page } from '@playwright/test'
-import { ORIENTATION_DISMISSED_KEY } from '../src/app/town/firstVisit.ts'
 
 const NETWORK_PROTOCOLS = ['http:', 'https:', 'ws:', 'wss:']
 
@@ -20,19 +19,24 @@ export function isAllowedRequest(url: URL, serverOrigin: string | null): boolean
  * context (all pages and the service worker) and fails the test if any goes
  * to another site. The app must never load anything from the internet.
  */
-export const test = base.extend<{ foreignRequests: string[]; seedReturningVisit: void }>({
-  seedReturningVisit: [
+/** The town hub's remembered view (src/app/town/deviceSignals.ts). */
+export const TOWN_VIEW_KEY = 'rust-coast:town-view'
+
+export const test = base.extend<{ foreignRequests: string[]; seedTownView: void }>({
+  // The town draws 3D or the illustrated map depending on the device (A05).
+  // Test browsers differ in WebGL, so every test starts on the map as if the
+  // learner had chosen it, except tests tagged [render-default], which check
+  // the device decision itself.
+  seedTownView: [
     async ({ page }, use, testInfo) => {
-      const orientationTest = testInfo.titlePath.some((part) => part.includes('[first-visit-orientation]'))
-      if (!orientationTest) {
-        // Most existing town journeys exercise the unobstructed returning-user view.
+      if (!testInfo.titlePath.some((part) => part.includes('[render-default]'))) {
         await page.addInitScript((key) => {
           try {
-            localStorage.setItem(key, '1')
+            if (localStorage.getItem(key) === null) localStorage.setItem(key, '2d')
           } catch {
             // The app must still render if browser storage is blocked.
           }
-        }, ORIENTATION_DISMISSED_KEY)
+        }, TOWN_VIEW_KEY)
       }
       await use()
     },

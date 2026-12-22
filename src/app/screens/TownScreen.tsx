@@ -1,54 +1,44 @@
-// Explore mode opens on the town (design §4, §5, §7). The town is the
-// progress map: each structure's rust comes from saved progress, and coming
-// back from a solved mission glides to it and peels the rust away, once.
+// Explore: the town hub (V3.1 A05). Six official investigations, each at its
+// place on one coast: the harbour's Rusting Pier, the materials workshop, the
+// shipyard, the market, the restoration studio and the plating facility.
 //
-// Full screens get the panning scene, edge to edge under the top bar; phones
-// (shorter side under 500 px) get the simplified cards. Both share one status
-// line for "coming soon" and "restored", and Engineer Ama's line about what's
-// next. The heading and the Places list are for screen readers (the list shows
-// itself when it has keyboard focus). Tab order: the scene, its places, the
-// edge arrows, then the Places list.
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react'
-import type { MouseEvent, RefObject } from 'react'
-import { strings } from '../../content/strings'
-import { town } from '../../content/town'
-import type { TownStructureId } from '../../content/types'
-import { CaretDownIcon } from '@phosphor-icons/react/dist/csr/CaretDown'
-import { CaretLeftIcon } from '@phosphor-icons/react/dist/csr/CaretLeft'
-import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight'
-import { CaretUpIcon } from '@phosphor-icons/react/dist/csr/CaretUp'
+// One map (the 3D model or the illustrated map, never both), one selected
+// place with its one action, and the same six places as a plain list. Every
+// status and link comes from the C16 task projection (src/town/hub.ts): the
+// pins open the same saved attempt as Tasks and the catalogue, and nothing
+// here keeps its own score, stars or completion.
+//
+// How the map draws is decided per device (src/town/renderMode.ts): 3D on a
+// capable desktop or laptop, light 3D where it is offered but modest, and the
+// illustrated map on portrait phones, without WebGL, or when 3D measured slow.
+// The learner's own choice is remembered.
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react'
 import { CubeIcon } from '@phosphor-icons/react/dist/csr/Cube'
 import { MapTrifoldIcon } from '@phosphor-icons/react/dist/csr/MapTrifold'
+import { strings } from '../../content/strings'
+import type { InvestigationLocationId } from '../../content/investigations'
 import { sound } from '../../audio/sound'
-import { PAN_STEP, type PanRoom } from '../../town/pan'
-import { townViewFor } from '../../town/viewMode'
-import { mentorMoment, structureViews, type StructureView } from '../../town/townState'
+import { afterMeasure, decideRender, type TownRender } from '../../town/renderMode'
+import { hubModel, initialSelection, isLocationId, type HubLocation, type HubModel } from '../../town/hub'
 import { viewportKind, type ViewportKind } from '../../town/viewport'
-import { useReducedMotion } from '../../ui/sky/SkyLayer'
-import { Ambient } from '../../ui/town/Ambient'
-import { TownScene } from '../../ui/town/TownScene'
-import { tileToWorld } from '../../ui/town/project'
-import { PhoneTown } from '../town/PhoneTown'
-import { TownLabLog } from '../town/TownLabLog'
-import { TownMentor } from '../town/TownMentor'
-import { useTownExtras } from '../town/useTownExtras'
-import { SHIPYARD_STRUCTURE_ID } from '../../town/challenge'
-import { usePan } from '../town/usePan'
-import { useRestore } from '../town/useRestore'
-import { restoreTarget, useTownProgress } from '../town/useTownProgress'
-import { dismissOrientation, orientationWasDismissed } from '../town/firstVisit'
-import { parseRestored } from '../router'
-import type { DioramaSceneProps, DioramaStats } from '../../ui/diorama/DioramaScene'
+import { IllustratedMap } from '../../ui/townmap/IllustratedMap'
+import { readDeviceSignals, readMarkedSlow, readTownPreference, writeMarkedSlow, writeTownPreference } from '../town/deviceSignals'
+import { routeHref } from '../router'
+import type { useStorageState } from '../useStorageState'
+import type { DioramaPerf, DioramaSceneProps, DioramaStats } from '../../ui/diorama/DioramaScene'
 import '../../ui/diorama/diorama.css'
-import '../../ui/town/town.css'
+import '../../ui/townmap/townhub.css'
 
-/** The WebGL diorama, fetched only when a student opens it (the flat map needs no Three.js). */
+const s = strings.townHub
+const t = strings.tasks
+
+/** The WebGL town, fetched only when it is drawn (the illustrated map needs no Three.js). */
 const DioramaScene = lazy<ComponentType<DioramaSceneProps>>(() =>
   import('../../ui/diorama/DioramaScene')
     .then((m) => ({ default: m.DioramaScene }))
     .catch(() => ({
       // Chunk unreachable (connection lost mid-visit): report it like a
-      // WebGL failure so the flat map takes over, instead of blanking.
+      // WebGL failure so the illustrated map takes over, instead of blanking.
       default: function DioramaChunkMiss({ onFail }: DioramaSceneProps) {
         useEffect(() => {
           onFail()
@@ -58,12 +48,28 @@ const DioramaScene = lazy<ComponentType<DioramaSceneProps>>(() =>
     })),
 )
 
-const kindNow = (): ViewportKind => viewportKind(window.innerWidth, window.innerHeight)
+type Layout = 'side' | 'stack'
 
-function useViewportKind(): ViewportKind {
-  const [kind, setKind] = useState(kindNow)
+interface Viewport {
+  kind: ViewportKind
+  layout: Layout
+}
+
+/** Map beside the panel on wide or landscape screens; map, then panel, on portrait phones. */
+function readViewport(): Viewport {
+  const w = window.innerWidth
+  const h = window.innerHeight
+  return { kind: viewportKind(w, h), layout: w >= 900 || (w > h && w >= 640) ? 'side' : 'stack' }
+}
+
+function useViewport(): Viewport {
+  const [vp, setVp] = useState(readViewport)
   useEffect(() => {
-    const on = () => setKind(kindNow())
+    const on = () =>
+      setVp((prev) => {
+        const next = readViewport()
+        return next.kind === prev.kind && next.layout === prev.layout ? prev : next
+      })
     window.addEventListener('resize', on)
     window.addEventListener('orientationchange', on)
     return () => {
@@ -71,38 +77,12 @@ function useViewportKind(): ViewportKind {
       window.removeEventListener('orientationchange', on)
     }
   }, [])
-  return kind
+  return vp
 }
-
-/** Game value: where the first view is centred, in town tiles (the shipyard, pier and market all show at 1366×768). */
-const START = tileToWorld(5.5, 6)
-
-/** Game value: the pointer within this many px of the town's edge shows that edge's arrow. */
-const EDGE_PX = 96
-
-type Edge = keyof PanRoom
-
-/** The edge arrows: which way each pans, its icon and its name. */
-const EDGES: { edge: Edge; dx: number; dy: number; Icon: typeof CaretLeftIcon }[] = [
-  { edge: 'left', dx: -PAN_STEP, dy: 0, Icon: CaretLeftIcon },
-  { edge: 'right', dx: PAN_STEP, dy: 0, Icon: CaretRightIcon },
-  { edge: 'up', dx: 0, dy: -PAN_STEP, Icon: CaretUpIcon },
-  { edge: 'down', dx: 0, dy: PAN_STEP, Icon: CaretDownIcon },
-]
-
-/** The edge a point is near (the nearest, within EDGE_PX), or null. */
-function nearEdge(x: number, y: number, r: DOMRect): Edge | null {
-  const d: [Edge, number][] = [['left', x - r.left], ['right', r.right - x], ['up', y - r.top], ['down', r.bottom - y]]
-  d.sort((a, b) => a[1] - b[1])
-  return d[0]![1] <= EDGE_PX ? d[0]![0] : null
-}
-
-/** The restore target's world centre, where the view glides. */
-const centreOf = (v: StructureView) => tileToWorld(v.structure.tile.x, v.structure.tile.y)
 
 /**
- * Fills the space left under the top bar (and any warning above), so the town fits the window with no page
- * scrollbar. Returns the height for <main>, or undefined on phones (they scroll normally).
+ * Fills the space left under the top bar (and any warning above), so the side-by-side hub fits the window.
+ * Returns the height for <main>, or undefined when the page should scroll normally.
  */
 function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): number | undefined {
   const [height, setHeight] = useState<number | undefined>(undefined)
@@ -115,15 +95,13 @@ function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): num
       const el = ref.current
       if (!el) return
       const top = el.getBoundingClientRect().top + window.scrollY
-      // The phone tab bar reserves the bottom of the body (shell.css), so the town stops above it.
+      // The phone tab bar reserves the bottom of the body (shell.css), so the hub stops above it.
       const body = getComputedStyle(document.body)
       const below = (parseFloat(body.marginBottom) || 0) + (parseFloat(body.paddingBottom) || 0)
-      setHeight(Math.max(0, Math.floor(window.innerHeight - top - below)))
+      setHeight(Math.max(240, Math.floor(window.innerHeight - top - below)))
     }
     measure()
     window.addEventListener('resize', measure)
-    // Whatever sits above (the top bar, a storage warning, an update prompt) can change height or appear later,
-    // e.g. when fonts load: watching the parent catches both, and the result settles after one pass.
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     if (ref.current?.parentElement) ro?.observe(ref.current.parentElement)
     for (let el = ref.current?.previousElementSibling; el; el = el.previousElementSibling) ro?.observe(el)
@@ -138,22 +116,53 @@ function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): num
   return height
 }
 
-export function TownScreen() {
-  const progress = useTownProgress()
-  // Recorded lab and town-challenge completions (read-only here): they mark
-  // the lab log and the shipyard's zinc block, and change nothing else.
-  const extras = useTownExtras()
-  const views = useMemo(() => structureViews(town, progress ?? [], extras), [progress, extras])
-  const [showOrientation, setShowOrientation] = useState(() => !orientationWasDismissed())
-  const dismissFirstVisit = useCallback(() => {
-    dismissOrientation()
-    setShowOrientation(false)
-  }, [])
-  const kind = useViewportKind()
-  const reducedMotion = useReducedMotion()
+type HubState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; model: HubModel }
+
+/** The learner's real hub model (explore scope). A failed load shows no progress at all, never a guess. */
+function useHubModel(storage: ReturnType<typeof useStorageState>): HubState {
+  const [state, setState] = useState<HubState>({ status: 'loading' })
+  useEffect(() => {
+    if (storage === 'pending') return
+    let live = true
+    import('../../data/tasks')
+      .then((data) => data.loadTaskProjection('explore'))
+      .then((projection) => hubModel(projection))
+      .then((model) => live && setState({ status: 'ready', model }))
+      .catch(() => live && setState({ status: 'failed' }))
+    return () => {
+      live = false
+    }
+  }, [storage])
+  return state
+}
+
+/** The place selected last in this tab, so coming back from a lab keeps it. */
+const SELECTED_KEY = 'rust-coast:town-selected'
+function readSelected(): InvestigationLocationId | null {
+  try {
+    const id = sessionStorage.getItem(SELECTED_KEY)
+    return isLocationId(id) ? id : null
+  } catch {
+    return null
+  }
+}
+function writeSelected(id: InvestigationLocationId): void {
+  try {
+    sessionStorage.setItem(SELECTED_KEY, id)
+  } catch {
+    // Selection still works for this visit.
+  }
+}
+
+export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageState> }) {
+  const hub = useHubModel(storage)
+  const model = hub.status === 'ready' ? hub.model : null
+  const { kind, layout } = useViewport()
+  const mainRef = useRef<HTMLElement>(null)
+  const height = useFillHeight(mainRef, layout === 'side')
+
+  // One status line: it speaks only when its text changes, so clear it and set it on the next frame.
   const [message, setMessage] = useState('')
-  // A status line only speaks when its text changes, so clear it and set it on the next frame:
-  // tapping the same coming-soon place twice is announced twice.
   const sayFrame = useRef<number | null>(null)
   const say = useCallback((text: string) => {
     if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
@@ -163,244 +172,236 @@ export function TownScreen() {
       setMessage(text)
     })
   }, [])
-  useEffect(() => () => {
-    if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
+  useEffect(
+    () => () => {
+      if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
+    },
+    [],
+  )
+
+  // ?restored= belonged to the old town's restore animation; drop it quietly.
+  useEffect(() => {
+    if (window.location.hash.includes('?')) history.replaceState(null, '', routeHref('explore'))
   }, [])
 
-  // The town draws as the flat map (default) or the 3D diorama. The diorama fetches
-  // Three.js on demand; without WebGL it falls back to the flat map, announced once.
-  const [mode, setMode] = useState<'3d' | '2d'>('2d')
-  const [dioramaFailed, setDioramaFailed] = useState(false)
-  const [dioramaStats, setDioramaStats] = useState<DioramaStats | null>(null)
-  const onDioramaFail = useCallback(() => {
-    setDioramaFailed(true)
-    say(strings.diorama.fallbackNotice)
-  }, [say])
-  const mainRef = useRef<HTMLElement>(null)
-  const h1Ref = useRef<HTMLHeadingElement>(null)
-  const full = kind === 'full'
-  // One decision for the picked button, the pressed states and the drawing on
-  // screen (town/viewMode.ts), so "Flat map" can never show the 3D model.
-  const viewDecision = townViewFor(mode, dioramaFailed)
-  const showDiorama = full && viewDecision.view === 'diorama' && progress !== null
-  const height = useFillHeight(mainRef, full)
+  // Rendering: device signals, the learner's remembered choice, and a slow mark from an earlier measurement.
+  const signals = useMemo(() => readDeviceSignals(kind), [kind])
+  const [preference, setPreference] = useState<TownRender | null>(readTownPreference)
+  const [markedSlow, setMarkedSlow] = useState(readMarkedSlow)
+  const [failed3d, setFailed3d] = useState(false)
+  const decision = decideRender(signals, preference, markedSlow)
+  const render: TownRender = failed3d ? '2d' : decision.render
+  const [stats, setStats] = useState<DioramaStats | null>(null)
+  const [perf, setPerf] = useState<DioramaPerf | null>(null)
 
-  const { offset, viewportRef, bind, panBy, glideTo, draggedRef, room } = usePan({ world: town.world, reducedMotion, start: START })
-  const [near, setNear] = useState<Edge | null>(null)
-
-  // The hash is read once, when saved progress arrives: only a solved, playable place restores.
-  const [hash] = useState(() => window.location.hash)
-  // Once the restore has played it never plays again on this visit (not on a resize, a phone switch or a reduced-motion change).
-  const [played, setPlayed] = useState(false)
-  const found = useMemo(() => (progress === null ? null : restoreTarget(hash, views)), [progress, hash, views])
-  const target = played ? null : found
-
-  // As soon as progress is known, drop ?restored= from the address: right away if there is nothing to restore,
-  // or as the restore starts. replaceState fires no hashchange, so the route stays put, and neither Back
-  // nor a reload replays the restore.
-  const loaded = progress !== null
-  useEffect(() => {
-    if (loaded && parseRestored(window.location.hash) !== null) history.replaceState(null, '', '#/explore')
-  }, [loaded])
-
-  // The zinc gleam sweeps once across the place just restored; under reduced motion there is no sweep.
-  const [gleamId, setGleamId] = useState<TownStructureId | null>(null)
-  const onGleamDone = useCallback(() => setGleamId(null), [])
-  const targetName = target?.name
-  const targetId = target?.structure.id
-  const onDone = useCallback(() => {
-    if (targetName === undefined) return
-    setPlayed(true)
-    say(strings.town.restored(targetName))
-    sound.play('chime')
-    if (!reducedMotion && targetId !== undefined) setGleamId(targetId)
-  }, [targetName, targetId, say, reducedMotion])
-  const restoring = useRestore({ target, reducedMotion, onDone })
-
-  // Glide to the place being restored: when it first appears, or when the scene comes back mid-restore.
-  const glideTarget = target && full ? centreOf(target) : null
-  const glideX = glideTarget?.x
-  const glideY = glideTarget?.y
-  useEffect(() => {
-    if (glideX !== undefined && glideY !== undefined) glideTo({ x: glideX, y: glideY })
-  }, [glideX, glideY, glideTo])
-
-  const onComingSoon = useCallback(
-    (v: StructureView) => {
-      sound.play('comingSoon')
-      say(strings.town.comingSoonSaid(v.name))
-    },
-    [say],
-  )
-  const onFocusPlace = useCallback((p: { x: number; y: number }) => glideTo(p), [glideTo])
-
-  // A switch between the scene and the cards unmounts whatever had focus; keep focus on the page.
-  const lastKind = useRef(kind)
-  useEffect(() => {
-    if (lastKind.current === kind) return
-    lastKind.current = kind
-    if (document.activeElement === null || document.activeElement === document.body) h1Ref.current?.focus()
-  }, [kind])
-
-  // A click that ends a drag must not open a place. Keyboard clicks (detail 0) always go through.
-  const onClickCapture = (e: MouseEvent) => {
-    if (draggedRef.current && e.detail !== 0) {
-      e.preventDefault()
-      e.stopPropagation()
+  const choose = (view: TownRender) => {
+    writeTownPreference(view)
+    setPreference(view)
+    if (view === '3d') {
+      // Choosing 3D again is the learner's call: forget an earlier slow mark and any failure.
+      writeMarkedSlow(false)
+      setMarkedSlow(false)
+      setFailed3d(false)
     }
   }
+  const onFail = useCallback(() => {
+    setFailed3d(true)
+    say(strings.diorama.fallbackNotice)
+  }, [say])
+  const onPerf = useCallback(
+    (p: DioramaPerf) => {
+      setPerf(p)
+      if (afterMeasure(p.medianMs, preference === '3d') === 'fall-back') {
+        writeMarkedSlow(true)
+        setMarkedSlow(true)
+        say(s.slow3d)
+      }
+    },
+    [preference, say],
+  )
 
-  const ambient = useMemo(() => <Ambient counts={town.ambient} reducedMotion={reducedMotion} />, [reducedMotion])
+  // Selection: remembered in this tab, else the current objective.
+  const [selectedId, setSelectedId] = useState<InvestigationLocationId | null>(readSelected)
+  const selected = model ? (model.locations.find((l) => l.locationId === selectedId) ?? model.locations.find((l) => l.locationId === initialSelection(model))!) : null
+  const [focus, setFocus] = useState<{ id: InvestigationLocationId; key: number } | null>(null)
+  const select = useCallback(
+    (id: InvestigationLocationId, glide: boolean) => {
+      setSelectedId(id)
+      writeSelected(id)
+      sound.play('click')
+      if (glide) setFocus((f) => ({ id, key: (f?.key ?? 0) + 1 }))
+      const loc = model?.locations.find((l) => l.locationId === id)
+      if (loc) say(s.selected(loc.place))
+    },
+    [model, say],
+  )
+  const onPinSelect = useCallback((id: InvestigationLocationId) => select(id, false), [select])
 
-  const shipyardView = views.find((v) => v.structure.id === SHIPYARD_STRUCTURE_ID)
-  const mentorAction =
-    shipyardView?.challengeHref && !shipyardView.challengeCompleted
-      ? { href: shipyardView.challengeHref, label: strings.town.mentorChallengeAction }
-      : undefined
-  const mentor = showOrientation ? (
-    <TownMentor which={mentorMoment(views)} size={full ? 80 : 56} orientation onDismiss={dismissFirstVisit} />
-  ) : progress === null ? null : (
-    <TownMentor which={mentorMoment(views)} size={full ? 80 : 56} action={mentorAction} />
+  const showDiorama = render === '3d' && model !== null
+  const portraitPhone = kind === 'phone-portrait'
+  const modeSwitch = (
+    <div className="town-mode-toggle th-mode" role="group" aria-label={strings.diorama.modeLabel}>
+      <button type="button" className="town-mode-btn" aria-pressed={render === '3d'} onClick={() => choose('3d')}>
+        <CubeIcon aria-hidden="true" size={16} /> {strings.diorama.use3d}
+      </button>
+      <button type="button" className="town-mode-btn" aria-pressed={render === '2d'} onClick={() => choose('2d')}>
+        <MapTrifoldIcon aria-hidden="true" size={16} /> {strings.diorama.use2d}
+      </button>
+    </div>
   )
 
   return (
-    <main ref={mainRef} className={full ? 'town-screen town-full' : 'town-screen town-phone'} data-town-view={showDiorama ? 'diorama' : 'map'} data-town-diorama-geometries={dioramaStats?.geometries} data-town-diorama-materials={dioramaStats?.materials} data-town-diorama-meshes={dioramaStats?.meshes} style={full && height !== undefined ? { height } : undefined}>
-      <h1 ref={h1Ref} tabIndex={-1} className="sr-only">
-        {strings.town.title}
-      </h1>
-      {full ? (
-        <>
-          <div
-            className="town-frame"
-            data-near={near ?? undefined}
-            onPointerMove={(e) => {
-              if (e.pointerType !== 'mouse') return
-              const edge = nearEdge(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect())
-              if (edge !== near) setNear(edge)
-            }}
-            onPointerLeave={() => setNear(null)}
-          >
-            {showDiorama ? (
-              <Suspense fallback={<div className="town-diorama-loading" role="status">{strings.diorama.loading}</div>}>
-                <DioramaScene
-                  views={views}
-                  glintId={gleamId}
-                  focusId={targetId ?? null}
-                  onFail={onDioramaFail}
-                  onComingSoon={onComingSoon}
-                  onStats={setDioramaStats}
-                />
-              </Suspense>
-            ) : (
-              <div
-                ref={viewportRef}
-                className="town-viewport"
-                role="region"
-                aria-label={strings.town.pan.region}
-                tabIndex={0}
-                {...bind}
-                onClickCapture={onClickCapture}
-                onDragStart={(e) => e.preventDefault()}
-                onScroll={(e) => {
-                  // Belt and braces for browsers without overflow: clip.
-                  e.currentTarget.scrollTop = 0
-                  e.currentTarget.scrollLeft = 0
-                }}
-              >
-                {progress !== null && (
-                  <TownScene
-                    views={views}
-                    offset={offset}
-                    restoring={restoring}
-                    onComingSoon={onComingSoon}
-                    onFocusPlace={onFocusPlace}
-                    ambient={ambient}
-                    gleamId={gleamId}
-                    onGleamDone={onGleamDone}
-                  />
-                )}
-              </div>
-            )}
-            <div className="town-mode-toggle" role="group" aria-label={strings.diorama.modeLabel}>
-              <button
-                type="button"
-                className="town-mode-btn"
-                aria-pressed={viewDecision.model3dPressed}
-                disabled={viewDecision.model3dDisabled || undefined}
-                title={dioramaFailed ? strings.diorama.fallbackNotice : undefined}
-                onClick={() => setMode('3d')}
-              >
-                <CubeIcon aria-hidden="true" size={16} /> {strings.diorama.use3d}
-              </button>
-              <button
-                type="button"
-                className="town-mode-btn"
-                aria-pressed={viewDecision.flatMapPressed}
-                onClick={() => setMode('2d')}
-              >
-                <MapTrifoldIcon aria-hidden="true" size={16} /> {strings.diorama.use2d}
-              </button>
-            </div>
-            {mentor}
-            {!showDiorama && EDGES.map(({ edge, dx, dy, Icon }) => (
-              <button
-                key={edge}
-                type="button"
-                className={`town-edge town-edge-${edge}`}
-                aria-label={strings.town.pan[edge]}
-                // At the world's edge the arrow stays focusable (focus is never dropped) but does nothing.
-                aria-disabled={room[edge] ? undefined : 'true'}
-                onClick={() => {
-                  if (room[edge]) panBy(dx, dy)
-                }}
-              >
-                <Icon aria-hidden="true" size={24} weight="bold" />
-              </button>
-            ))}
+    <main
+      ref={mainRef}
+      className="th"
+      data-layout={layout}
+      data-town-view={showDiorama ? 'diorama' : 'map'}
+      data-town-lite={showDiorama && decision.lite ? '' : undefined}
+      data-town-diorama-geometries={stats?.geometries}
+      data-town-diorama-materials={stats?.materials}
+      data-town-diorama-meshes={stats?.meshes}
+      data-town-frame-ms={perf?.medianMs ?? undefined}
+      data-town-ready-ms={perf?.readyMs}
+      style={height !== undefined ? { height } : undefined}
+    >
+      <div className="th-stage">
+        {model === null ? (
+          <div className="th-stage-wait" role={hub.status === 'failed' ? 'alert' : 'status'}>
+            {hub.status === 'failed' ? s.failed : s.loading}
           </div>
-          <Places views={views} onComingSoon={onComingSoon} />
-          <TownLabLog
-            views={views}
-            labsCompleted={extras.completedLabs}
-            className="town-lablog"
-            headingId="town-lablog"
-          />
-        </>
-      ) : (
-        <>
-          {mentor}
-          <PhoneTown views={views} kind={kind} labsCompleted={extras.completedLabs} onComingSoon={onComingSoon} />
-        </>
-      )}
-      <p role="status" className="town-status">
+        ) : showDiorama ? (
+          <Suspense fallback={<div className="town-diorama-loading" role="status">{strings.diorama.loading}</div>}>
+            <DioramaScene
+              locations={model.locations}
+              selectedId={selected?.locationId ?? null}
+              onSelect={onPinSelect}
+              focus={focus}
+              lite={decision.lite}
+              onFail={onFail}
+              onStats={setStats}
+              onPerf={onPerf}
+            />
+          </Suspense>
+        ) : (
+          <IllustratedMap locations={model.locations} selectedId={selected?.locationId ?? null} onSelect={onPinSelect} label={s.mapLabel} />
+        )}
+        {decision.offer3d && kind === 'full' && modeSwitch}
+        {showDiorama && decision.lite && <p className="th-lite-note">{s.lite3d}</p>}
+        {!showDiorama && model !== null && <p className="th-map-hint" aria-hidden="true">{s.mapHint}</p>}
+      </div>
+
+      <div className="th-panel">
+        <header className="th-head">
+          <h1 tabIndex={-1}>{strings.town.title}</h1>
+          {model && <Progress done={model.official.completed} total={model.official.total} />}
+        </header>
+
+        {decision.offer3d && kind !== 'full' && modeSwitch}
+
+        {selected && <SelectedPlace location={selected} />}
+
+        {portraitPhone && signals.webgl && <p className="th-turn">{s.turnFor3d}</p>}
+
+        {model && (
+          <section className="th-list" aria-labelledby="th-list-title">
+            <h2 id="th-list-title">{s.listTitle}</h2>
+            <ol>
+              {model.locations.map((loc) => (
+                <li key={loc.locationId}>
+                  <button
+                    type="button"
+                    className="th-row"
+                    data-status={loc.status}
+                    aria-pressed={loc.locationId === selected?.locationId}
+                    onClick={() => select(loc.locationId, true)}
+                  >
+                    <span className="th-row-num" aria-hidden="true">
+                      {loc.number}
+                    </span>
+                    <span className="th-row-text">
+                      <span className="th-row-place">
+                        <span className="sr-only">{loc.number}. </span>
+                        {loc.contextTitle ?? loc.place}
+                      </span>
+                      <span className="th-row-title">{loc.title}</span>
+                    </span>
+                    <span className="th-row-status">
+                      {loc.statusLabel}
+                      {loc.isObjective && <span className="th-row-next">{s.objective}</span>}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <a className="th-all" href={routeHref('tasks')}>
+              {s.allTasks}
+            </a>
+          </section>
+        )}
+        {hub.status === 'failed' && (
+          <a className="th-all" href={routeHref('tasks')}>
+            {s.allTasks}
+          </a>
+        )}
+      </div>
+
+      <p role="status" className="th-status">
         {message}
       </p>
     </main>
   )
 }
 
-/** Every place as a plain link or button, for screen-reader users; it shows itself while it has keyboard focus. */
-function Places({ views, onComingSoon }: { views: StructureView[]; onComingSoon: (v: StructureView) => void }) {
+/** Genuine progress: one segment per official investigation, filled only by canonical completion. */
+function Progress({ done, total }: { done: number; total: number }) {
   return (
-    <div className="town-places">
-      <h2 id="town-places">{strings.town.places}</h2>
-      <ul aria-labelledby="town-places">
-        {views.map((v) =>
-          v.status === 'coming-soon' || v.href === null ? (
-            <li key={v.structure.id}>
-              <button type="button" className="town-place-button" aria-disabled="true" onClick={() => onComingSoon(v)}>
-                {v.label}
-              </button>
-            </li>
-          ) : (
-            <li key={v.structure.id}>
-              <a href={v.href} onClick={() => sound.play('click')}>
-                {v.label}
-              </a>
-            </li>
-          ),
-        )}
-      </ul>
+    <div className="th-progress">
+      <p>{t.officialProgress(done, total)}</p>
+      <div className="th-progress-bar" aria-hidden="true">
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} data-filled={i < done || undefined} />
+        ))}
+      </div>
     </div>
+  )
+}
+
+/** The selected place: where it is, what it asks, how far the learner got, and its one action. */
+function SelectedPlace({ location }: { location: HubLocation }) {
+  const { place, title, contextTitle, question, status, statusLabel, next, actionLabel, href, isObjective, applications } = location
+  return (
+    <section className="th-selected" aria-labelledby="th-selected-title" data-status={status} data-location={location.locationId}>
+      <h2 className="sr-only">{s.selectedTitle}</h2>
+      <p className="th-selected-place">
+        {place}
+        {isObjective && <span className="th-selected-next">{s.objective}</span>}
+      </p>
+      <h3 id="th-selected-title" className="th-selected-title">
+        {contextTitle ?? title}
+      </h3>
+      {contextTitle && <p className="th-selected-official">{title}</p>}
+      <p className="th-selected-question">{question}</p>
+      <p className="th-selected-status" data-status={status}>
+        <span>{status === 'done' ? s.statusDone : statusLabel}</span>
+        {next && <span className="th-selected-step">{next}</span>}
+      </p>
+      <a className="mission-btn mission-btn--primary th-go" href={href} onClick={() => sound.play('click')}>
+        {actionLabel}
+      </a>
+      {applications.map((app) => (
+        <div key={app.title} className="th-app">
+          <p className="th-app-kicker">{s.optionalTitle}</p>
+          <p className="th-app-title">{app.title}</p>
+          <p className="th-app-status">{app.statusLabel}</p>
+          <p className="th-app-brief">{app.brief}</p>
+          <p className="th-app-note">{app.note}</p>
+          {app.href ? (
+            <a className="mission-btn mission-btn--quiet th-app-go" href={app.href}>
+              {app.actionLabel}
+            </a>
+          ) : null}
+        </div>
+      ))}
+    </section>
   )
 }

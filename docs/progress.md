@@ -2282,3 +2282,82 @@ Open questions for review:
   side); the landing shows the 3D coast on phones.
 
 Next: owner visual review of A04, then A05 (town hub on the six location anchors).
+
+## V3.1 A05 — town hub on the six official locations (22 Dec 2026)
+
+Done:
+- Explore is now the town hub. It has one map (3D model or illustrated
+  map), one selected place with its one action, and the same six places as
+  a list. Places, in order: Harbour waterfront (The Rusting Pier, Exp1),
+  Materials workshop (Exp2), Shipyard (Exp3), Market (Exp4), Restoration
+  studio (Exp5) and Plating facility (Exp6).
+- Every status, "Next" marker and link comes from the C16 projection
+  (`src/town/hub.ts`). Links are `investigationHref(id, scope, 'town')`, so
+  the town opens the same saved attempt as Tasks and the catalogue.
+- Progress shows genuine 0–6. The optional shipyard decision sits with Exp3,
+  is labelled optional and never changes the count.
+- Removed: the welcome or orientation card, the Ama town line, star signs,
+  coming-soon places, legacy mission links, the restore animation and the
+  panning tile town. `?restored=` is dropped quietly. Legacy mission routes
+  still work directly.
+- Illustrated map (`src/ui/townmap`): an SVG drawn from the shared geography
+  (`src/ui/world/geo.ts`, extracted from terrain, places and world with
+  identical 3D output). Its pins sit at `LOCATION_ANCHORS`, the same spots
+  as the 3D pins (unit test). It always fits all six places, with room for
+  the pins (unit test at six sizes). Small maps show numbered pins, and the
+  name only on the selected pin.
+- Adaptive rendering (`src/town/renderMode.ts`, `src/app/town/deviceSignals.ts`):
+  - 3D is the default only on a capable desktop or laptop: fine pointer, a
+    hardware GPU, at least 4 GB and 4 cores, no data saver, not marked slow.
+  - The light 3D mode is used on touch, modest or landscape-phone devices.
+  - Portrait phones always get the illustrated map and are told to turn
+    sideways for 3D.
+  - The scene measures its own frame times. A median over 45 ms, when 3D was
+    the device default, falls back to the map, announces it and marks the
+    device slow.
+  - The learner's own choice (localStorage `rust-coast:town-view`) wins
+    wherever 3D is offered.
+  - The selected place survives mode switches and rotation; the lab state is
+    untouched.
+- Layouts: side by side (map | panel) at ≥ 900 px or in landscape; stacked
+  (map, selected place, list) on portrait phones. On landscape phones the
+  view switch sits in the panel.
+
+Measurements (Chromium, preview build, medians of 3):
+
+| | Apple M1 GPU | SwiftShader (software WebGL) |
+|---|---|---|
+| Desktop 3D frame median / scene ready | 16.7 ms / 159 ms | 66.7 ms / 141 ms (light) |
+| Landscape phone 3D (light) frame median | 16.7 ms | 33.4 ms |
+| Desktop 3D, 4× CPU throttle | 16.7 ms | 116.6 ms |
+| Pin click → panel updated, 3D | 53 ms | 1000 ms |
+| Map: navigation → pins shown / pin click → panel | 77 ms / 28 ms | 70 ms / 35 ms |
+| Portrait map, 4× CPU: pins shown / select / longest task | 170 / 71 / 94 ms | same |
+
+Software WebGL reports WebGL but runs the 3D town at about 15 fps with
+1 s input lag. That is why WebGL alone never makes 3D the default. Verified:
+capable GPU desktop opens in 3D; slowed frames (about 63 ms) fall back to
+the map and stay marked after reload; choosing 3D again clears the mark and
+is kept; a touch tablet is offered 3D but opens on the map.
+
+Evidence:
+- `tsc -b` clean; Vitest 1052/1052 (new hub, renderMode and fitView tests;
+  world anchor test). Removed obsolete town tests with their modules
+  (pan, viewMode, firstVisit, usePan).
+- Playwright 189/189 locally (pwa-chromium, single-chromium, pwa-update).
+  `town.spec.ts` was rewritten for the hub: six pins and list, canonical
+  links, objective, no stars or coming soon, keyboard, preference memory,
+  storage blocked, portrait, landscape, rotation, axe at four sizes, reduced
+  motion. Also updated: diorama, WebGL fallback, offline (hub works
+  offline), accessibility (44 px targets at 360 px), canonical routes,
+  shipyard and town challenge. Every test starts on the map unless it is
+  tagged `[render-default]`.
+- Budgets: dist 3947.4 KB / 5120; single file 1972.0 KB / 5120; first-screen
+  JS 233.1 KB gzip / 500.
+
+Open questions for review:
+- The landing page still uses its own 3D miniature and fallback. Should the
+  illustrated map also become the landing fallback?
+- The illustrated map's hills are plain bands. Is more detail wanted?
+
+Next: owner visual review of A05, then A06.
