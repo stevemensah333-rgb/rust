@@ -21,7 +21,15 @@ function checkForUpdate() {
     })
 }
 
-/** Shows "A new version is ready" when a new service worker is waiting. */
+/**
+ * Whether an older version of the app is running this page: only then can a newer one be waiting for it.
+ * On a first visit nothing controls the page. Firefox can still report the service worker that is being
+ * installed for that first visit as "waiting" (when the page reopens mid-install), and workbox passes that
+ * on as an update; without this check the first visit would be told a new version is ready.
+ */
+const runByOlderVersion = () => 'serviceWorker' in navigator && navigator.serviceWorker.controller !== null
+
+/** Shows "A new version is ready" when a new service worker is waiting to replace the one running this page. */
 export function UpdatePrompt() {
   const {
     needRefresh: [needRefresh],
@@ -38,7 +46,7 @@ export function UpdatePrompt() {
     }
   }, [])
 
-  if (!needRefresh) return null
+  if (!needRefresh || !runByOlderVersion()) return null
   return (
     <div role="status" className="update-prompt">
       <span className="update-prompt__text">{strings.update.ready}</span>
