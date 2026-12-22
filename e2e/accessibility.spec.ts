@@ -92,7 +92,6 @@ test('restore confirmation traps Tab, Escape cancels, focus returns to the file 
   })
 
   const replace = page.getByRole('button', { name: 'Replace my data' })
-  const cancel = page.getByRole('button', { name: 'Cancel' })
   await expect(replace).toBeVisible()
 
   // Opening the panel moves focus to its title question; Tab then cycles
