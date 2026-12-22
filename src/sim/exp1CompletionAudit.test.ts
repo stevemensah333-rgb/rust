@@ -60,7 +60,7 @@ function trialsWithReadings(s: ExperimentSessionState): Set<string> {
   return trials
 }
 
-describe('C01 audit — Exp1 premature completion (rule defect, not legacy state)', () => {
+describe('KNOWN-BUG REPRODUCTION (C01, fix in C04): Exp1 premature completion — rule defect, not legacy state', () => {
   it('sanity: the fixture really reaches the explain stage and answers every item', () => {
     const s = singleTrialThenExplain('water', 15)
     expect(s.explainDone).toBe(true)
