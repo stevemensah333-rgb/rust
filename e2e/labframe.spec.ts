@@ -202,7 +202,7 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
-  await expect(page.getByText('Now: Initial look')).toBeVisible()
+  await expect(page.locator('.labframe-look-now', { hasText: 'Now: Initial look' })).toBeVisible()
   await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
   await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
   // At the 15–20-minute look the guide's extensive reaction shows, while the

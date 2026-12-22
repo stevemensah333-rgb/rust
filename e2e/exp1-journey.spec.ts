@@ -44,12 +44,12 @@ async function runLiquid(page: Page, medium: string, predictLabel: string) {
 
 /** Initial and 5-minute notes (no reference shown), then the 15–20-minute look. */
 async function earlyLooks(page: Page, medium: string, fiveMinute: 'seen' | 'could-not-tell') {
-  await expect(page.getByText('Now: Initial look')).toBeVisible()
+  await expect(page.locator('.labframe-look-now', { hasText: 'Now: Initial look' })).toBeVisible()
   await expect(page.getByText(/gives no example result for this look/)).toBeVisible()
   await page.getByRole('textbox', { name: /What you noticed at the start/ }).fill('TEST: grey wool sitting in the liquid')
   await page.getByRole('button', { name: 'Record observation' }).click()
   await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
-  await expect(page.getByText('Now: 5-minute look')).toBeVisible()
+  await expect(page.locator('.labframe-look-now', { hasText: 'Now: 5-minute look' })).toBeVisible()
   await expect(page.getByText(/gives no example result for this look/)).toBeVisible()
   await expect(page.locator(`[data-medium="${medium}"][data-recorded="no-reference"]`)).toBeVisible()
   // No guide reading is invented for the early looks.
@@ -61,7 +61,7 @@ async function earlyLooks(page: Page, medium: string, fiveMinute: 'seen' | 'coul
   }
   await page.getByRole('button', { name: 'Record observation' }).click()
   await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
-  await expect(page.getByText('Now: 15–20-minute look')).toBeVisible()
+  await expect(page.locator('.labframe-look-now', { hasText: 'Now: 15–20-minute look' })).toBeVisible()
 }
 
 async function nextCondition(page: Page) {
