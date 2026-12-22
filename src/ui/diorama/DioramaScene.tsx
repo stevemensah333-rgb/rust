@@ -110,6 +110,10 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
       const state = { target: new THREE.Vector3(HOME.x, 0, HOME.z), half: HOME.half as number }
       const goal = { target: state.target.clone(), half: state.half }
       let glideUntil = 0
+      // Set by resize/pan/zoom/api calls; consumed by the reduced-motion
+      // on-demand path in frame() below. Declared here because resize()
+      // runs immediately at mount.
+      let dirty = true
 
       const clamp = () => {
         for (const t of [state.target, goal.target]) {
@@ -129,6 +133,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         camera.top = state.half
         camera.bottom = -state.half
         camera.updateProjectionMatrix()
+        dirty = true
       }
       const ro = new ResizeObserver(resize)
       ro.observe(host)
@@ -163,8 +168,11 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
       let raf = 0
       let running = false
       const reducedNow = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-      function frame() {
-        raf = requestAnimationFrame(frame)
+      // Reduced motion renders on demand only (like the landing miniature's
+      // still frame): the loop stays alive but skips drawing while nothing
+      // changed, and the ambient bobbing rests. Measured idle cost of the
+      // continuous loop was a full core.
+      function renderFrame() {
         clamp()
         if (performance.now() < glideUntil) {
           const k = reducedNow ? 1 : 0.09
@@ -189,7 +197,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         camera.updateProjectionMatrix()
         placeCamera()
         const t = clock.getElapsedTime()
-        if (build) {
+        if (build && !reducedNow) {
           for (const f of build.floaters) {
             if (f.mode === 'bob') {
               f.obj.position.y = f.baseY + Math.sin(t * 1.1 + f.phase) * 0.35
@@ -200,9 +208,18 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         placeHotspots()
         renderer.render(scene, camera)
       }
+      function frame() {
+        raf = requestAnimationFrame(frame)
+        if (reducedNow) {
+          if (!dirty) return
+          dirty = false
+        }
+        renderFrame()
+      }
       const start = () => {
         if (running) return
         running = true
+        dirty = true
         clock.getDelta()
         cancelAnimationFrame(raf)
         raf = requestAnimationFrame(frame)
@@ -242,6 +259,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
           const d = Math.hypot(a.x - b.x, a.y - b.y)
           if (pinchDist > 0 && d > 0) goal.half = (goal.half * pinchDist) / d
           pinchDist = d
+          dirty = true
           return
         }
         // Screen→ground for the iso bearing: right = +x/+z diagonally, up = −x/−z.
@@ -249,6 +267,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         const scale = (state.half * 2) / w
         goal.target.x -= (dx - dy) * 0.7071 * scale
         goal.target.z -= (dx + dy) * 0.7071 * scale
+        dirty = true
       }
       const onPointerUp = (e: PointerEvent) => {
         pointers.delete(e.pointerId)
@@ -258,6 +277,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         e.preventDefault()
         goal.half *= Math.exp(e.deltaY * 0.0012)
         glideUntil = 0
+        dirty = true
       }
       canvas.addEventListener('pointerdown', onPointerDown)
       canvas.addEventListener('pointermove', onPointerMove)
@@ -295,9 +315,11 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
           goal.target.set(HOME.x, 0, HOME.z)
           goal.half = HOME.half
           glideUntil = performance.now() + 4000
+          dirty = true
         },
         zoom: (step) => {
           goal.half *= step
+          dirty = true
         },
         focus: (id) => {
           const anchor = build?.anchors.get(id as never)
@@ -305,6 +327,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
           goal.target.set(anchor.x, 0, anchor.z)
           goal.half = Math.max(MIN_HALF, Math.min(goal.half, 92))
           glideUntil = performance.now() + 4000
+          dirty = true
         },
         pulse,
       }

@@ -1518,3 +1518,20 @@ copy. Firefox/Safari `file://` were not testable in this environment;
 promise automatic persistence from the file, and exact teacher transfer
 steps (app file vs `.rustcoast` data files kept distinct). Gates:
 typecheck clean, unit + e2e batches recorded in the PR.
+
+**Performance profile of the production build (this change).** Measured
+against `npm run build` via localhost preview (Chromium 158 headless on a
+2-core Xeon sandbox, SwiftShader software WebGL — see docs/performance.md
+for the full table, methodology and caveats). Budgets all pass:
+first-screen JS 264 KB gz / 500 KB, dist 3,992 KB and standalone
+1,995 KB / 5 MB, precache 28 entries. Cold headline ≈ 0.26–0.31 s
+localhost, SW active ≈ 0.65–0.96 s after load (7.2 s through a 125 KB/s
+proxy); simulated-phone headline 2,241 ms (simulation, not hardware).
+Town 3D runs at 7.5 fps in SwiftShader vs 60 for 2D/bench scenes —
+relative evidence only; real-GPU rates unresolved. One measured fix:
+the town diorama burned 100.3% of a core idle under reduced motion; it
+now renders on demand there (0.8% after, pan still responsive), matching
+the landing miniature. Bench3D already renders on demand; Materials3D
+mid-scene cost was not measurable headless and was left alone. DPR caps
+verified by probe (DSF 3 → ratio 2.0); no heap growth across repeated
+scene transitions. Unit 924/82; diorama/town/webgl e2e 65 passed.
