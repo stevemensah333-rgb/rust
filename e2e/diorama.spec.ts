@@ -49,10 +49,13 @@ test('the 3D model toggle swaps the flat map for the diorama, or falls back hone
     .toBeGreaterThan(0)
   const geometries = Number(await page.locator('main').getAttribute('data-town-diorama-geometries'))
   const materials = Number(await page.locator('main').getAttribute('data-town-diorama-materials'))
+  const meshes = Number(await page.locator('main').getAttribute('data-town-diorama-meshes'))
+  // A04 coast world: buildings merged per finish, vegetation instanced (src/ui/world/world.test.ts).
   expect(geometries).toBeGreaterThan(0)
-  expect(geometries).toBeLessThanOrEqual(8)
+  expect(geometries).toBeLessThanOrEqual(32)
   expect(materials).toBeGreaterThan(0)
-  expect(materials).toBeLessThanOrEqual(48)
+  expect(materials).toBeLessThanOrEqual(12)
+  expect(meshes).toBeLessThanOrEqual(40)
 })
 
 test('keyboard users can leave the diorama for a mission without the canvas', async ({ page }) => {

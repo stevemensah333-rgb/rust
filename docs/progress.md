@@ -2189,3 +2189,96 @@ Known, deliberately left for A04/A05:
   territory.
 
 Next: owner visual review of A03, then A04.
+
+## 2026-12-22 — A03 CI fix: landing 3D waits for storage
+
+A03's CI run (51170958223) failed one test on Chromium and Edge: the landing
+axe check waits for Load saved progress, which stayed disabled past 5 s.
+Long-task tracing found one 3.1 s main-thread task (the 3D miniature's build
+and shader compile on software WebGL) blocking the IndexedDB check. The
+scene now mounts after storage reports and the browser is idle
+(`CoastDiorama` `ready` prop); the 2D illustration shows until then. Button
+ready in 183 ms (was 4454 ms). Commit 4f8638f; CI 51181914592 passed all
+three browsers (641 passed, 14 skipped).
+
+## 2026-12-22 — V3.1 A04: Ghana-inspired coast world (town 3D + landing)
+
+Graphics only. Simulation, persistence, C04 completion and the C16 task
+contract are unchanged. No new dependency, texture, physics or post-processing.
+
+What changed:
+- **One shared world** in `src/ui/world/` (pure builder, no DOM):
+  - `terrain.ts`: one height function for a fictional coast — harbour bay,
+    lagoon crossed by the coast road, rocky headland, hills behind the town;
+    flat pads for each place; seabed colours make the shallows turquoise.
+  - `kit.ts`: primitives transformed on the CPU and merged per finish
+    (matte, metal, glass, glow), vertex-coloured.
+  - `places.ts`: the six official locations, each with its own architecture:
+    - Harbour waterfront (Exp1, The Rusting Pier): timber pier on rusting
+      steel piles, harbour office with lookout, pier-head crane and bollards.
+    - Materials workshop (Exp2): saw-tooth north-light roof, roller doors,
+      metal stock racks.
+    - Shipyard (Exp3): steel hull on a slipway under a gantry crane, zinc
+      anode, fitting shed.
+    - Market (Exp4): open hall on steel columns, umbrellas, aluminium
+      cookware stalls.
+    - Restoration studio (Exp5): arcaded two-storey house with cupola.
+    - Plating facility (Exp6): clad hall, process tanks, stack, transformer yard.
+    - Scenery only: lagoon truss bridge, pipeline and loading jetty,
+      lighthouse, shophouses with water tanks, compounds, water tower,
+      painted canoes, breakwater.
+  - `world.ts`: roads (ribbons that ramp onto the bridge), surf, instanced
+    palms/trees/shrubs with per-plant tint, bobbing boats, anchors, stats.
+  - `stage.ts`: staged sun/sky/rim lighting, sky gradient and haze, the fixed
+    three-quarter perspective camera (30° lens), software-renderer detection.
+- **Rust is on steel only** and follows each legacy structure's saved level;
+  none on a restored structure. Rust colours are used nowhere else.
+- **Town 3D view** (`DioramaScene`): same hotspots, pan, wheel/pinch zoom,
+  zoom/reset buttons, context-loss fallback and reduced-motion on-demand
+  rendering; perspective camera; narrow screens fit the town's width.
+  The flat map stays the default.
+- **Landing** (`CoastScene3D`): a round, museum-model cut of the same world
+  (soil and water cross-section on its sides) replaces the separate toy island.
+- On a software WebGL renderer both scenes drop shadows and use the light world.
+- `dioramaBuild.ts` and its test are removed; `world.test.ts` replaces them.
+
+Anchors for A05: the world exposes `locations` (all six official location
+IDs) and `structures` (the five legacy town structures). A04 still pins the
+legacy hotspots; A05 switches the town to the six location anchors. The pier
+anchor and the harbour anchor are the same place (Exp1); the bridge and
+pipeline are scenery. No new missions.
+
+Measurements (before = A03 build, after = A04 build, 1366×768):
+
+| | before | after |
+|---|---|---|
+| Town draw calls / frame | 261 | 34 |
+| Landing draw calls / frame | 438 | 29 |
+| Town triangles / frame (incl. shadow pass) | 16k | 192k |
+| Landing triangles / frame | 20k | 96k |
+| Frame median, Apple M1 GPU (town and landing) | 16.7 ms | 16.7 ms |
+| Town ready after navigation, GPU | 0.6–0.7 s | 1.0 s |
+| Software WebGL (SwiftShader) town / landing, back-to-back | 133 / 233 ms | 200 / 100 ms (light mode) |
+
+SwiftShader timings varied a lot on this machine (the same A03 build
+measured 33 ms and 133 ms in different runs); treat them as rough.
+World build: about 50 ms; 20 meshes, 20 geometries, 9 materials, 592
+plant instances. Chunks: DioramaScene 7.5 KB (was 20.0), CoastScene3D
+2.3 KB (was 12.4), new shared `world` 42.7 KB raw / 15.5 KB gzip,
+three.core 192 KB (was 202).
+
+Evidence:
+- `tsc -b` clean; Vitest 1048/1048 (new `world.test.ts`: anchors, dry-land
+  sites, draw-call budget, rust by level, landing disc, dispose, build time).
+- Playwright 219/219 locally (pwa-chromium, single-chromium, pwa-update),
+  including offline, file:// and WebGL fallback; diorama budget now
+  geometries ≤ 32, materials ≤ 12, meshes ≤ 40.
+- Budgets: dist 4022.6 KB / 5120; single file 2009.8 KB / 5120; first-screen
+  JS 258.4 KB gzip / 500.
+
+Open questions for review:
+- Should the town open in 3D by default? It still opens on the flat map.
+- Phones in portrait keep the existing town list (3D needs a 500 px short
+  side); the landing shows the 3D coast on phones.
+
+Next: owner visual review of A04, then A05 (town hub on the six location anchors).

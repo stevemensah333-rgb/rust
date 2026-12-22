@@ -1,6 +1,6 @@
-// The town diorama's renderer: a lazy Three.js/WebGL2 scene with a fixed isometric
-// orthographic camera. Pan by drag, zoom by wheel/pinch/buttons, reset to the home
-// view. Semantics never live in the canvas: structure navigation is DOM hotspots
+// The town diorama's renderer: a lazy Three.js/WebGL2 scene of the shared coast
+// world (src/ui/world, A04) under a fixed three-quarter perspective camera. Pan by
+// drag, zoom by wheel/pinch/buttons, reset to the home view. Semantics never live in the canvas: structure navigation is DOM hotspots
 // projected from the 3D anchors each frame (keyboard-first, always in tab order),
 // and the canvas itself is aria-hidden decoration. If WebGL fails, onFail renders
 // the retained 2D town instead.
@@ -10,13 +10,14 @@ import { strings } from '../../content/strings'
 import type { StructureView } from '../../town/townState'
 import { sound } from '../../audio/sound'
 import { useReducedMotion } from '../sky/SkyLayer'
-import { buildDiorama, WORLD, type DioramaBuild } from './dioramaBuild'
+import type { CoastWorld } from '../world/world'
 
 export interface DioramaStats {
   geometries: number
   materials: number
   meshes: number
   rustPatches: number
+  triangles: number
 }
 
 export interface DioramaSceneProps {
@@ -37,11 +38,11 @@ interface DioramaApi {
   pulse: (id: string) => void
 }
 
-/** Isometric bearing shared with the landing miniature and the 2D town. */
-const CAM_DIR = { x: 1, y: 0.82, z: 1 } as const
-const HOME = { x: 104, z: 78, half: 150 } as const
-const MIN_HALF = 34
-const MAX_HALF = 200
+/** The home view: the whole town, framed from the sea. `half` is half the view height at the target. */
+const HOME = { x: 146, z: 110, half: 98 } as const
+const MIN_HALF = 26
+const MAX_HALF = 170
+const PAN = { minX: -40, maxX: 330, minZ: 10, maxZ: 230 } as const
 
 export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, onStats }: DioramaSceneProps) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -61,7 +62,10 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
     let cancelled = false
     let cleanup: (() => void) | undefined
 
-    void import('three').then((THREE) => {
+    // Keep `import('three').then((THREE) => …)` as its own call: the bundler can
+    // only drop unused parts of Three.js when it sees the namespace used this way.
+    const loadWorld = Promise.all([import('../world/world'), import('../world/stage')])
+    void import('three').then((THREE) => loadWorld.then(([worldMod, stageMod]) => {
       if (cancelled) return
       const host = hostRef.current
       const canvas = canvasRef.current
@@ -75,11 +79,9 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         return
       }
       const finePointer = window.matchMedia?.('(pointer: fine)').matches ?? true
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, finePointer ? 2 : 1.5))
-      renderer.shadowMap.enabled = true
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap
-      renderer.toneMapping = THREE.ACESFilmicToneMapping
-      renderer.toneMappingExposure = 1.12
+      const software = stageMod.isSoftwareRenderer(renderer)
+      renderer.setPixelRatio(software ? 1 : Math.min(window.devicePixelRatio || 1, finePointer ? 2 : 1.5))
+      stageMod.tuneRenderer(renderer, !software)
 
       // Context loss: let the browser try to restore, but tell the town at
       // once so the flat map takes over (announced, controls untouched).
@@ -91,22 +93,17 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
       }
       canvas.addEventListener('webglcontextlost', onContextLost)
 
-      let build: DioramaBuild | null = buildDiorama(viewsRef.current)
-      onStatsRef.current?.(build.stats)
-      const scene = build.scene
+      const levels = Object.fromEntries(viewsRef.current.map((v) => [v.structure.id, v.level]))
+      let build: CoastWorld | null = worldMod.buildCoastWorld({ levels, lite: !finePointer || software })
+      const { stats } = build
+      onStatsRef.current?.({ geometries: stats.geometries, materials: stats.materials, meshes: stats.meshes, rustPatches: stats.rustPatches, triangles: stats.triangles })
+      const anchors = build.structures
+      const scene = new THREE.Scene()
+      scene.add(build.root)
+      const removeSky = stageMod.addSky(scene, 420, 1500)
+      const lights = stageMod.addLights(scene, new THREE.Vector3(build.focus.x, 0, build.focus.z), 210, finePointer ? 2048 : 1024)
 
-      scene.add(new THREE.HemisphereLight(0xd6f0f7, 0xf2d7a0, 0.88))
-      const sun = new THREE.DirectionalLight(0xfff1da, 2.2)
-      sun.position.set(-90, 130, 40)
-      sun.castShadow = true
-      sun.shadow.mapSize.set(1024, 1024)
-      Object.assign(sun.shadow.camera, { left: -190, right: 190, top: 190, bottom: -190, near: 10, far: 420 })
-      sun.shadow.camera.updateProjectionMatrix()
-      sun.shadow.bias = -0.0004
-      sun.target.position.set(104, 0, 80)
-      scene.add(sun, sun.target)
-
-      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1200)
+      const camera = new THREE.PerspectiveCamera(stageMod.FOV, 1, 1, 3000)
       const state = { target: new THREE.Vector3(HOME.x, 0, HOME.z), half: HOME.half as number }
       const goal = { target: state.target.clone(), half: state.half }
       let glideUntil = 0
@@ -114,11 +111,15 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
       // on-demand path in frame() below. Declared here because resize()
       // runs immediately at mount.
       let dirty = true
+      // Ground directions for panning: screen right, and screen up (into the view).
+      const right = new THREE.Vector3().crossVectors(stageMod.BEARING.clone().negate(), new THREE.Vector3(0, 1, 0)).setY(0).normalize()
+      const forward = stageMod.BEARING.clone().negate().setY(0).normalize()
+      const elevation = Math.asin(stageMod.BEARING.y)
 
       const clamp = () => {
         for (const t of [state.target, goal.target]) {
-          t.x = Math.min(WORLD.max - 10, Math.max(WORLD.min + 10, t.x))
-          t.z = Math.min(230, Math.max(6, t.z))
+          t.x = Math.min(PAN.maxX, Math.max(PAN.minX, t.x))
+          t.z = Math.min(PAN.maxZ, Math.max(PAN.minZ, t.z))
         }
         goal.half = Math.min(MAX_HALF, Math.max(MIN_HALF, goal.half))
       }
@@ -127,11 +128,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         const w = host!.clientWidth || 1
         const h = host!.clientHeight || 1
         renderer.setSize(w, h, false)
-        const aspect = w / h
-        camera.left = -state.half * aspect
-        camera.right = state.half * aspect
-        camera.top = state.half
-        camera.bottom = -state.half
+        camera.aspect = w / h
         camera.updateProjectionMatrix()
         dirty = true
       }
@@ -139,11 +136,13 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
       ro.observe(host)
       resize()
 
-      const placeCamera = () => {
-        const dir = new THREE.Vector3(CAM_DIR.x, CAM_DIR.y, CAM_DIR.z).normalize()
-        camera.position.copy(state.target).addScaledVector(dir, 520)
-        camera.lookAt(state.target)
+      // Narrow screens see less of the width, so they frame from a little further back.
+      const fitHalf = (half: number) => {
+        const aspect = (host!.clientWidth || 1) / (host!.clientHeight || 1)
+        // Fit the town's width (about 300 units across the six places and their buildings) on narrow screens.
+        return aspect < 1.55 ? Math.min(half * 2.4, Math.max(half, (half * 1.55) / aspect)) : half
       }
+      const placeCamera = () => stageMod.aimCamera(camera, state.target, fitHalf(state.half))
 
       const projected = new THREE.Vector3()
       function placeHotspots() {
@@ -152,7 +151,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         const h = host!.clientHeight
         for (const view of viewsRef.current) {
           const el = spotRefs.current.get(view.structure.id)
-          const anchor = build.anchors.get(view.structure.id)
+          const anchor = anchors.get(view.structure.id)
           if (!el || !anchor) continue
           projected.copy(anchor).project(camera)
           const x = ((projected.x + 1) / 2) * w
@@ -187,22 +186,12 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
           state.target.copy(goal.target)
           state.half = goal.half
         }
-        const w = host!.clientWidth || 1
-        const h = host!.clientHeight || 1
-        const aspect = w / h
-        camera.left = -state.half * aspect
-        camera.right = state.half * aspect
-        camera.top = state.half
-        camera.bottom = -state.half
-        camera.updateProjectionMatrix()
         placeCamera()
         const t = clock.getElapsedTime()
         if (build && !reducedNow) {
           for (const f of build.floaters) {
-            if (f.mode === 'bob') {
-              f.obj.position.y = f.baseY + Math.sin(t * 1.1 + f.phase) * 0.35
-              f.obj.rotation.z = Math.sin(t * 0.9 + f.phase) * 0.045
-            }
+            f.obj.position.y = f.baseY + Math.sin(t * 1.1 + f.phase) * 0.35
+            f.obj.rotation.z = Math.sin(t * 0.9 + f.phase) * 0.045
           }
         }
         placeHotspots()
@@ -262,11 +251,11 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
           dirty = true
           return
         }
-        // Screen→ground for the iso bearing: right = +x/+z diagonally, up = −x/−z.
-        const w = host!.clientWidth || 1
-        const scale = (state.half * 2) / w
-        goal.target.x -= (dx - dy) * 0.7071 * scale
-        goal.target.z -= (dx + dy) * 0.7071 * scale
+        // Screen→ground: drag right moves the land right; drag down pulls the far side closer.
+        const h = host!.clientHeight || 1
+        const scale = (fitHalf(state.half) * 2) / h
+        goal.target.addScaledVector(right, -dx * scale)
+        goal.target.addScaledVector(forward, (dy * scale) / Math.sin(elevation))
         dirty = true
       }
       const onPointerUp = (e: PointerEvent) => {
@@ -287,12 +276,12 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
 
       const pulse = (id: string) => {
         if ((window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)) return
-        const anchor = build?.anchors.get(id as never)
+        const anchor = anchors.get(id as never)
         if (!anchor) return
         const mat = new THREE.MeshBasicMaterial({ color: 0x3fe0c5, transparent: true, opacity: 0.95, depthWrite: false })
-        const ring = new THREE.Mesh(new THREE.RingGeometry(3, 3.7, 40), mat)
+        const ring = new THREE.Mesh(new THREE.RingGeometry(5, 6, 40), mat)
         ring.rotation.x = -Math.PI / 2
-        ring.position.set(anchor.x, WORLD.landY + 0.5, anchor.z)
+        ring.position.set(anchor.x, worldMod.groundAt(anchor.x, anchor.z) + 0.6, anchor.z)
         scene.add(ring)
         const startAt = performance.now()
         const tick = () => {
@@ -322,10 +311,10 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
           dirty = true
         },
         focus: (id) => {
-          const anchor = build?.anchors.get(id as never)
+          const anchor = anchors.get(id as never)
           if (!anchor) return
           goal.target.set(anchor.x, 0, anchor.z)
-          goal.half = Math.max(MIN_HALF, Math.min(goal.half, 92))
+          goal.half = Math.max(MIN_HALF, Math.min(goal.half, 70))
           glideUntil = performance.now() + 4000
           dirty = true
         },
@@ -345,6 +334,8 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         canvas.removeEventListener('pointercancel', onPointerUp)
         canvas.removeEventListener('wheel', onWheel)
         canvas.removeEventListener('webglcontextlost', onContextLost)
+        lights.dispose()
+        removeSky()
         renderer.dispose()
         renderer.forceContextLoss()
         build?.dispose()
@@ -352,7 +343,7 @@ export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, on
         apiRef.current = null
         setReady(false)
       }
-    })
+    }))
 
     return () => {
       cancelled = true
