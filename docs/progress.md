@@ -1609,3 +1609,10 @@ NOT performed: the human student+teacher playtest script — automated
 passes are recorded as such, with browser/device/commit/artifact
 pinned in the matrix; Firefox/WebKit, real devices and screen
 readers remain not tested locally.
+CI on the matrix PR exposed a pre-existing teacher-core-gate flake:
+transient "Loading saved classes" placeholders in StudentScreen also
+carried role=status, so an unscoped status assertion strict-matched
+three live regions on a slow runner. Fixed properly, not by retry:
+loading placeholders no longer use the status role (product), and the
+gate assertion is scoped to the real status line with identical
+expected text. Gate/student-hub/classroom re-run green.

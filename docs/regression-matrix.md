@@ -90,7 +90,17 @@ weakened; one assertion strengthened in place):
    test by polling IndexedDB — **not** a product bug; recorded-note
    persistence itself verified passing.
 
-No product-code failures were found by the gauntlet.
+CI then exposed a pre-existing flake in `teacher-core-gate` (strict-mode
+violation on an unscoped `getByRole('status')`): the student screen
+renders transient "Loading saved classes" placeholders that also
+carried `role="status"`, so on a slow runner the assertion matched
+three live regions at once. Fixed on both sides without weakening
+anything: the placeholders no longer claim the status role (transient
+loading text is not a status announcement — better screen-reader
+output too), and the gate assertion is scoped to the screen's real
+status line with the expected text unchanged. Gate + student-hub +
+classroom specs re-run green locally; full CI re-run on the fix
+commit. No other product failures were found by the gauntlet.
 
 ## Not tested (honest list)
 

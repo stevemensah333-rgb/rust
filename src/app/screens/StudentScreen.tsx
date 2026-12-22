@@ -274,8 +274,8 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
   return (
     <PageLayout title={t.title} intro={t.intro} className="student-page">
       {storage === 'unavailable' && <p className="coast-notice coast-notice--error">{strings.teacher.storageUnavailable}</p>}
-      {loading && <p role="status" className="coast-notice">{t.loading}</p>}
-      {storage === 'pending' && !loading && <p role="status" className="coast-notice">{t.loading}</p>}
+      {loading && <p className="coast-notice">{t.loading}</p>}
+      {storage === 'pending' && !loading && <p className="coast-notice">{t.loading}</p>}
 
       {ready && (
         <>
@@ -311,7 +311,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
             </h2>
             <p className="hub-profile-line">{profileLabel}</p>
             {!progressReady ? (
-              <p role="status" className="coast-notice">{t.loading}</p>
+              <p className="coast-notice">{t.loading}</p>
             ) : recent.length === 0 ? (
               <div className="coast-card coast-card--sand hub-empty">
                 <h3>{h.recentEmptyTitle}</h3>
@@ -430,7 +430,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
             </h2>
             <p className="hub-intro">{h.notebookIntro}</p>
             {!progressReady ? (
-              <p role="status" className="coast-notice">{t.loading}</p>
+              <p className="coast-notice">{t.loading}</p>
             ) : notebookGroups.length === 0 ? (
               <p className="hub-empty-line">{h.notebookEmpty}</p>
             ) : (
