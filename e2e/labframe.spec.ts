@@ -671,3 +671,42 @@ test('fruit cell: glass control shows no reading, reversed leads flip the sign, 
     announce: 'No meter reading. Disconnected',
   })
 })
+
+test('learner recorder: a typed observation is kept in evidence and survives reload', async ({ page }) => {
+  await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await expect(page.getByRole('heading', { name: 'Experiment 2: Mr. Copper and Miss Sulfate' })).toBeVisible()
+  await page.locator('[data-specimen="Mg"]').click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('A copper coating forms on the specimen', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(page.getByRole('cell', { name: 'Rapid reaction — reddish copper deposit forms and bubbles rise' })).toBeVisible()
+
+  const note = 'Reddish coating spreading over the magnesium, bubbles rising.'
+  await page.locator('.labframe-recorder input[type="text"]').first().fill(note)
+  await page.getByRole('button', { name: 'Record observation' }).click()
+  await expect(page.locator('.labframe-recorded')).toContainText(note)
+
+  // The learner's own words are part of the checkpoint: wait for the async
+  // save to land in IndexedDB (same poll pattern as offline.spec.ts), then
+  // reload resumes with them.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            new Promise<string>((resolve, reject) => {
+              const open = indexedDB.open('rust-coast')
+              open.onerror = () => reject(open.error)
+              open.onsuccess = () => {
+                const get = open.result.transaction('meta').objectStore('meta').getAll()
+                get.onsuccess = () => resolve(JSON.stringify(get.result))
+                get.onerror = () => reject(get.error)
+              }
+            }),
+        ),
+      { timeout: 15_000 },
+    )
+    .toContain('Reddish coating spreading over the magnesium')
+  await page.reload()
+  await expect(page.locator('.labframe-recorded')).toContainText(note)
+})

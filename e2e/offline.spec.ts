@@ -57,7 +57,7 @@ test('data saves and survives a reload', async ({ page }) => {
   expect(await exploreCreatedAt(page)).toBe(saved)
 })
 
-test('the Quick Silver bench runs offline and keeps its recorded trial', async ({ page, context }) => {
+test('the Quick Silver bench runs offline, keeps its recorded trial, and completes', async ({ page, context }) => {
   await page.goto('/#/explore')
   await waitForServiceWorker(page)
   await context.setOffline(true)
@@ -102,6 +102,21 @@ test('the Quick Silver bench runs offline and keeps its recorded trial', async (
   const resumed = fresh.getByTestId('quick-silver-bench')
   await expect(resumed).toBeVisible()
   await expect(resumed.locator('[data-recorded-code="quick-silver-lifted-bright"]')).toBeVisible({ timeout: 15_000 })
+
+  // …and the lab completes fully offline (explanation included).
+  await fresh.getByRole('button', { name: 'Continue', exact: true }).click()
+  await fresh.getByRole('button', { name: 'Explain your results' }).click()
+  for (const label of [
+    /Touching completes an electrical path/,
+    /silver compound \(mainly silver sulfide\) gains electrons/,
+    /Aluminium atoms give up electrons/,
+    /same electrolyte and soak but no touching path/,
+    /need professional assessment/,
+  ]) {
+    await fresh.getByRole('radio', { name: label }).check()
+    await fresh.getByRole('button', { name: 'Check answer' }).click()
+  }
+  await expect(fresh.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 })
 
 test('uses the bundled fonts, even offline', async ({ page, context }) => {
@@ -115,4 +130,86 @@ test('uses the bundled fonts, even offline', async ({ page, context }) => {
   expect(fonts.some((f) => f.startsWith('Bricolage Grotesque'))).toBe(true)
   const heading = await page.getByRole('heading', { level: 1 }).evaluate((h) => getComputedStyle(h).fontFamily)
   expect(heading).toContain('Bricolage Grotesque')
+})
+
+test('Exp2 completes fully offline', async ({ page, context }) => {
+  await page.goto('/#/explore')
+  await waitForServiceWorker(page)
+  await context.setOffline(true)
+
+  const fresh = await context.newPage()
+  await fresh.goto('/#/experiment/mr-copper-miss-sulfate')
+  await expect(fresh.getByRole('heading', { name: 'Experiment 2: Mr. Copper and Miss Sulfate' })).toBeVisible()
+  await fresh.locator('[data-specimen="Mg"]').click()
+  await fresh.getByRole('button', { name: 'Continue to prediction' }).click()
+  await fresh.getByLabel('A copper coating forms on the specimen', { exact: true }).check()
+  await fresh.getByRole('button', { name: 'Run trial' }).click()
+  await expect(fresh.getByRole('cell', { name: 'Rapid reaction — reddish copper deposit forms and bubbles rise' })).toBeVisible()
+  await fresh.getByRole('button', { name: 'Continue', exact: true }).click()
+  await fresh.getByRole('button', { name: 'Explain your results' }).click()
+  for (const label of [
+    /Metals above copper in the activity order/,
+    /The specimen metal is oxidised/,
+    /The blue is dissolved copper ions/,
+    /Activity order is about tendency to react/,
+    /The coating is copper metal deposited/,
+    /Both sit just above copper/,
+  ]) {
+    await fresh.getByLabel(label).check()
+    await fresh.getByRole('button', { name: 'Check answer' }).click()
+  }
+  // The ordering item: move rows until the guide order sits at each position.
+  const wanted = ['Magnesium', 'Aluminium', 'Zinc', 'Iron (steel)', 'Tin', 'Lead']
+  const rows = fresh.locator('.labframe-sequence-row')
+  for (let i = 0; i < wanted.length; i++) {
+    for (let guard = 0; guard < 12; guard++) {
+      const texts = await rows.allTextContents()
+      if (texts.findIndex((t) => t.includes(wanted[i]!)) === i) break
+      await fresh.getByRole('button', { name: new RegExp(`Move “${wanted[i]}” up`) }).click()
+    }
+  }
+  await fresh.getByRole('button', { name: 'Check answer' }).click()
+  await fresh.getByLabel(/This order ranks metals by displacing copper/).check()
+  await fresh.getByRole('button', { name: 'Check answer' }).click()
+  await expect(fresh.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+})
+
+test('Exp6 completes fully offline', async ({ page, context }) => {
+  await page.goto('/#/explore')
+  await waitForServiceWorker(page)
+  await context.setOffline(true)
+
+  const fresh = await context.newPage()
+  await fresh.goto('/#/experiment/silver-pennies')
+  await expect(fresh.getByRole('heading', { name: 'Experiment 6: Silver Pennies' })).toBeVisible()
+  await fresh.getByLabel('Correct polarity — zinc anode (+), penny cathode (−)', { exact: true }).check()
+  await fresh.getByRole('button', { name: /Standard powered run \(1 hour\)/ }).click()
+  await fresh.getByRole('button', { name: 'Continue to prediction' }).click()
+  await fresh.getByLabel('A silver-coloured zinc coating forms on the penny', { exact: true }).check()
+  await fresh.getByRole('button', { name: 'Run trial' }).click()
+  await expect(fresh.getByTestId('silver-pennies-bench')).toHaveAttribute('data-appearance', 'silver-penny-standard-bright')
+  await fresh.getByRole('button', { name: 'Continue', exact: true }).click()
+  await fresh.getByRole('button', { name: 'Explain your results' }).click()
+  for (const label of [
+    /Zinc is the anode connected to the positive terminal/,
+    /Zinc ions gain electrons at the penny surface/,
+    /Zinc atoms lose electrons \(oxidation\)/,
+    /The external source supplies energy and drives the electron flow/,
+  ]) {
+    await fresh.getByRole('radio', { name: label }).check()
+    await fresh.getByRole('button', { name: 'Check answer' }).click()
+  }
+  await fresh.getByRole('checkbox', { name: /Reversed polarity, so the penny is no longer the cathode/ }).check()
+  await fresh.getByRole('checkbox', { name: /No-power control: the external source is off/ }).check()
+  await fresh.getByRole('checkbox', { name: /Incomplete\/invalid connection/ }).check()
+  await fresh.getByRole('button', { name: 'Check answer' }).click()
+  for (const label of [
+    /silver-coloured zinc coating now covers the penny/,
+    /prolonged plating can look duller/,
+    /Hydrogen bubbles may occur near the cathode/,
+  ]) {
+    await fresh.getByRole('radio', { name: label }).check()
+    await fresh.getByRole('button', { name: 'Check answer' }).click()
+  }
+  await expect(fresh.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 })
