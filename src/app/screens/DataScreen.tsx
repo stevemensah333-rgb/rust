@@ -47,6 +47,7 @@ function download(text: string, fileName: string) {
 
 export function DataScreen({ storage }: { storage: StorageStatus }) {
   const [message, setMessage] = useState('')
+  const [messageTone, setMessageTone] = useState<'ok' | 'error'>('ok')
   const [pending, setPending] = useState<BackupFile | null>(null)
   const [pendingClear, setPendingClear] = useState(false)
   const [summary, setSummary] = useState<DataSummary | null>(null)
@@ -126,9 +127,9 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
   async function onBackUp() {
     try {
       download(await exportBackup(), backupFileName(new Date()))
-      setMessage(t.backupSaved)
+      { setMessage(t.backupSaved); setMessageTone('ok') }
     } catch {
-      setMessage(t.backupFailed)
+      { setMessage(t.backupFailed); setMessageTone('error') }
     }
   }
 
@@ -139,15 +140,15 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
     try {
       const result = parseBackup(await file.text())
       if (result.ok) {
-        setMessage('')
+        { setMessage(''); setMessageTone('ok') }
         setPending(result.backup)
       } else {
         setPending(null)
-        setMessage(result.error)
+        { setMessage(result.error); setMessageTone('error') }
       }
     } catch {
       setPending(null)
-      setMessage(t.restoreFailed)
+      { setMessage(t.restoreFailed); setMessageTone('error') }
     }
   }
 
@@ -158,10 +159,10 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
       // A v3 backup may carry the display-quality preference; apply it now
       // (it takes effect the next time a 3D-capable bench mounts).
       if (pending.settings?.renderTier) saveTier(pending.settings.renderTier)
-      setMessage(t.restored)
+      { setMessage(t.restored); setMessageTone('ok') }
       setSummaryRefresh((n) => n + 1)
     } catch {
-      setMessage(t.restoreFailed)
+      { setMessage(t.restoreFailed); setMessageTone('error') }
     }
     focusAfterClose.current = 'status'
     setPending(null)
@@ -180,10 +181,10 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
   async function onConfirmClear() {
     try {
       await clearAllData()
-      setMessage(t.cleared)
+      { setMessage(t.cleared); setMessageTone('ok') }
       setSummaryRefresh((n) => n + 1)
     } catch {
-      setMessage(t.clearFailed)
+      { setMessage(t.clearFailed); setMessageTone('error') }
     }
     focusAfterClose.current = 'status'
     setPendingClear(false)
@@ -230,8 +231,9 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
             {t.backUp}
           </button>
           <label className="coast-field coast-file-field">
-            <span>{t.restore}</span>
+            <span className="coast-btn coast-btn--quiet coast-file-btn">{t.restore}</span>
             <input
+              className="coast-file-input"
               ref={fileRef}
               type="file"
               accept=".rustcoast,.json,application/json"
@@ -282,9 +284,9 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
             </div>
           </div>
         )}
-        <p ref={statusRef} role="status" tabIndex={-1} className="coast-status">{message}</p>
+        <p ref={statusRef} role="status" tabIndex={-1} className={messageTone === 'error' && message ? 'coast-status coast-status--error' : 'coast-status'}>{message}</p>
       </section>
-      <p className="coast-help">{t.version}: {__BUILD_ID__}</p>
+      <p className="coast-help">{t.version}: {previewDateLabel(__BUILD_ID__) || __BUILD_ID__}</p>
     </PageLayout>
   )
 }

@@ -14,7 +14,7 @@
   display: block;
   width: 100%;
   height: auto;
-  max-height: 340px;
+  max-height: clamp(170px, 26vh, 260px);
 }
 .hub-plate-cap {
   display: flex;

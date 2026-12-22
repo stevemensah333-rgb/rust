@@ -1437,3 +1437,37 @@ no educator feedback has been received, and no lab is described as
 educator-approved. No functional blockers were found, so no catalogue label
 changes; NOT TESTED locally remains Firefox/WebKit (CI covers them), Edge,
 real-device touch and real screen readers.
+
+
+**Design-system polish pass: typography/spacing, affordances, careers, opt-in sound.**
+Before/after screenshots (landing, town, hub, lab, teacher, data; desktop +
+phone) drove small, targeted fixes rather than a redesign: landing hero
+headline rebalanced (no one-word widow line at desktop widths); hub plate
+scene capped so recent investigations enter the first viewport; lab stage
+pills for future stages now read as locked (dashed, quiet fill, still real
+buttons that explain what is needed) and all stage targets measure 44px;
+Your-data actions grouped with a modelled file-picker button (real input
+kept keyboard/screen-reader reachable with a :has() focus ring), error
+messages now carry a distinct error tone, and the build version renders as
+a readable date instead of a raw ISO timestamp. Career connections expanded
+from the single marine-engineer card to five sourced roles (science-sources
+§6: marine engineer, corrosion engineer, materials engineer, coatings
+inspector, cathodic-protection technician) with three new fictional mentors
+(Kofi, Kwabena, Abena alongside Kojo and Engineer Ama) — plain-language
+descriptions of the real work, pathways paraphrased from the cited sources,
+**no pay figures and no invented qualifications**. Cards are tied to context
+(mission payoff, plus the matching lab's completion panel; Exp5 deliberately
+has none rather than invent a conservation role) and are skippable: hiding a
+card is remembered on the device (`src/ui/careerDismiss.ts`, unit-tested;
+verified by keyboard-operable dismiss that persists across reload, with
+focus moved sensibly). Sound is now opt-in: with no saved choice the game
+starts muted (top-bar toggle labelled by state, saved choice still wins) —
+cues remain local WebAudio synth over text that already carries the same
+information, no music/voice/video. Keyboard/touch behaviour was exercised
+directly (locked-stage Space activation speaks guidance; tap targets
+measured ≥44px; focus rings captured). Gates: typecheck clean, 919 unit
+tests (81 files), build budgets OK, e2e Chromium — landing/hub/data/
+notebook/classroom/teacher-gate 23 passed, Exp2/Exp5 journeys + Exp5 bench
+matrix 6 passed, shipyard 63 passed (incl. career-card axe and keyboard-only
+journey). Educator review remains requested, not received (issue #38); the
+new career wording is part of that pending review.

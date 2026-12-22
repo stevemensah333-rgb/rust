@@ -10,6 +10,7 @@ import { computeStars, type FixOutcome, type FixSelection, type MissionState } f
 import type { MissionVisualAdapter } from './MissionVisual'
 import { exploreHref } from '../router'
 import { CareerCard } from './CareerCard'
+import { dismissCareer, isCareerDismissed } from '../../ui/careerDismiss'
 import { restoreLevel, starReasons } from './payoffLogic'
 import { ScenePlayer } from './ScenePlayer'
 import './payoff.css'
@@ -71,6 +72,10 @@ function useRestore(from: number, reducedMotion: boolean): number {
 export function Payoff({ mission, backHref = exploreHref(mission.id), backLabel = strings.mission.backToExplore, outcome, fix, explainedFirstTry, predictions, reducedMotion, damaged, startAtCard = false, notebookHref, onPlayAgain, visualAdapter: Visual }: Props) {
   // Mounted only while the step is 'payoff', so a later visit starts again from the restore.
   const [phase, setPhase] = useState<Phase>(startAtCard ? 'card' : 'restore')
+  const [careerDismissed, setCareerDismissed] = useState(() => {
+    const c = careers.find((x) => x.characterId === mission.crewId)
+    return c ? isCareerDismissed(c.id) : false
+  })
   const level = useRestore(outcome.level, reducedMotion)
   const t = strings.payoff
   const title = useRef<HTMLHeadingElement>(null)
@@ -136,7 +141,24 @@ export function Payoff({ mission, backHref = exploreHref(mission.id), backLabel 
           {t.solvedTitle}
         </h1>
         <div className="payoff-grid">
-          {career && character && <CareerCard career={career} character={character} />}
+          {career && character && !careerDismissed && (
+            <div className="career-slot">
+              <CareerCard career={career} character={character} />
+              <p>
+                <button
+                  type="button"
+                  className="payoff-back"
+                  onClick={() => {
+                    dismissCareer(career.id)
+                    setCareerDismissed(true)
+                    title.current?.focus()
+                  }}
+                >
+                  {strings.lab.careerHide}
+                </button>
+              </p>
+            </div>
+          )}
           <div className="payoff-results">
             <section className="stars" aria-labelledby="stars-title">
               <h2 id="stars-title">{t.starsHeading}</h2>

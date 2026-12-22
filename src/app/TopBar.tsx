@@ -83,7 +83,7 @@ export function TopBar({ route, refreshKey }: { route: Route | null; refreshKey:
           {item('teacher', routeHref('teacher'), strings.nav.teacher, true)}
         </ul>
       </nav>
-      <button type="button" className="app-bar-btn" aria-label={strings.bar.mute} aria-pressed={muted} onClick={onMute}>
+      <button type="button" className="app-bar-btn" aria-label={muted ? strings.bar.unmute : strings.bar.mute} aria-pressed={muted} onClick={onMute}>
         {muted ? <SpeakerSlashIcon aria-hidden="true" size={22} weight="bold" /> : <SpeakerHighIcon aria-hidden="true" size={22} weight="bold" />}
       </button>
     </header>

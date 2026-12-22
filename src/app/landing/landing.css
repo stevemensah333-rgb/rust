@@ -245,10 +245,11 @@
 }
 .landing-hero h1 {
   margin: 0 0 1.2rem;
-  font-size: clamp(2.75rem, 6.8vw, 5.3rem);
+  font-size: clamp(2.75rem, 6vw, 4.85rem);
   font-weight: 800;
   line-height: 1.04;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 .landing-rust-word {
   color: var(--rust-3);
