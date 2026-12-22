@@ -1498,3 +1498,23 @@ chunk-load fallbacks — a lazy chunk that never arrives now degrades to
 the 2D illustration / flat town map / a plain reload message instead of
 blanking the app. IndexedDB (`rust-coast`) verified untouched by worker
 upgrade and by the retry unregister+reload. Unit: 923 tests (82 files).
+
+**Portable single-file (`file://`) verification (this change).** The
+`dist-single/rust-coast.html` artifact (2,042,838 bytes ≈ 1.95 MB, under
+the 5 MB budget) was copied alone to a fresh directory and opened directly
+via `file://` in Chromium 158.0.8127.0 with all http(s) blocked: exactly
+one request (the file itself), all 14 routes render, fonts/icons/science
+content embedded, no workers/models/external chunks. Experiment 5 was
+completed in both supported renderers (interactive presentation; static
+presentation with WebGL unavailable + 2d tier, town flat-map fallback),
+a `.rustcoast` backup was restored into a fresh context, and the full
+teacher exchange ran across contexts (pack → student → results →
+dashboard). Chromium `file://` keeps localStorage/IndexedDB per profile
+(progress survives reloads); service workers are unavailable there, so
+the landing now shows a truthful "portable copy" readiness line with a
+pointer to progress backups instead of the misleading visit-once-online
+copy. Firefox/Safari `file://` were not testable in this environment;
+`docs/storage.md` now records the per-browser caveat, the rule never to
+promise automatic persistence from the file, and exact teacher transfer
+steps (app file vs `.rustcoast` data files kept distinct). Gates:
+typecheck clean, unit + e2e batches recorded in the PR.

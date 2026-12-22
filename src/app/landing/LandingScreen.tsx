@@ -504,7 +504,11 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
           <p className="landing-section-intro">{t.offlineIntro}</p>
 
           <p className="landing-offline-status" role="status">
-            {swState === 'ready' ? (
+            {swState === 'standalone' ? (
+              <>
+                <CheckCircleIcon aria-hidden="true" size={18} weight="bold" /> {t.swStandalone}
+              </>
+            ) : swState === 'ready' ? (
               online ? (
                 <>
                   <CheckCircleIcon aria-hidden="true" size={18} weight="bold" /> {t.online}{' '}

@@ -1385,6 +1385,7 @@ export const strings = {
     swPreparing: 'Preparing your offline copy — keep this page open while it downloads.',
     swFailed: 'The offline copy did not finish downloading.',
     swRetry: 'Try again',
+    swStandalone: 'This portable copy runs entirely from this file — no connection or install needed. Progress is kept in this browser; save a progress backup (.rustcoast) to keep or move your work.',
     loadPanelTitle: 'Load saved progress',
     loadPanelBody: 'Choose a .rustcoast backup file from this device. We check it first, show you what is inside, and ask before replacing anything.',
     loadChoose: 'Choose a .rustcoast file',
