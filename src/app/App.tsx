@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef } from 'react'
+import { Component, Suspense, lazy, useEffect, useRef, type ReactNode } from 'react'
 import { missions } from '../content/missions'
 import { strings } from '../content/strings'
 import { town } from '../content/town'
@@ -23,6 +23,37 @@ const MissionScreen = lazy(() => import('./mission/MissionScreen').then((m) => (
 const NotebookScreen = lazy(() => import('./notebook/NotebookScreen').then((m) => ({ default: m.NotebookScreen })))
 // The lab frame carries the bench adapters, so it loads only when an experiment opens.
 const ExperimentScreen = lazy(() => import('./screens/ExperimentScreen').then((m) => ({ default: m.ExperimentScreen })))
+
+/**
+ * A lazy screen chunk that never arrives (connection lost on a first
+ * visit, before the precache completes) rejects instead of suspending.
+ * Without a boundary that rejection blanks the whole app — no message,
+ * no way back. The fallback says so plainly and offers a reload, which
+ * is also what restarts the interrupted precache.
+ */
+class LazyScreenBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  componentDidCatch() {
+    // The fallback below carries the message; nothing to log or track.
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <main>
+        <p role="alert">{strings.screenLoad.failed}</p>
+        <button type="button" onClick={() => window.location.reload()}>
+          {strings.screenLoad.reload}
+        </button>
+      </main>
+    )
+  }
+}
 
 const SCREENS: Record<Exclude<Route, 'data'>, (props: { storage: ReturnType<typeof useStorageState> }) => React.JSX.Element> = {
   home: LandingScreen,
@@ -93,35 +124,41 @@ export default function App() {
       {unbuilt ? (
         <BeingBuiltScreen structure={unbuilt} />
       ) : missionId !== null ? (
-        <Suspense
-          fallback={
-            <main>
-              <p role="status">{strings.mission.loading}</p>
-            </main>
-          }
-        >
-          <MissionScreen missionId={missionId} profileId={missionProfileId} />
-        </Suspense>
+        <LazyScreenBoundary key={`mission:${missionId}`}>
+          <Suspense
+            fallback={
+              <main>
+                <p role="status">{strings.mission.loading}</p>
+              </main>
+            }
+          >
+            <MissionScreen missionId={missionId} profileId={missionProfileId} />
+          </Suspense>
+        </LazyScreenBoundary>
       ) : notebookId !== null ? (
-        <Suspense
-          fallback={
-            <main>
-              <p role="status">{strings.mission.loading}</p>
-            </main>
-          }
-        >
-          <NotebookScreen missionId={notebookId} profileId={parseNotebookProfileId(window.location.hash)} />
-        </Suspense>
+        <LazyScreenBoundary key={`notebook:${notebookId}`}>
+          <Suspense
+            fallback={
+              <main>
+                <p role="status">{strings.mission.loading}</p>
+              </main>
+            }
+          >
+            <NotebookScreen missionId={notebookId} profileId={parseNotebookProfileId(window.location.hash)} />
+          </Suspense>
+        </LazyScreenBoundary>
       ) : experimentId !== null ? (
-        <Suspense
-          fallback={
-            <main>
-              <p role="status">{strings.lab.loading}</p>
-            </main>
-          }
-        >
-          <ExperimentScreen experimentId={experimentId} profileId={experimentProfileId} />
-        </Suspense>
+        <LazyScreenBoundary key={`experiment:${experimentId}`}>
+          <Suspense
+            fallback={
+              <main>
+                <p role="status">{strings.lab.loading}</p>
+              </main>
+            }
+          >
+            <ExperimentScreen experimentId={experimentId} profileId={experimentProfileId} />
+          </Suspense>
+        </LazyScreenBoundary>
       ) : challengeId !== null ? (
         <ChallengeScreen challengeId={challengeId} />
       ) : route === 'data' ? (

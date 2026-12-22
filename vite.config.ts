@@ -44,10 +44,17 @@ export default defineConfig(({ mode }) => {
           display: 'standalone',
           theme_color: '#1E6FA8',
           background_color: '#BFE6EE',
-          icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+          icons: [
+            { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+            { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          ],
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,mp3,ogg,json}'],
+          // The plugin also precaches the manifest icons itself; excluding
+          // them here keeps each icon in the manifest exactly once.
+          globIgnores: ['**/icon.svg', '**/icon-192.png', '**/icon-512.png'],
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
         },

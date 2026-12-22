@@ -1233,6 +1233,10 @@ export const strings = {
       "This browser can't save your progress, so it will be lost when you close this page. Export anything you need before you leave, and open Rust Coast in Chrome or Edge to keep it.",
   },
   update: { ready: 'A new version is ready. Reload to update.', reload: 'Reload' },
+  screenLoad: {
+    failed: 'This part of Rust Coast could not be loaded. Your connection may have dropped before it arrived.',
+    reload: 'Reload the page',
+  },
   backup: {
     title: 'Your data',
     intro: 'Your progress is saved only on this device. Back it up to a file to keep it safe.',
@@ -1378,6 +1382,9 @@ export const strings = {
     online: 'You are online now.',
     swReady: 'This copy is ready to open offline.',
     swNotReady: 'Visit once online — or install the app — and this copy will be ready to open offline after that.',
+    swPreparing: 'Preparing your offline copy — keep this page open while it downloads.',
+    swFailed: 'The offline copy did not finish downloading.',
+    swRetry: 'Try again',
     loadPanelTitle: 'Load saved progress',
     loadPanelBody: 'Choose a .rustcoast backup file from this device. We check it first, show you what is inside, and ask before replacing anything.',
     loadChoose: 'Choose a .rustcoast file',

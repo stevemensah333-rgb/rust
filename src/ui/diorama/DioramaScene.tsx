@@ -19,7 +19,7 @@ export interface DioramaStats {
   rustPatches: number
 }
 
-interface Props {
+export interface DioramaSceneProps {
   views: readonly StructureView[]
   /** Structure that just restored (zinc pulse). */
   glintId: string | null
@@ -43,7 +43,7 @@ const HOME = { x: 104, z: 78, half: 150 } as const
 const MIN_HALF = 34
 const MAX_HALF = 200
 
-export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, onStats }: Props) {
+export function DioramaScene({ views, glintId, focusId, onFail, onComingSoon, onStats }: DioramaSceneProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const spotRefs = useRef(new Map<string, HTMLElement>())

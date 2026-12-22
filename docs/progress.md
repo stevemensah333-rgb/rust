@@ -1471,3 +1471,30 @@ notebook/classroom/teacher-gate 23 passed, Exp2/Exp5 journeys + Exp5 bench
 matrix 6 passed, shipyard 63 passed (incl. career-card axe and keyboard-only
 journey). Educator review remains requested, not received (issue #38); the
 new career wording is part of that pending review.
+
+**PWA audit and hardening (this change).** Verified on the production build
+served over a secure-context origin (localhost preview; Chromium
+158.0.8127.0, headless) with a controllable proxy able to slow or sever
+real network traffic — page-level throttling cannot reach service-worker
+fetches. Results: precache is 28 unique entries / 1,960 KiB (all routes'
+chunks, 3 self-hosted woff2 fonts, three.js chunks, icons), zero
+third-party requests in every scenario; first-screen transfer ~499 KB.
+Clean first visit now truthfully reports "ready to open offline" once the
+worker activates (previously the controller-based signal said "not ready"
+for the whole first visit). Slow-network visit shows a Preparing state,
+then ready. A severed mid-precache install reports failure with a Try
+again action (unregister + reload) rather than false success — the hook
+now holds the registration object itself, because Chromium deletes a
+failed first-install registration before a poll can notice. Airplane-mode
+deep links plus hard reloads pass for town, student hub, labs 1/5/6,
+teacher, data and mission; offline lab completion, teacher pack/results
+exchange, backup/restore and the version-upgrade prompt pass in e2e
+(offline/data/classroom/teacher-gate 13, landing/town/diorama/labframe
+106, full Chromium PWA suite incl. update 193). Fixes shipped: truthful
+readiness states in `useSwReadiness`; precache manifest deduped (icons were
+listed twice); PNG 192/512 manifest icons added (SVG-only before);
+`theme-color` meta; styled update banner (previously unstyled); and
+chunk-load fallbacks — a lazy chunk that never arrives now degrades to
+the 2D illustration / flat town map / a plain reload message instead of
+blanking the app. IndexedDB (`rust-coast`) verified untouched by worker
+upgrade and by the retry unregister+reload. Unit: 923 tests (82 files).

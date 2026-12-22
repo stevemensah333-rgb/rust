@@ -40,9 +40,9 @@ export function UpdatePrompt() {
 
   if (!needRefresh) return null
   return (
-    <div role="status">
-      {strings.update.ready}{' '}
-      <button type="button" onClick={() => updateServiceWorker(true)}>
+    <div role="status" className="update-prompt">
+      <span className="update-prompt__text">{strings.update.ready}</span>
+      <button type="button" className="update-prompt__btn" onClick={() => updateServiceWorker(true)}>
         {strings.update.reload}
       </button>
     </div>

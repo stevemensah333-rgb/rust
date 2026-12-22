@@ -8,7 +8,7 @@
 // next. The heading and the Places list are for screen readers (the list shows
 // itself when it has keyboard focus). Tab order: the scene, its places, the
 // edge arrows, then the Places list.
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import type { MouseEvent, RefObject } from 'react'
 import { strings } from '../../content/strings'
 import { town } from '../../content/town'
@@ -38,13 +38,24 @@ import { useRestore } from '../town/useRestore'
 import { restoreTarget, useTownProgress } from '../town/useTownProgress'
 import { dismissOrientation, orientationWasDismissed } from '../town/firstVisit'
 import { parseRestored } from '../router'
-import type { DioramaStats } from '../../ui/diorama/DioramaScene'
+import type { DioramaSceneProps, DioramaStats } from '../../ui/diorama/DioramaScene'
 import '../../ui/diorama/diorama.css'
 import '../../ui/town/town.css'
 
 /** The WebGL diorama, fetched only when a student opens it (the flat map needs no Three.js). */
-const DioramaScene = lazy(() =>
-  import('../../ui/diorama/DioramaScene').then((m) => ({ default: m.DioramaScene })),
+const DioramaScene = lazy<ComponentType<DioramaSceneProps>>(() =>
+  import('../../ui/diorama/DioramaScene')
+    .then((m) => ({ default: m.DioramaScene }))
+    .catch(() => ({
+      // Chunk unreachable (connection lost mid-visit): report it like a
+      // WebGL failure so the flat map takes over, instead of blanking.
+      default: function DioramaChunkMiss({ onFail }: DioramaSceneProps) {
+        useEffect(() => {
+          onFail()
+        }, [onFail])
+        return null
+      },
+    })),
 )
 
 const kindNow = (): ViewportKind => viewportKind(window.innerWidth, window.innerHeight)
