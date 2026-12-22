@@ -1,0 +1,22 @@
+{
+  "name": "cKit Hackathon",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "postCreateCommand": "npm ci",
+  "forwardPorts": [5173, 4173],
+  "portsAttributes": {
+    "5173": {
+      "label": "App preview (live)",
+      "onAutoForward": "openPreview"
+    },
+    // A real browser tab, because offline testing needs the browser's developer tools
+    "4173": {
+      "label": "Built app (offline testing)",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["README.md"]
+    }
+  }
+}

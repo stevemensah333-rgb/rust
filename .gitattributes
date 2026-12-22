@@ -1,0 +1,9 @@
+# LF everywhere, so files edited on Windows don't break scripts or show every line as changed
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+*.pdf binary

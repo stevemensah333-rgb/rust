@@ -1,8 +1,10 @@
 node_modules
 dist
 dist-single
+dev-dist
 test-results
 playwright-report
+*.log
 .DS_Store
 .superpowers
 scripts/perf/out
