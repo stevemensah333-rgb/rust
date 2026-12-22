@@ -1535,3 +1535,20 @@ the landing miniature. Bench3D already renders on demand; Materials3D
 mid-scene cost was not measurable headless and was left alone. DPR caps
 verified by probe (DSF 3 → ratio 2.0); no heap growth across repeated
 scene transitions. Unit 924/82; diorama/town/webgl e2e 65 passed.
+measured scene transitions. Unit 924/82; diorama/town/webgl e2e 65 passed.
+
+Accessibility audit 2026-12-22 (docs/accessibility.md): axe sweep
+(wcag2a/2aa/21a/21aa/22aa) over 14 routes × 1440/1024/768/360 plus
+320px reflow, keyboard walks, target-size and live-region checks in
+headless Chromium — no real phone/tablet or screen reader available,
+so no full-conformance claim is made. Four real defects fixed with
+regression tests (e2e/accessibility.spec.ts): Exp6 bench SVG carried
+interactive electrodes inside role="img" (now role="group", names
+include the visible Zn/Cu text); confirmation panels (Data restore/
+clear, landing load, student/teacher imports) let Tab escape and
+ignored Escape (shared confirmTrap handler, focus return verified);
+standalone back/Places/Lab-log links were 20px tall (now ≥28px);
+Exp3 bench overflowed at 320px (stage max-width + smaller min-height
+on narrow screens). After: axe clean everywhere swept, no 320px
+overflow, Escape returns focus to the opening control. Unit 924/82;
+affected e2e 97 passed; single-file 9 passed; build budgets green.

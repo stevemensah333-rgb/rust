@@ -202,3 +202,10 @@ body:has(.app-bar) {
 .mission-exit {
   margin: 0 0 0.5rem;
 }
+
+.mission-exit a,
+a.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}

@@ -551,7 +551,14 @@ a.town-orientation-start:visited {
   list-style: none;
 }
 
+.town-places li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+
 .town-place-button {
+  min-height: 28px;
   padding: 0;
   font: inherit;
   color: var(--ink);
@@ -740,5 +747,8 @@ a.town-orientation-start:visited {
 }
 
 .town-lablog a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
   color: var(--ink);
 }

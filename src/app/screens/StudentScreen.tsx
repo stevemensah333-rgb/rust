@@ -3,6 +3,7 @@ import { ArrowRightIcon } from '@phosphor-icons/react/dist/csr/ArrowRight'
 import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle'
 import { ClockIcon } from '@phosphor-icons/react/dist/csr/Clock'
 import { strings } from '../../content/strings'
+import { confirmKeyDown } from '../../ui/confirmTrap'
 import { experiments } from '../../content/experiments'
 import { missions } from '../../content/missions'
 import { town } from '../../content/town'
@@ -535,7 +536,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
       )}
 
       {pendingPack && (
-        <section className="coast-card coast-card--sand" aria-labelledby="student-import-title">
+        <section className="coast-card coast-card--sand" aria-labelledby="student-import-title" onKeyDown={(e) => confirmKeyDown(e, () => setPendingPack(null))}>
           <h2 id="student-import-title">{pendingPack.name}</h2>
           <p>{t.importReady(pendingPack.name, pendingPack.nicknames.length)}</p>
           <p>{pendingPack.missionIds.map((id) => missions.find((m) => m.id === id)?.title ?? id).join(', ')}</p>

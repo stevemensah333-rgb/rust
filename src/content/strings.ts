@@ -423,8 +423,8 @@ export const strings = {
     silverLeadsUnsetBadge: 'leads unset',
     silverTapHint:
       'Tactile shortcuts: tap or keyboard-focus an electrode in the scene to connect the most recently chosen lead to it.',
-    silverTapZinc: 'Zinc electrode — connect the selected lead here',
-    silverTapPenny: 'Copper penny — connect the selected lead here',
+    silverTapZinc: 'ZnZinc electrode — connect the selected lead here',
+    silverTapPenny: 'CuCopper penny — connect the selected lead here',
     silverRendererNote:
       'This bench is the flat 2D equivalent by design: the same recorded domain outcome appears with or without WebGL/3D rendering.',
     silverDurationTitle: 'Powered duration (virtual comparison)',

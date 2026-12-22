@@ -35,6 +35,9 @@
 .labbench-stage {
   position: relative;
   aspect-ratio: 16 / 9.6;
+  /* max-width keeps the aspect-ratio/min-height pair from forcing the
+     stage wider than its column on narrow screens (320px reflow). */
+  max-width: 100%;
   min-height: 240px;
   border: 1.5px solid var(--line-strong);
   border-radius: 12px;
@@ -274,4 +277,10 @@
   margin: 0;
   font-size: 0.85rem;
   color: var(--ink-soft);
+}
+
+@media (max-width: 34rem) {
+  .labbench-stage {
+    min-height: 160px;
+  }
 }
