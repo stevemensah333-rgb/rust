@@ -110,7 +110,7 @@ export function NotebookScreen({ missionId, profileId }: { missionId: string; pr
 
         <div className="coast-page__content">
           <div className="notebook-page-actions">
-            <a className="coast-btn" href={missionHref(mission.id, profileId)}>
+            <a className="coast-btn coast-btn--primary" href={missionHref(mission.id, profileId)}>
               {notebook.status === 'completed' ? n.revisit : n.resume}
             </a>
             <button type="button" className="coast-btn coast-btn--quiet" onClick={() => void saveBackup()}>

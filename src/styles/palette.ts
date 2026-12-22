@@ -20,8 +20,14 @@ export const PALETTE: PaletteColour[] = [
   { token: 'rust-4', name: 'Rust 4', hex: '#4A2312', role: 'Corrosion only: deep rust' },
   { token: 'paint-violet', name: 'Paint violet', hex: '#6A4FA3', role: 'Painted wood and fabric only (canoes, umbrellas, walls); never steel, never interface' },
   { token: 'zinc-spark', name: 'Zinc spark', hex: '#3FE0C5', role: 'Protection and electrons, the one bright accent' },
-  { token: 'ink', name: 'Ink', hex: '#102A3C', role: 'Text and outlines (added in the style guide)' },
-  { token: 'ink-soft', name: 'Ink soft', hex: '#2C475B', role: 'Secondary text on notebook (ink at 88%, composited)' },
+  { token: 'ink', name: 'Charcoal ink', hex: '#202326', role: 'Text and outlines (V3.1 charcoal)' },
+  { token: 'ink-soft', name: 'Ink soft', hex: '#4B5157', role: 'Secondary text on warm white and paper' },
+  { token: 'crimson', name: 'Crimson', hex: '#C8102E', role: 'The one primary action and current objective; interface only, never scenery or apparatus' },
+  { token: 'crimson-deep', name: 'Crimson deep', hex: '#9E0B23', role: 'Primary action hover and pressed' },
+  { token: 'warm-white', name: 'Warm white', hex: '#F8F7F3', role: 'Page ground (V3.1)' },
+  { token: 'warm-sunk', name: 'Warm sunk', hex: '#EFEDE6', role: 'Sunken surfaces, wells and table stripes' },
+  { token: 'steel', name: 'Steel', hex: '#A4ADB4', role: 'Quiet lines, HUD secondary text on charcoal; never text on light grounds' },
+  { token: 'ocean', name: 'Ocean', hex: '#245C7A', role: 'Links and information' },
   { token: 'paper', name: 'Paper', hex: '#FFFFFF', role: 'Text on blue, page ground (added in the style guide)' },
   { token: 'notebook', name: 'Notebook paper', hex: '#F9F6ED', role: 'Reading surface, journal pages (V2 §4.2)' },
 ]
@@ -43,6 +49,16 @@ export const TEXT_PAIRS = [
   { name: 'Paper on harbour dark (primary action)', fg: hex('paper'), bg: hex('harbour-right') },
   { name: 'Secondary ink on notebook', fg: hex('ink-soft'), bg: hex('notebook') },
   { name: 'Paper on rust 4 (danger action)', fg: hex('paper'), bg: hex('rust-4') },
+  { name: 'Paper on crimson (primary action)', fg: hex('paper'), bg: hex('crimson') },
+  { name: 'Paper on crimson deep (primary hover)', fg: hex('paper'), bg: hex('crimson-deep') },
+  { name: 'Ink on warm white (page text)', fg: hex('ink'), bg: hex('warm-white') },
+  { name: 'Secondary ink on warm white', fg: hex('ink-soft'), bg: hex('warm-white') },
+  { name: 'Secondary ink on warm sunk', fg: hex('ink-soft'), bg: hex('warm-sunk') },
+  { name: 'Ocean link on warm white', fg: hex('ocean'), bg: hex('warm-white') },
+  { name: 'Ocean link on paper', fg: hex('ocean'), bg: hex('paper') },
+  { name: 'Warm white on charcoal (HUD)', fg: hex('warm-white'), bg: hex('ink') },
+  { name: 'Steel on charcoal (HUD secondary)', fg: hex('steel'), bg: hex('ink') },
+  { name: 'Crimson text on warm white (objective label)', fg: hex('crimson'), bg: hex('warm-white') },
 ]
 
 /** The one paint tone, violet (lit top, mid left, dark right). Paint green was dropped on 2026-12-16 by the

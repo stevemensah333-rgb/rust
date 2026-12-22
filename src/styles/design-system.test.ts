@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const tokens = readFileSync('src/styles/tokens.css', 'utf8')
@@ -144,4 +145,19 @@ describe('shared components', () => {
     // The style guide entry stays dev-only (served by the serve-only plugin, never built).
     expect(readFileSync('vite.config.ts', 'utf8')).toContain("apply: 'serve'")
   })
+
+  it('keeps crimson on interface controls only, never scenery or apparatus (it collapses onto rust in deuteranopia)', () => {
+    const scenery = [
+      'diorama', 'town', 'labbench', 'materials', 'iso', 'boat', 'rust', 'sky', 'drop', 'dive', 'characters', 'dropdetail',
+    ].flatMap((d) => listFiles(`src/ui/${d}`))
+    const benches = listFiles('src/ui/labframe').filter((f) => /(Bench|Diagram|Diagrams)\.tsx$/.test(f))
+    const offenders = [...scenery, ...benches].filter((f) => /var\(--(action|crimson)|#c8102e|#9e0b23/i.test(readFileSync(f, 'utf8')))
+    expect(offenders).toEqual([])
+  })
 })
+
+function listFiles(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && /\.(css|tsx?)$/.test(e.name) && !/\.test\./.test(e.name))
+    .map((e) => join(e.parentPath, e.name))
+}

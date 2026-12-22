@@ -133,7 +133,7 @@ export function FixPanel({ mission, fix, reducedMotion, onChange, onRun, visualA
           </p>
           <BudgetMeter spent={spent} budget={spec.budget} over={over} />
 
-          <button type="button" className="mission-btn fix-go" disabled={running} onClick={start}>
+          <button type="button" className="mission-btn mission-btn--primary fix-go" disabled={running} onClick={start}>
             {running ? strings.fix.running : strings.fix.fastForward(life)}
           </button>
         </div>

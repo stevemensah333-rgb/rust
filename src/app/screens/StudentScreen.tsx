@@ -493,7 +493,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
                 {selectedClass && <p className="coast-help">{selectedClass.hintsEnabled ? t.hintsOn : t.hintsOff}</p>}
                 {selectedClass && selectedClass.missionIds.length === 0 && <p className="coast-notice">{t.noAssignments}</p>}
                 {selectedClass && selectedClass.missionIds.length > 0 && selectedNickname && !selectedProfile && !carryPrompt && (
-                  <button type="button" className="coast-btn" disabled={busy} onClick={() => void startProfile()}>{t.startProfile}</button>
+                  <button type="button" className="coast-btn coast-btn--primary" disabled={busy} onClick={() => void startProfile()}>{t.startProfile}</button>
                 )}
                 {carryPrompt && (
                   <div className="coast-notice" role="group" aria-labelledby="carry-title">

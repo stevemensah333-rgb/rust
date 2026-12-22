@@ -278,6 +278,52 @@ export function StyleGuide() {
           </div>
         </section>
 
+        <section aria-labelledby="hud">
+          <h2 id="hud">Game HUD, objective strip and buttons (V3.1)</h2>
+          <p>
+            Design fixture for this page only; the real lab draws these from its own state. Crimson marks the one main
+            action and the current objective. Other filled keys are charcoal. Outlines mark what can be touched; panels
+            are quiet surfaces. Crimson never fills scenery or apparatus (a test guards it).
+          </p>
+          <div className="labframe" style={{ padding: 0 }}>
+            <div className="labframe-hud">
+              <header className="labframe-objective">
+                <p className="labframe-kicker">Objective</p>
+                <h3 style={{ gridArea: 'title', margin: 0, fontSize: '1.5rem' }}>Experiment 0: Sample lab</h3>
+                <p className="labframe-question">Which liquid makes steel wool rust fastest?</p>
+                <p className="labframe-town">Harbour waterfront</p>
+                <div className="labframe-toolbar">
+                  <button type="button" className="labframe-tool" disabled>
+                    Undo last change
+                  </button>
+                  <button type="button" className="labframe-tool">
+                    Show hint
+                  </button>
+                </div>
+              </header>
+              <ol className="labframe-stages">
+                <li><button type="button" className="labframe-stage-btn is-done">Set up</button></li>
+                <li><button type="button" className="labframe-stage-btn is-current" aria-current="step">Predict</button></li>
+                <li><button type="button" className="labframe-stage-btn is-locked">Run &amp; observe</button></li>
+                <li><button type="button" className="labframe-stage-btn is-locked">Explain</button></li>
+              </ol>
+            </div>
+            <div className="labframe-objective-strip">
+              <p className="labframe-stage-hint">Choose a prediction, then run the trial.</p>
+              <p className="labframe-feedback">Bench ready.</p>
+            </div>
+          </div>
+          <div className="buttons">
+            <button type="button" className="labframe-primary">Run the trial</button>
+            <button type="button" className="coast-btn">Export results</button>
+            <button type="button" className="coast-btn coast-btn--quiet">Cancel</button>
+            <button type="button" className="mission-btn">Next</button>
+            <button type="button" className="labframe-primary" disabled>
+              Not ready
+            </button>
+          </div>
+        </section>
+
         <section aria-labelledby="rust">
           <h2 id="rust">Rust stages</h2>
           <p>

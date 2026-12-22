@@ -175,8 +175,8 @@
   border-style: dashed;
 }
 .landing-btn-primary {
-  /* Harbour-right: paper on it is ~8.5:1, so AA holds in every state. */
-  background: var(--harbour-right);
+  /* Crimson action: paper on it is 5.9:1 (8.3:1 on hover), AA in every state. */
+  background: var(--action);
   color: var(--paper);
 }
 .landing-btn-primary:link,
@@ -213,7 +213,7 @@
     transition: transform 80ms ease-out;
   }
   .landing-btn-primary:hover {
-    background: var(--harbour);
+    background: var(--action-hover);
   }
 }
 
@@ -339,7 +339,7 @@
 .landing-trust svg {
   flex: none;
   margin-top: 0.15rem;
-  color: var(--harbour-right);
+  color: var(--link);
 }
 
 /* Plate I: the miniature in a double-ruled frame with a printed caption. */
@@ -504,7 +504,7 @@
   font-weight: 700;
 }
 .landing-section-note a {
-  color: var(--harbour-right);
+  color: var(--link);
   text-underline-offset: 3px;
 }
 .landing-subheading {
@@ -535,7 +535,7 @@
   font-family: var(--font-display);
   font-size: clamp(1.7rem, 2.4vw, 2.3rem);
   font-weight: 800;
-  color: var(--harbour-right);
+  color: var(--link);
   line-height: 1;
 }
 .exp-icon {
@@ -563,7 +563,7 @@
 }
 .exp-town svg {
   flex: none;
-  color: var(--harbour-right);
+  color: var(--link);
 }
 .exp-action {
   display: grid;
@@ -585,10 +585,10 @@
   color: var(--ink);
 }
 .exp-status-ready {
-  color: var(--harbour-right);
+  color: var(--link);
 }
 .exp-status-ready svg {
-  color: var(--harbour-right);
+  color: var(--link);
 }
 
 /* How it works: five ledger columns under a double rule. */
@@ -624,7 +624,7 @@
   font-weight: 800;
 }
 .how-icon {
-  color: var(--harbour-right);
+  color: var(--link);
 }
 .how-icon svg {
   display: block;
@@ -649,7 +649,7 @@
   font-family: var(--font-display);
   font-size: var(--step-1);
   font-weight: 800;
-  color: var(--harbour-right);
+  color: var(--link);
   text-decoration: none;
   text-underline-offset: 3px;
 }
@@ -665,7 +665,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--harbour-right);
+  color: var(--link);
 }
 
 /* Teacher panel: a boxed notice in the newspaper, double-ruled. */
@@ -710,7 +710,7 @@
 .landing-teacher-points svg {
   flex: none;
   margin-top: 0.15rem;
-  color: var(--harbour-right);
+  color: var(--link);
 }
 
 /* Offline and files: a ledger, not a card grid. */
@@ -730,7 +730,7 @@
 .landing-offline-status svg {
   flex: none;
   margin-top: 0.2rem;
-  color: var(--harbour-right);
+  color: var(--link);
 }
 .file-jobs {
   margin: 0;
@@ -750,7 +750,7 @@
   font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 800;
-  color: var(--harbour-right);
+  color: var(--link);
   line-height: 1.2;
 }
 .file-job-icon {

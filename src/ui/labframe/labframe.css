@@ -18,123 +18,319 @@
   box-sizing: border-box;
 }
 
+.labframe {
+  --lab-radius: 16px;
+}
+
+/* ---------- Game HUD: a charcoal instrument band ----------
+   Title, the investigation question and the stage track live together so the
+   learner always sees where they are. Crimson fails 3:1 on charcoal, so the
+   current stage is marked in warm white (fill + weight + aria-current). */
+.labframe-hud {
+  position: relative;
+  margin: 0 0 0.75rem;
+  padding: 1rem 1.15rem 0;
+  border-radius: var(--lab-radius);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.04), transparent 40%),
+    var(--hud);
+  color: var(--hud-ink);
+  overflow: hidden;
+}
+
+.labframe-objective {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'kicker tools'
+    'title tools'
+    'question question'
+    'town town'
+    'damaged damaged';
+  column-gap: 1rem;
+  align-items: start;
+}
+
 .labframe-kicker {
-  font-size: 0.78rem;
+  grid-area: kicker;
+  margin: 0;
+  color: var(--hud-ink-soft);
+  font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin: 0.25rem 0;
 }
 
 .labframe-objective h1 {
-  margin: 0.2rem 0;
-  font-size: clamp(1.4rem, 4vw, 2rem);
+  grid-area: title;
+  margin: 0.1rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 .labframe-question {
-  margin: 0.2rem 0;
-  font-size: 1.05rem;
+  grid-area: question;
+  max-width: 44rem;
+  margin: 0.55rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2.6vw, 1.45rem);
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 .labframe-town {
-  margin: 0.2rem 0;
-  opacity: 0.85;
+  grid-area: town;
+  margin: 0.3rem 0 0;
+  color: var(--hud-ink-soft);
 }
 
 .labframe-damaged {
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--paper);
+  grid-area: damaged;
+  margin: 0.6rem 0 0;
   padding: 0.6rem 0.8rem;
+  border-left: 4px solid var(--hud-ink);
+  border-radius: 6px;
+  background: var(--hud-raised);
 }
 
 .labframe-toolbar {
+  grid-area: tools;
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.4rem;
-  margin: 0.5rem 0 0.75rem;
+  margin: 0;
 }
 
-.labframe-tool,
-.labframe-step,
-.labframe-clear {
+/* Tools on light ground (diagram toggles, career dismiss, explain submit):
+   a 2px charcoal outline marks what can be touched. */
+.labframe-tool {
   min-height: 44px;
-  padding: 0.5rem 0.8rem;
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius);
+  padding: 0.45rem 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
   background: var(--paper);
   color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.labframe-tool:disabled,
-.labframe-step:disabled {
-  opacity: 0.45;
+.labframe-tool:hover:not(:disabled) {
+  background: var(--warm-sunk);
+}
+
+.labframe-tool:disabled {
+  border-style: dashed;
+  color: var(--ink-soft);
   cursor: not-allowed;
 }
 
-.labframe-tool:focus-visible,
-.labframe-step:focus-visible,
-.labframe-clear:focus-visible,
-.labframe-primary:focus-visible,
-.labframe-tab:focus-visible,
-.labframe-stage-btn:focus-visible {
+.labframe-tool:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
-.labframe-primary {
+/* HUD tools: ghost keys on charcoal (steel outline is 6.9:1). */
+.labframe-hud .labframe-tool {
+  border-color: var(--hud-ink-soft);
+  background: transparent;
+  color: var(--hud-ink);
+}
+
+.labframe-hud .labframe-tool:hover:not(:disabled) {
+  border-color: var(--hud-ink);
+  background: var(--hud-raised);
+}
+
+.labframe-hud .labframe-tool:disabled {
+  color: var(--hud-ink-soft);
+}
+
+.labframe-hud .labframe-tool:focus-visible {
+  box-shadow: 0 0 0 3px var(--hud), 0 0 0 6px var(--hud-ink);
+}
+
+/* Light-ground controls: a 2px charcoal outline marks what can be touched. */
+.labframe-step,
+.labframe-clear {
   min-height: 44px;
-  padding: 0.55rem 1.1rem;
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--action);
-  color: var(--paper);
+  padding: 0.5rem 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
-/* Stage navigation: a concise numbered run the learner can always see. */
+.labframe-step:hover:not(:disabled),
+.labframe-clear:hover:not(:disabled) {
+  background: var(--warm-sunk);
+}
+
+.labframe-step:disabled {
+  border-style: dashed;
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+
+.labframe-step:focus-visible,
+.labframe-clear:focus-visible,
+.labframe-primary:focus-visible,
+.labframe-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* The one primary action of the current stage. */
+.labframe-primary {
+  min-height: 48px;
+  padding: 0.6rem 1.3rem;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--action);
+  color: var(--action-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.labframe-primary:hover:not(:disabled) {
+  background: var(--action-hover);
+}
+
+.labframe-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.labframe-primary:focus-visible {
+  box-shadow: 0 3px 0 var(--ink), var(--focus-ring);
+}
+
+.labframe-primary:disabled {
+  border-style: dashed;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Stage track: a gauge along the bottom edge of the HUD. Done stages carry a
+   check, the current one a warm-white fill, later ones a dashed rail. */
 .labframe-stages {
   list-style: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0.5rem 0 0.25rem;
-  padding: 0;
+  margin: 0.9rem -1.15rem 0;
+  padding: 0 0.6rem;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.labframe-stages > li {
+  flex: 1 1 0;
+  min-width: max-content;
 }
 
 .labframe-stage-btn {
-  min-height: 44px;
-  padding: 0.45rem 0.8rem;
-  border: var(--outline) solid var(--ink);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
+  position: relative;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.7rem 0.6rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--hud-ink-soft);
   font: inherit;
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: left;
   cursor: pointer;
 }
 
-.labframe-stage-btn.is-current {
-  background: var(--ink);
-  color: var(--paper);
+.labframe-stage-btn::after {
+  content: '';
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 0;
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: repeating-linear-gradient(90deg, var(--hud-ink-soft) 0 6px, transparent 6px 11px);
+  opacity: 0.6;
 }
 
 .labframe-stage-btn.is-done {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: var(--hud-ink);
 }
 
-/* Future stages stay real buttons (they explain what is still needed) but
-   read as locked: dashed outline on a quiet fill, still full contrast. */
-.labframe-stage-btn.is-locked {
-  background: #eef3f6;
-  border-style: dashed;
-  color: #42566b;
+.labframe-stage-btn.is-done::before {
+  content: '✓ ';
+}
+
+.labframe-stage-btn.is-done::after {
+  background: var(--hud-ink-soft);
+  opacity: 1;
+}
+
+.labframe-stage-btn.is-current {
+  color: var(--hud-ink);
+}
+
+.labframe-stage-btn.is-current::after {
+  height: 6px;
+  background: var(--hud-ink);
+  opacity: 1;
+}
+
+.labframe-stage-btn:hover:not(.is-current) {
+  color: var(--hud-ink);
+}
+
+.labframe-stage-btn:focus-visible {
+  outline: 3px solid var(--hud-ink);
+  outline-offset: -5px;
+  border-radius: 8px;
+}
+
+@media (max-width: 44rem) {
+  .labframe-objective {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'kicker' 'title' 'question' 'town' 'damaged' 'tools';
+  }
+
+  .labframe-toolbar {
+    justify-content: flex-start;
+    gap: 0.35rem;
+    margin-top: 0.75rem;
+  }
+
+  .labframe-hud .labframe-tool {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .labframe-stage-btn {
+    font-size: 0.9rem;
+  }
+}
+
+/* ---------- Objective strip: what to do now ---------- */
+.labframe-objective-strip {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0 0 0.9rem;
+  padding: 0.65rem 0.9rem;
+  border-left: 4px solid var(--action);
+  border-radius: 0 10px 10px 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
 }
 
 .labframe-career {
@@ -149,13 +345,13 @@
 }
 
 .labframe-stage-hint {
-  margin: 0.25rem 0;
-  opacity: 0.9;
+  margin: 0;
+  font-weight: 700;
 }
 
 .labframe-feedback {
-  min-height: 1.4em;
-  margin: 0.25rem 0 0.5rem;
+  margin: 0;
+  color: var(--ink-soft);
   font-weight: 700;
 }
 
@@ -172,12 +368,15 @@
   display: block;
 }
 
+/* The evidence notebook is the one place with paper: it holds what the
+   learner has actually collected. */
 .labframe-notebook {
   display: none;
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--paper);
-  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--lab-radius);
+  background: var(--notebook);
+  padding: 0.9rem 1rem;
+  box-shadow: var(--shadow-soft);
 }
 
 .labframe-show-notebook .labframe-notebook {
@@ -193,11 +392,12 @@
 }
 
 .labframe-bench {
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--lab-radius);
   background: var(--paper);
-  padding: 0.8rem;
+  padding: 0.9rem;
   margin-bottom: 0.75rem;
+  box-shadow: var(--shadow-soft);
 }
 
 .labframe-bench-clock {
@@ -219,8 +419,8 @@
 }
 
 .labframe-tile {
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
   padding: 0.5rem 0.7rem;
   min-width: 9rem;
   background: var(--backdrop, var(--paper));
@@ -237,10 +437,11 @@
 }
 
 .labframe-panel {
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--lab-radius);
   background: var(--paper);
-  padding: 0.8rem;
+  padding: 1rem;
+  box-shadow: var(--shadow-soft);
 }
 
 .labframe-panel-hint {
@@ -289,14 +490,20 @@
   gap: 0.35rem;
   min-height: 44px;
   padding: 0.3rem 0.5rem;
-  border: var(--outline) solid transparent;
-  border-radius: var(--radius);
+  border: 2px solid transparent;
+  border-radius: 10px;
   cursor: pointer;
 }
 
 .labframe-option:has(input:checked),
 .labframe-check:has(input:checked) {
   border-color: var(--ink);
+  background: var(--warm-sunk);
+}
+
+.labframe-option input,
+.labframe-check input {
+  accent-color: var(--ink);
 }
 
 .labframe-option input,
@@ -347,7 +554,7 @@
 }
 
 .labframe-recorder {
-  border-top: var(--outline) solid var(--line);
+  border-top: 1px solid var(--line);
   margin-top: 0.9rem;
   padding-top: 0.6rem;
   display: grid;
@@ -382,7 +589,7 @@
 .labframe-confirm-overlay {
   position: fixed;
   inset: 0;
-  background: rgb(16 42 60 / 0.45);
+  background: rgb(32 35 38 / 0.5);
   display: grid;
   place-items: center;
   z-index: 40;
@@ -392,11 +599,11 @@
 .labframe-confirm {
   background: var(--paper);
   color: var(--ink);
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius);
+  border: 0;
+  border-radius: var(--lab-radius);
   max-width: 26rem;
-  padding: 1rem;
-  box-shadow: 0 8px 30px rgb(16 42 60 / 0.35);
+  padding: 1.15rem;
+  box-shadow: var(--shadow-dialog);
 }
 
 .labframe-confirm-actions {
@@ -454,28 +661,34 @@
 
 /* Narrow: one column, Bench/Notebook toggle decides what is on screen. */
 @media (max-width: 55.99rem) {
+  /* Segmented Bench/Notebook switch; the chosen side is raised and outlined. */
   .labframe-tabs {
     display: flex;
-    gap: 0.4rem;
-    margin: 0.5rem 0 0.75rem;
+    gap: 0.25rem;
+    margin: 0 0 0.75rem;
+    padding: 0.25rem;
+    border-radius: 14px;
+    background: var(--warm-sunk);
   }
 
   .labframe-tab {
     flex: 1 1 0;
     min-height: 44px;
     padding: 0.5rem 0.75rem;
-    border: var(--outline) solid var(--ink);
-    border-radius: var(--radius);
-    background: var(--paper);
-    color: var(--ink);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-soft);
     font: inherit;
     font-weight: 700;
     cursor: pointer;
   }
 
   .labframe-tab[aria-pressed='true'] {
-    background: var(--ink);
-    color: var(--paper);
+    border-color: var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: var(--shadow-soft);
   }
 }
 
@@ -530,9 +743,10 @@
   font-size: 1.1rem;
 }
 
-.labframe-feedback {
-  border: 1px solid var(--outline, #999);
-  border-radius: var(--radius, 8px);
+/* The explain stage's answer feedback box (not the objective strip status). */
+div.labframe-feedback {
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
   padding: 0.5rem 0.75rem;
   margin: 0.75rem 0;
 }

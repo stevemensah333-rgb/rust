@@ -235,7 +235,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
         <h2 id="data-actions-title">{t.actionsTitle}</h2>
         <p>{t.actionsIntro}</p>
         <div className="coast-actions">
-          <button type="button" className="coast-btn" onClick={onBackUp} disabled={!usable}>
+          <button type="button" className="coast-btn coast-btn--primary" onClick={onBackUp} disabled={!usable}>
             {t.backUp}
           </button>
           <label className="coast-field coast-file-field">

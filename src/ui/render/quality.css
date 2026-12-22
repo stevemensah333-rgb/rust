@@ -19,27 +19,28 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1.5px solid var(--line-strong);
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--warm-sunk);
 }
 
 .render-quality-option {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  min-height: 44px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border: 2px solid transparent;
+  border-radius: 10px;
   font-family: var(--font-body);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
 }
 
 .render-quality-option input {
-  accent-color: var(--action);
+  accent-color: var(--ink);
   width: 1rem;
   height: 1rem;
   margin: 0;
@@ -47,7 +48,9 @@
 }
 
 .render-quality-option:has(input:checked) {
-  background: var(--spray);
+  border-color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--shadow-soft);
 }
 
 .render-quality-option:has(input:focus-visible) {

@@ -177,7 +177,7 @@ function ShipyardChallenge() {
             </div>
           </fieldset>
           <div className="coast-actions">
-            <button type="submit" className="coast-btn" disabled={!choice || !justification}>
+            <button type="submit" className="coast-btn coast-btn--primary" disabled={!choice || !justification}>
               {t.check}
             </button>
           </div>

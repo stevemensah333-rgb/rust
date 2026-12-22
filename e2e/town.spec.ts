@@ -1228,7 +1228,7 @@ test.describe('the town tells its story', () => {
     const ship = hotspot(page, 'shipyard')
     await expect(ship.locator('[data-star="earned"]')).toHaveCount(2)
     await expect(ship.locator('[data-star="open"]')).toHaveCount(1)
-    await expect(ship.locator('[data-star="earned"]').first()).toHaveCSS('fill', 'rgb(16, 42, 60)')
+    await expect(ship.locator('[data-star="earned"]').first()).toHaveCSS('fill', 'rgb(32, 35, 38)') // --ink, V3.1 charcoal (A01)
     for (const id of ['pier', 'market']) {
       // One plank holds the name and "Coming soon".
       await expect(hotspot(page, id).locator('.town-sign-plaque')).toHaveCount(1)

@@ -18,8 +18,20 @@
      deutan and tritan vision, and at least 30 degrees of CIELAB hue from zinc
      spark (src/styles/cvd.test.ts). */
   --paint-violet: #6a4fa3;
-  /* Neutrals added in the style guide */
-  --ink: #102a3c;
+  /* Interface palette (V3.1 proposal §4.2, adopted 2026-12-22 in A01).
+     Crimson is the one primary action and the current objective; it never
+     fills scenery or apparatus (it collapses onto rust in deuteranopia, so it
+     always travels with a label and a button shape). Charcoal is ink, warm
+     white the page ground, steel the quiet line, ocean links and information.
+     The proposal's oxide #A4512D is not adopted: the rust ramp below already
+     means material rust and is colour-vision checked (cvd.test.ts). */
+  --crimson: #c8102e;
+  --crimson-deep: #9e0b23;
+  --warm-white: #f8f7f3;
+  --warm-sunk: #efede6;
+  --steel: #a4adb4;
+  --ocean: #245c7a;
+  --ink: #202326;
   --paper: #ffffff;
   /* Notebook paper (V2 proposal §4.2): the warm reading surface of the landing
      page and field notebook. Ink on it is a checked AA text pair (palette.ts). */
@@ -74,15 +86,26 @@
      the Candidate B landing). Prefer these in components; reach for raw
      palette only for scenery/materials. Every text pairing is AA-checked
      in palette.ts/contrast.test.ts. */
-  --bg: var(--notebook);
+  --bg: var(--warm-white);
   --surface: var(--paper);
-  --surface-sunken: var(--notebook);
-  --ink-soft: #2c475b; /* ink at 88% over notebook, composited to a solid */
-  --line: rgb(16 42 60 / 0.18);
-  --line-strong: rgb(16 42 60 / 0.5);
-  --action: var(--harbour-right);
-  --action-hover: var(--harbour);
+  --surface-sunken: var(--warm-sunk);
+  --ink-soft: #4b5157; /* secondary charcoal: 7.5:1 on warm white */
+  --line: rgb(32 35 38 / 0.14);
+  --line-strong: rgb(32 35 38 / 0.6);
+  --action: var(--crimson);
+  --action-hover: var(--crimson-deep);
   --action-ink: var(--paper);
+  /* Strong (non-primary) filled control and links */
+  --strong: var(--ink);
+  --strong-hover: #3a3f44;
+  --strong-ink: var(--paper);
+  --link: var(--ocean);
+  /* Game HUD: charcoal instrument band. Crimson fails 3:1 on charcoal, so the
+     HUD marks the current objective in warm white, never crimson. */
+  --hud: var(--ink);
+  --hud-raised: #2e3236;
+  --hud-ink: var(--warm-white);
+  --hud-ink-soft: var(--steel);
   --focus: var(--ink);
   --focus-width: 3px;
   --danger: var(--rust-4);
@@ -128,7 +151,8 @@
   --border-control: var(--outline) solid var(--ink);
   --border-hairline: 1px solid var(--line);
   --shadow-lift: 0 4px 0 var(--ink);
-  --shadow-dialog: 0 16px 48px rgb(16 42 60 / 0.35);
+  --shadow-dialog: 0 16px 48px rgb(32 35 38 / 0.32);
+  --shadow-soft: 0 1px 0 rgb(32 35 38 / 0.06), 0 6px 18px -8px rgb(32 35 38 / 0.22);
 
   /* Motion: transform/opacity only, short; reduced-motion disables them */
   --motion-fast: 80ms;

@@ -225,36 +225,41 @@ export function LabFrame({
 
   return (
     <main className={`labframe${view === 'notebook' ? ' labframe-show-notebook' : ''}`} onKeyDown={onKeyDown}>
-      <header className="labframe-objective">
-        <p className="labframe-kicker">{t.objective}</p>
-        <h1>
-          Experiment {exp.number}: {exp.title}
-        </h1>
-        <p className="labframe-question">{exp.question}</p>
-        <p className="labframe-town">{exp.townLink}</p>
-        {damaged && <p className="labframe-damaged" role="status">{t.damaged}</p>}
-        <div className="labframe-toolbar">
-          <button type="button" className="labframe-tool" onClick={undo} disabled={past.length === 0 || undefined}>
-            {t.undo}
-          </button>
-          <button type="button" className="labframe-tool" onClick={hintHere}>
-            {t.hintShow}
-          </button>
-          <button
-            type="button"
-            className="labframe-tool"
-            onClick={(e) => openConfirm('reset', e.currentTarget)}
-          >
-            {t.reset}
-          </button>
-        </div>
-      </header>
+      <div className="labframe-hud">
+        <header className="labframe-objective">
+          <p className="labframe-kicker">{t.objective}</p>
+          <h1>
+            Experiment {exp.number}: {exp.title}
+          </h1>
+          <p className="labframe-question">{exp.question}</p>
+          <p className="labframe-town">{exp.townLink}</p>
+          {damaged && <p className="labframe-damaged" role="status">{t.damaged}</p>}
+          <div className="labframe-toolbar">
+            <button type="button" className="labframe-tool" onClick={undo} disabled={past.length === 0 || undefined}>
+              {t.undo}
+            </button>
+            <button type="button" className="labframe-tool" onClick={hintHere}>
+              {t.hintShow}
+            </button>
+            <button
+              type="button"
+              className="labframe-tool"
+              onClick={(e) => openConfirm('reset', e.currentTarget)}
+            >
+              {t.reset}
+            </button>
+          </div>
+        </header>
 
-      <StageNav api={api} />
-      <p className="labframe-stage-hint">{t.stageHint[state.phase]}</p>
-      <p className="labframe-feedback" role="status">
-        {feedback}
-      </p>
+        <StageNav api={api} />
+      </div>
+      {/* Objective strip: what to do now, then the latest response to the learner's action. */}
+      <div className="labframe-objective-strip">
+        <p className="labframe-stage-hint">{t.stageHint[state.phase]}</p>
+        <p className="labframe-feedback" role="status">
+          {feedback}
+        </p>
+      </div>
 
       <div className="labframe-tabs" role="group" aria-label={t.tablistLabel}>
         <button type="button" className="labframe-tab" aria-pressed={view === 'bench'} onClick={() => setView('bench')}>
@@ -316,9 +321,21 @@ function StageNav({ api }: { api: FrameApi }) {
       say(t.stageLockedGeneric)
     }
   }
+  // On narrow screens the track scrolls sideways: keep the current stage in view
+  // (horizontal only, so the page itself never jumps).
+  const trackRef = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    const track = trackRef.current
+    const el = track?.querySelector<HTMLElement>('[aria-current="step"]')
+    if (!track || !el) return
+    const left = el.offsetLeft - track.offsetLeft
+    if (left < track.scrollLeft || left + el.offsetWidth > track.scrollLeft + track.clientWidth) {
+      track.scrollLeft = Math.max(0, left - 8)
+    }
+  }, [current])
   return (
     <nav aria-label={t.stageNavLabel}>
-      <ol className="labframe-stages">
+      <ol className="labframe-stages" ref={trackRef}>
         {STAGES.map((s, i) => (
           <li key={s.key}>
             <button

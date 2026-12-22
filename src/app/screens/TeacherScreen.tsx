@@ -471,7 +471,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
               </div>
             )}
             {pinError && <p role="alert" className="coast-notice coast-notice--error">{pinError}</p>}
-            <button type="submit" className="coast-btn">{setup ? t.savePin : t.unlock}</button>
+            <button type="submit" className="coast-btn coast-btn--primary">{setup ? t.savePin : t.unlock}</button>
           </form>
         </section>
       </PageLayout>

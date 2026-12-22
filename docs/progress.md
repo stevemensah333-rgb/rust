@@ -1869,3 +1869,67 @@ Open questions:
    as learner-entered observations only.
 2. The personal `origin` remote has not been pushed since work moved to
    the team repo.
+
+Answers (2026-12-22, owner): the official cKit is now available locally
+(private, never committed). Personal `origin` is kept in sync with team
+`main` from now on (pushed c097438). Exp1 source finding, cKit Exp. 1
+procedure steps 5–7: "Make initial observations", then "after 5 minutes
+and again after 15 or 20 minutes"; overnight is optional. The written
+example observations still cover only 15–20 min and 24 h. Three photos are
+labelled *Initial observations*, *After 10 minutes* and *After 20 minutes*
+(no 5-minute photo). C04 must decide how the initial and 5-minute looks
+are evidenced without inventing outcomes; the photo captions are the only
+source for an initial-look appearance.
+
+## 2026-12-22 — V3.1 A01: shared visual system (done in Claude Code)
+
+The owner asked Claude Code to run the visual refinement itself. A01 is the
+first visual prompt in the playbook order and only touches tokens and
+presentation, not domain contracts, so it ran ahead of C04/C16 (which stay
+next for science and tasks).
+
+Done:
+- V3.1 interface palette in `tokens.css`/`palette.ts`: crimson `#C8102E`
+  (one primary action and the current objective), warm white `#F8F7F3`
+  ground, charcoal `#202326` ink, steel `#A4ADB4`, ocean `#245C7A` links,
+  warm sunk `#EFEDE6`. Semantic `--action` is crimson; new `--strong`
+  (charcoal filled key), `--link`, `--hud*`, `--shadow-soft`. Every new text
+  pair is AA-checked in `contrast.test.ts`.
+- Not adopted: proposal oxide `#A4512D`. Measured CIEDE2000 between crimson
+  and it is 1.4 in deuteranopia (crimson vs rust 3: 4.7), so it would be
+  indistinguishable from the action colour. Material rust keeps the tested
+  rust ramp. New test: crimson never appears in scenery or apparatus files
+  (mutation-checked: a planted `var(--action)` in sky.css fails it).
+- Buttons: filled `coast-btn`/`mission-btn` are charcoal; crimson only on
+  `--primary` (one per screen: back up, start profile, notebook resume,
+  challenge check, teacher unlock, fix go), `labframe-primary`,
+  `landing-btn-primary`, `rc-btn--primary`. Outlines mark what can be
+  touched; panels are borderless white surfaces with a soft shadow.
+- Lab frame game HUD: a charcoal band holds the title, question and HUD
+  tools, with a stage gauge along its bottom edge (done ✓, current warm
+  white bar + `aria-current`, later dashed). An objective strip (crimson
+  rule) shows what to do now and the live feedback. The evidence notebook is
+  the only surface on notebook paper. Narrow screens: segmented
+  Bench/Notebook switch, compact tools, the stage track keeps the current
+  stage in view horizontally. Class names and DOM order kept for tests.
+- Page ground warm white app-wide (decorative blobs removed); links ocean;
+  render-quality picker is a 44 px segmented control; headings focused on
+  navigation draw no ring (controls still do, including on the dark HUD).
+- Dev style guide: new HUD/objective/button sample (design fixture only).
+
+Not done (later prompts): landing still has the A02-era dossier framing
+(roman numerals, "Plate I", rust-coloured headline word); the lab evidence
+notebook still lists source/assumption sections openly (A07/A09 + C06 should
+move them behind an on-demand reference); town/diorama untouched (A04/A05).
+
+Evidence (local, macOS, Chromium): tsc clean; unit 85 files, 953 passed +
+2 expected fail; build ok, dist 4011.2 KB / 5120, single 2004.4 KB / 5120,
+first-screen JS 265.2 KB gzip / 500; e2e 213/213 (PWA, offline, file://
+single, update). The first e2e run found real regressions, fixed before
+commit: axe contrast on `labframe-tool` used outside the HUD (now light by
+default, ghost style only inside `.labframe-hud`), and a town test pinned
+to the old navy ink (now charcoal). Screens checked at 1440×900 and 390×844
+with reduced motion; keyboard focus rings verified on the dark HUD.
+
+Firefox first-visit update fix (8d4d812) merged to main after team CI run
+51099507228 passed in Chromium, Firefox and Edge (623 e2e passed).

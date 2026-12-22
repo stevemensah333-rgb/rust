@@ -89,7 +89,7 @@ body:has(.app-bar) {
 }
 
 .app-bar-btn[aria-pressed='true'] {
-  background: var(--spray);
+  background: var(--warm-sunk);
 }
 
 .app-bar-btn:focus-visible,
@@ -200,7 +200,24 @@ body:has(.app-bar) {
 
 /* Inside a mission: one quiet link out, where the old nav list was. */
 .mission-exit {
-  margin: 0 0 0.5rem;
+  box-sizing: border-box;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0.6rem 0.75rem 0;
+}
+
+nav.mission-exit a {
+  min-height: 44px;
+  gap: 0.35rem;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+nav.mission-exit a::before {
+  content: '‹';
+  font-size: 1.4em;
+  line-height: 1;
+  text-decoration: none;
 }
 
 .mission-exit a,

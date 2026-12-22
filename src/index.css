@@ -3,7 +3,7 @@
 :root {
   font-family: var(--font-body);
   color: var(--ink);
-  background: var(--paper);
+  background: var(--bg);
 }
 
 h1,
@@ -14,13 +14,20 @@ h3 {
 
 a:link,
 a:visited {
-  color: var(--harbour);
+  color: var(--link);
 }
 
 /* Ink ring with a paper gap, as in the style guide. */
 :focus-visible {
   outline: var(--outline) solid var(--ink);
   outline-offset: 2px;
+}
+
+/* Headings take focus on navigation (tabindex -1) so screen readers announce
+   the new screen; they are not controls, so they draw no ring. */
+:is(h1, h2, h3)[tabindex='-1']:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 /* Text for screen readers only. */

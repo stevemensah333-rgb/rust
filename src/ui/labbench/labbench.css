@@ -130,8 +130,8 @@
 }
 
 .labbench-item.is-inspecting {
-  border-color: var(--action);
-  box-shadow: 0 0 0 2px var(--action);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
 }
 
 .labbench-item.is-placed {
@@ -247,7 +247,7 @@
 }
 
 .labbench-circuit.is-closed {
-  color: var(--action);
+  color: var(--ocean);
 }
 
 .labbench-status {
