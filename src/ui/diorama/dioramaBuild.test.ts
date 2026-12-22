@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { town } from '../../content/town'
 import { structureViews, type StructureView } from '../../town/townState'
-import { buildDiorama } from './dioramaScene'
+import { buildDiorama } from './dioramaBuild'
 
 function rustMeshes(scene: THREE.Scene): THREE.Mesh[] {
   const found: THREE.Mesh[] = []

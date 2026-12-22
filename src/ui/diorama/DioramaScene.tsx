@@ -10,7 +10,7 @@ import { strings } from '../../content/strings'
 import type { StructureView } from '../../town/townState'
 import { sound } from '../../audio/sound'
 import { useReducedMotion } from '../sky/SkyLayer'
-import { buildDiorama, WORLD, type DioramaBuild } from './dioramaScene'
+import { buildDiorama, WORLD, type DioramaBuild } from './dioramaBuild'
 
 export interface DioramaStats {
   geometries: number
