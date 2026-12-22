@@ -29,6 +29,8 @@ import { ShieldCheckIcon } from '@phosphor-icons/react/dist/csr/ShieldCheck'
 import { SparkleIcon } from '@phosphor-icons/react/dist/csr/Sparkle'
 import { UploadSimpleIcon } from '@phosphor-icons/react/dist/csr/UploadSimple'
 import { WifiSlashIcon } from '@phosphor-icons/react/dist/csr/WifiSlash'
+import { WarningCircleIcon } from '@phosphor-icons/react/dist/csr/WarningCircle'
+import { useSwReadiness } from './useSwReadiness'
 import { experiments } from '../../content/experiments'
 import { missions } from '../../content/missions'
 import { strings } from '../../content/strings'
@@ -78,7 +80,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
   const [message, setMessage] = useState('')
   const [pending, setPending] = useState<BackupFile | null>(null)
   const [online, setOnline] = useState(() => navigator.onLine)
-  const [swReady, setSwReady] = useState(() => !!navigator.serviceWorker?.controller)
+  const { state: swState, retry: retrySw } = useSwReadiness()
 
   const fileRef = useRef<HTMLInputElement>(null)
   const loadButtonRef = useRef<HTMLButtonElement>(null)
@@ -98,14 +100,11 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
   useEffect(() => {
     const onOnline = () => setOnline(true)
     const onOffline = () => setOnline(false)
-    const onController = () => setSwReady(!!navigator.serviceWorker?.controller)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
-    navigator.serviceWorker?.addEventListener('controllerchange', onController)
     return () => {
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
-      navigator.serviceWorker?.removeEventListener('controllerchange', onController)
     }
   }, [])
 
@@ -505,15 +504,38 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
           <p className="landing-section-intro">{t.offlineIntro}</p>
 
           <p className="landing-offline-status" role="status">
-            {online ? (
+            {swState === 'ready' ? (
+              online ? (
+                <>
+                  <CheckCircleIcon aria-hidden="true" size={18} weight="bold" /> {t.online}{' '}
+                  {t.swReady}
+                </>
+              ) : (
+                <>
+                  <WifiSlashIcon aria-hidden="true" size={18} weight="bold" /> {t.offlineNow}{' '}
+                  {t.swReady}
+                </>
+              )
+            ) : swState === 'preparing' ? (
               <>
-                <CheckCircleIcon aria-hidden="true" size={18} weight="bold" /> {t.online}{' '}
-                {swReady ? t.swReady : t.swNotReady}
+                <ClockIcon aria-hidden="true" size={18} weight="bold" /> {t.online}{' '}
+                {t.swPreparing}
+              </>
+            ) : swState === 'failed' ? (
+              <>
+                <WarningCircleIcon aria-hidden="true" size={18} weight="bold" /> {t.swFailed}{' '}
+                <button type="button" className="landing-sw-retry" onClick={retrySw}>
+                  {t.swRetry}
+                </button>
               </>
             ) : (
               <>
-                <WifiSlashIcon aria-hidden="true" size={18} weight="bold" /> {t.offlineNow}{' '}
-                {swReady ? t.swReady : t.swNotReady}
+                {online ? (
+                  <CheckCircleIcon aria-hidden="true" size={18} weight="bold" />
+                ) : (
+                  <WifiSlashIcon aria-hidden="true" size={18} weight="bold" />
+                )}{' '}
+                {online ? t.online : t.offlineNow} {t.swNotReady}
               </>
             )}
           </p>

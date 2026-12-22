@@ -3,12 +3,25 @@
 // is a lazy chunk that never blocks the headline or navigation, and the
 // visitor's choice is remembered on this device. Reduced motion still gets a
 // still 3D frame; losing WebGL at any point falls back to the illustration.
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useEffect, useState, type ComponentType } from 'react'
 import { strings } from '../../content/strings'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
 import { CoastFallback } from './CoastFallback'
+import type { CoastScene3DProps } from './CoastScene3D'
 
-const CoastScene3D = lazy(() => import('./CoastScene3D'))
+const CoastScene3D = lazy<ComponentType<CoastScene3DProps>>(() =>
+  import('./CoastScene3D').catch(() => ({
+    // The chunk never arrived (connection lost during a first visit):
+    // show the illustration and tell the parent, instead of letting the
+    // rejection blank the whole landing page.
+    default: function CoastSceneChunkMiss({ onFail }: CoastScene3DProps) {
+      useEffect(() => {
+        onFail()
+      }, [onFail])
+      return <CoastFallback />
+    },
+  })),
+)
 
 const VIEW_KEY = 'rust-coast:landing-view'
 type ViewMode = '3d' | '2d'

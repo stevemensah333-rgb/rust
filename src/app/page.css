@@ -513,3 +513,47 @@
     padding-top: 0.5rem;
   }
 }
+
+/* App-update banner (rendered.portal'd by UpdatePrompt). Prominent by
+   design: while it is up, the old worker keeps serving — nothing is
+   swapped or lost until the learner chooses Reload. */
+.update-prompt {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 120;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.9rem 1.1rem calc(0.9rem + env(safe-area-inset-bottom));
+  background: var(--ink, #14232b);
+  color: #fff;
+  box-shadow: 0 -6px 24px rgb(0 0 0 / 0.28);
+}
+.update-prompt__text {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: 1rem;
+}
+.update-prompt__btn {
+  min-height: 44px;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: #fff;
+  color: var(--ink, #14232b);
+  font-weight: 700;
+  cursor: pointer;
+}
+.update-prompt__btn:focus-visible {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .update-prompt { animation: update-prompt-in 0.25s ease-out; }
+}
+@keyframes update-prompt-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
