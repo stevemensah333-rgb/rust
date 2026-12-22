@@ -129,3 +129,69 @@ restore (`meta` is untouched by restore) and are wiped by Clear local
 data (which clears `meta`). Loading validates the checkpoint strictly and
 migrates v1 fixture checkpoints to v2; a damaged checkpoint loads as a
 fresh session flagged damaged, mirroring mission loading.
+
+## The portable single file on `file://` (`rust-coast.html`)
+
+`npm run build` also produces `dist-single/rust-coast.html` — the whole app
+in one self-contained HTML file (2,042,838 bytes ≈ 1.95 MB at audit time;
+budget 5 MB). Scripts, styles and the three `.woff2` fonts are inlined;
+there are no external chunks, images, workers or runtime requests to fetch
+(verified in Chromium: the only request issued is the file itself).
+It is **not** a progress file: `rust-coast.html` is the app, `.rustcoast`
+files are data. The importers reject each other's format, so the two can
+never be confused by accident — but keep them apart when copying to USB.
+
+### Storage behaviour on `file://` — read this before promising persistence
+
+- **Verified (Chromium 158, headless, fresh profile):** `localStorage` and
+  the `rust-coast` IndexedDB work from `file://`; a completed lab's
+  checkpoint survives reloads within the same browser profile.
+  Service workers cannot register from `file://` (`SecurityError`); the
+  landing page shows a "portable copy" readiness line in that case instead
+  of promising an install that will never happen.
+- **Not verified here:** Firefox and Safari on `file://` (no binaries in
+  the audit environment). Some browsers block or partition `file://`
+  storage, and every browser keeps `file://` data per browser/profile —
+  progress saved in Chrome does not appear in Firefox, another profile, or
+  another device.
+- **Rule for teachers:** never promise automatic persistence from the
+  portable file. If a browser blocks IndexedDB on `file://`, the app boots
+  to its "unavailable" alert and saves nothing — export/import (below) is
+  the reliable path in every browser.
+
+### Exact transfer steps (USB / shared drive / LMS upload)
+
+1. **Teacher creates the class** (hosted site or portable file):
+   *Teacher workspace* → set a 4-digit PIN → *Create a class* (name +
+   student nicknames) → *Save class pack file* (`*-class-*.rustcoast`).
+   Copy that file plus `rust-coast.html` to each student device.
+2. **Student starts:** open `rust-coast.html` (double-click, or USB drive)
+   → *Student* → *Import a class pack* → choose the pack file → pick your
+   nickname → *Start as this student*. Work in the town, missions and labs
+   exactly as hosted; no connection is needed at any point.
+3. **Student hands results back:** *Student* page → *Save results file*
+   (`rust-coast-results-*.rustcoast`) → return the file to the teacher.
+   Results carry **mission** progress (status/stars/predictions). Lab
+   sessions in progress are device-local checkpoints and deliberately do
+   not travel in results or backups (see the section above).
+4. **Teacher imports:** *Teacher workspace* (unlock with the PIN) →
+   *Import a student results file* → check the preview → *Import results*.
+   The class dashboard updates per student.
+5. **Moving your own progress** (any browser/device, incl. portable →
+   hosted): *Your data* → *Back up my data*. On the destination: open
+   Rust Coast → *Your data* → *Restore from a file* → choose the backup →
+   review the preview → *Replace my data*. Restore **replaces** all data
+   on that device/browser after confirmation — it is not a merge.
+
+### Audit record (2026-12-22)
+
+Artifact copied alone to a fresh directory and opened via `file://` in
+Chromium 158.0.8127.0 with all http(s) blocked: all 14 routes render
+(home, explore, student, teacher, data, shipyard mission/notebook/
+challenge, experiments 1–6); Experiment 5 completed in both renderers
+(interactive presentation with WebGL; static presentation + flat town map
+with WebGL unavailable and the 2d render tier forced); `.rustcoast`
+backup/restore across fresh contexts; full within-file teacher exchange
+(pack → student device context → results → teacher dashboard); zero
+non-file requests and zero page errors throughout. Firefox/Safari
+`file://` remain **not tested** — hence the manual-transfer rule above.

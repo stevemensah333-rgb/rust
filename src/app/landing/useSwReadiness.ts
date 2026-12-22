@@ -12,12 +12,18 @@
 // - `failed`    an install went `redundant` with nothing activated (the
 //               download was interrupted). Offer a retry that unregisters
 //               and reloads: IndexedDB progress is untouched by either step.
+// - `standalone` the portable single file opened from disk (`file://`):
+//               there is no service worker to wait for — the file itself is
+//               the complete offline copy. Say so (and point at progress
+//               backups), instead of promising a future "ready" that no
+//               install will ever produce here.
 // - `needed`    online first visit still to come (or no SW support).
 import { useEffect, useState } from 'react'
 
-export type SwReadiness = 'needed' | 'preparing' | 'ready' | 'failed'
+export type SwReadiness = 'needed' | 'preparing' | 'ready' | 'failed' | 'standalone'
 
 export interface SwSnapshot {
+  standalone: boolean
   supported: boolean
   installing: boolean
   active: boolean
@@ -25,6 +31,7 @@ export interface SwSnapshot {
 }
 
 export function swReadinessFrom(s: SwSnapshot): SwReadiness {
+  if (s.standalone) return 'standalone'
   if (!s.supported) return 'needed'
   if (s.active) return 'ready'
   if (s.installing) return 'preparing'
@@ -34,10 +41,17 @@ export function swReadinessFrom(s: SwSnapshot): SwReadiness {
 
 export function useSwReadiness(): { state: SwReadiness; retry: () => void } {
   const [state, setState] = useState<SwReadiness>(() =>
-    'serviceWorker' in navigator && navigator.serviceWorker.controller ? 'ready' : 'needed',
+    window.location.protocol === 'file:'
+      ? 'standalone'
+      : 'serviceWorker' in navigator && navigator.serviceWorker.controller
+        ? 'ready'
+        : 'needed',
   )
 
   useEffect(() => {
+    // From file:// there is nothing to register or poll (the browser
+    // rejects registration there); the standalone state already says why.
+    if (window.location.protocol === 'file:') return
     if (!('serviceWorker' in navigator)) return
     let disposed = false
     let installFailed = false
@@ -94,6 +108,7 @@ export function useSwReadiness(): { state: SwReadiness; retry: () => void } {
       }
       setState(
         swReadinessFrom({
+          standalone: false,
           supported: true,
           installing: !!reg?.installing,
           active: !!reg?.active,
