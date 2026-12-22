@@ -1637,3 +1637,22 @@ caveats, file-format/PIN/checksum honesty, known limitations
 unit 922/81, build green (dist 3994.6 KB, single-file 2,043,983 B),
 single-file + accessibility + data e2e 18 passed, secrets/asset scan
 clean. Deployment status recorded only from viewed checks.
+
+Submission preparation 2026-12-22 (docs/submission/): one-page
+project summary, teacher guide (offline/PWA + USB setup, student/
+teacher file workflow, lesson plans, assessment model, .rustcoast
+backup), and an index/evidence doc confirming the kit gates that code
+can prove — six of six official labs complete (requirement: three),
+teacher module, offline function, full source/design record — with
+measured cost/bandwidth (precache 1961.89 KiB/device once; 30-device
+class ≈60 MB one-time; USB file 2,043,983 B) under stated assumptions.
+Template .docx, team eligibility, participant agreements, AI
+disclosure wording and team-repo delivery are owner-confirmation
+items (checklist in the index); nothing was submitted externally and
+no kit material is in this public repo (no PDFs tracked; citations
+only). Bonus claims limited to what shipped (all six labs, shipyard
+challenge, careers); Field Scan photo-ID explicitly not claimed (not
+in this build); demo video not produced. Also fixed stale landing
+copy ("Only the shipyard bench is built today") contradicted by the
+six complete-lab cards, verified on the live deployment page.
+Educator review (#38) still outstanding; human playtest not yet run.
