@@ -1,5 +1,7 @@
-// The game's sounds (design §9): synthesised with Web Audio, no files. Soft and low by default; one
-// mute for everything, saved as a preference in localStorage (not progress). The AudioContext is made
+// The game's sounds (design §9): synthesised with Web Audio, no files. Sound is opt-in: with no
+// saved choice the game starts muted, and one mute button (top bar) turns it on or off for
+// everything, saved as a preference in localStorage (not progress). Every cue below is decorative
+// decoration over text that already says the same thing, so silence loses nothing. The AudioContext is made
 // only after a user gesture (browsers block sound before one), just after it rather than inside it so the
 // gesture's own frame stays quick; a context that already exists is resumed inside the gesture. A cue
 // asked for between the gesture and the context starting is held and played once it runs, so the first
@@ -22,12 +24,13 @@ const HOLD_MAX = 3
 
 type StorageGetter = () => Storage | null
 
-/** The saved mute preference. Missing, blocked or throwing storage reads as not muted. */
+/** The saved mute preference. A saved choice wins ('1' muted, '0' on); missing, blocked or
+ *  throwing storage reads as muted — sound starts only when the learner turns it on. */
 export function readMuted(storage: StorageGetter): boolean {
   try {
-    return storage()?.getItem(MUTE_KEY) === '1'
+    return storage()?.getItem(MUTE_KEY) !== '0'
   } catch {
-    return false
+    return true
   }
 }
 

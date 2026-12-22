@@ -47,8 +47,12 @@ function setup(opts: { storage?: () => Storage | null; now?: () => number; defer
   })
   let t = 0
   const later: { ms: number; fn: () => void }[] = []
+  // Default: an explicit saved "on", so cue behaviour is exercised; the muted-by-default
+  // preference itself is covered by the readMuted tests below.
+  const seeded = memoryStorage()
+  seeded.setItem(MUTE_KEY, '0')
   const engine = createSoundEngine({
-    storage: opts.storage ?? (() => memoryStorage()),
+    storage: opts.storage ?? (() => seeded),
     makeContext,
     synth,
     now: opts.now ?? (() => t),
@@ -60,9 +64,9 @@ function setup(opts: { storage?: () => Storage | null; now?: () => number; defer
 }
 
 describe('mute preference', () => {
-  it('reads false when nothing is saved, and reads back what was saved', () => {
+  it('reads muted when nothing is saved (sound is opt-in), and reads back what was saved', () => {
     const s = memoryStorage()
-    expect(readMuted(() => s)).toBe(false)
+    expect(readMuted(() => s)).toBe(true)
     writeMuted(() => s, true)
     expect(s.getItem(MUTE_KEY)).toBe('1')
     expect(readMuted(() => s)).toBe(true)
@@ -70,10 +74,10 @@ describe('mute preference', () => {
     expect(readMuted(() => s)).toBe(false)
   })
 
-  it('never throws when storage is missing or blocked; it reads as not muted', () => {
-    expect(readMuted(() => null)).toBe(false)
-    expect(readMuted(() => throwingStorage)).toBe(false)
-    expect(readMuted(() => { throw new Error('no localStorage') })).toBe(false)
+  it('never throws when storage is missing or blocked; it reads as muted', () => {
+    expect(readMuted(() => null)).toBe(true)
+    expect(readMuted(() => throwingStorage)).toBe(true)
+    expect(readMuted(() => { throw new Error('no localStorage') })).toBe(true)
     expect(() => writeMuted(() => throwingStorage, true)).not.toThrow()
     expect(() => writeMuted(() => { throw new Error('no localStorage') }, true)).not.toThrow()
   })
@@ -96,6 +100,9 @@ describe('mute preference', () => {
 
   it('with blocked storage, mute still works for this visit', () => {
     const { engine } = setup({ storage: () => throwingStorage })
+    // Blocked storage reads as the muted default; toggling still works for this visit.
+    expect(engine.isMuted()).toBe(true)
+    engine.setMuted(false)
     expect(engine.isMuted()).toBe(false)
     engine.setMuted(true)
     expect(engine.isMuted()).toBe(true)

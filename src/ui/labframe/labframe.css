@@ -108,7 +108,7 @@
 }
 
 .labframe-stage-btn {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.45rem 0.8rem;
   border: var(--outline) solid var(--ink);
   border-radius: 999px;
@@ -127,6 +127,25 @@
 .labframe-stage-btn.is-done {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Future stages stay real buttons (they explain what is still needed) but
+   read as locked: dashed outline on a quiet fill, still full contrast. */
+.labframe-stage-btn.is-locked {
+  background: #eef3f6;
+  border-style: dashed;
+  color: #42566b;
+}
+
+.labframe-career {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  max-width: 34rem;
+}
+
+.labframe-career-intro {
+  margin: 0;
 }
 
 .labframe-stage-hint {

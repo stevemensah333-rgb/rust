@@ -11,6 +11,7 @@ export const strings = {
     count: (done: number, total: number) => `${done} of ${total}`,
     restored: 'restored',
     mute: 'Mute sound',
+    unmute: 'Turn sound on',
     menu: 'Menu',
     /** The nav landmark name in the compact header. */
     pages: 'Pages',
@@ -597,6 +598,8 @@ export const strings = {
     sequenceInstruction: 'Put them in order with the up and down buttons.',
     hintLabel: 'Hint',
     hintShow: 'Show hint',
+    careerIntro: 'Real work connected to this lab:',
+    careerHide: 'Hide this card',
     completeTitle: 'Experiment complete',
     retry: 'Try again (new attempt)',
     reset: 'Start over',

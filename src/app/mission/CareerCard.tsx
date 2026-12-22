@@ -2,6 +2,7 @@
 import { strings } from '../../content/strings'
 import type { CareerCard as Career, Character } from '../../content/types'
 import { Bust } from '../../ui/characters/Bust'
+import './career.css'
 
 /** A readable text label for a source link: the site and the path, without the scheme. */
 const label = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '')

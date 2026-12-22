@@ -283,6 +283,38 @@
   display: none;
 }
 
+.coast-status--error {
+  padding: 0.55rem 0.75rem;
+  border-left: 5px solid #8a3a1c;
+  border-radius: var(--radius-sm);
+  background: #fff4e8;
+}
+
+/* Restore-file picker: the real file input stays keyboard/screen-reader
+   reachable (visually hidden, like the landing loader); its label carries
+   the button look, and focus lands on that label via :has(). */
+.coast-file-field {
+  position: relative;
+}
+
+.coast-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.coast-file-field:has(.coast-file-input:focus-visible) .coast-file-btn {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.coast-file-field:has(.coast-file-input:disabled) .coast-file-btn {
+  opacity: 0.55;
+}
+
 .coast-list {
   display: grid;
   gap: 0.5rem;

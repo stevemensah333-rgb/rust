@@ -38,6 +38,10 @@ import { DisplacementBench } from './DisplacementBench'
 import { PolyCoatBench } from './PolyCoatBench'
 import { SilverPenniesBench } from './SilverPenniesBench'
 import { QuickSilverBench } from './QuickSilverBench'
+import { careerForExperiment } from '../../content/careers'
+import { characters } from '../../content/characters'
+import { CareerCard } from '../../app/mission/CareerCard'
+import { dismissCareer, isCareerDismissed } from '../careerDismiss'
 import {
   QUALITY_SETTINGS,
   highPermitted,
@@ -319,7 +323,7 @@ function StageNav({ api }: { api: FrameApi }) {
           <li key={s.key}>
             <button
               type="button"
-              className={`labframe-stage-btn${i === current ? ' is-current' : ''}${i < current ? ' is-done' : ''}`}
+              className={`labframe-stage-btn${i === current ? ' is-current' : ''}${i < current ? ' is-done' : ''}${i > current ? ' is-locked' : ''}`}
               aria-current={i === current ? 'step' : undefined}
               onClick={() => onPick(i)}
             >
@@ -929,6 +933,17 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
   const uid = useId().replace(/:/g, '')
   const summary = completionSummary(def, state)
   const link = def.challengeLink
+  // Real-work card tied to this lab's concept (skippable; hiding is remembered on this device).
+  const career = careerForExperiment(def.experimentId)
+  const careerCharacter = career ? characters.find((c) => c.id === career.characterId) : undefined
+  const [careerDismissed, setCareerDismissed] = useState(() => (career ? isCareerDismissed(career.id) : true))
+  const retryRef = useRef<HTMLButtonElement>(null)
+  const hideCareer = () => {
+    if (!career) return
+    dismissCareer(career.id)
+    setCareerDismissed(true)
+    requestAnimationFrame(() => retryRef.current?.focus())
+  }
   const challengeTitle = link ? missions.find((m) => m.id === link.challengeId)?.title ?? link.challengeId : null
   return (
     <section className="labframe-panel" aria-labelledby={`${uid}-complete`}>
@@ -953,8 +968,21 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
           </p>
         </div>
       )}
+      {career && careerCharacter && !careerDismissed && (
+        <div className="labframe-career">
+          <p className="labframe-career-intro">
+            <strong>{t.careerIntro}</strong>
+          </p>
+          <CareerCard career={career} character={careerCharacter} />
+          <p>
+            <button type="button" className="labframe-tool" onClick={hideCareer}>
+              {t.careerHide}
+            </button>
+          </p>
+        </div>
+      )}
       <p>
-        <button type="button" className="labframe-primary" onClick={(e) => onRetry(e.currentTarget)}>
+        <button type="button" ref={retryRef} className="labframe-primary" onClick={(e) => onRetry(e.currentTarget)}>
           {t.retry}
         </button>
       </p>

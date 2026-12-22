@@ -43,91 +43,13 @@
   align-items: start;
 }
 
-/* The card hangs from a lanyard slot. */
-.career {
-  position: relative;
-  display: grid;
-  gap: 1rem;
-  padding: 2.1rem 1.25rem 1.25rem;
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--sand);
-  box-shadow: 0 5px 0 var(--ink);
-}
-.career::before {
-  content: '';
-  position: absolute;
-  top: 0.7rem;
-  left: 50%;
-  width: 3.2rem;
-  height: 0.7rem;
-  transform: translateX(-50%);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  background: var(--paper);
-}
-.career-head {
-  display: flex;
-  align-items: flex-end;
-  gap: 1rem;
-  border-bottom: var(--outline) solid var(--ink);
-  padding-bottom: 0.75rem;
-}
-.career-head svg {
-  flex: none;
-  border-radius: var(--radius);
-  background: var(--spray);
-}
-.career-role {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--step-3);
-  line-height: var(--leading-display);
-}
-.career-name {
-  margin: 0.2rem 0 0;
-}
-.career-body {
-  display: grid;
-  gap: 0.9rem;
-  margin: 0;
-}
-.career-body dt,
-.career h3,
 .stars h2 {
   margin: 0 0 0.15rem;
   font-family: var(--font-display);
   font-size: var(--step-1);
   font-weight: 700;
 }
-.career-body dd,
-.career p {
-  margin: 0;
-  max-width: 38rem;
-}
-.career-fact {
-  padding: 0.75rem 0.9rem;
-  border: var(--outline) solid var(--ink);
-  border-left-width: 0.7rem;
-  border-radius: var(--radius);
-  background: var(--paper);
-}
-.career-sources h3 {
-  font-size: var(--step-0);
-}
-.career-sources ul {
-  margin: 0;
-  padding-left: 1.1rem;
-  font-size: 1rem;
-}
-/* Harbour blue is too pale on the sand card (below 4.5:1), so the links are ink and underlined. */
-.career-sources a:link,
-.career-sources a:visited {
-  color: var(--ink);
-  text-decoration: underline;
-  overflow-wrap: anywhere;
-}
-.career a:focus-visible,
+
 .payoff-back:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
