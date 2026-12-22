@@ -1,20 +1,18 @@
 // The six official cKit experiments, as designed in the V2 proposal §6.
 // Titles, questions and town links come from that specification. Every entry
 // opens in the shared experiment lab (src/ui/labframe) over its pure domain
-// session; `status` describes the specialist bench behind the entry:
-// `bench-ready` additionally links the matching mission bench that exists
-// today, and a specialist bench in the lab frame is never presented as that
-// mission bench. `status` records verified availability only: a ready word
-// appears exactly when the investigation behind the entry is complete.
+// session; `status` describes the specialist bench behind the entry. No
+// legacy town mission is ever an official investigation's bench (V3.1 C02).
+// `status` records build availability only; completion of a learner's attempt
+// comes from the domain validator, never from this catalogue.
 
 /**
- * - `bench-ready`: a complete lab whose specialist mission bench also exists (Exp 3).
  * - `lab-ready`: a complete lab with its specialist bench in the lab frame (Exp 1, Exp 2, Exp 4, Exp 6).
  * - `in-design`: a completable basic lab in the frame; its specialist bench is still to build.
  * - `planned`: fully designed in the proposal, built after the core three.
  * Ready words are earned: experiments.test pins the ready set to the implemented labs.
  */
-export type ExperimentStatus = 'bench-ready' | 'lab-ready' | 'in-design' | 'planned'
+export type ExperimentStatus = 'lab-ready' | 'in-design' | 'planned'
 
 export interface Experiment {
   /** Official cKit experiment number (1–6). */
@@ -30,13 +28,6 @@ export interface Experiment {
   status: ExperimentStatus
   /** Shown next to the status, so a preview never reads as playable. */
   statusLine: string
-  /**
-   * The running bench behind this entry, when one exists today. For Experiment 3
-   * this is the shipyard galvanic bench — its foundation, not a claim that the
-   * full fruit-juice procedure is finished.
-   */
-  benchHref?: string
-  benchAction?: string
 }
 
 export const experiments: Experiment[] = [
@@ -45,7 +36,7 @@ export const experiments: Experiment[] = [
     id: 'corrosion-exposure',
     title: 'Corrosion Exposure',
     question: 'What conditions affect the corrosion of iron or steel?',
-    townLink: 'Waterfront steel fittings · shipyard and bridge',
+    townLink: 'Harbour waterfront · The Rusting Pier and its steel fittings',
     benchSummary: 'Compare steel wool in water, salt water and two peroxide jars, then look again later.',
     status: 'lab-ready',
     statusLine: 'Complete lab · specialist bench ready',
@@ -55,7 +46,7 @@ export const experiments: Experiment[] = [
     id: 'mr-copper-miss-sulfate',
     title: 'Mr. Copper and Miss Sulfate',
     question: 'Why do different metals react differently with copper ions?',
-    townLink: 'The workshop · choosing one metal over another',
+    townLink: 'Materials workshop · choosing one metal over another',
     benchSummary: 'Put six metals into blue copper sulfate and watch which ones change, and how fast.',
     status: 'lab-ready',
     statusLine: 'Complete lab · specialist bench ready',
@@ -67,10 +58,11 @@ export const experiments: Experiment[] = [
     question: 'How can two different metals and a liquid form a cell with a potential difference?',
     townLink: 'The shipyard · from a voltage reading to a sacrificial anode',
     benchSummary: 'Pair each metal with copper, clip the leads to the meter and read the potential difference.',
-    status: 'bench-ready',
-    statusLine: 'Start on the galvanic bench at the shipyard',
-    benchHref: '#/mission/shipyard',
-    benchAction: 'Open the shipyard bench',
+    // V3.1 C02: the pre-V3 shipyard mission is no longer offered as this
+    // investigation's bench. It stays reachable from the town as history and
+    // its records never count as Exp3 (see src/content/investigations.ts).
+    status: 'lab-ready',
+    statusLine: 'Complete lab · specialist bench ready',
   },
   {
     number: 4,
@@ -87,7 +79,7 @@ export const experiments: Experiment[] = [
     id: 'quick-silver',
     title: 'Quick Silver',
     question: 'Can an electrochemical reaction reverse the dark tarnish on silver?',
-    townLink: 'Market and household workshop · restoring tarnished silver',
+    townLink: 'Restoration studio · restoring tarnished silver',
     benchSummary: 'Touch aluminium to tarnished silver in a warm electrolyte — and test the noncontact control.',
     status: 'lab-ready',
     statusLine: 'Complete lab · specialist bench ready',

@@ -18,8 +18,9 @@ import {
 } from '../sim/experiment'
 import { db, type RustCoastDb } from './db'
 import { SCHEMA_VERSION } from './schema'
+import { experimentSessionKey } from './sessionKey'
 
-const keyOf = (profileId: string, experimentId: string) => `experimentSession:${profileId}:${experimentId}`
+const keyOf = experimentSessionKey
 
 export async function loadExperimentSession(
   profileId: string,

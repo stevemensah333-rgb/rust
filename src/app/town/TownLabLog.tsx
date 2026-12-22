@@ -10,7 +10,7 @@ import { experiments } from '../../content/experiments'
 import { strings } from '../../content/strings'
 import type { StructureView } from '../../town/townState'
 import { sound } from '../../audio/sound'
-import { experimentHref } from '../router'
+import { investigationHref } from '../investigationRoute'
 import { CORE_TOWN_LAB_IDS } from './useTownExtras'
 
 export function TownLabLog({
@@ -43,7 +43,7 @@ export function TownLabLog({
           const done = labsCompleted.has(id)
           return (
             <li key={id}>
-              <a href={experimentHref(id)} onClick={() => sound.play('click')}>
+              <a href={investigationHref(id, 'explore', 'town')} onClick={() => sound.play('click')}>
                 {`${exp.title} — ${exp.townLink} (${done ? t.labDone : t.labOpen})`}
               </a>
             </li>

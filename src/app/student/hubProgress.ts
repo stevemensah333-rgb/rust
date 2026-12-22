@@ -1,62 +1,33 @@
 // Pure derivations for the student hub: lab availability and notebook
 // evidence from real saved progress. No React, no DOM — unit-tested with
 // fixture records. Every catalogue lab is openable in the lab frame today
-// (basic or complete), so no row is ever described as merely upcoming:
-// mission benches gate only their own button, never the lab link.
+// (basic or complete), so no row is ever described as merely upcoming.
 import type { Experiment } from '../../content/experiments'
 import type { MissionProgress } from '../../data/schema'
 
-export type LabStatus = 'start' | 'resume' | 'review' | 'assigned-only' | 'lab-ready' | 'lab-basic'
-
-/** The mission behind an experiment's bench, parsed from its href (`#/mission/shipyard` → `shipyard`). */
-export function experimentMissionId(exp: Experiment): string | null {
-  if (!exp.benchHref) return null
-  const m = /^#\/mission\/([^/?]+)/.exec(exp.benchHref)
-  return m ? decodeURIComponent(m[1]!) : null
-}
+export type LabStatus = 'lab-ready' | 'lab-basic'
 
 /**
- * Availability for one catalogue row.
- * - `assignedMissionIds` null means the free Explore profile (no teacher gate);
- *   a set means a class profile, where only assigned mission benches open.
- * - No mission bench behind the experiment → its lab availability straight
- *   from the catalogue status: a complete lab ('lab-ready') or a completable
- *   basic lab ('lab-basic'). The lab link shows either way.
+ * Availability for one catalogue row, from the catalogue's verified status.
+ * Every official lab opens directly for every learner scope (V3.1: no story
+ * gate; an assigned lab can start immediately). Legacy town missions are never
+ * a catalogue row's bench or status (C02).
  */
-export function labStatus(
-  exp: Experiment,
-  record: MissionProgress | undefined,
-  assignedMissionIds: ReadonlySet<string> | null,
-): LabStatus {
-  const missionId = experimentMissionId(exp)
-  if (missionId === null) return exp.status === 'lab-ready' ? 'lab-ready' : 'lab-basic'
-  if (assignedMissionIds !== null && !assignedMissionIds.has(missionId)) return 'assigned-only'
-  if (record?.status === 'solved') return 'review'
-  if (record?.status === 'in-progress') return 'resume'
-  return 'start'
+export function labStatus(exp: Experiment): LabStatus {
+  return exp.status === 'lab-ready' ? 'lab-ready' : 'lab-basic'
 }
 
 export interface RecentInvestigation {
   missionId: string
-  exp: Experiment | null
   record: MissionProgress
 }
 
-/** Saved investigations, most recently touched first. */
-export function recentInvestigations(
-  records: readonly MissionProgress[],
-  experiments: readonly Experiment[],
-  limit = 4,
-): RecentInvestigation[] {
-  const byMission = new Map<string, Experiment>()
-  for (const e of experiments) {
-    const id = experimentMissionId(e)
-    if (id !== null) byMission.set(id, e)
-  }
+/** Saved legacy mission records, most recently touched first. They are history, not official investigations. */
+export function recentInvestigations(records: readonly MissionProgress[], limit = 4): RecentInvestigation[] {
   return [...records]
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, limit)
-    .map((record) => ({ missionId: record.missionId, exp: byMission.get(record.missionId) ?? null, record }))
+    .map((record) => ({ missionId: record.missionId, record }))
 }
 
 export interface EvidenceEntry {

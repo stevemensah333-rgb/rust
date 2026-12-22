@@ -64,7 +64,7 @@ test('town challenge: paint over rust fails, zinc with its reason protects the s
   await expect(page.getByRole('list', { name: 'Places' })).toContainText('Town challenge protected')
   const lablog = page.locator('nav[aria-label="Town labs and challenges"]')
   await expect(lablog).toContainText('zinc block fitted')
-  await expect(lablog.locator('a[href="#/experiment/fruit-juice-objective"]')).toHaveCount(1)
+  await expect(lablog.locator('a[href="#/experiment/fruit-juice-objective?from=town"]')).toHaveCount(1)
 
   // The completion is recorded: reopening the challenge restores its outcome.
   await page.goto('/#/challenge/shipyard-anode')

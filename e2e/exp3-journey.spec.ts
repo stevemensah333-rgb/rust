@@ -76,7 +76,7 @@ async function exp3Journey(
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Investigate a coast. Discover the science of corrosion.' })).toBeVisible()
   const landingExp3 = page.locator('.exp-row').filter({ hasText: 'Fruit Juice Objective' })
-  await expect(landingExp3.getByRole('link', { name: 'Open the experiment lab' })).toHaveAttribute('href', '#/experiment/fruit-juice-objective')
+  await expect(landingExp3.getByRole('link', { name: 'Open the experiment lab' })).toHaveAttribute('href', '#/experiment/fruit-juice-objective?from=landing')
 
   // --- Teacher: PIN + class (the source of student profiles); keep the class pack. ---
   await page.goto('/#/teacher')

@@ -17,23 +17,16 @@ describe('the six official experiments (V2 proposal §6)', () => {
     }
   })
 
-  it('only links where a mission bench exists today, and that mission is real', () => {
+  it('never offers a legacy town mission as an official investigation (V3.1 C02)', () => {
     for (const e of experiments) {
-      if (e.status === 'bench-ready') {
-        expect(e.benchHref, `experiment ${e.number} bench href`).toBeTruthy()
-        const missionId = e.benchHref!.replace('#/mission/', '')
-        expect(missions.some((m) => m.id === missionId), `experiment ${e.number} bench mission`).toBe(true)
-      } else {
-        // Every other status means: no mission-bench button. (The lab itself
-        // opens from the catalogue for all six; see experimentDefs.test.)
-        expect(e.benchHref, `experiment ${e.number} must not link a mission bench`).toBeUndefined()
-      }
+      // The Experiment type has no mission-bench field any more; ids never collide with missions.
+      expect(missions.some((m) => m.id === e.id), `experiment ${e.number} id is not a mission id`).toBe(false)
     }
   })
 
   it('ready words are earned: exactly the six implemented official labs claim completeness', () => {
     const ready = experiments
-      .filter((e) => e.status === 'bench-ready' || e.status === 'lab-ready')
+      .filter((e) => e.status === 'lab-ready')
       .map((e) => e.id)
     expect(ready).toEqual(['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'quick-silver', 'silver-pennies'])
     for (const e of experiments) expect(e.statusLine.trim(), `experiment ${e.number} status line`).not.toBe('')

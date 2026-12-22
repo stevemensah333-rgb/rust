@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { experiments, type Experiment } from '../../content/experiments'
 import type { MissionProgress } from '../../data/schema'
-import { experimentMissionId, labStatus, notebookEvidence, recentInvestigations } from './hubProgress'
+import { labStatus, notebookEvidence, recentInvestigations } from './hubProgress'
 
 const record = (over: Partial<MissionProgress> = {}): MissionProgress => ({
   id: 'explore:shipyard',
@@ -16,62 +16,33 @@ const record = (over: Partial<MissionProgress> = {}): MissionProgress => ({
   ...over,
 })
 
-const built = experiments.find((e) => e.number === 3)!
 const completeLab = experiments.find((e) => e.number === 1)!
-const basicLab: Experiment = { ...completeLab, status: 'in-design' } // synthetic: all six shipped labs are complete now
-
-describe('experimentMissionId', () => {
-  it('parses the bench mission from the href', () => {
-    expect(experimentMissionId(built)).toBe('shipyard')
-  })
-
-  it('is null when the experiment has no mission bench (its lab still runs)', () => {
-    expect(experimentMissionId(completeLab)).toBeNull()
-  })
-
-  it('is null for a malformed href', () => {
-    const weird: Experiment = { ...built, benchHref: '#/elsewhere' }
-    expect(experimentMissionId(weird)).toBeNull()
-  })
-})
+const basicLab: Experiment = { ...completeLab, status: 'in-design' } // synthetic: all six built labs are lab-ready now
 
 describe('labStatus', () => {
-  it('labs without a mission bench report their own verified availability, never upcoming', () => {
-    expect(labStatus(completeLab, record(), null)).toBe('lab-ready')
-    expect(labStatus(completeLab, undefined, new Set(['shipyard']))).toBe('lab-ready')
-    expect(labStatus(basicLab, undefined, null)).toBe('lab-basic')
-    expect(labStatus(basicLab, record(), new Set())).toBe('lab-basic')
+  it('every catalogue row reports its own lab availability, never upcoming', () => {
+    expect(labStatus(completeLab)).toBe('lab-ready')
+    expect(labStatus(basicLab)).toBe('lab-basic')
   })
 
-  it('starts, resumes and reviews the built bench from real progress', () => {
-    expect(labStatus(built, undefined, null)).toBe('start')
-    expect(labStatus(built, record({ status: 'not-started' }), null)).toBe('start')
-    expect(labStatus(built, record({ status: 'in-progress' }), null)).toBe('resume')
-    expect(labStatus(built, record({ status: 'solved', stars: 2 }), null)).toBe('review')
-  })
-
-  it('gates unassigned benches for class profiles only', () => {
-    expect(labStatus(built, undefined, new Set())).toBe('assigned-only')
-    expect(labStatus(built, undefined, new Set(['shipyard']))).toBe('start')
-    expect(labStatus(built, record(), new Set(['other']))).toBe('assigned-only')
+  it('no official investigation takes its status from a legacy town mission (C02)', () => {
+    for (const exp of experiments) expect(labStatus(exp), exp.id).toBe('lab-ready')
   })
 })
 
 describe('recentInvestigations', () => {
-  it('sorts newest first, maps the experiment, and caps the list', () => {
+  it('sorts legacy mission records newest first and caps the list, never labelling them as official labs', () => {
     const rows = recentInvestigations(
       [
         record({ missionId: 'shipyard', updatedAt: 10 }),
         record({ missionId: 'bridge', updatedAt: 30 }),
         record({ missionId: 'shipyard', updatedAt: 20 }),
       ],
-      experiments,
       2,
     )
     expect(rows.map((r) => r.record.updatedAt)).toEqual([30, 20])
-    expect(rows[0]!.missionId).toBe('bridge')
-    expect(rows[0]!.exp).toBeNull()
-    expect(rows[1]!.exp?.number).toBe(3)
+    expect(rows.map((r) => r.missionId)).toEqual(['bridge', 'shipyard'])
+    expect(rows.every((r) => !('exp' in r))).toBe(true)
   })
 })
 

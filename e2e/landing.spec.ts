@@ -48,11 +48,11 @@ test('the landing page introduces Rust Coast and links onward honestly', async (
     await expect(page.getByRole('heading', { name: new RegExp(title) })).toBeVisible()
   }
 
-  // Only the built bench links into the mission; every experiment opens in the lab.
-  await expect(page.getByRole('link', { name: /Open the shipyard bench/ })).toHaveAttribute('href', '#/mission/shipyard')
+  // Every experiment opens in its official lab; no legacy town mission is offered as a bench (V3.1 C02).
+  await expect(page.locator('.exp-row a[href^="#/mission/"]')).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Poly Coat/ })).toHaveCount(0)
   await expect(page.getByText('Complete lab · specialist bench ready').first()).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Open the experiment lab' }).first()).toHaveAttribute('href', '#/experiment/corrosion-exposure')
+  await expect(page.getByRole('link', { name: 'Open the experiment lab' }).first()).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=landing')
 
   await expect(page.getByRole('link', { name: /Open the teacher workspace/ })).toHaveAttribute('href', '#/teacher')
   await expect(page.getByRole('link', { name: /Download the portable app file/ })).toHaveAttribute('href', 'rust-coast-portable.html')

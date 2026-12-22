@@ -22,7 +22,8 @@ import {
 } from '../../town/challenge'
 import { Bust } from '../../ui/characters/Bust'
 import { PageLayout } from '../PageLayout'
-import { experimentHref, routeHref } from '../router'
+import { routeHref } from '../router'
+import { investigationHref } from '../investigationRoute'
 import { loadTownExtras } from '../town/useTownExtras'
 import './challenge.css'
 
@@ -204,7 +205,7 @@ function ShipyardChallenge() {
           <h2 id="challenge-lab-title">{t.labTitle}</h2>
           <p>{labCompleted ? t.labAfter : t.labBefore}</p>
           <p>
-            <a href={experimentHref(GALVANIC_LAB_ID)}>{t.labLink}</a>
+            <a href={investigationHref(GALVANIC_LAB_ID, 'explore', 'challenge')}>{t.labLink}</a>
           </p>
         </section>
       </main>

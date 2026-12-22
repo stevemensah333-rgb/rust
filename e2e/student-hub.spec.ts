@@ -35,34 +35,29 @@ test('the hub shows recent investigations, the six-lab catalogue and saved evide
   await expect(resume).toBeVisible()
   await expect(resume).toHaveAttribute('href', '#/mission/shipyard')
 
-  // Catalogue: all six investigations named; only the built bench links.
+  // Catalogue: all six official investigations, each opening its own lab.
   for (const title of TITLES) {
     await expect(page.locator('.hub-lab').getByRole('heading', { name: new RegExp(title) })).toBeVisible()
   }
-  // All six catalogue labs are complete now: five carry the specialist-bench
-  // status line and Exp3 its galvanic-bench line; none is left "basic/planned".
-  await expect(page.getByText('Complete lab · specialist bench ready')).toHaveCount(5)
-  // Exp3 instead carries its shipyard bench action (asserted below via Continue).
+  await expect(page.locator('.hub-lab').getByText('Complete lab · specialist bench ready')).toHaveCount(6)
   await expect(page.getByText(/Basic lab ready/)).toHaveCount(0)
-  // Every catalogue lab opens from the hub.
-  await expect(page.locator('a[href="#/experiment/corrosion-exposure"]')).toBeVisible()
-  await expect(page.locator('a[href="#/experiment/poly-coat"]')).toBeVisible()
-  await expect(page.locator('a[href="#/experiment/mr-copper-miss-sulfate"]')).toBeVisible()
+  for (const id of ['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'quick-silver', 'silver-pennies']) {
+    await expect(page.locator(`.hub-lab a[href="#/experiment/${id}?from=student-hub"]`)).toBeVisible()
+  }
   await expect(page.getByRole('link', { name: /Poly Coat/ })).toHaveCount(0)
-  await expect(page.locator('.hub-lab').getByRole('link', { name: 'Continue The shipyard' })).toBeVisible()
+  // V3.1 C02: the legacy shipyard mission is history in Recent, never an official lab's bench or status.
+  await expect(page.locator('.hub-lab a[href^="#/mission/"]')).toHaveCount(0)
 
   // Notebook: the saved prediction is filed with its answer and verdict.
   await expect(page.getByText(/You answered zinc/)).toBeVisible()
   await expect(page.getByText(/Which metal will corrode/)).toBeVisible()
 })
 
-test('the hub empty states are honest, and the built bench is always directly reachable', async ({ page }) => {
+test('the hub empty states are honest, and every official lab is directly reachable', async ({ page }) => {
   await page.goto('/#/student')
   await expect(page.getByText('No investigations yet')).toBeVisible()
   await expect(page.getByText(/Nothing recorded yet/)).toBeVisible()
-  const start = page.getByRole('link', { name: 'Start The shipyard' })
-  await expect(start).toBeVisible()
-  await expect(start).toHaveAttribute('href', '#/mission/shipyard')
+  await expect(page.locator('.hub-lab').getByRole('link', { name: 'Open the experiment lab' })).toHaveCount(6)
   // The optional class-pack entry is present without gating the hub.
   await expect(page.getByRole('button', { name: 'Import a class pack' }).first()).toBeVisible()
 })

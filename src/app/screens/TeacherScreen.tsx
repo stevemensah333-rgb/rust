@@ -23,7 +23,7 @@ import {
   type ResultData,
 } from '../../classroom/contracts'
 import { experimentEvidenceSummaries, missionQuizPatterns, missionQuizSummaries } from '../../classroom/evidence'
-import { experimentHref } from '../router'
+import { investigationHref } from '../investigationRoute'
 import { createLocalClassId, importClassPack, importResultData } from '../../classroom/service'
 import { isTeacherUnlocked, lockTeacher, markTeacherUnlocked, saveTeacherPin, teacherPinIsSet, validTeacherPin, verifyTeacherPin } from '../../classroom/pin'
 import { PageLayout } from '../PageLayout'
@@ -904,7 +904,7 @@ function LabPreviews() {
                 )}
               </>
             )}
-            <p><a href={experimentHref(exp.id)}>{t.openLab(exp.title)}</a></p>
+            <p><a href={investigationHref(exp.id, 'explore', 'teacher-preview')}>{t.openLab(exp.title)}</a></p>
           </details>
         )
       })}

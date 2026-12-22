@@ -16,8 +16,9 @@ import { importClassPack } from '../../classroom/service'
 import { Decor } from '../../ui/town/Decor'
 import { Terrain } from '../../ui/town/Terrain'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
-import { experimentHref, missionHref, notebookHref, parseStudentSection, routeHref, readStudentProfileParam, type StudentSection } from '../router'
-import { experimentMissionId, labStatus, notebookEvidence, recentInvestigations, type EvidenceEntry } from '../student/hubProgress'
+import { missionHref, notebookHref, parseStudentSection, routeHref, readStudentProfileParam, type StudentSection } from '../router'
+import { labStatus, notebookEvidence, recentInvestigations, type EvidenceEntry } from '../student/hubProgress'
+import { investigationHref } from '../investigationRoute'
 import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
 import './student-hub.css'
@@ -38,12 +39,6 @@ function importErrorMessage(error: 'wrongType' | 'newer' | 'damaged'): string {
   if (error === 'wrongType') return strings.teacher.packBadType
   if (error === 'newer') return strings.teacher.packNewer
   return strings.teacher.packDamaged
-}
-
-const STATUS_KEY: Record<'start' | 'resume' | 'review', MissionProgress['status']> = {
-  start: 'not-started',
-  resume: 'in-progress',
-  review: 'solved',
 }
 
 export function StudentScreen({ storage }: { storage: StorageStatus }) {
@@ -104,7 +99,6 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
   // The hub follows the class profile once one is chosen; before that it shows
   // the free Explore notebook on this device. Both are real saved state.
   const hubProfileId = selectedProfileId ?? EXPLORE_PROFILE_ID
-  const progressByMission = useMemo(() => new Map(progress.map((record) => [record.missionId, record])), [progress])
   const assignedMissionIds = useMemo(
     () => (selectedProfile && selectedClass ? new Set(selectedClass.missionIds) : null),
     [selectedProfile, selectedClass],
@@ -246,12 +240,9 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
     }
   }
 
-  const missionTitleFor = (missionId: string) =>
-    missions.find((m) => m.id === missionId)?.title ??
-    experiments.find((e) => experimentMissionId(e) === missionId)?.title ??
-    missionId
+  const missionTitleFor = (missionId: string) => missions.find((m) => m.id === missionId)?.title ?? missionId
 
-  const recent = recentInvestigations(progress, experiments).filter((r) => r.record.status !== 'not-started')
+  const recent = recentInvestigations(progress).filter((r) => r.record.status !== 'not-started')
   const evidence = notebookEvidence(progress)
   // Notebook groups: one per investigation with a run started (or saved evidence), newest first.
   const notebookGroups = useMemo(() => {
@@ -324,8 +315,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
                   return (
                     <li key={row.record.id} className="hub-row">
                       <div className="hub-row-main">
-                        <h3>{row.exp ? `Experiment ${row.exp.number}: ${row.exp.title}` : missionTitleFor(row.missionId)}</h3>
-                        {row.exp && <p className="hub-row-q">{row.exp.question}</p>}
+                        <h3>{missionTitleFor(row.missionId)}</h3>
                         <p className="hub-row-status">
                           {row.record.status === 'solved' && <CheckCircleIcon aria-hidden="true" size={16} weight="bold" />}{' '}
                           {t.missionStatus[row.record.status]}
@@ -342,6 +332,29 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
             )}
           </section>
 
+          {assignedMissionIds !== null && assignedMissionIds.size > 0 && (
+            <section className="hub-section" aria-labelledby="hub-assigned-title">
+              <h2 id="hub-assigned-title">{h.assignedTitle}</h2>
+              <p className="hub-intro">{h.assignedNote}</p>
+              <ul className="hub-rows">
+                {[...assignedMissionIds].map((missionId) => {
+                  const status = progress.find((r) => r.missionId === missionId)?.status ?? 'not-started'
+                  return (
+                    <li key={missionId} className="hub-row">
+                      <div className="hub-row-main">
+                        <h3>{missionTitleFor(missionId)}</h3>
+                        <p className="hub-row-status">{t.missionStatus[status]}</p>
+                      </div>
+                      <a className="rc-btn rc-btn--primary rc-btn--sm" href={missionHref(missionId, hubProfileId)}>
+                        {t.missionAction[status]} {missionTitleFor(missionId)}
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
+
           <section className="hub-section" aria-labelledby="hub-experiments-title">
             <p className="rc-kicker">{h.catalogueKicker}</p>
             <h2
@@ -356,10 +369,9 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
             <p className="hub-intro">{h.catalogueIntro}</p>
             <ol className="hub-labs">
               {experiments.map((exp) => {
-                const missionId = experimentMissionId(exp)
-                const status = labStatus(exp, missionId ? progressByMission.get(missionId) : undefined, assignedMissionIds)
+                const status = labStatus(exp)
                 const labLink = (
-                  <a className="rc-btn rc-btn--quiet rc-btn--sm" href={experimentHref(exp.id, hubProfileId)}>
+                  <a className="rc-btn rc-btn--quiet rc-btn--sm" href={investigationHref(exp.id, hubProfileId, 'student-hub')}>
                     {strings.lab.openLab}
                   </a>
                 )
@@ -388,25 +400,6 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
                           <p className="hub-lab-status">
                             <ClockIcon aria-hidden="true" size={16} weight="bold" /> {exp.statusLine}
                           </p>
-                          {labLink}
-                        </>
-                      )}
-                      {status === 'assigned-only' && (
-                        <>
-                          <p className="hub-lab-status">{h.assignedOnly}</p>
-                          {labLink}
-                        </>
-                      )}
-                      {(status === 'start' || status === 'resume' || status === 'review') && missionId && (
-                        <>
-                          <p className="hub-lab-status">
-                            {status === 'review' && <CheckCircleIcon aria-hidden="true" size={16} weight="bold" />}{' '}
-                            {t.missionStatus[STATUS_KEY[status]]}
-                            {status === 'review' && <> · {t.stars(progressByMission.get(missionId)?.stars ?? 0)}</>}
-                          </p>
-                          <a className="rc-btn rc-btn--primary rc-btn--sm" href={missionHref(missionId, hubProfileId)}>
-                            {t.missionAction[STATUS_KEY[status]]} {missionTitleFor(missionId)}
-                          </a>
                           {labLink}
                         </>
                       )}

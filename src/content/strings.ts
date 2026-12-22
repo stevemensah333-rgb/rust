@@ -161,6 +161,14 @@ export const strings = {
     // explanation/assessment. The frame is generic over experiment
     // definitions; all chemistry lives in the domain (src/sim/experiment.ts).
     leave: 'Back to the landing page',
+    // Where "back" goes depends on how the learner arrived (C02 return origin).
+    leaveTo: {
+      town: 'Back to the town',
+      landing: 'Back to the landing page',
+      hub: 'Back to your notebook hub',
+      teacher: 'Back to the teacher workspace',
+      challenge: 'Back to the town challenge',
+    },
     leaveNav: 'Leave the experiment lab',
     loading: 'Loading the experiment lab',
     notFound: "We couldn't find that experiment.",
@@ -969,7 +977,9 @@ export const strings = {
     catalogueTitle: 'Experiments',
     catalogueIntro:
       'Every official cKit investigation, with the question it asks. Built benches link straight in; the rest are labelled honestly until they are built and tested.',
-    assignedOnly: 'Not assigned in your class pack',
+    // Class packs can assign only the legacy town missions today (official labs become assignable in C09).
+    assignedTitle: 'Assigned by your teacher',
+    assignedNote: 'Missions from your class pack. They are separate from the six official labs below.',
     notebookKicker: 'Saved evidence',
     notebookTitle: 'Your notebook',
     notebookIntro:
@@ -1323,7 +1333,6 @@ export const strings = {
     experimentsIntro:
       'Each official cKit experiment starts with a prediction and ends with evidence you can explain. All six benches are built — every investigation below opens straight away.',
     experimentsNote: 'Finished benches open straight away. Nothing here needs an account or a connection.',
-    openBench: 'Open the shipyard bench',
     howTitle: 'How an investigation works',
     howIntro: 'The same five moves, every time. A wrong prediction is useful evidence, not a failure.',
     howSteps: [

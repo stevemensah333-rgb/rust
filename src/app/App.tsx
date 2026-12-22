@@ -3,7 +3,8 @@ import { missions } from '../content/missions'
 import { strings } from '../content/strings'
 import { town } from '../content/town'
 import { unlockOnGesture } from '../audio/sound'
-import { parseExperimentProfileId, parseMissionProfileId, parseNotebookProfileId, routeHref, studentHref, type Route } from './router'
+import { parseExperimentOrigin, parseExperimentProfileId, parseMissionProfileId, parseNotebookProfileId, routeHref, studentHref, type Route } from './router'
+import { labReturnFor } from './investigationRoute'
 import { TopBar } from './TopBar'
 import { UpdatePrompt } from './UpdatePrompt'
 import { StorageWarning } from './StorageWarning'
@@ -73,7 +74,8 @@ export default function App() {
   const missionReturnHref = missionProfileId === 'explore' ? routeHref('explore') : studentHref(missionProfileId)
   const missionReturnLabel = missionProfileId === 'explore' ? strings.mission.leave : strings.mission.backToStudent
   const experimentProfileId = parseExperimentProfileId(window.location.hash)
-  const experimentReturnHref = experimentProfileId === 'explore' ? routeHref('home') : studentHref(experimentProfileId)
+  // Back from a lab follows how the learner arrived (C02); the lab and its saved attempt do not depend on it.
+  const experimentReturn = labReturnFor(parseExperimentOrigin(window.location.hash), experimentProfileId)
   const unbuilt = missionId === null || missions.some((m) => m.id === missionId) ? undefined : town.structures.find((st) => st.id === missionId)
   const rootRef = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
@@ -104,7 +106,7 @@ export default function App() {
       {storage === 'unavailable' && <StorageWarning />}
       {inExperiment ? (
         <nav className="mission-exit" aria-label={strings.lab.leaveNav}>
-          <a href={experimentReturnHref}>{strings.lab.leave}</a>
+          <a href={experimentReturn.href}>{experimentReturn.label}</a>
         </nav>
       ) : inChallenge ? (
         <nav className="mission-exit" aria-label={strings.challenge.leaveNav}>

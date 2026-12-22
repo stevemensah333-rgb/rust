@@ -65,9 +65,29 @@ export function parseExperimentId(hash: string): string | null {
   return m ? m[1]!.toLowerCase() : null
 }
 
-export function experimentHref(experimentId: string, profileId = 'explore'): string {
+/**
+ * How a learner arrived at a lab (C02). It decides only where "back" goes:
+ * never the experiment, the saved attempt or its completion.
+ * `assignment` and `field-scan` are reserved for teacher assignment of
+ * official IDs and Field Scan recommendations, which are not built yet.
+ */
+export const ENTRY_ORIGINS = ['town', 'landing', 'student-hub', 'teacher-preview', 'challenge', 'assignment', 'field-scan'] as const
+export type EntryOrigin = (typeof ENTRY_ORIGINS)[number]
+
+export function experimentHref(experimentId: string, profileId = 'explore', from?: EntryOrigin): string {
   const href = `#/experiment/${encodeURIComponent(experimentId)}`
-  return profileId === 'explore' ? href : `${href}?profile=${encodeURIComponent(profileId)}`
+  const query = new URLSearchParams()
+  if (profileId !== 'explore') query.set('profile', profileId)
+  if (from !== undefined) query.set('from', from)
+  const q = query.toString()
+  return q === '' ? href : `${href}?${q}`
+}
+
+/** The validated arrival origin on an experiment route, or null (unknown values are ignored, never trusted). */
+export function parseExperimentOrigin(hash: string): EntryOrigin | null {
+  if (parseExperimentId(hash) === null) return null
+  const from = hashQuery(hash).get('from')
+  return (ENTRY_ORIGINS as readonly string[]).includes(from ?? '') ? (from as EntryOrigin) : null
 }
 
 /** An experiment profile comes from the student route; every other or invalid value stays in Explore. */
