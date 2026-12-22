@@ -244,7 +244,7 @@ function SilverScene({
     <svg
       className="labframe-silver-svg labframe-silver-scene-svg"
       viewBox="0 0 860 430"
-      role="img"
+      role="group"
       aria-label={t.silverCaption}
       data-testid="silver-pennies-scene-svg"
     >

@@ -36,7 +36,7 @@ export function ChallengeScreen({ challengeId }: { challengeId: string }) {
       <main className="challenge-screen">
         <h1>{t.notFound}</h1>
         <p>
-          <a href={routeHref('explore')}>{t.leave}</a>
+          <a className="back-link" href={routeHref('explore')}>{t.leave}</a>
         </p>
       </main>
     )
@@ -191,7 +191,7 @@ function ShipyardChallenge() {
               <>
                 <p>{t.townChange}</p>
                 <p>
-                  <a href={routeHref('explore')}>{t.leave}</a>
+                  <a className="back-link" href={routeHref('explore')}>{t.leave}</a>
                 </p>
               </>
             ) : (

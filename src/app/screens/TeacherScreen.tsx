@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { strings } from '../../content/strings'
+import { confirmKeyDown } from '../../ui/confirmTrap'
 import { missions } from '../../content/missions'
 import { lessonPlans } from '../../content/lessonPlans'
 import { experiments } from '../../content/experiments'
@@ -789,7 +790,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
       )}
 
       {pendingImportKind && (
-        <section className="coast-card coast-card--sand" aria-labelledby="teacher-import-review-title">
+        <section className="coast-card coast-card--sand" aria-labelledby="teacher-import-review-title" onKeyDown={(e) => confirmKeyDown(e, cancelPendingImport)}>
           <h2 id="teacher-import-review-title">{pendingImportKind === 'result' ? t.resultReviewTitle : t.classPackReviewTitle}</h2>
           {pendingPack && <p>{pendingPack.name} · {t.rosterCount(pendingPack.nicknames.length)} · {pendingPack.missionIds.map((id) => missions.find((m) => m.id === id)?.title ?? id).join(', ')}</p>}
           {pendingResult && <p>{t.resultPreview(pendingResult.nickname, pendingResult.missions.length)}</p>}

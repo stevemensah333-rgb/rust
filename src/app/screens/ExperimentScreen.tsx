@@ -21,7 +21,7 @@ export function ExperimentScreen({ experimentId, profileId = EXPLORE_PROFILE_ID 
       <main className="experiment-screen">
         <h1>{strings.lab.notFound}</h1>
         <p>
-          <a href={routeHref('home')}>{strings.lab.leave}</a>
+          <a className="back-link" href={routeHref('home')}>{strings.lab.leave}</a>
         </p>
       </main>
     )

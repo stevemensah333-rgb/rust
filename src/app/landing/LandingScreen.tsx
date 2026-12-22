@@ -31,6 +31,7 @@ import { UploadSimpleIcon } from '@phosphor-icons/react/dist/csr/UploadSimple'
 import { WifiSlashIcon } from '@phosphor-icons/react/dist/csr/WifiSlash'
 import { WarningCircleIcon } from '@phosphor-icons/react/dist/csr/WarningCircle'
 import { useSwReadiness } from './useSwReadiness'
+import { confirmKeyDown } from '../../ui/confirmTrap'
 import { experiments } from '../../content/experiments'
 import { missions } from '../../content/missions'
 import { strings } from '../../content/strings'
@@ -294,7 +295,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
             <div ref={panelRef} className="landing-transfer">
               {storage === 'unavailable' && <p className="landing-note">{strings.backup.unavailable}</p>}
               {pending && counts && (
-                <div className="landing-confirm" role="group" aria-labelledby="landing-load-title">
+                <div className="landing-confirm" role="group" aria-labelledby="landing-load-title" onKeyDown={(e) => confirmKeyDown(e, onCancelLoad)}>
                   <h2 id="landing-load-title" ref={confirmRef} tabIndex={-1}>
                     {t.loadPanelTitle}
                   </h2>

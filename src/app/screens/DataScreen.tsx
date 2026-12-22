@@ -15,6 +15,7 @@ import {
 import { readPersistence } from '../../data/persistence'
 import { shouldSuggestInstall } from '../../data/storage'
 import { saveTier } from '../../ui/render/quality'
+import { confirmKeyDown } from '../../ui/confirmTrap'
 import type { StorageStatus } from '../useStorageState'
 import { PageLayout } from '../PageLayout'
 
@@ -253,7 +254,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
           </button>
         </div>
         {pending && (
-          <div className="coast-notice" role="group" aria-labelledby="restore-confirm-title">
+          <div className="coast-notice" role="group" aria-labelledby="restore-confirm-title" onKeyDown={(e) => confirmKeyDown(e, onCancel)}>
             <p id="restore-confirm-title" ref={confirmRef} tabIndex={-1}>
               {t.confirm}
             </p>
@@ -274,7 +275,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
           </div>
         )}
         {pendingClear && (
-          <div className="coast-notice" role="group" aria-labelledby="clear-confirm-title">
+          <div className="coast-notice" role="group" aria-labelledby="clear-confirm-title" onKeyDown={(e) => confirmKeyDown(e, onCancelClear)}>
             <p id="clear-confirm-title" ref={clearRef} tabIndex={-1}>
               {t.clearConfirm}
             </p>
