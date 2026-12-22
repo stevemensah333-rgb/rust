@@ -53,6 +53,8 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
   await expect(page.getByText(/Profiles: Explorer/)).toBeVisible()
   await expect(page.getByText(/Backup saved:/)).toBeVisible()
   await expect(page.getByText(/Compatible with this version of Rust Coast/)).toBeVisible()
+  // v4 backups carry lab work and say it replaces this device's lab work.
+  await expect(page.getByText(/^Lab work: \d+ saved experiments?\./)).toBeVisible()
   await page.getByRole('button', { name: 'Replace my data' }).click()
   await expect(page.getByRole('status')).toHaveText('Your data is restored.')
   await expect(page.getByRole('status')).toBeFocused()
@@ -63,6 +65,9 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
   legacy.schemaVersion = 2
   delete legacy.checksum
   delete legacy.settings
+  // Lab sessions arrived in v4; a real v2 file never has them (and a
+  // pre-v4 file that does is rejected as malformed).
+  delete legacy.data.experimentSessions
   for (const table of ['profiles', 'progress', 'classes', 'results'] as const) {
     for (const row of legacy.data[table]) row.schemaVersion = 2
   }

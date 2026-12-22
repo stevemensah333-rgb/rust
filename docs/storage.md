@@ -7,7 +7,9 @@ Documented from source (`src/data/`, `src/classroom/`, `src/mission/saver.ts`),
 
 - Backend: IndexedDB via Dexie, database `rust-coast` (`src/data/db.ts`).
 - Tables: `profiles`, `progress`, `classes`, `results`, plus a device-only
-  `meta` table that is **never** included in backups.
+  `meta` table. Backups never copy `meta` wholesale; since backup file v4
+  (C03, 2026-12-22) only the validated official experiment session records
+  in it travel (see below).
 - DB schema versions: **1 → 2** (classes gain `missionIds: []` and
   `hintsEnabled: true` defaults) **→ 3** (restamp only; no field changes,
   added 2026-12-19 with the backup checksum). `SCHEMA_VERSION = 3`.
@@ -48,13 +50,28 @@ other types.
   `payload` is opaque (may be absent).
 - `settings` (v3+, optional): `{renderTier}` — the display-quality
   preference at export time. Applied on restore; absent in older files.
+- `data.experimentSessions[]` (v4+, optional): `{profileId, experimentId,
+  checkpoint}` — one per official lab attempt (predictions, observations,
+  explanation answers, phase/progress). Only the six official experiment
+  IDs, only `explore` or a profile carried in the same backup, no duplicate
+  keys, and every checkpoint must pass the domain's strict
+  `fromSessionCheckpoint` check (a forged `complete` without the required
+  evidence is rejected). Damaged sessions on the device are skipped on
+  export, never invented. Legacy mission progress is never converted into
+  a session.
 - `checksum` (v3+, required): FNV-1a (canonical key-sorted JSON, the
   classpath shared with classroom files) over
   `{schemaVersion, exportedAt, data, settings?}`. **v1/v2 files have no
   checksum** and rely on structural validation only.
-- Supported `schemaVersion`: **1–3**. Newer files are rejected with an
-  "update the app" message; an older app reading a v3 file rejects it the
-  same way (graceful both directions).
+- Supported `schemaVersion`: **1–4** (`BACKUP_FILE_VERSION = 4`; the DB
+  `SCHEMA_VERSION` stays 3). Migration chain 1 → 2 → 3 → 4; the 3 → 4 step
+  only restamps, so a migrated v1–v3 file has **no** `experimentSessions`.
+  Newer files are rejected with an "update the app" message; an older app
+  reading a v4 file rejects it the same way (graceful both directions).
+- Restoring sessions: a v4 file **replaces** every experiment session on
+  the device with the file's sessions (the preview says how many). A
+  v1–v3 file carries none, so the device's sessions are **kept** (the
+  preview says so) — restoring an old backup never wipes lab work.
 - Size cap: **10,000,000 characters**, checked before parsing.
 - Restore: the file is fully parsed, structurally validated field-by-field,
   checksum-verified (re-verified again inside `restoreBackup`), and only
@@ -114,20 +131,19 @@ other types.
   approaching it would come from results payloads, whose producers should
   keep them small.
 
-## Experiment session records (device-local, added 2026-12-19)
+## Experiment session records (added 2026-12-19; in backups since v4)
 
 Experiment sessions (the pure domain in `src/sim/experiment.ts`, see
 `docs/experiment-domain.md`) persist in the existing device-only `meta`
 table under `experimentSession:<profileId>:<experimentId>` keys, holding a
-versioned checkpoint envelope (`{version, experimentId, state}`, v2
-current). This is a deliberate deviation from the backup-carried tables:
-sessions are working state, **not** part of `.rustcoast` backups, so the
-Dexie schema stays at v3 and the backup format stays at v3. Consequences:
-a backup restored on a new device restores mission progress but not
-in-progress experiment sessions; on the same device sessions survive a
-restore (`meta` is untouched by restore) and are wiped by Clear local
-data (which clears `meta`). Loading validates the checkpoint strictly and
-migrates v1 fixture checkpoints to v2; a damaged checkpoint loads as a
+versioned checkpoint envelope (`{version, experimentId, state}`, v4
+current). The Dexie schema stays at v3 (no new table). Since backup file v4 (C03)
+these records travel inside `.rustcoast` backups as
+`data.experimentSessions` (validated as described above), so moving a
+backup to a new device restores in-progress and finished lab work in the
+same learner scope. Other `meta` records stay device-only. Clear local
+data still wipes them (it clears `meta`). Loading validates the checkpoint strictly and
+migrates older checkpoints (v1 fixture to v3) to v4; a damaged checkpoint loads as a
 fresh session flagged damaged, mirroring mission loading.
 
 ## The portable single file on `file://` (`rust-coast.html`)
@@ -171,9 +187,10 @@ never be confused by accident — but keep them apart when copying to USB.
    exactly as hosted; no connection is needed at any point.
 3. **Student hands results back:** *Student* page → *Save results file*
    (`rust-coast-results-*.rustcoast`) → return the file to the teacher.
-   Results carry **mission** progress (status/stars/predictions). Lab
-   sessions in progress are device-local checkpoints and deliberately do
-   not travel in results or backups (see the section above).
+   Results carry mission progress (status/stars/predictions) and an
+   `experiments` summary of each official lab attempt for the teacher
+   dashboard; they do not carry the full lab checkpoints. Full lab
+   sessions travel only in personal backups (v4+).
 4. **Teacher imports:** *Teacher workspace* (unlock with the PIN) →
    *Import a student results file* → check the preview → *Import results*.
    The class dashboard updates per student.

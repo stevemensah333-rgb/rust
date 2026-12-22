@@ -317,6 +317,11 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
                       {preview.lastProgressAt !== null && (
                         <p>{strings.backup.previewLastProgress(previewDateLabel(preview.lastProgressAt))}</p>
                       )}
+                      <p>
+                        {preview.labSessions === null
+                          ? strings.backup.previewLabSessionsKept
+                          : strings.backup.previewLabSessions(preview.labSessions)}
+                      </p>
                       <p>{strings.backup.previewCompatible}</p>
                     </>
                   )}

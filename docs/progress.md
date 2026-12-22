@@ -1812,3 +1812,60 @@ Each step is its own commit with tests; nothing in C01 changed UI or schema.
    sessions (recommended; needs schema v4)?
 3. The uncommitted Firefox first-visit UpdatePrompt fix from branch
    `town-firefox-fix` is stashed (`git stash list`), not on main: keep, port or drop?
+
+## 2026-12-22 — V3.1 C02: canonical investigation registry and one route resolver (commit c515519)
+
+Done:
+- `src/content/investigations.ts`: the six official IDs, the location
+  registry (harbour → 1 … plating facility → 6) and the classification of
+  old town structures (shipyard = legacy mission kept for history; bridge,
+  pipeline, pier, market = scenery that points at an official ID only as
+  context).
+- `src/app/investigationRoute.ts`: one pure resolver. Every entry (landing,
+  town lab log, student hub, teacher preview, challenge; assignment and
+  Field Scan reserved) opens `#/experiment/<id>?profile=…&from=<origin>`,
+  i.e. the same session key `experimentSession:<scope>:<id>`. Resume is the
+  default; the `from` value only chooses the "Back to …" link.
+- Exp3 catalogue no longer opens the legacy shipyard mission; it opens the
+  official lab. Class students still reach an assigned shipyard mission
+  from a new "Assigned by your teacher" list.
+- Tests: registry/cross-reference tests, 12 resolver tests (same attempt
+  from every origin, class/explore isolation, no story lock), new
+  `e2e/canonical-routes.spec.ts` (start on landing, resume from town and hub
+  at the same phase).
+
+Evidence: typecheck 0; unit 938 + 2 expected-fail; build 0 (dist 3996.9 KB,
+single 1997.2 KB, first-screen JS 264.5 KB gzip); e2e 212/212 Chromium.
+
+Left for later: town challenge key still unscoped (C05/C08); class packs
+can assign only legacy missions (C09); Exp3's completion panel still links
+the legacy shipyard mission as its application challenge (needs content
+review, C06); landing "Continue" resumes legacy missions only (C05).
+
+## 2026-12-22 — V3.1 C03: official lab sessions in `.rustcoast` backups (file v4)
+
+Done:
+- Backup file version 4 (`BACKUP_FILE_VERSION`), migration chain
+  1 → 2 → 3 → 4. `data.experimentSessions[]` carries each official lab
+  attempt (predictions, observations, explanation answers, phase) per
+  learner scope. DB schema unchanged (v3).
+- Strict import: official IDs only; `explore` or a profile carried in the
+  same file; no duplicates; each checkpoint must pass
+  `fromSessionCheckpoint`, so a forged "complete" without evidence is
+  rejected. Damaged device sessions are skipped on export. Legacy mission
+  progress never becomes lab completion.
+- Restore: a v4 file replaces the device's lab sessions; a v1–v3 file
+  keeps them. The restore preview (landing and Your data) says which.
+- Teacher class packs and student results formats unchanged (v1).
+- Tests: `src/data/backupSessions.test.ts` (14: device A → B round trip,
+  class isolation, idempotent restore, v3 keeps sessions, rejections,
+  checksum). A mutation check (accept-all validator) made 5 fail.
+
+Open questions:
+1. C04 Exp1: the repo has the guide's example observations only for
+   15–20 min and 24 h. The initial and 5-minute looks are required but have
+   no sourced example text, so the bench cannot show sourced visuals for
+   them yet. Need the guide's wording, or approval to record those looks
+   as learner-entered observations only.
+2. The personal `origin` remote has not been pushed since work moved to
+   the team repo.

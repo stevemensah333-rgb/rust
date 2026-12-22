@@ -272,6 +272,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
                 {preview.lastProgressAt !== null && (
                   <p>{t.previewLastProgress(previewDateLabel(preview.lastProgressAt))}</p>
                 )}
+                <p>{preview.labSessions === null ? t.previewLabSessionsKept : t.previewLabSessions(preview.labSessions)}</p>
                 <p>{t.previewCompatible}</p>
               </div>
             )}

@@ -1266,6 +1266,12 @@ export const strings = {
     previewMore: (n: number) => `and ${n} more`,
     previewExported: (date: string) => `Backup saved: ${date}`,
     previewLastProgress: (date: string) => `Latest progress in backup: ${date}`,
+    // Lab sessions travel in backups from file v4 (V3.1 C03). Say what restore does to them before it happens.
+    previewLabSessions: (n: number) =>
+      n === 1
+        ? 'Lab work: 1 saved experiment. It replaces the experiment work on this device.'
+        : `Lab work: ${n} saved experiments. They replace the experiment work on this device.`,
+    previewLabSessionsKept: 'This older backup has no experiment work, so the experiments saved on this device stay as they are.',
     previewCompatible: 'Compatible with this version of Rust Coast.',
     autosaveReady: 'Progress autosaves on this device as you work.',
     autosaved: (when: string) => `Progress autosaves on this device · last saved ${when}.`,

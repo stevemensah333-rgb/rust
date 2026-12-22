@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { strings } from '../content/strings'
 import {
+  BACKUP_FILE_VERSION,
   BACKUP_FORMAT,
   MAX_BACKUP_CHARS,
   backupChecksum,
@@ -65,12 +66,13 @@ describe('backup', () => {
     expect(await snapshot()).toEqual(before)
   })
 
-  it('leaves meta out of the backup', async () => {
+  it('leaves device meta out of the backup (official lab sessions are carried separately, v4)', async () => {
     await seed()
     const file = JSON.parse(await exportBackup())
     expect(file.format).toBe(BACKUP_FORMAT)
-    expect(file.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(Object.keys(file.data).sort()).toEqual(['classes', 'profiles', 'progress', 'results'])
+    expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)
+    expect(Object.keys(file.data).sort()).toEqual(['classes', 'experimentSessions', 'profiles', 'progress', 'results'])
+    expect(file.data.experimentSessions).toEqual([])
     expect(JSON.stringify(file)).not.toContain('"note"')
   })
 
@@ -89,7 +91,7 @@ describe('backup', () => {
 
   it('rejects a newer schemaVersion with newer', async () => {
     const file = JSON.parse(await exportBackup())
-    file.schemaVersion = SCHEMA_VERSION + 1
+    file.schemaVersion = BACKUP_FILE_VERSION + 1
     expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.newer })
   })
 
@@ -179,16 +181,16 @@ describe('backup', () => {
     const migrated = parseBackup(JSON.stringify(legacy))
     expect(migrated.ok).toBe(true)
     if (migrated.ok) {
-      expect(migrated.backup.schemaVersion).toBe(SCHEMA_VERSION)
+      expect(migrated.backup.schemaVersion).toBe(BACKUP_FILE_VERSION)
       expect(migrated.backup.data.profiles[0]?.schemaVersion).toBe(SCHEMA_VERSION)
       expect(migrated.backup.data.classes[0]).toMatchObject({ schemaVersion: SCHEMA_VERSION, missionIds: [], hintsEnabled: true })
     }
   })
 
-  it('exports a v3 file with a verifiable checksum and the render setting', async () => {
+  it('exports a v4 file with a verifiable checksum and the render setting', async () => {
     await seed()
     const file = JSON.parse(await exportBackup()) as BackupFile
-    expect(file.schemaVersion).toBe(3)
+    expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)
     expect(file.checksum).toBe(backupChecksum(file))
     expect(file.settings?.renderTier).toBeDefined()
     expect(parseBackup(JSON.stringify(file)).ok).toBe(true)
@@ -250,8 +252,10 @@ describe('backup', () => {
     const migrated = parseBackup(JSON.stringify(v2))
     expect(migrated.ok).toBe(true)
     if (migrated.ok) {
-      expect(migrated.backup.schemaVersion).toBe(3)
+      expect(migrated.backup.schemaVersion).toBe(BACKUP_FILE_VERSION)
       expect(migrated.backup.checksum).toBe(backupChecksum(migrated.backup))
+      // A pre-v4 file carries no lab sessions: the field stays absent, so restore keeps this device's.
+      expect(migrated.backup.data.experimentSessions).toBeUndefined()
       expect(migrated.backup.data.progress[0]).toMatchObject({ schemaVersion: 3, stars: 2, checkpoint: { step: 'run' } })
       expect(migrated.backup.data.classes[0]).toMatchObject({ missionIds: ['shipyard'], hintsEnabled: false })
       await restoreBackup(migrated.backup)
@@ -271,7 +275,8 @@ describe('backup', () => {
       profileNames: ['Ama'],
       exportedAt: file.exportedAt,
       lastProgressAt: 2,
-      schemaVersion: 3,
+      schemaVersion: BACKUP_FILE_VERSION,
+      labSessions: 0,
     })
     expect(previewNamesLabel(preview)).toContain('Profiles: Ama')
     expect(previewDateLabel(file.exportedAt)).toContain('2026')

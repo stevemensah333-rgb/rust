@@ -10,7 +10,7 @@ implemented and tested before any presentation work. Written 2026-12-19.
 | Catalogue (number, title, question, town link, availability) | `src/content/experiments.ts` | Unchanged; the stable official ids come from here |
 | Session definitions (variables, channels, prediction, explanation, sources, assumptions) | `src/content/experimentDefs.ts`, types in `src/content/types.ts` | Typed content, validated by `experimentDefs.test.ts` |
 | Session machine, derivations, checkpoint format | `src/sim/experiment.ts` | Pure: no rendering, no DOM, no storage (enforced by `src/sim/boundary.test.ts`) |
-| Persistence glue | `src/data/experimentSessions.ts` | Device-local `meta` records; see Deviation below |
+| Persistence glue | `src/data/experimentSessions.ts` | `meta` records, carried in backups v4+; see Backups below |
 
 Conventions follow the existing sim/mission code: a typed-action reducer
 (`experimentReducer`, like `benchReducer`/`missionReducer`), sourced values
@@ -87,7 +87,7 @@ links in the catalogue are settings, not challenges, and carry no link.
 ## Persistence, migration, and the deviation
 
 Sessions save as versioned checkpoints
-(`{version, experimentId, state}` — v3 current; v3 added `simulatedMinutes`,
+(`{version, experimentId, state}` — v4 current; v3 added `simulatedMinutes`,
 the trial's simulated elapsed time, a recorded condition frozen into each
 evidence checkpoint — never real waiting, never affecting a reading; v1/v2
 checkpoints migrate with 0) in the existing `meta`
@@ -97,16 +97,13 @@ same per-key save queue as mission saves. Load validates strictly
 `damaged: true` and a fresh session, mirroring mission loading) and
 sessions resume mid-flow on reload.
 
-**Deviation from the backup schema (documented, deliberate):** sessions are
-device-local working state in `meta`, like other meta records, and are
-**not** included in `.rustcoast` backups. Restoring a backup on a new
-device restores mission progress but not in-progress experiment sessions;
-on the same device, sessions survive a restore (meta is untouched by
-restore) and are removed by Clear local data (which clears meta). The
-existing Dexie schema (v3) and backup format (v3) are unchanged — no new
-table, no backup version bump — because `meta` already fit a keyed,
-unknown-valued, device-only record. If sessions ever need to travel inside
-backups, that is a deliberate v4 change, not a silent one.
+**Backups (C03, 2026-12-22):** sessions live in `meta`, and since backup
+file v4 they travel in `.rustcoast` backups as `data.experimentSessions`
+(`{profileId, experimentId, checkpoint}`), validated with
+`fromSessionCheckpoint`, limited to official IDs and to `explore` or
+profiles carried in the same file. A v4 restore replaces the device's
+sessions; a v1–v3 file has none, so restore keeps them. The Dexie schema
+stays v3. See `docs/storage.md`.
 
 Checkpoint v1 (a fixture format created for migration tests; it never
 shipped) lacks `predictionHistory`, `learnerObservations` and

@@ -2,6 +2,10 @@ import { missions } from '../content/missions'
 import { strings } from '../content/strings'
 import { classroomChecksum } from '../classroom/contracts'
 import { loadTier, parseTier, type QualityTier } from '../ui/render/quality'
+import { experimentDefFor } from '../content/experimentDefs'
+import { isOfficialExperimentId } from '../content/investigations'
+import { fromSessionCheckpoint, toSessionCheckpoint, type ExperimentSessionCheckpoint } from '../sim/experiment'
+import { experimentSessionKey } from './sessionKey'
 import { db, type RustCoastDb } from './db'
 import { ensureExploreProfile } from './records'
 import {
@@ -14,6 +18,24 @@ import {
 } from './schema'
 
 export const BACKUP_FORMAT = 'rust-coast-backup'
+
+/**
+ * The backup file's own version. Files up to v3 used the database
+ * SCHEMA_VERSION; v4 (V3.1 C03) adds official lab sessions without any
+ * database change, so the file version moves on its own from here.
+ */
+export const BACKUP_FILE_VERSION = 4
+
+const SESSION_KEY_PREFIX = 'experimentSession:'
+
+/** One learner's saved attempt at one official lab, as carried in a v4+ backup. */
+export interface ExperimentSessionBackup {
+  /** 'explore' or a class profile id; keeps independent and class learners apart. */
+  profileId: string
+  experimentId: string
+  /** The domain checkpoint, normalised through the same validator the lab uses on load. */
+  checkpoint: ExperimentSessionCheckpoint
+}
 
 export interface BackupSettings {
   /** The display-quality preference at export time; absent in backups before v3. */
@@ -33,6 +55,11 @@ export interface BackupFile {
     progress: MissionProgress[]
     classes: ClassRecord[]
     results: ResultRecord[]
+    /**
+     * Official lab sessions (v4+). Absent in older files: restoring one of those
+     * keeps the lab sessions already on this device instead of erasing them.
+     */
+    experimentSessions?: ExperimentSessionBackup[]
   }
 }
 
@@ -102,11 +129,17 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
     }
     return { ...stamped, checksum: backupChecksum(stamped) }
   },
+  3: (b) => {
+    // v4 adds optional official lab sessions. A v3 file has none, and the
+    // field stays absent so restore leaves this device's sessions alone.
+    const stamped: BackupFile = { ...b, schemaVersion: 4 }
+    return { ...stamped, checksum: backupChecksum(stamped) }
+  },
 }
 
 function migrateBackup(b: BackupFile): BackupFile {
   let current = b
-  while (current.schemaVersion < SCHEMA_VERSION) {
+  while (current.schemaVersion < BACKUP_FILE_VERSION) {
     const step = MIGRATIONS[current.schemaVersion]
     if (!step) throw new Error(`No migration from version ${current.schemaVersion}`)
     current = step(current)
@@ -114,11 +147,33 @@ function migrateBackup(b: BackupFile): BackupFile {
   return current
 }
 
-/** Every data table, as pretty-printed JSON. The meta table is device-only and never backed up. */
+/**
+ * Official lab sessions from the meta table, each re-validated through the lab's
+ * own checkpoint reader. A session the lab itself could not load (damaged) is
+ * left out rather than carried as if it were evidence.
+ */
+async function exportSessions(database: RustCoastDb): Promise<ExperimentSessionBackup[]> {
+  const rows = await database.meta.where('key').startsWith(SESSION_KEY_PREFIX).toArray()
+  const out: ExperimentSessionBackup[] = []
+  for (const row of rows) {
+    const rest = row.key.slice(SESSION_KEY_PREFIX.length)
+    const cut = rest.lastIndexOf(':')
+    if (cut <= 0) continue
+    const profileId = rest.slice(0, cut)
+    const experimentId = rest.slice(cut + 1)
+    const def = isOfficialExperimentId(experimentId) ? experimentDefFor(experimentId) : undefined
+    const state = def ? fromSessionCheckpoint(row.value, def) : null
+    if (!state) continue
+    out.push({ profileId, experimentId, checkpoint: toSessionCheckpoint(state) })
+  }
+  return out.sort((a, b) => (a.profileId + a.experimentId).localeCompare(b.profileId + b.experimentId))
+}
+
+/** Every data table plus official lab sessions, as pretty-printed JSON. Other device meta stays out. */
 export async function exportBackup(database: RustCoastDb = db, now: Date = new Date()): Promise<string> {
   const file: BackupFile = {
     format: BACKUP_FORMAT,
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: BACKUP_FILE_VERSION,
     exportedAt: now.toISOString(),
     settings: { renderTier: loadTier() },
     data: {
@@ -126,6 +181,7 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
       progress: await database.progress.toArray(),
       classes: await database.classes.toArray(),
       results: await database.results.toArray(),
+      experimentSessions: await exportSessions(database),
     },
   }
   file.checksum = backupChecksum(file)
@@ -174,6 +230,32 @@ const ROW_CHECKS: Record<DataTableName, (r: Row) => boolean> = {
   results: (r) => isString(r.classId) && isString(r.nickname) && isNumber(r.importedAt),
 }
 
+const CLASS_PROFILE_RE = /^student:.{1,172}$/
+
+/**
+ * Lab sessions are accepted only in v4+ files, only for official experiments,
+ * only for a profile the backup itself carries (or Explore), at most one per
+ * learner and lab, and only when the lab's own checkpoint reader accepts them —
+ * the same check that guards loading. Nothing is upgraded to complete here.
+ */
+function validSessions(value: unknown, fileVersion: number, profiles: Row[]): boolean {
+  if (fileVersion < 4 || !Array.isArray(value)) return false
+  const profileIds = new Set(profiles.map((p) => p.id))
+  const seen = new Set<string>()
+  for (const row of value) {
+    if (!isObject(row) || !isString(row.profileId) || !isString(row.experimentId)) return false
+    const { profileId, experimentId } = row
+    if (profileId !== 'explore' && !(CLASS_PROFILE_RE.test(profileId) && profileIds.has(profileId))) return false
+    if (!isOfficialExperimentId(experimentId)) return false
+    const def = experimentDefFor(experimentId)
+    if (!def || fromSessionCheckpoint(row.checkpoint, def) === null) return false
+    const key = experimentSessionKey(profileId, experimentId)
+    if (seen.has(key)) return false
+    seen.add(key)
+  }
+  return true
+}
+
 /** Reads a backup file's text. Never touches the database. */
 export function parseBackup(text: string): ParseResult {
   if (text.length > MAX_BACKUP_CHARS) return { ok: false, error: strings.backup.tooLarge }
@@ -191,7 +273,7 @@ export function parseBackup(text: string): ParseResult {
   ) {
     return { ok: false, error: strings.backup.notBackup }
   }
-  if ((raw.schemaVersion as number) > SCHEMA_VERSION) return { ok: false, error: strings.backup.newer }
+  if ((raw.schemaVersion as number) > BACKUP_FILE_VERSION) return { ok: false, error: strings.backup.newer }
 
   const data = raw.data
   if (!isObject(data)) return { ok: false, error: strings.backup.damaged }
@@ -213,6 +295,9 @@ export function parseBackup(text: string): ParseResult {
         return { ok: false, error: strings.backup.damaged }
       }
     }
+  }
+  if (data.experimentSessions !== undefined && !validSessions(data.experimentSessions, raw.schemaVersion as number, data.profiles as Row[])) {
+    return { ok: false, error: strings.backup.damaged }
   }
   if (raw.settings !== undefined) {
     const settings = raw.settings
@@ -239,20 +324,31 @@ export function parseBackup(text: string): ParseResult {
   }
 }
 
-/** Replaces all four data tables with the backup, in one transaction: all or nothing. */
+/**
+ * Replaces all four data tables with the backup, in one transaction: all or
+ * nothing. A v4+ backup also replaces this device's official lab sessions; an
+ * older backup (no sessions field) leaves them exactly as they are.
+ */
 export async function restoreBackup(backup: BackupFile, database: RustCoastDb = db): Promise<void> {
   // Defense in depth: re-verify integrity before touching any table, so a
   // tampered or hand-assembled object can never alter current data.
   if (backup.checksum !== undefined && backup.checksum !== backupChecksum(backup)) {
     throw new Error('backup checksum mismatch')
   }
-  const { profiles, progress, classes, results } = database
-  await database.transaction('rw', [profiles, progress, classes, results], async () => {
+  const sessions = backup.data.experimentSessions
+  const { profiles, progress, classes, results, meta } = database
+  await database.transaction('rw', [profiles, progress, classes, results, meta], async () => {
     await Promise.all([profiles.clear(), progress.clear(), classes.clear(), results.clear()])
     await profiles.bulkPut(backup.data.profiles)
     await progress.bulkPut(backup.data.progress)
     await classes.bulkPut(backup.data.classes)
     await results.bulkPut(backup.data.results)
+    if (sessions !== undefined) {
+      await meta.where('key').startsWith(SESSION_KEY_PREFIX).delete()
+      await meta.bulkPut(
+        sessions.map((s) => ({ key: experimentSessionKey(s.profileId, s.experimentId), value: s.checkpoint, schemaVersion: SCHEMA_VERSION })),
+      )
+    }
   })
 }
 
@@ -265,6 +361,8 @@ export interface BackupPreview {
   exportedAt: string
   lastProgressAt: number | null
   schemaVersion: number
+  /** Official lab sessions in the file; null when the file predates them (device sessions are then kept). */
+  labSessions: number | null
 }
 
 /** Safe metadata shown before a restore replaces anything: who, when, how much — never row contents. */
@@ -279,6 +377,7 @@ export function backupPreview(backup: BackupFile): BackupPreview {
     exportedAt: backup.exportedAt,
     lastProgressAt: progress.length ? Math.max(...progress.map((r) => r.updatedAt)) : null,
     schemaVersion: backup.schemaVersion,
+    labSessions: backup.data.experimentSessions?.length ?? null,
   }
 }
 
