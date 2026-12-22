@@ -1,9 +1,11 @@
-# Rust Coast V2.2 — Field Scan and Ama
+# Rust Coast — Field Scan and Ama
 ## Implementation plan, dataset register, model validation and copy-ready AI prompts
 
 **20 December 2026 | Owner-directed scope addition**  
-Source of truth: [Rust Coast V2 Project Proposal](Rust_Coast_V2_Project_Proposal.md), [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md).  
+Source of truth: [Rust Coast V3 Project Proposal](Rust_Coast_V2_Project_Proposal.md), [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md).  
 This is a development specification, not evidence that the model has been trained or validated.
+
+**V3 alignment (22 December 2026):** Use [V3 refinement playbook](Rust_Coast_V3_Refinement_Playbook.md) for product integration. Existing dataset, training, validation and optional pack prompts remain valid. Field Scan links to the same official experiment ID/current attempt as town, catalogue or assignment; it does not create its own lab or mark completion. Ama reads shared contextual events; notebook uses the same records. No change to the model gates. V3 supersedes conflicting legacy navigation/missions or visual prescriptions.
 
 ## 1. Product decisions
 
