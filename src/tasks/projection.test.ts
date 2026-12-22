@@ -215,7 +215,7 @@ describe('view props for the Tasks view (A19)', () => {
   it('official cards open the canonical attempt through the one route resolver', () => {
     const props = taskListProps(projectTasks(input({ scope: 'student:c1:ama' })))
     const exp1 = props.groups[0]!.tasks[0]!
-    expect(exp1.href).toBe(investigationHref('corrosion-exposure', 'student:c1:ama', 'student-hub'))
+    expect(exp1.href).toBe(investigationHref('corrosion-exposure', 'student:c1:ama', 'tasks'))
     expect(exp1.contextTitle).toBe('The Rusting Pier')
     expect(exp1.actionLabel).toBe('Start investigation')
     expect(props.active?.id).toBe('official:corrosion-exposure')

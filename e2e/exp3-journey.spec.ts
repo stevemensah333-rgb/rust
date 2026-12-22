@@ -101,9 +101,12 @@ async function exp3Journey(
   await page.getByRole('button', { name: 'Start as this student' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome back, Ama' })).toBeVisible()
 
-  // --- Direct lab entry from the hub Exp3 card, student profile carried. ---
-  const hubExp3 = page.locator('.hub-lab').filter({ hasText: 'Fruit Juice Objective' })
-  const labLink = hubExp3.getByRole('link', { name: 'Open the experiment lab' })
+  // --- Direct lab entry from Tasks, student profile carried through the shell (A03). ---
+  await page.getByRole('navigation', { name: 'Student pages' }).getByRole('link', { name: 'Tasks' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
+  await expect(page).toHaveURL(/#\/tasks\?profile=student%3A/)
+  const hubExp3 = page.locator('.task-row').filter({ hasText: 'Fruit Juice Objective' })
+  const labLink = hubExp3.locator('a.task-go')
   await expect(labLink).toHaveAttribute('href', /profile=student%3A/)
   await labLink.click()
   await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
@@ -248,7 +251,7 @@ async function exp3Journey(
   // (Bare /#/student is the profile picker with nobody selected — export
   // would silently no-op. Return via the profile-carrying student URL.)
   await page.goto(`/#/student?profile=${encodeURIComponent(profileId!)}`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Student' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Notebook' })).toBeVisible()
   const [resultDownload] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Save results file' }).click(),

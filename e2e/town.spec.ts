@@ -241,7 +241,8 @@ test.describe('first-visit orientation', () => {
     expect(overlapsShipyardSign, 'Ama’s orientation leaves the first mission sign visible').toBe(false)
     await expectNoAxeViolations(page, 'first-visit orientation open')
 
-    await expect(bar(page).getByRole('link', { name: 'Teacher' })).toBeVisible()
+    // A03: the teacher workspace is entered from the landing page, not the student shell.
+    await expect(bar(page).getByRole('link', { name: 'Teacher' })).toHaveCount(0)
   })
 
   test('[first-visit-orientation] choosing Explore on my own dismisses and remembers the choice', async ({ page }) => {
@@ -919,68 +920,104 @@ test.describe('the town on a phone', () => {
 
 const SIZES = [[1366, 768], [1024, 768], [844, 390], [390, 844]] as const
 const bar = (page: Page) => page.locator('header.app-bar')
-const count = (page: Page) => bar(page).locator('.app-bar-count')
+const count = (page: Page) => bar(page).locator('.shell-progress')
 const mentorLine = (page: Page) => page.locator('.town-mentor-line')
 const solved = (missionId: string) => ({ ...SOLVED_SHIPYARD, id: `explore:${missionId}`, missionId })
 
-test.describe('the top bar', () => {
+test.describe('the student shell (A03)', () => {
   test.use({ viewport: { width: 1366, height: 768 } })
 
-  test('shows "0 of 3 restored" with no progress and "1 of 3 restored" with a solved shipyard', async ({ page }) => {
+  test('progress counts only official investigations: a solved legacy town mission is not one of six', async ({ page }) => {
     await page.goto('#/explore')
-    await expect(count(page)).toHaveText('0 of 3 restored')
-    await expect(count(page).locator('.app-bar-pip-done')).toHaveCount(0)
+    await expect(count(page)).toHaveText('0 of 6 investigations complete')
+    await expect(count(page).locator('.shell-pip')).toHaveCount(6)
+    await expect(count(page).locator('.shell-pip-done')).toHaveCount(0)
     await expect(bar(page).getByRole('link', { name: 'Rust Coast' })).toHaveAttribute('href', '#/')
     await seedProgress(page, SOLVED_SHIPYARD)
     await page.reload()
-    await expect(count(page)).toHaveText('1 of 3 restored')
-    await expect(count(page).locator('.app-bar-pip-done')).toHaveCount(1)
-    // Done pips are zinc spark: the one bright colour means protection.
-    await expect(count(page).locator('.app-bar-pip-done')).toHaveCSS('background-color', 'rgb(63, 224, 197)')
+    await expect(count(page)).toHaveText('0 of 6 investigations complete')
+    await expect(count(page).locator('.shell-pip-done')).toHaveCount(0)
   })
 
-  test('the compact header shows Home, Experiments, Town, Notebook, Your data and Teacher without opening anything', async ({ page }) => {
+  test('the shell shows Explore, Tasks and Notebook, with Your data and sound secondary', async ({ page }) => {
     await page.goto('#/explore')
     const nav = bar(page).getByRole('navigation', { name: 'Student pages' })
-    await expect(nav.getByRole('link')).toHaveText(['Home', 'Experiments', 'Town', 'Notebook', 'Your data', 'Teacher'])
-    await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '#/student')
-    await expect(nav.getByRole('link', { name: 'Experiments' })).toHaveAttribute('href', '#/student?section=experiments')
-    await expect(nav.getByRole('link', { name: 'Town' })).toHaveAttribute('href', '#/explore')
-    await expect(nav.getByRole('link', { name: 'Town' })).toHaveAttribute('aria-current', 'page')
-    await expect(nav.getByRole('link', { name: 'Notebook' })).toHaveAttribute('href', '#/student?section=notebook')
-    await nav.getByRole('link', { name: 'Your data' }).click()
+    await expect(nav.getByRole('link')).toHaveText(['Explore', 'Tasks', 'Notebook'])
+    await expect(nav.getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '#/explore')
+    await expect(nav.getByRole('link', { name: 'Explore' })).toHaveAttribute('aria-current', 'page')
+    await expect(nav.getByRole('link', { name: 'Tasks' })).toHaveAttribute('href', '#/tasks')
+    await expect(nav.getByRole('link', { name: 'Notebook' })).toHaveAttribute('href', '#/student')
+    // No dead Field Scan tab before Field Scan exists.
+    await expect(bar(page).getByRole('link', { name: /Field Scan/ })).toHaveCount(0)
+    await bar(page).getByRole('link', { name: 'Your data' }).click()
     await expect(page).toHaveURL(/\/#\/data$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Your data' })).toBeVisible()
     await expect(bar(page).getByRole('link', { name: 'Your data' })).toHaveAttribute('aria-current', 'page')
   })
 
-  test('header nav links take keyboard focus in order on the hub, with the section marked current', async ({ page }) => {
-    await page.goto('#/student?section=experiments')
-    const nav = bar(page).getByRole('navigation', { name: 'Student pages' })
-    await expect(nav.getByRole('link', { name: 'Experiments' })).toHaveAttribute('aria-current', 'page')
-    const home = nav.getByRole('link', { name: 'Home' })
-    // Let the hub's mount-time section focus settle before walking the tab order.
-    await expect(page.getByRole('heading', { name: 'Experiments' })).toBeFocused()
-    await home.focus()
-    await expect(home).toBeFocused()
-    await page.keyboard.press('Tab')
-    await expect(nav.getByRole('link', { name: 'Experiments' })).toBeFocused()
-    await page.keyboard.press('Tab')
-    await expect(nav.getByRole('link', { name: 'Town' })).toBeFocused()
+  test('one current objective with one resume action, from the task projection', async ({ page }) => {
+    await page.goto('#/explore')
+    const objective = page.getByRole('region', { name: 'Current objective' })
+    await expect(objective).toContainText('Experiment 1: Corrosion Exposure')
+    await expect(objective.getByRole('link')).toHaveCount(1)
+    await expect(objective.getByRole('link', { name: 'Start investigation' })).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=tasks')
+    // Tasks shows the objective in its own list instead of repeating the strip.
+    await bar(page).getByRole('link', { name: 'Tasks' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Current objective' })).toHaveCount(0)
   })
 
-  test('no axe violations in the shell header, at every size', async ({ page }) => {
+  test('shell links take keyboard focus in order, with the current place marked', async ({ page }) => {
+    await page.goto('#/tasks')
+    const nav = bar(page).getByRole('navigation', { name: 'Student pages' })
+    await expect(nav.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page')
+    await bar(page).getByRole('link', { name: 'Rust Coast' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(nav.getByRole('link', { name: 'Explore' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(nav.getByRole('link', { name: 'Tasks' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(nav.getByRole('link', { name: 'Notebook' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(bar(page).getByRole('link', { name: 'Your data' })).toBeFocused()
+  })
+
+  test('on a phone the places become a labelled tab bar at the bottom that never hides content', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('#/tasks')
+    const nav = page.getByRole('navigation', { name: 'Student pages' })
+    const box = (await nav.boundingBox())!
+    expect(Math.round(box.y + box.height)).toBe(844)
+    for (const name of ['Explore', 'Tasks', 'Notebook']) {
+      const link = (await nav.getByRole('link', { name }).boundingBox())!
+      expect(link.height, `${name} target`).toBeGreaterThanOrEqual(44)
+    }
+    // The page reserves room for the bar, so the last row scrolls clear of it.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    const last = (await page.locator('.task-row').last().boundingBox())!
+    expect(last.y + last.height).toBeLessThanOrEqual(box.y)
+  })
+
+  test('the teacher workspace gets the plain band, with no student HUD', async ({ page }) => {
+    await page.goto('#/teacher')
+    await expect(bar(page)).toBeVisible()
+    await expect(bar(page).getByRole('navigation', { name: 'Student pages' })).toHaveCount(0)
+    await expect(count(page)).toHaveCount(0)
+    await expect(bar(page).getByRole('link', { name: 'Student view' })).toHaveAttribute('href', '#/explore')
+  })
+
+  test('no axe violations in the shell, at every size', async ({ page }) => {
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height })
       await page.goto('about:blank')
       await page.goto('#/explore')
       await expect(count(page)).toBeVisible()
-      await expect(bar(page).getByRole('link', { name: 'Town' })).toBeVisible()
-      await expectNoAxeViolations(page, `header at ${width}×${height}`)
+      await expect(page.getByRole('navigation', { name: 'Student pages' }).getByRole('link', { name: 'Explore' })).toBeVisible()
+      await expectNoAxeViolations(page, `shell at ${width}×${height}`)
     }
-    for (const hash of ['#/student', '#/teacher', '#/data']) {
+    for (const hash of ['#/tasks', '#/student', '#/teacher', '#/data']) {
       await page.goto(hash)
-      await expect(count(page)).toBeVisible()
+      await expect(bar(page)).toBeVisible()
       await expectNoAxeViolations(page, hash)
     }
   })
@@ -999,9 +1036,14 @@ test.describe('the town as a game screen', () => {
       const size = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight }))
       expect(size, `${width}×${height}`).toEqual({ w: width, h: height })
       if (Math.min(width, height) >= 500) {
-        const b = (await bar(page).boundingBox())!
+        // The objective is part of the shell header (A03): inline from 75rem, its own row below that.
+        // Either way the town fills everything under the header exactly.
+        const above = (await bar(page).boundingBox())!
+        const top = Math.round(above.y + above.height)
         const view = (await region(page).boundingBox())!
-        expect({ x: Math.round(view.x), y: Math.round(view.y), w: Math.round(view.width), h: Math.round(view.height) }, `${width}×${height}`).toEqual({ x: 0, y: Math.round(b.height), w: width, h: Math.round(height - b.height) })
+        expect({ x: Math.round(view.x), y: Math.round(view.y), w: Math.round(view.width) }, `${width}×${height}`).toEqual({ x: 0, y: top, w: width })
+        // The header can have a fractional height; the town floors its own, so allow one pixel.
+        expect(Math.abs(Math.round(view.height) - (height - top)), `${width}×${height} town height`).toBeLessThanOrEqual(1)
       }
     }
   })
@@ -1019,7 +1061,8 @@ test.describe('the town as a game screen', () => {
     await seedProgress(page, solved('pipeline'))
     await page.reload()
     await expect(mentorLine(page)).toHaveText('Every place is restored. Well done.')
-    await expect(count(page)).toHaveText('3 of 3 restored')
+    // Restored town places are not official investigations (A03 shows only the canonical count).
+    await expect(count(page)).toHaveText('0 of 6 investigations complete')
     // On a phone it sits above the cards.
     await page.setViewportSize({ width: 844, height: 390 })
     await expect(page.locator('[data-card]')).toHaveCount(5)

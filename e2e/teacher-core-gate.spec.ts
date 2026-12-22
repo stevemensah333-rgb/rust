@@ -139,12 +139,15 @@ const EXP4_LABELS: readonly RegExp[] = [
 
 async function openStudent(page: import('@playwright/test').Page, profileId: string) {
   await page.goto(`/#/student?profile=${encodeURIComponent(profileId)}`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Student' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Notebook' })).toBeVisible()
 }
 
 async function openHubLab(page: import('@playwright/test').Page, title: string, heading: string, bench: 'galvanic' | 'medium' | 'sample') {
-  const card = page.locator('.hub-lab').filter({ hasText: title })
-  await card.getByRole('link', { name: 'Open the experiment lab' }).click()
+  // A03: the six investigations live in Tasks; the shell carries the class learner there.
+  await page.getByRole('navigation', { name: 'Student pages' }).getByRole('link', { name: 'Tasks' }).click()
+  await expect(page).toHaveURL(/#\/tasks\?profile=student%3A/)
+  const card = page.locator('.task-row').filter({ hasText: title })
+  await card.locator('a.task-go').click()
   await expect(page).toHaveURL(/#\/experiment\//)
   await expect(page.getByRole('heading', { name: heading })).toBeVisible()
   if (bench === 'galvanic') {
@@ -209,7 +212,7 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     const student = await freshPage(studentCtx)
     await student.addInitScript((key) => localStorage.setItem(key, '2d'), TIER_KEY)
     await student.goto('/#/student')
-    await expect(student.getByRole('heading', { level: 1, name: 'Student' })).toBeVisible()
+    await expect(student.getByRole('heading', { level: 1, name: 'Notebook' })).toBeVisible()
     await goOffline(student, studentCtx)
     testInfo.annotations.push({ type: 'offline', description: 'student offline after precache; bench forced to labbench-2d' })
 

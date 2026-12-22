@@ -1,0 +1,169 @@
+/* Tasks (A03): plain rows on the page ground, ruled like the landing list.
+   One crimson action, on the current objective; every other action is a
+   charcoal outline. Status reads as an icon and a word, never colour alone. */
+
+.tasks-page .coast-page__inner {
+  width: min(100%, 60rem);
+}
+
+.tasks-scope {
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.tasks-loading {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.tasks-section + .tasks-section {
+  margin-top: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.tasks-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.tasks-head h2 {
+  margin: 0;
+  font-size: var(--step-2);
+  line-height: 1.15;
+}
+
+.tasks-count {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.task-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.task-row[data-active] {
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+  background: var(--paper);
+  box-shadow: inset 4px 0 0 var(--action);
+}
+
+.task-mark {
+  display: inline-flex;
+  align-self: start;
+  margin-top: 0.1rem;
+  color: var(--ink-soft);
+}
+
+.task-row[data-status='done'] .task-mark,
+.task-row[data-status='in-progress'] .task-mark {
+  color: var(--ocean);
+}
+
+.task-main {
+  min-width: 0;
+}
+
+.task-current {
+  margin: 0 0 0.15rem;
+  color: var(--action);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.task-main h3 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.task-context {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.task-detail,
+.task-note {
+  margin: 0.2rem 0 0;
+  color: var(--ink-soft);
+}
+
+.task-note {
+  font-size: 0.95rem;
+}
+
+.task-status {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.tasks-page a.task-go:link,
+.tasks-page a.task-go:visited {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+
+.tasks-page a.task-go:hover {
+  background: var(--warm-sunk);
+}
+
+.tasks-page a.task-go-primary:link,
+.tasks-page a.task-go-primary:visited {
+  color: var(--action-ink);
+  background: var(--action);
+  border-color: var(--action);
+}
+
+.tasks-page a.task-go-primary:hover {
+  background: var(--action-hover);
+  border-color: var(--action-hover);
+}
+
+.tasks-page a.task-go:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 47.99rem) {
+  .task-row {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .task-status {
+    grid-column: 2;
+  }
+
+  .tasks-page a.task-go:link,
+  .tasks-page a.task-go:visited {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

@@ -8,10 +8,6 @@
    mixed toward warm white — no new colours, no images, no motion beyond the
    existing (reduced-motion aware) 3D town. */
 
-/* The app sets no body reset; the landing runs edge to edge. */
-body:has(main.landing) {
-  margin: 0;
-}
 .landing {
   --sky-top: color-mix(in srgb, var(--spray) 46%, var(--warm-white));
   --sky-mid: color-mix(in srgb, var(--spray) 18%, var(--warm-white));

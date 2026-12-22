@@ -48,13 +48,13 @@ test('landing, town and hub open the same Exp1 attempt; back follows the route',
   await expect(back).toHaveText('Back to the town')
   await expect(back).toHaveAttribute('href', '#/explore')
 
-  // Student hub catalogue → still the same attempt, back goes to the hub.
-  await page.goto('/#/student')
-  await page.locator('.hub-lab').filter({ hasText: 'Corrosion Exposure' }).getByRole('link', { name: 'Open the experiment lab' }).click()
+  // Tasks (A03) → still the same attempt, back goes to Tasks.
+  await page.goto('/#/tasks')
+  await page.locator('.task-row').filter({ hasText: 'Corrosion Exposure' }).locator('a.task-go').click()
   await expect(page.getByRole('heading', { name: 'Your prediction' })).toBeVisible()
   await expect(page.getByLabel('Salt water', { exact: true })).toBeVisible()
-  await expect(back).toHaveText('Back to your notebook hub')
-  await expect(back).toHaveAttribute('href', '#/student')
+  await expect(back).toHaveText('Back to your tasks')
+  await expect(back).toHaveAttribute('href', '#/tasks')
 
   // Navigation never started a new attempt or moved the saved stage.
   expect(await savedPhase(page)).toBe('predict')

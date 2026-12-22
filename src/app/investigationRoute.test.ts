@@ -73,6 +73,9 @@ describe('canonical route resolver (C02)', () => {
     expect(labReturnFor('challenge', 'explore').href).toBe('#/challenge/shipyard-anode')
     expect(labReturnFor('student-hub', 'explore').href).toBe('#/student')
     expect(labReturnFor('student-hub', CLASS_A).href).toBe(`#/student?profile=${encodeURIComponent(CLASS_A)}`)
+    // A03: a lab opened from Tasks returns to Tasks, in the same learner scope.
+    expect(labReturnFor('tasks', 'explore').href).toBe('#/tasks')
+    expect(labReturnFor('tasks', CLASS_A).href).toBe(`#/tasks?profile=${encodeURIComponent(CLASS_A)}`)
     expect(labReturnFor(null, 'explore').href).toBe('#/')
     expect(labReturnFor(null, CLASS_A).href).toBe(`#/student?profile=${encodeURIComponent(CLASS_A)}`)
   })

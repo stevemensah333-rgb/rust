@@ -5,7 +5,7 @@ import { town } from '../content/town'
 import { unlockOnGesture } from '../audio/sound'
 import { parseExperimentOrigin, parseExperimentProfileId, parseMissionProfileId, parseNotebookProfileId, routeHref, studentHref, type Route } from './router'
 import { labReturnFor } from './investigationRoute'
-import { TopBar } from './TopBar'
+import { AppShell } from './AppShell'
 import { UpdatePrompt } from './UpdatePrompt'
 import { StorageWarning } from './StorageWarning'
 import { useStorageState } from './useStorageState'
@@ -13,6 +13,7 @@ import { LandingScreen } from './landing/LandingScreen'
 import { BeingBuiltScreen } from './screens/BeingBuiltScreen'
 import { DataScreen } from './screens/DataScreen'
 import { StudentScreen } from './screens/StudentScreen'
+import { TasksScreen } from './screens/TasksScreen'
 import { TeacherScreen } from './screens/TeacherScreen'
 import { TownScreen } from './screens/TownScreen'
 import { ChallengeScreen } from './screens/ChallengeScreen'
@@ -59,6 +60,7 @@ class LazyScreenBoundary extends Component<{ children: ReactNode }, { failed: bo
 const SCREENS: Record<Exclude<Route, 'data'>, (props: { storage: ReturnType<typeof useStorageState> }) => React.JSX.Element> = {
   home: LandingScreen,
   explore: TownScreen,
+  tasks: TasksScreen,
   student: StudentScreen,
   teacher: TeacherScreen,
 }
@@ -118,7 +120,7 @@ export default function App() {
           <a href={missionReturnHref}>{missionReturnLabel}</a>
         </nav>
       ) : onLanding ? null : (
-        <TopBar
+        <AppShell
           route={missionId === null && notebookId === null && experimentId === null && challengeId === null ? route : null}
           refreshKey={`${route}:${missionId ?? ''}:${notebookId ?? ''}:${experimentId ?? ''}:${challengeId ?? ''}`}
         />

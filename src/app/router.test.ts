@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { experimentHref, exploreHref, missionHref, notebookHref, parseExperimentId, parseExperimentProfileId, parseMissionId, parseMissionProfileId, parseNotebookId, parseNotebookProfileId, parseRestored, parseRoute, parseStudentSection, readStudentProfileParam, routeHref, studentHref, studentSectionHref } from './router'
+import { experimentHref, exploreHref, missionHref, notebookHref, parseExperimentId, parseExperimentProfileId, parseMissionId, parseMissionProfileId, parseNotebookId, parseNotebookProfileId, parseRestored, parseRoute, parseShellScope, parseTasksProfileId, tasksHref, parseStudentSection, readStudentProfileParam, routeHref, studentHref, studentSectionHref } from './router'
 
 describe('parseRoute', () => {
   // V2 §5.3: the root is the landing page; the town moved to `#/explore`.
@@ -11,6 +11,8 @@ describe('parseRoute', () => {
     ['#/explore', 'explore'],
     ['#/Explore/', 'explore'],
     ['#/student', 'student'],
+    ['#/tasks', 'tasks'],
+    ['#/tasks?profile=student%3Ac%3Aama', 'tasks'],
     ['#/teacher', 'teacher'],
     ['#/data', 'data'],
     ['#teacher', 'teacher'],
@@ -23,7 +25,7 @@ describe('parseRoute', () => {
   })
 
   it('routeHref round-trips through parseRoute', () => {
-    for (const r of ['home', 'explore', 'student', 'teacher', 'data'] as const) {
+    for (const r of ['home', 'explore', 'tasks', 'student', 'teacher', 'data'] as const) {
       expect(parseRoute(routeHref(r))).toBe(r)
     }
   })
@@ -37,6 +39,20 @@ describe('class route hand-off', () => {
     expect(readStudentProfileParam(studentHref(profileId))).toBe(profileId)
     expect(missionHref('shipyard', profileId)).toBe('#/mission/shipyard?profile=student%3Aclass-abc-123%3Aama')
     expect(parseMissionProfileId(missionHref('shipyard', profileId))).toBe(profileId)
+  })
+
+  it('carries the learner scope on Tasks and through the shell (A03)', () => {
+    expect(tasksHref()).toBe('#/tasks')
+    expect(tasksHref('explore')).toBe('#/tasks')
+    expect(parseTasksProfileId(tasksHref(profileId))).toBe(profileId)
+    expect(parseTasksProfileId('#/tasks?profile=explore')).toBe('explore')
+    expect(parseTasksProfileId('#/tasks?profile=other')).toBe('explore')
+    expect(parseTasksProfileId(studentHref(profileId))).toBe('explore')
+    expect(parseShellScope(tasksHref(profileId))).toBe(profileId)
+    expect(parseShellScope(studentHref(profileId))).toBe(profileId)
+    // The town is the independent learner's, whatever a stray parameter says.
+    expect(parseShellScope('#/explore?profile=student%3Ac%3Aama')).toBe('explore')
+    expect(parseShellScope('#/data')).toBe('explore')
   })
 
   it('keeps invalid and Explore mission parameters on the Explore profile', () => {

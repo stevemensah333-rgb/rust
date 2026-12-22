@@ -1,189 +1,325 @@
-/* The app shell: the top bar, and the page under it (town redesign, design §9).
-   Chunky ink outlines only on the controls; rust colours never; zinc spark only on the restored pips. */
+/* The student shell (V3.1 A03): a charcoal instrument band, the same HUD the
+   labs use, over a light objective strip. Crimson appears once: the resume
+   action. The HUD marks the current place in warm white (crimson fails 3:1 on
+   charcoal; see tokens.css). Rust colours never. */
 
-/* With the bar showing, the page runs edge to edge (missions keep their own layout and margin). */
-body:has(.app-bar) {
-  margin: 0;
-}
-
-.app-bar {
-  --bar-h: 48px;
+.shell-bar {
+  --shell-h: 56px;
+  --shell-tabs-h: 64px;
   position: relative;
   z-index: 20;
-  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: var(--bar-h);
-  padding: 0 12px;
-  color: var(--ink);
-  background: rgb(255 255 255 / 0.92);
-  box-shadow: 0 1px 0 rgb(16 42 60 / 0.18);
+  min-height: var(--shell-h);
+  padding: 0 clamp(12px, 2vw, 24px);
+  color: var(--hud-ink);
+  background: var(--hud);
 }
 
-.app-bar-wordmark:link,
-.app-bar-wordmark:visited {
+.shell-wordmark:link,
+.shell-wordmark:visited {
   display: inline-flex;
   align-items: center;
-  margin-right: auto;
-  font-family: var(--font-display);
-  font-size: var(--step-1);
-  font-weight: 800;
-  line-height: 1;
-  color: var(--ink);
+  min-height: 44px;
+  margin-right: 0.5rem;
+  color: var(--hud-ink);
   text-decoration: none;
   border-radius: 6px;
 }
 
-.app-bar-wordmark:hover {
-  text-decoration: underline;
+.shell-wordmark .wordmark-name {
+  font-size: 1.2rem;
 }
 
-.app-bar-count {
+.shell-wordmark .wordmark-mark {
+  width: 30px;
+  height: 30px;
+}
+
+/* Places: tabs on the band; the current one carries a warm-white rule. */
+.shell-places ul {
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  font-size: var(--step-0);
-  white-space: nowrap;
-}
-
-.app-bar-count[data-loading] {
-  visibility: hidden;
-}
-
-.app-bar-pips {
-  display: flex;
-  gap: 4px;
-}
-
-.app-bar-pip {
-  width: 10px;
-  height: 10px;
-  box-sizing: border-box;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--paper);
-}
-
-.app-bar-pip-done {
-  background: var(--zinc-spark);
-}
-
-.app-bar-btn {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 0.5rem;
-  font: inherit;
-  font-size: var(--step-0);
-  color: var(--ink);
-  background: var(--paper);
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.app-bar-btn[aria-pressed='true'] {
-  background: var(--warm-sunk);
-}
-
-.app-bar-btn:focus-visible,
-.app-bar-wordmark:focus-visible,
-.app-bar-nav a:focus-visible {
-  outline: var(--outline) solid var(--ink);
-  outline-offset: 2px;
-  box-shadow: var(--focus-ring);
-}
-
-.app-bar-nav ul {
-  display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 0.15rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.app-bar-nav a:link,
-.app-bar-nav a:visited {
-  box-sizing: border-box;
+.shell-places a:link,
+.shell-places a:visited {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0.4rem 0.6rem;
-  color: var(--ink);
+  gap: 0.45rem;
+  min-height: var(--shell-h);
+  padding: 0 0.85rem;
+  color: var(--hud-ink-soft);
   font-weight: 700;
   text-decoration: none;
-  text-underline-offset: 3px;
-  border-radius: 6px;
   white-space: nowrap;
 }
 
-.app-bar-nav a:hover {
-  text-decoration: underline;
+.shell-places a:hover {
+  color: var(--hud-ink);
 }
 
-.app-bar-nav a[aria-current='page'] {
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-decoration-color: var(--action);
+.shell-places a[aria-current='page'] {
+  color: var(--hud-ink);
 }
 
-.app-bar-nav a.app-bar-nav-quiet {
-  font-weight: 400;
+.shell-places a[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  right: 0.85rem;
+  bottom: 0;
+  left: 0.85rem;
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: var(--hud-ink);
+}
+
+/* Official progress: six pips and "2 of 6", from the canonical validator. */
+.shell-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shell-progress[data-loading] {
+  visibility: hidden;
+}
+
+.shell-pips {
+  display: flex;
+  gap: 4px;
+}
+
+.shell-pip {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--hud-ink-soft);
+  border-radius: 50%;
+}
+
+.shell-pip-done {
+  border-color: var(--hud-ink);
+  background: var(--hud-ink);
+}
+
+.shell-progress-word {
+  color: var(--hud-ink-soft);
+}
+
+/* Secondary controls: Your data and sound. */
+.shell-icon-btn,
+a.shell-icon-btn:link,
+a.shell-icon-btn:visited {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 0.55rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--hud-ink);
+  text-decoration: none;
+  background: transparent;
+  border: 2px solid var(--hud-ink-soft);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.shell-icon-btn:hover {
+  border-color: var(--hud-ink);
+  background: var(--hud-raised);
+}
+
+.shell-icon-btn[aria-pressed='true'],
+.shell-icon-btn[aria-current='page'] {
+  border-color: var(--hud-ink);
+  background: var(--hud-raised);
+}
+
+.shell-data-word {
+  display: none;
+}
+
+.shell-bar a:focus-visible,
+.shell-bar button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--hud), 0 0 0 6px var(--hud-ink);
+}
+
+/* Teacher variant: the plain band, no student HUD. */
+.shell-context {
+  margin: 0 auto 0 0;
+  color: var(--hud-ink-soft);
+  font-weight: 700;
+}
+
+.shell-secondary {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.shell-secondary a:link,
+.shell-secondary a:visited {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  color: var(--hud-ink);
+  font-weight: 700;
+  text-underline-offset: 0.25em;
+  border-radius: 6px;
+}
+
+/* The one active objective, with the one primary action. It lives in the
+   header: below 75rem it wraps to its own light row under the band (crimson
+   action); from 75rem it sits inline in the band (warm-white action, since
+   crimson fails 3:1 on charcoal). Its space is kept while it loads. */
+.shell-bar:has(.shell-objective) {
+  flex-wrap: wrap;
+}
+
+.shell-objective {
+  order: 10;
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  margin-inline: calc(-1 * clamp(12px, 2vw, 24px));
+  padding: 0.35rem clamp(12px, 2vw, 24px);
+  color: var(--ink);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.shell-objective-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-objective-label {
+  margin-right: 0.15rem;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.shell-objective-context,
+.shell-objective-detail {
   color: var(--ink-soft);
 }
 
-/* Tablet band and below (incl. 200% zoom): the nav wraps to its own
-   scrollable row under the wordmark row, so every destination stays
-   reachable without squeezing. */
-@media (max-width: 64rem) {
-  .app-bar {
-    flex-wrap: wrap;
-    padding-block: 6px;
-  }
-
-  .app-bar-nav {
-    order: 3;
-    width: 100%;
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-
-  .app-bar-nav ul {
-    padding-bottom: 2px;
-  }
+a.shell-objective-go:link,
+a.shell-objective-go:visited {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 1rem;
+  color: var(--action-ink);
+  font-weight: 700;
+  text-decoration: none;
+  background: var(--action);
+  border-radius: 8px;
 }
 
-/* Short landscape viewports (a phone held sideways, or a heavily zoomed
-   window): one row again, the nav scrolling sideways within it, so the
-   game screen under the bar keeps its height. */
-@media (max-height: 500px) {
-  .app-bar {
+a.shell-objective-go:hover {
+  background: var(--action-hover);
+}
+
+.shell-bar a.shell-objective-go:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+@media (min-width: 75rem) {
+  .shell-bar:has(.shell-objective) {
     flex-wrap: nowrap;
-    padding-block: 0;
   }
 
-  .app-bar-nav {
+  .shell-objective {
     order: 0;
-    width: auto;
     flex: 1 1 auto;
     min-width: 0;
+    min-height: 0;
+    margin: 0 0 0 0.5rem;
+    padding: 0 0 0 1rem;
+    color: var(--hud-ink);
+    background: transparent;
+    border: 0;
+    border-left: 1px solid rgb(248 247 243 / 0.18);
+  }
+
+  .shell-objective-label,
+  .shell-objective-context,
+  .shell-objective-detail {
+    color: var(--hud-ink-soft);
+  }
+
+  a.shell-objective-go:link,
+  a.shell-objective-go:visited {
+    color: var(--ink);
+    background: var(--hud-ink);
+  }
+
+  a.shell-objective-go:hover {
+    background: var(--warm-sunk);
+  }
+
+  .shell-bar a.shell-objective-go:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--hud), 0 0 0 6px var(--hud-ink);
+  }
+
+  /* With the objective inline, progress drops its words (still read out). */
+  .shell-bar:has(.shell-objective) .shell-progress {
+    margin-left: 0;
+  }
+
+  .shell-bar:has(.shell-objective) .shell-progress-word,
+  .shell-bar:has(.shell-objective) .shell-data-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .shell-bar:has(.shell-objective) a.shell-icon-btn.shell-data {
+    padding-inline: 0.55rem;
   }
 }
 
-/* Narrow screens: "1 of 3" (still read out as "1 of 3 restored"). */
-@media (max-width: 640px) {
-  .app-bar {
-    gap: 0.5rem;
+/* Wide screens: the words come back. */
+@media (min-width: 75rem) {
+  .shell-data-word {
+    display: inline;
   }
 
-  .app-bar-count-word {
+  a.shell-icon-btn.shell-data {
+    padding-inline: 0.75rem;
+  }
+}
+
+@media (max-width: 74.99rem) {
+  .shell-progress-word {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -193,14 +329,147 @@ body:has(.app-bar) {
   }
 }
 
+@media (max-width: 63.99rem) {
+  .shell-places a:link,
+  .shell-places a:visited {
+    padding-inline: 0.6rem;
+  }
+
+  .shell-places a[aria-current='page']::after {
+    right: 0.6rem;
+    left: 0.6rem;
+  }
+
+  .shell-pips {
+    display: none;
+  }
+}
+
+/* Phones and narrow windows (incl. 200% zoom): the places become a labelled
+   tab bar at the bottom, where thumbs reach; the band keeps the wordmark,
+   progress, Your data and sound. */
+@media (max-width: 47.99rem) {
+  body:has(.shell-places) {
+    padding-bottom: calc(var(--shell-tabs-h, 64px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .shell-bar {
+    gap: 0.5rem;
+  }
+
+  .shell-places {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--hud);
+    box-shadow: 0 -1px 0 rgb(255 255 255 / 0.12);
+  }
+
+  .shell-places ul {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 0;
+  }
+
+  .shell-places a:link,
+  .shell-places a:visited {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15rem;
+    width: 100%;
+    min-height: var(--shell-tabs-h);
+    padding: 0.35rem 0.25rem;
+    font-size: 0.9rem;
+  }
+
+  .shell-places a[aria-current='page']::after {
+    top: 0;
+    bottom: auto;
+    right: 25%;
+    left: 25%;
+    border-radius: 0 0 4px 4px;
+  }
+
+  .shell-context {
+    display: none;
+  }
+
+  .shell-secondary {
+    margin-left: auto;
+  }
+
+  .shell-objective {
+    gap: 0.5rem;
+    min-height: 48px;
+    font-size: 0.95rem;
+  }
+
+  .shell-objective-context,
+  .shell-objective-detail {
+    display: none;
+  }
+
+  /* The region is already named "Current objective"; the title gets the room. */
+  .shell-objective-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Two short lines rather than one cut-off line. */
+  .shell-objective-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    line-height: 1.3;
+  }
+
+  /* Teacher band: the mark alone, so both links fit on one row. */
+  .shell-bar[data-variant='teacher'] .wordmark-text {
+    display: none;
+  }
+
+  .shell-secondary a:link,
+  .shell-secondary a:visited {
+    white-space: nowrap;
+  }
+}
+
+/* Short landscape windows (a phone held sideways): a slimmer band and
+   objective row, so the game keeps its height. Place links stay 44px tall;
+   the resume action stays 32px, above the 24px minimum target. */
+@media (max-height: 500px) and (min-width: 48rem) {
+  .shell-bar {
+    --shell-h: 44px;
+  }
+
+  .shell-objective {
+    min-height: 38px;
+    padding-block: 0.15rem;
+  }
+
+  a.shell-objective-go:link,
+  a.shell-objective-go:visited {
+    min-height: 32px;
+  }
+}
+
 /* Screens under the bar other than the town get a page margin. */
 .app-bar ~ main:not(.town-screen):not(.coast-page) {
   padding: 1rem 16px;
 }
 
-/* Inside a mission: one quiet link out, where the old nav list was. */
+/* Inside a lab or mission: one quiet link out, where the shell would be. */
 .mission-exit {
-  box-sizing: border-box;
   max-width: 76rem;
   margin: 0 auto;
   padding: 0.6rem 0.75rem 0;

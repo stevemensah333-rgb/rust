@@ -16,12 +16,21 @@ export const strings = {
     /** The nav landmark name in the compact header. */
     pages: 'Pages',
   },
+  // The student shell (V3.1 A03): one expedition, four places, one objective.
   shell: {
-    home: 'Home',
-    experiments: 'Experiments',
-    town: 'Town',
-    notebook: 'Notebook',
     navAria: 'Student pages',
+    explore: 'Explore',
+    tasks: 'Tasks',
+    fieldScan: 'Field Scan',
+    notebook: 'Notebook',
+    /** Official progress in the HUD: "2 of 6"; the word after it is hidden on narrow screens but still read out. */
+    progress: (done: number, total: number) => `${done} of ${total}`,
+    progressWord: 'investigations complete',
+    objectiveAria: 'Current objective',
+    objectiveLabel: 'Objective',
+    allDone: 'All six investigations are complete. Review any of them in Tasks.',
+    teacherLabel: 'Teacher workspace',
+    studentView: 'Student view',
   },
   town: {
     title: 'Explore the town',
@@ -175,6 +184,17 @@ export const strings = {
     provenance: { 'field-photo': 'Your photo', 'field-manual': 'Your description', 'curated-example': 'Curated example' },
     applicationNote: 'A practice decision about a made-up boat. It does not count as a lab and does not judge a real structure.',
     fieldNote: 'Optional. It never changes your investigation count.',
+    // The Tasks page (A03 layout; A19 refines the interface).
+    page: {
+      title: 'Tasks',
+      intro: 'Six investigations, each with its own lab. Start with any of them.',
+      loading: 'Loading your tasks',
+      failed: "Your tasks couldn't be loaded. Your saved work is not affected.",
+      current: 'Current objective',
+      optionalTitle: 'Optional',
+      optionalIntro: 'Extra challenges. They never change your investigation count.',
+      scopeClass: (name: string) => `Showing ${name}’s work`,
+    },
   },
   lab: {
     // The shared experiment lab frame (src/ui/labframe): objective, stage
@@ -187,7 +207,8 @@ export const strings = {
     leaveTo: {
       town: 'Back to the town',
       landing: 'Back to the landing page',
-      hub: 'Back to your notebook hub',
+      hub: 'Back to your notebook',
+      tasks: 'Back to your tasks',
       teacher: 'Back to the teacher workspace',
       challenge: 'Back to the town challenge',
     },
@@ -974,8 +995,8 @@ export const strings = {
   },
   scene: { next: 'Next', skip: 'Skip', done: 'Done' },
   student: {
-    title: 'Student',
-    intro: 'Use your teacher’s class pack to find assigned work and keep your progress separate from Explore.',
+    title: 'Notebook',
+    intro: 'What you have found so far, saved on this device.',
     emptyTitle: 'Start with a class pack',
     emptyBody: 'Ask your teacher for a Rust Coast class pack, then load the file here. You can still explore the town without a class.',
     importButton: 'Import a class pack',
@@ -1017,9 +1038,9 @@ export const strings = {
     profileExplore: 'Explore profile · this device',
     profileNotebook: (name: string) => `${name}’s notebook`,
     recentKicker: 'Recent investigations',
-    recentTitle: 'Pick up where you left off',
-    recentEmptyTitle: 'No investigations yet',
-    recentEmptyBody: 'Start Experiment 3 at the shipyard bench — it takes a few minutes and saves as you go.',
+    recentTitle: 'Town missions',
+    recentEmptyTitle: 'No town missions yet',
+    recentEmptyBody: 'Missions you start in Explore are saved here. The six lab investigations are in Tasks.',
     catalogueKicker: 'The six investigations',
     catalogueTitle: 'Experiments',
     catalogueIntro:
@@ -1028,7 +1049,7 @@ export const strings = {
     assignedTitle: 'Assigned by your teacher',
     assignedNote: 'Missions from your class pack. They are separate from the six official labs below.',
     notebookKicker: 'Saved evidence',
-    notebookTitle: 'Your notebook',
+    notebookTitle: 'Saved predictions',
     notebookIntro:
       'Predictions you saved while investigating. A wrong prediction is evidence too — it tells you what to test next.',
     notebookEmpty: 'Nothing recorded yet. Predictions from your investigations will be filed here.',

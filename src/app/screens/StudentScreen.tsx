@@ -1,24 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowRightIcon } from '@phosphor-icons/react/dist/csr/ArrowRight'
 import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle'
-import { ClockIcon } from '@phosphor-icons/react/dist/csr/Clock'
 import { strings } from '../../content/strings'
 import { confirmKeyDown } from '../../ui/confirmTrap'
-import { experiments } from '../../content/experiments'
 import { missions } from '../../content/missions'
-import { town } from '../../content/town'
 import { db } from '../../data/db'
 import { EXPLORE_PROFILE_ID } from '../../data/records'
 import { type ClassRecord, type MissionProgress, type Profile } from '../../data/schema'
 import { MAX_CLASSROOM_FILE_CHARS, parseClassPack, type ClassPackData } from '../../classroom/contracts'
 import { buildStudentResultText, classProfileId, createClassProfile } from '../../classroom/service'
 import { importClassPack } from '../../classroom/service'
-import { Decor } from '../../ui/town/Decor'
-import { Terrain } from '../../ui/town/Terrain'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
-import { missionHref, notebookHref, parseStudentSection, routeHref, readStudentProfileParam, type StudentSection } from '../router'
-import { labStatus, notebookEvidence, recentInvestigations, type EvidenceEntry } from '../student/hubProgress'
-import { investigationHref } from '../investigationRoute'
+import { missionHref, notebookHref, parseStudentSection, routeHref, readStudentProfileParam, studentHref, tasksHref, type StudentSection } from '../router'
+import { notebookEvidence, recentInvestigations, type EvidenceEntry } from '../student/hubProgress'
 import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
 import './student-hub.css'
@@ -128,12 +121,27 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
     }
   }, [hubProfileId, storage, refreshKey])
 
+  // The learner this notebook shows is part of the route (A03): the shell's
+  // progress, objective and Tasks link follow it. Replacing the hash keeps
+  // Back working; the event tells the shell, which listens for hash changes.
+  useEffect(() => {
+    if (!selectedProfile) return
+    if (readStudentProfileParam(window.location.hash) === selectedProfile.id) return
+    window.history.replaceState(null, '', studentHref(selectedProfile.id))
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  }, [selectedProfile])
+
   // Deep links from the shell nav (#/student?section=…) scroll to that chapter.
   useEffect(() => {
     if (loading || storage !== 'ok') return
     const go = () => {
       const section = parseStudentSection(window.location.hash)
       if (!section) return
+      // The six investigations moved to Tasks (A03); old links land there, in the same scope.
+      if (section === 'experiments') {
+        window.location.replace(tasksHref(readStudentProfileParam(window.location.hash) ?? 'explore'))
+        return
+      }
       const el = sectionRefs.current[section]
       el?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })
       el?.focus({ preventScroll: true })
@@ -270,27 +278,56 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
 
       {ready && (
         <>
-          <figure className="hub-plate">
-            <svg
-              className="hub-plate-scene"
-              viewBox={`0 0 ${town.world.w} ${town.world.h}`}
-              aria-hidden="true"
-              focusable="false"
-              preserveAspectRatio="xMidYMid slice"
+
+          <section className="hub-section" aria-labelledby="hub-notebook-title">
+            <h2
+              id="hub-notebook-title"
+              tabIndex={-1}
+              ref={(el) => {
+                sectionRefs.current.notebook = el
+              }}
             >
-              <Terrain />
-              <Decor />
-            </svg>
-            <figcaption className="hub-plate-cap">
-              <span>{h.scenicCaption}</span>
-              <a className="rc-btn rc-btn--primary rc-btn--sm" href={routeHref('explore')}>
-                {h.openTown} <ArrowRightIcon aria-hidden="true" size={18} weight="bold" />
-              </a>
-            </figcaption>
-          </figure>
+              {h.notebookTitle}
+            </h2>
+            <p className="hub-intro">{h.notebookIntro}</p>
+            {!progressReady ? (
+              <p className="coast-notice">{t.loading}</p>
+            ) : notebookGroups.length === 0 ? (
+              <p className="hub-empty-line">{h.notebookEmpty}</p>
+            ) : (
+              notebookGroups.map((group) => (
+                <div key={group.missionId} className="hub-notebook-group">
+                  <div className="hub-notebook-head">
+                    <h3>{missionTitleFor(group.missionId)}</h3>
+                    <a className="coast-link" href={notebookHref(group.missionId, hubProfileId)}>{h.openNotebook}</a>
+                  </div>
+                  {group.lines.length === 0 ? (
+                    <p className="hub-empty-line">{h.notebookNoEvidence}</p>
+                  ) : (
+                    <ul className="hub-evidence">
+                      {group.lines.map((entry, i) => {
+                        const mission = missions.find((m) => m.id === entry.missionId)
+                        const prompt =
+                          mission?.prediction.id === entry.questionId ? mission.prediction.prompt : h.evidenceQuestion
+                        const metal = entry.answer ? (strings.bench.metals[entry.answer as keyof typeof strings.bench.metals] ?? entry.answer) : null
+                        return (
+                          <li key={`${entry.missionId}-${entry.questionId}-${i}`} className="hub-evidence-row">
+                            “{prompt}”
+                            {metal && <> · {h.evidenceAnswered(metal)}</>} ·{' '}
+                            <span className={entry.correct ? 'hub-ev-ok' : 'hub-ev-not'}>
+                              {entry.correct ? '✓' : '✗'} {entry.correct ? h.evidenceCorrect : h.evidenceNotYet}
+                            </span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </div>
+              ))
+            )}
+          </section>
 
           <section className="hub-section" aria-labelledby="hub-recent-title">
-            <p className="rc-kicker">{h.recentKicker}</p>
             <h2
               id="hub-recent-title"
               tabIndex={-1}
@@ -355,112 +392,9 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
             </section>
           )}
 
-          <section className="hub-section" aria-labelledby="hub-experiments-title">
-            <p className="rc-kicker">{h.catalogueKicker}</p>
-            <h2
-              id="hub-experiments-title"
-              tabIndex={-1}
-              ref={(el) => {
-                sectionRefs.current.experiments = el
-              }}
-            >
-              {h.catalogueTitle}
-            </h2>
-            <p className="hub-intro">{h.catalogueIntro}</p>
-            <ol className="hub-labs">
-              {experiments.map((exp) => {
-                const status = labStatus(exp)
-                const labLink = (
-                  <a className="rc-btn rc-btn--quiet rc-btn--sm" href={investigationHref(exp.id, hubProfileId, 'student-hub')}>
-                    {strings.lab.openLab}
-                  </a>
-                )
-                return (
-                  <li key={exp.id} className="hub-lab">
-                    <span className="hub-lab-num" aria-hidden="true">
-                      {String(exp.number).padStart(2, '0')}
-                    </span>
-                    <div className="hub-lab-main">
-                      <h3>{exp.title}</h3>
-                      <p className="hub-lab-q">{exp.question}</p>
-                      <p className="hub-lab-bench">{exp.benchSummary}</p>
-                      <p className="hub-lab-town">{exp.townLink}</p>
-                    </div>
-                    <div className="hub-lab-action">
-                      {status === 'lab-ready' && (
-                        <>
-                          <p className="hub-lab-status">
-                            <CheckCircleIcon aria-hidden="true" size={16} weight="bold" /> {exp.statusLine}
-                          </p>
-                          {labLink}
-                        </>
-                      )}
-                      {status === 'lab-basic' && (
-                        <>
-                          <p className="hub-lab-status">
-                            <ClockIcon aria-hidden="true" size={16} weight="bold" /> {exp.statusLine}
-                          </p>
-                          {labLink}
-                        </>
-                      )}
-                    </div>
-                  </li>
-                )
-              })}
-            </ol>
-          </section>
 
-          <section className="hub-section" aria-labelledby="hub-notebook-title">
-            <p className="rc-kicker">{h.notebookKicker}</p>
-            <h2
-              id="hub-notebook-title"
-              tabIndex={-1}
-              ref={(el) => {
-                sectionRefs.current.notebook = el
-              }}
-            >
-              {h.notebookTitle}
-            </h2>
-            <p className="hub-intro">{h.notebookIntro}</p>
-            {!progressReady ? (
-              <p className="coast-notice">{t.loading}</p>
-            ) : notebookGroups.length === 0 ? (
-              <p className="hub-empty-line">{h.notebookEmpty}</p>
-            ) : (
-              notebookGroups.map((group) => (
-                <div key={group.missionId} className="hub-notebook-group">
-                  <div className="hub-notebook-head">
-                    <h3>{missionTitleFor(group.missionId)}</h3>
-                    <a className="coast-link" href={notebookHref(group.missionId, hubProfileId)}>{h.openNotebook}</a>
-                  </div>
-                  {group.lines.length === 0 ? (
-                    <p className="hub-empty-line">{h.notebookNoEvidence}</p>
-                  ) : (
-                    <ul className="hub-evidence">
-                      {group.lines.map((entry, i) => {
-                        const mission = missions.find((m) => m.id === entry.missionId)
-                        const prompt =
-                          mission?.prediction.id === entry.questionId ? mission.prediction.prompt : h.evidenceQuestion
-                        const metal = entry.answer ? (strings.bench.metals[entry.answer as keyof typeof strings.bench.metals] ?? entry.answer) : null
-                        return (
-                          <li key={`${entry.missionId}-${entry.questionId}-${i}`} className="hub-evidence-row">
-                            “{prompt}”
-                            {metal && <> · {h.evidenceAnswered(metal)}</>} ·{' '}
-                            <span className={entry.correct ? 'hub-ev-ok' : 'hub-ev-not'}>
-                              {entry.correct ? '✓' : '✗'} {entry.correct ? h.evidenceCorrect : h.evidenceNotYet}
-                            </span>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                </div>
-              ))
-            )}
-          </section>
 
           <section className="hub-section" aria-labelledby="student-class-title">
-            <p className="rc-kicker">{h.classKicker}</p>
             <h2 id="student-class-title">{h.classTitle}</h2>
 
             {classes.length === 0 ? (

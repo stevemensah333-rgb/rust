@@ -1,0 +1,39 @@
+/* A small, deliberate reset (V3.1 A03). Each rule was checked against every
+   screen: the landing page, the student shell, the labs and missions, the
+   teacher workspace and print. Layout and spacing stay with each component. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Every screen runs edge to edge; pages set their own margins. */
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Controls use the interface type, not the browser's. */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}

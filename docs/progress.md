@@ -2099,3 +2099,93 @@ Evidence:
 
 Open for review: the composition is ready for the owner's visual review.
 A03 has not started.
+
+## 2026-12-22 — V3.1 A03: unified student shell and navigation
+
+Layout and navigation only. The C02 resolver, C03 backups, C04 completion,
+the C16 task contract, teacher tools and storage are unchanged. No new
+store, score or dependency.
+
+What changed:
+- **Global reset** (`src/styles/reset.css`): border-box sizing, a zero body
+  margin (previously every screen except the bar kept the browser's 8 px),
+  form controls inherit the interface font, `[hidden]` is honoured. Checked
+  on the landing page, shell screens, labs and missions, teacher and print.
+  The landing page's own body rule is removed.
+- **Student shell** (`src/app/AppShell.tsx`, replaces `TopBar.tsx`): one
+  charcoal HUD band, matching the lab HUD.
+  - **Places:** Explore (town hub), Tasks and Notebook. Below 48rem they
+    become a labelled bottom tab bar, with 44 px+ targets; the page reserves
+    room so the bar never covers content.
+  - **Field Scan:** has a slot behind `FIELD_SCAN_AVAILABLE` (false). There is
+    no dead tab until A15/C08 builds it.
+  - **Progress:** "N of 6" now comes from the C16 projection, which reads only
+    the canonical C04 validator. The old count of restored legacy town
+    missions is gone, so a solved town mission no longer looks like official
+    progress.
+  - **Objective:** one current objective with one resume action, from the
+    same projection.
+    - From 75rem it sits inline in the band, with a warm-white action (crimson
+      fails 3:1 on charcoal).
+    - Below 75rem it is a light row under the band, with a crimson action.
+    - Its space is kept while it loads, so the town never shifts.
+    - It is not shown on Tasks, which lists the objective itself.
+  - **Secondary controls:** Your data and sound.
+  - **Teacher workspace:** a plain band with no student HUD. It is entered
+    from the landing page; the teacher link is no longer in the student nav.
+  - **Labs:** unchanged — one "Back to…" link, no nested header.
+- **Learner scope is part of the route:**
+  - New `#/tasks?profile=…` route.
+  - The Notebook page writes the chosen class learner into its hash, so the
+    HUD, objective and Tasks link follow that learner.
+  - The town stays the independent learner's.
+- **Tasks** (`#/tasks`):
+  - The six official investigations, each with its real status, next step and
+    one action into the same canonical attempt.
+  - New `tasks` origin, so "back" from a lab returns to Tasks.
+  - Optional application decisions are listed separately.
+  - Field tasks wait for Field Scan.
+  - Plain ruled rows; A19 refines this interface.
+- **Notebook** (`#/student`):
+  - Retitled "Notebook". The duplicate town plate, the experiment catalogue
+    (now in Tasks) and the decorative kickers are removed.
+  - Saved predictions come first, on notebook paper, the only place that
+    surface is used.
+  - The legacy mission list is labelled honestly as "Town missions".
+  - `?section=experiments` links forward to Tasks.
+- **Town:** stops above the phone tab bar. At 1366×768 all five places still
+  show without panning, because the objective is inline there.
+
+Evidence:
+- Unit and type checks:
+  - tsc clean.
+  - Vitest 1045/1045, including new router tests for the Tasks route, shell
+    scope and the `tasks` lab return.
+- Playwright 219/219 (pwa-chromium, single-chromium, pwa-update), including
+  offline and file://. New and updated shell tests:
+  - Official-only progress (a solved legacy mission stays 0 of 6).
+  - Places and order, keyboard order, current place.
+  - One objective with one action.
+  - Phone tab bar geometry and 44 px targets.
+  - Teacher band.
+  - axe at 1366×768, 1024×768, 844×390 and 390×844, plus Tasks, Notebook,
+    teacher and data pages.
+  - Tasks lists six canonical labs with one current objective.
+  - Class learner reaches labs through Tasks with its profile.
+- Resume state checked by running one real Exp2 trial: the HUD and Tasks
+  switch to "Resume investigation — Next: Aluminium". Choosing a setup alone
+  does not count as evidence.
+- Budgets:
+  - dist 3999.1 KB / 5120
+  - single file 1998.3 KB / 5120
+  - first-screen JS 258.2 KB gzip / 500 (A02: 254.8; the shell is in the main
+    chunk, and the task projection loads lazily)
+
+Known, deliberately left for A04/A05:
+- The town still shows its legacy welcome ("Start at the shipyard"), star
+  signs and "Coming soon" pier/market. The town hub's own objective, hotspots
+  and copy are A05.
+- The Notebook's legacy layout (cards, class-pack section) is A14/A17
+  territory.
+
+Next: owner visual review of A03, then A04.

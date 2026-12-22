@@ -6,7 +6,7 @@ See [Field Scan & Ama implementation playbook](docs/Rust_Coast_Field_Scan_and_Am
 
 ## Current implementation status (C01 audit, 22 Dec 2026)
 - Six official labs are built and playable. Since C04 (22 Dec 2026) official completion comes from the per-experiment evidence rules in `src/content/experimentDefs.ts` via `evaluateCompletion` (src/sim/completion.ts), not from one trial plus explanation.
-- Field Scan and the unified task list are planned, not implemented. Ama is currently fixed town dialogue ("Engineer Ama"), not the contextual tutor. Zustand was removed (commit 972c374) and is not part of the stack.
+- The C16 task contract (src/tasks) and the A03 student shell (Explore, Tasks, Notebook; src/app/AppShell.tsx) are implemented; Tasks is a projection of canonical evidence. Field Scan is planned, not implemented (its shell tab is hidden until it exists). Ama is currently fixed town dialogue ("Engineer Ama"), not the contextual tutor. Zustand was removed (commit 972c374) and is not part of the stack.
 
 ## V3.1 game-first refinement (supersedes conflicting presentation guidance)
 

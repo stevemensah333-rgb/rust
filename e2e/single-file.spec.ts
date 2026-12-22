@@ -9,7 +9,8 @@ test('opens from file:// and every route renders', async ({ page }) => {
   for (const [hash, heading] of [
     ['', 'The harbour is rusting. Find out why.'],
     ['#/explore', 'Explore the town'],
-    ['#/student', 'Student'],
+    ['#/tasks', 'Tasks'],
+    ['#/student', 'Notebook'],
     ['#/teacher', 'Teacher'],
     ['#/data', 'Your data'],
   ]) {

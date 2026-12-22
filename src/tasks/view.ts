@@ -60,7 +60,7 @@ function officialCard(task: ProjectedTask, scope: string): Pick<TaskCardProps, '
     contextTitle: inv?.contextTitle ?? null,
     detail,
     actionLabel: task.status === 'done' ? t.action.officialReview : task.status === 'in-progress' ? t.action.officialResume : t.action.officialStart,
-    href: investigationHref(task.experimentId ?? '', scope, 'student-hub'),
+    href: investigationHref(task.experimentId ?? '', scope, 'tasks'),
     statusLabel: task.investigationStatus === 'mastered' ? t.mastered : t.status[task.status],
     note: null,
     safety: null,

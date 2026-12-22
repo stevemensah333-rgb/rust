@@ -1,9 +1,9 @@
 // Hash routing: the single-file build runs from file://, where there is no
 // server to send every path to index.html, so routes live in the URL hash.
 
-export type Route = 'home' | 'explore' | 'student' | 'teacher' | 'data'
+export type Route = 'home' | 'explore' | 'tasks' | 'student' | 'teacher' | 'data'
 
-const ROUTES: readonly Route[] = ['home', 'explore', 'student', 'teacher', 'data']
+const ROUTES: readonly Route[] = ['home', 'explore', 'tasks', 'student', 'teacher', 'data']
 
 /**
  * Turns a location hash into a route. The root (`#/`, empty or unknown) is the landing page (V2 spec §5.3);
@@ -38,10 +38,33 @@ function hashQuery(hash: string): URLSearchParams {
 
 /** The class profile requested by the student route, if it has the expected namespaced id. */
 export function readStudentProfileParam(hash: string): string | null {
+  return readProfileParam(hash, 'student')
+}
+
+/** The class profile on a shell route (`#/student` or `#/tasks`), if it has the expected namespaced id. */
+function readProfileParam(hash: string, route: 'student' | 'tasks'): string | null {
   const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '').toLowerCase()
-  if (path !== 'student') return null
+  if (path !== route) return null
   const profileId = hashQuery(hash).get('profile')
   return profileId !== null && profileId.startsWith('student:') && profileId.length <= 180 ? profileId : null
+}
+
+/** The learner scope the Tasks route shows: a valid class profile, or the independent 'explore' learner. */
+export function parseTasksProfileId(hash: string): string {
+  return readProfileParam(hash, 'tasks') ?? 'explore'
+}
+
+export function tasksHref(profileId = 'explore'): string {
+  return profileId === 'explore' ? '#/tasks' : `#/tasks?profile=${encodeURIComponent(profileId)}`
+}
+
+/**
+ * The learner scope the student shell is showing (V3.1 A03): the class
+ * profile carried by the Tasks or Notebook route, or the independent
+ * 'explore' learner everywhere else (the town is the explore learner's).
+ */
+export function parseShellScope(hash: string): string {
+  return readProfileParam(hash, 'tasks') ?? readProfileParam(hash, 'student') ?? 'explore'
 }
 
 /** A mission profile comes from the student route; every other or invalid value stays in Explore. */
@@ -71,7 +94,7 @@ export function parseExperimentId(hash: string): string | null {
  * `assignment` and `field-scan` are reserved for teacher assignment of
  * official IDs and Field Scan recommendations, which are not built yet.
  */
-export const ENTRY_ORIGINS = ['town', 'landing', 'student-hub', 'teacher-preview', 'challenge', 'assignment', 'field-scan'] as const
+export const ENTRY_ORIGINS = ['town', 'landing', 'student-hub', 'tasks', 'teacher-preview', 'challenge', 'assignment', 'field-scan'] as const
 export type EntryOrigin = (typeof ENTRY_ORIGINS)[number]
 
 export function experimentHref(experimentId: string, profileId = 'explore', from?: EntryOrigin): string {

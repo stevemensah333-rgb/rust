@@ -115,7 +115,9 @@ function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): num
       const el = ref.current
       if (!el) return
       const top = el.getBoundingClientRect().top + window.scrollY
-      const below = parseFloat(getComputedStyle(document.body).marginBottom) || 0
+      // The phone tab bar reserves the bottom of the body (shell.css), so the town stops above it.
+      const body = getComputedStyle(document.body)
+      const below = (parseFloat(body.marginBottom) || 0) + (parseFloat(body.paddingBottom) || 0)
       setHeight(Math.max(0, Math.floor(window.innerHeight - top - below)))
     }
     measure()

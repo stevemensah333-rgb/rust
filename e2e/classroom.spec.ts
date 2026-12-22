@@ -11,7 +11,7 @@ test('student and data pages explain their purpose and fit a phone viewport', as
   for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
     await page.goto('/#/student')
-    await expect(page.getByRole('heading', { level: 1, name: 'Student' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Notebook' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Start with a class pack' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Import a class pack' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Explore without a class' })).toBeVisible()
