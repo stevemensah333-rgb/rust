@@ -1591,3 +1591,21 @@ educator-approved; educator playtest checklist included. One fix
 applied: "1 result submission received" pluralisation (+unit test).
 Cut candidates listed (Exp6 presets, further 3D, in-flow career
 links) rather than polished.
+
+Regression matrix 2026-12-22 (docs/regression-matrix.md +
+docs/playtest-script.md): full gauntlet on the production build —
+typecheck PASS, Vitest 925/82 PASS, build budgets PASS (precache 28,
+dist 3994.7 KB, single-file 2,044,039 B), Playwright pwa-chromium
+198/198 + single-chromium 9/9 + pwa-update 199 PASS, standalone axe
+sweep 83 ok / 0 violations / 0 reflow failures, zero foreign network
+requests asserted suite-wide. Per-lab matrix (prediction, trials/
+controls, recording, assessment, reset/resume, quality tiers,
+offline completion) PASS for Exp1-6 with two coverage gaps closed by
+new tests: Exp2/Exp6 full offline completion and the learner
+observation recorder e2e (first version exposed the async-save race
+the offline spec already polls for; test fixed, product behaviour
+verified). No product failures found; no test weakened. Written but
+NOT performed: the human student+teacher playtest script — automated
+passes are recorded as such, with browser/device/commit/artifact
+pinned in the matrix; Firefox/WebKit, real devices and screen
+readers remain not tested locally.
