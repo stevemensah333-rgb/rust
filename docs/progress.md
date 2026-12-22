@@ -1616,3 +1616,24 @@ three live regions on a slow runner. Fixed properly, not by retry:
 loading placeholders no longer use the status role (product), and the
 gate assertion is scoped to the real status line with identical
 expected text. Gate/student-hub/classroom re-run green.
+
+Feature freeze 2026-12-22: no new features; release hardening only.
+Reference audit before removal: missionDraft.ts (pre-guide design-only
+shapes, imported only by its own test) and that test removed;
+workbox-window direct devDependency removed (vite-plugin-pwa depends
+on it itself; built chunk verified still emitted, precache unchanged
+at 28 entries). Everything else checked and kept with reasons:
+validate.ts (content-validation test support), style guide (dev-only,
+excluded from builds and asserted by e2e), sim barrel index (imported
+by mission UI), perf probe scripts. No TODO/FIXME/console/debugger in
+src; internal PLACEHOLDER-flagged modelling values (dry-air rates
+etc.) verified not user-visible as placeholder text — lab provenance
+panels show only sourced/derived values. Reproducibility confirmed:
+.nvmrc=24 + engines >=24 + CI npm ci. README rewritten to the actual
+release: six shipped labs, 2D-first renderers with optional 3D tiers
+and fallback, PWA preparation/update behaviour, file:// storage
+caveats, file-format/PIN/checksum honesty, known limitations
+(educator review outstanding in #38). Verification re-run: typecheck,
+unit 922/81, build green (dist 3994.6 KB, single-file 2,043,983 B),
+single-file + accessibility + data e2e 18 passed, secrets/asset scan
+clean. Deployment status recorded only from viewed checks.
