@@ -20,7 +20,7 @@ to real corrosion careers.
 
 ## Scale — what actually shipped
 
-- **All six official experiments complete** (requirement: three):
+- **All six official experiments built and playable** (requirement: three complete; per-lab completion validation pending, C04):
   1 Corrosion Exposure · 2 Mr. Copper and Miss Sulfate ·
   3 Fruit Juice Objective · 4 Poly Coat · 5 Quick Silver ·
   6 Silver Pennies — each with prediction, controlled trials,
@@ -88,14 +88,14 @@ script). No consumables, reagents, disposal or supervision burden.
 ## Bonus features claimed (truthful list; no points assumed)
 
 Experiments 2, 5 and 6 beyond the required three (all six official
-labs shipped); the original shipyard anode-choice challenge; careers
+labs built; claimed only once validated); the original shipyard anode-choice challenge; careers
 exploration woven into missions. **Not claimed:** photo/AR corrosion
 identification (designed as "Field Scan", *not* in this build) and a
 demo video (not produced). Scoring is at the judges' discretion.
 
 ## Honest status
 
-Functionally complete and pilot-ready. Educator/AMPP review was
+V3.1 refinement in progress: completion rules are being corrected (C04) and Field Scan, unified tasks and Ama as a contextual tutor are planned, not built. Educator/AMPP review was
 requested (issue #38) and is **still outstanding** — this submission
 must not be read as educator-approved, and no classroom playtest by
 humans has taken place yet. Evidence: `docs/regression-matrix.md`,

@@ -56,7 +56,7 @@ Before public sharing or submission, verify the participant agreement/portal rul
 
 ### 2.2 What exists today
 
-The [deployed prototype](https://rust-sepia.vercel.app/) and [repository](https://github.com/stevemensah333-rgb/rust) are the refinement baseline. The owner has completed the initial Arena prompt sequence. The product now presents a landing page, town including earlier trial missions, six official experiment screens, a notebook, teacher functionality and Field Scan/Ama features. Screen availability is not proof of scientific correctness, full completion, working ML, or offline performance.
+The [deployed prototype](https://rust-sepia.vercel.app/) and [repository](https://github.com/stevemensah333-rgb/rust) are the refinement baseline. The owner has completed the initial Arena prompt sequence. The product now presents a landing page, town including earlier trial missions, six official experiment screens, a notebook and teacher functionality. Correction from the C01 audit (22 Dec 2026): Field Scan and the unified task list are planned, not implemented; Ama is currently fixed town dialogue, not the contextual tutor; and the shared completion rule marks a lab complete after one trial plus explanation, so no lab is claimed complete until its C04 validator passes. Screen availability is not proof of scientific correctness, full completion, working ML, or offline performance.
 
 The visual review identified a dossier-like laboratory presentation that reveals expected answers before investigation (especially Exp. 2), excessive simultaneous instructions and source panels, card-like apparatus, congestion, a primary action below the first desktop fold, redundant decorative notebook labels, inconsistent laboratory styling, simplistic flat harbor artwork, promising but underdeveloped 3D composition, and duplicated practice paths. Some town locations still advertise unfinished content. One previously saved Corrosion Exposure attempt displayed completion while a later observation was not recorded; audit whether this is legacy state or a rule defect. Do not certify historical attempts without evidence.
 
@@ -69,7 +69,7 @@ Earlier recorded checkpoints (557 unit tests, 142 end-to-end tests, ~875 KB PWA/
 | Existing repository, six labs, scientific sources and state | Unify town and official lab routes | Canonical location-to-experiment registry and migration tests |
 | Local storage, backups, class packs, portable build | Landing, shared shell, lab and notebook presentation | Completion criteria derived from required evidence |
 | Existing renderer assets and accessible equivalents | Environmental composition, tactile bench and contextual controls | Measured graphics and offline gates |
-| Field Scan and Ama foundations | Cross-feature context, uncertainty and guide behavior | Real validated model pack only if gates pass |
+| Town "Engineer Ama" dialogue (Field Scan not yet built) | Ama as contextual guide; build manual Field Scan | Real validated model pack only if gates pass |
 
 Keep history and small reversible commits on main; no wholesale replacement.
 
@@ -447,7 +447,7 @@ Optional AR, extended recognition categories, more local languages, enhanced off
 | 3D | Three.js (WebGL 2); React Three Fiber if compatible with React 19 and measured budget | Shader/scene control and native React integration; no engine export overhead |
 | 3D helpers | Selective Drei imports or own small utilities | Avoid pulling in broad helper packages without need |
 | 2D | HTML/CSS, existing SVG capabilities and Canvas only where necessary | Complete fallback, accessible instrument interactions and diagrams |
-| State | Zustand | Local UI/simulation state, existing patterns |
+| State | React state + pure reducers (Zustand removed in 972c374) | Local UI/simulation state, existing patterns |
 | Persistence | IndexedDB via Dexie, carefully versioned migration; existing local fallback where applicable | Offline progress, class packs and results |
 | Motion | Existing Motion CSS/JS selectively; Three.js render loop only when necessary | Avoid parallel large animation toolchains and perpetual animation |
 | UI | Existing local styles, Phosphor icons, Bricolage Grotesque and Atkinson Hyperlegible | Consistency, accessibility and license clarity |

@@ -10,6 +10,11 @@ Instructions for Codex and any other coding agent working in this repository.
 - Read [README.md](README.md) and [docs/progress.md](docs/progress.md) before implementing. The original December 13 design is a historical reference; V3.1 takes precedence on conflicting product decisions.
 - Inspect the existing implementation before making changes. Ask the owner when a material product decision is not specified.
 
+## Current implementation status (C01 audit, 22 Dec 2026)
+
+- Six official labs are built and playable; none is claimed complete until its C04 per-experiment validator passes (the shared rule currently completes after one trial plus explanation).
+- Field Scan and the unified task list are planned, not implemented. Ama is currently fixed town dialogue ("Engineer Ama"), not the contextual tutor. Zustand was removed (commit 972c374) and is not part of the stack.
+
 ## Product priorities
 
 - Rust Coast is an interactive field notebook for corrosion science, with a real website landing page, a coastal diorama, virtual experiments, and a teacher workspace.
@@ -40,7 +45,7 @@ Instructions for Codex and any other coding agent working in this repository.
 ## Non-negotiable engineering constraints
 
 - No required runtime internet requests, external CDNs, accounts, backend, cloud AI inference, analytics or student data transmission. Ama uses deterministic reviewed TypeScript rules. Field Scan must work manually; optional actual on-device model inference only after data/rights/evaluation gates; no LLM, no fake predictions.
-- Preserve the Vite/React/strict TypeScript stack, Zustand and Dexie unless a change is explicitly justified and approved.
+- Preserve the Vite/React/strict TypeScript stack and Dexie unless a change is explicitly justified and approved.
 - Preserve both production builds: PWA in `dist/` and a self-contained `dist-single/rust-coast.html`, operable offline from file://.
 - Preserve local IndexedDB autosave, existing `.rustcoast` backup/restore and supported file versions. Expose Save progress and Load saved progress from the landing page and Your data. Validate imports before restoring; do not silently overwrite data. Teacher class packs and student result exports are distinct workflows.
 - Complete core (PWA and standalone) under 5 MB; first-screen JavaScript under 500 KB gzip. Field Scan's optional model/runtime/WASM pack must be separately opt-in, same-origin/local, never startup/precache-required; target <=10 MB including runtime, actual measured proof. Preserve manual Field Scan and Ama in portable core. No model pack may block labs. Prefer procedural assets and small local resources.

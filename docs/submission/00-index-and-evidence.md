@@ -29,11 +29,11 @@ template formatting is claimed here.
 | Requirement | Status | Evidence |
 |---|---|---|
 | Gamified browser prototype | ✅ Shipped | Town + six labs + notebook; live deployment (below) |
-| At least three official cKit experiments | ✅ **Six of six complete** | `docs/official-labs-review.md` matrix; `docs/regression-matrix.md` per-lab rows |
+| At least three official cKit experiments | ⚠️ **Six built; completion not yet validated** (C04 per-lab validators pending; see docs/progress.md C01) | `docs/official-labs-review.md` matrix; `docs/regression-matrix.md` per-lab rows |
 | Teacher module | ✅ Shipped | Classes, packs, results dashboard, lesson plans (`src/classroom/`, Teacher workspace) |
 | Accessibility & feasibility quality gate | ✅ Automated-verified | `docs/accessibility.md` (axe-clean, keyboard, reflow, targets); real-AT testing outstanding |
 | Submission documentation (summary + teacher guide, supplied templates) | ⚠️ **Content prepared; template application outstanding (owner)** | `01` + `02` in this folder |
-| Source code / design materials via official team repo | ⚠️ Repo ready; **delivery outstanding (owner)** | §6 steps; deadline 2027-01-04 23:59 UTC (confirm on portal) |
+| Source code / design materials via official team repo | ⚠️ Pushed to ampp-hackathon-2027/team-002 (22 Dec 2026); keep `main` building until the deadline | §6 steps; deadline 2027-01-04 23:59 UTC (confirm on portal) |
 | Demo video (bonus, ≤3 min) | ❌ Not produced | Optional; owner may record from `docs/playtest-script.md` |
 | Team eligibility (2–4 registered eligible AMPP student members) | ❓ **Owner to confirm** | §7 checklist — not verifiable from code |
 | Offline function | ✅ Verified | PWA precache + `file://` single file; `offline.spec.ts`, `single-file.spec.ts` |
@@ -43,7 +43,7 @@ Verified build for this submission: source tree of main merge
 production build measured 2026-12-22 — precache 28 entries /
 1961.89 KiB, `dist/` 3994.6 KB, single-file 2,043,983 B; live
 deployment https://rust-sepia.vercel.app/ fetched the same day
-showing all six labs as complete and the offline copy ready.
+showing all six labs as complete and the offline copy ready. Correction (C01 audit, 22 Dec 2026): that "complete" status came from a completion rule that fires after one trial plus the explanation, so it is not evidence of full official procedures; re-verify after C04.
 
 ## 3. Source & design docs (all in this repository)
 

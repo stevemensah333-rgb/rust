@@ -8,14 +8,20 @@ nothing is fetched from the internet, there are no accounts and no
 telemetry, and all data stays on the device (or in files the user
 deliberately exports and imports).
 
-**Release status:** feature-frozen. All six official cKit labs are
-shipped and complete (below). The app is functionally complete and
-pilot-ready; it is **not yet educator/AMPP-approved** — that review
+**Release status:** V3.1 refinement in progress (22 December 2026).
+All six official cKit labs are **built and playable** (below), but none
+is yet claimed complete: the C01 audit found that the shared completion
+rule marks a lab complete after one trial plus the explanation
+(reproduced for Exp1 in `src/sim/exp1CompletionAudit.test.ts`). Each lab
+is claimed complete only after its per-experiment validator (C04)
+passes. Field Scan and the unified task list are planned, not
+implemented; Ama is currently fixed town dialogue, not a contextual
+tutor. The app is **not yet educator/AMPP-approved** — that review
 was requested in issue #38 and is still outstanding, and the app says
 so nowhere it would mislead: catalogue status lines describe build
 completeness only. See "Known limitations".
 
-## The six shipped labs
+## The six built labs (completion validation pending, C04)
 
 | # | Lab | Question it investigates |
 |---|---|---|

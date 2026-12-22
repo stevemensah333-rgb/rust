@@ -4,6 +4,10 @@ The current development source of truth is [Rust Coast V3.1 Project Proposal](do
 
 See [Field Scan & Ama implementation playbook](docs/Rust_Coast_Field_Scan_and_Ama_Playbook.md) for the approved offline intelligence expansion and model gates.
 
+## Current implementation status (C01 audit, 22 Dec 2026)
+- Six official labs are built and playable; none is claimed complete until its C04 per-experiment validator passes (the shared rule currently completes after one trial plus explanation).
+- Field Scan and the unified task list are planned, not implemented. Ama is currently fixed town dialogue ("Engineer Ama"), not the contextual tutor. Zustand was removed (commit 972c374) and is not part of the stack.
+
 ## V3.1 game-first refinement (supersedes conflicting presentation guidance)
 
 - Central student expedition hub: town map, one active objective/resume action, genuine 6-investigation progress, Tasks (including direct official catalogue), Field Scan and Notebook. No story gate or separate central server. Teacher retains direct access; independent/class contexts stay separate.
@@ -40,7 +44,7 @@ See [Field Scan & Ama implementation playbook](docs/Rust_Coast_Field_Scan_and_Am
 - Interface text: plain words, active verbs, sentence case, ~13-year-old reading level.
 
 ## Stack
-Vite, React, TypeScript (strict), Zustand, Dexie, Motion, vite-plugin-pwa, vite-plugin-singlefile, Vitest, Playwright.
+Vite, React, TypeScript (strict), Dexie, Motion, vite-plugin-pwa, vite-plugin-singlefile, Vitest, Playwright.
 
 ## Working style
 - Before saying a task is done: run tests, run the build, and for anything touching offline behaviour, check it offline. Show me the evidence.
