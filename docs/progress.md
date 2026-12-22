@@ -1552,3 +1552,23 @@ Exp3 bench overflowed at 320px (stage max-width + smaller min-height
 on narrow screens). After: axe clean everywhere swept, no 320px
 overflow, Escape returns focus to the opening control. Unit 924/82;
 affected e2e 97 passed; single-file 9 passed; build budgets green.
+
+Privacy/security/rights audit 2026-12-22 (docs/privacy-security-audit.md):
+static review of all file-validation, import and storage code plus
+dependency/licence inventory and built-output scans. The app makes no
+network requests of its own (zero fetch/XHR/beacon in src; careers
+links are click-only anchors), has no backend, telemetry or secrets,
+and no student data is committed (demo dashboard uses fictional cast
+nicknames; git history clean). Backups, class packs and results all
+validate strictly (size caps, per-field checks, allowlists, duplicate
+rejection, transactional restore); FNV-1a checksums are integrity
+only, documented as such; teacher PIN is a 4-digit unsalted-SHA-256
+convenience lock and the UI copy already says it is not account
+security. Fixes: backup-restore handlers now refuse oversized files
+before reading them into memory (classroom handlers already did) with
+e2e regression tests; unused zustand dependency removed; CREDITS.md
+completed (Dexie Apache-2.0 et al.) and a root MIT LICENSE added.
+Flagged for confirmation, not silently changed: no licence notices
+survive minification into built JS, Apache-2.0 vs the stated asset
+rule, and 4 moderate build-time advisories (glob/minimatch via
+workbox-build). Unit 924/82; affected e2e 21 passed; build green.

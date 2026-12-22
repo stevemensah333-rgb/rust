@@ -6,6 +6,7 @@ import {
   backupPreview,
   clearAllData,
   exportBackup,
+  MAX_BACKUP_CHARS,
   parseBackup,
   previewDateLabel,
   previewNamesLabel,
@@ -138,6 +139,12 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
     const file = e.target.files?.[0]
     e.target.value = '' // lets the same file be picked again
     if (!file) return
+    // Refuse absurd files before reading them into memory; parseBackup
+    // re-checks the parsed character count.
+    if (file.size > MAX_BACKUP_CHARS) {
+      { setMessage(t.tooLarge); setMessageTone('error') }
+      return
+    }
     try {
       const result = parseBackup(await file.text())
       if (result.ok) {

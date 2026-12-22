@@ -96,6 +96,16 @@ test('load saved progress checks the file, previews it, then restores only on co
     buffer: Buffer.from('{"nope":1}'),
   })
   await expect(page.locator('p.landing-status')).toContainText("isn't a Rust Coast backup")
+
+  // An oversized file is refused on size alone (MAX_BACKUP_CHARS), before
+  // it is read or parsed, and no confirmation appears.
+  await input.setInputFiles({
+    name: 'huge.rustcoast',
+    mimeType: 'application/json',
+    buffer: Buffer.alloc(10_000_001, 0x61),
+  })
+  await expect(page.locator('p.landing-status')).toContainText('too large to be a Rust Coast backup')
+  await expect(page.getByRole('button', { name: 'Replace with this backup' })).toBeHidden()
 })
 
 test('the miniature view toggle switches between the 3D scene and the 2D illustration', async ({ page }) => {

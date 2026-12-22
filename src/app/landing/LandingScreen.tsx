@@ -41,6 +41,7 @@ import {
   backupFileName,
   backupPreview,
   exportBackup,
+  MAX_BACKUP_CHARS,
   parseBackup,
   previewDateLabel,
   previewNamesLabel,
@@ -149,6 +150,14 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
     const file = e.target.files?.[0]
     e.target.value = '' // lets the same file be picked again
     if (!file) return
+    // Refuse absurd files before reading them into memory; parseBackup
+    // re-checks the parsed character count.
+    if (file.size > MAX_BACKUP_CHARS) {
+      setPending(null)
+      setMessage(strings.backup.tooLarge)
+      scrollToPanel()
+      return
+    }
     void (async () => {
       try {
         const result = parseBackup(await file.text())

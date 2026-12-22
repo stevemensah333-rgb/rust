@@ -146,3 +146,18 @@ test('clearing local data asks first; cancel keeps everything, confirm wipes', a
   await expect(page.locator('.coast-stat').filter({ hasText: 'Student profiles' })).toContainText('1')
   await expect(page.locator('.coast-stat').filter({ hasText: 'Mission records' })).toContainText('0')
 })
+
+test('restore refuses an oversized file before reading it, and changes nothing', async ({ page }) => {
+  await page.goto('/#/data')
+  await expect(page.getByRole('heading', { name: 'Your data' })).toBeVisible()
+  // One byte past the backup reader's cap (MAX_BACKUP_CHARS = 10,000,000):
+  // the handler must reject on file size alone, without a confirmation.
+  await page.getByLabel('Restore from a file').setInputFiles({
+    name: 'huge.rustcoast',
+    mimeType: 'application/json',
+    buffer: Buffer.alloc(10_000_001, 0x61),
+  })
+  await expect(page.getByRole('status')).toContainText('too large to be a Rust Coast backup')
+  await expect(page.getByRole('button', { name: 'Replace my data' })).toBeHidden()
+  await expect(page.locator('.coast-stat').filter({ hasText: 'Student profiles' })).toContainText('1')
+})
