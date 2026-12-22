@@ -238,7 +238,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
 
       <section className="landing-hero" aria-labelledby="landing-title">
         <div className="landing-scene">
-          <CoastDiorama />
+          <CoastDiorama ready={storage !== 'pending'} />
         </div>
         <div className="landing-wrap landing-hero-inner">
           <div className="landing-hero-copy">

@@ -3,6 +3,10 @@
 // is a lazy chunk that never blocks the headline or navigation, and the
 // visitor's choice is remembered on this device. Reduced motion still gets a
 // still 3D frame; losing WebGL at any point falls back to the illustration.
+//
+// The scene waits until local storage has reported in and the browser is idle:
+// building it and compiling its shaders is one long main-thread task (seconds
+// on software WebGL), and it must never hold up Load saved progress.
 import { Suspense, lazy, useEffect, useState, type ComponentType } from 'react'
 import { strings } from '../../content/strings'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
@@ -48,11 +52,28 @@ function initialMode(): ViewMode {
   return webglAvailable() ? '3d' : '2d'
 }
 
-export function CoastDiorama() {
+/** True once `ready` holds and the browser has had an idle moment. */
+function useIdleAfter(ready: boolean): boolean {
+  const [idle, setIdle] = useState(false)
+  useEffect(() => {
+    if (!ready || idle) return
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(() => setIdle(true), { timeout: 1200 })
+      return () => w.cancelIdleCallback?.(id)
+    }
+    const id = window.setTimeout(() => setIdle(true), 150)
+    return () => window.clearTimeout(id)
+  }, [ready, idle])
+  return idle
+}
+
+export function CoastDiorama({ ready = true }: { ready?: boolean }) {
   const reducedMotion = useReducedMotion()
   const [mode, setMode] = useState<ViewMode>(initialMode)
   const [failed, setFailed] = useState(false)
-  const show3d = mode === '3d' && !failed
+  const settled = useIdleAfter(ready)
+  const show3d = mode === '3d' && !failed && settled
   const t = strings.landing
 
   const choose = (next: ViewMode) => {
