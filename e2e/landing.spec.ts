@@ -34,7 +34,7 @@ test('the landing page introduces Rust Coast and links onward honestly', async (
     }
   })
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: /Investigate a coast/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /The harbour is rusting/ })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Rust Coast' }).first()).toHaveAttribute('href', '#/')
 
   const start = page.getByRole('link', { name: /Start investigating/ })
@@ -51,19 +51,20 @@ test('the landing page introduces Rust Coast and links onward honestly', async (
   // Every experiment opens in its official lab; no legacy town mission is offered as a bench (V3.1 C02).
   await expect(page.locator('.exp-row a[href^="#/mission/"]')).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Poly Coat/ })).toHaveCount(0)
-  await expect(page.getByText('Complete lab · specialist bench ready').first()).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open the experiment lab' }).first()).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=landing')
 
   await expect(page.getByRole('link', { name: /Open the teacher workspace/ })).toHaveAttribute('href', '#/teacher')
   await expect(page.getByRole('link', { name: /Download the portable app file/ })).toHaveAttribute('href', 'rust-coast-portable.html')
 })
 
-test('saved progress swaps in Continue investigation, straight back into the mission', async ({ page }) => {
+test('saved progress swaps in Continue investigating, which resumes from the expedition hub', async ({ page }) => {
   await seedProgress(page, inProgress('shipyard'))
   await page.goto('/')
-  const cont = page.getByRole('link', { name: /Continue investigation/ })
+  const cont = page.getByRole('link', { name: /Continue investigating/ })
   await expect(cont).toBeVisible()
-  await expect(cont).toHaveAttribute('href', '#/mission/shipyard')
+  // V3.1: one resume action lives in the hub, so Continue enters it rather than a legacy mission.
+  await expect(cont).toHaveAttribute('href', '#/explore')
+  await expect(page.getByRole('link', { name: /Start investigating/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Save progress/ }).first()).toBeVisible()
 })
 
@@ -110,8 +111,9 @@ test('load saved progress checks the file, previews it, then restores only on co
 
 test('the miniature view toggle switches between the 3D scene and the 2D illustration', async ({ page }) => {
   await page.goto('/')
-  const twoD = page.getByRole('button', { name: '2D illustration' })
-  const threeD = page.getByRole('button', { name: '3D miniature' })
+  const view = page.getByRole('group', { name: 'Town view' })
+  const twoD = view.getByRole('button', { name: '2D', exact: true })
+  const threeD = view.getByRole('button', { name: '3D', exact: true })
   await twoD.click()
   await expect(twoD).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.coast-fallback')).toBeVisible()
@@ -132,13 +134,30 @@ test('no axe violations on the landing page at desktop and phone sizes', async (
   for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1, name: /Investigate a coast/ })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /The harbour is rusting/ })).toBeVisible()
     // Measure contrast in the settled state, not while storage is still booting.
     await expect(page.getByRole('button', { name: /Load saved progress/ }).first()).toBeEnabled()
     await page.waitForTimeout(300)
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} :: ${n.failureSummary ?? ''}`).join(' | ')}`), `accessibility violations at ${viewport.width}px`).toEqual([])
+  }
+})
+
+test('Start is above the fold at the reviewed desktop and phone sizes', async ({ page }) => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1366, height: 768 },
+    { width: 390, height: 844 },
+    { width: 360, height: 740 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/')
+    const start = page.getByRole('link', { name: /Start investigating/ })
+    await expect(start).toBeVisible()
+    const box = await start.boundingBox()
+    expect(box, `${viewport.width}x${viewport.height}`).not.toBeNull()
+    expect(box!.y + box!.height, `${viewport.width}x${viewport.height}: Start bottom edge`).toBeLessThanOrEqual(viewport.height)
   }
 })
 
@@ -152,7 +171,7 @@ test('layout holds at 360, 768, 1024 and 1440px, and at 200% zoom reflow', async
     }
   })
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: /Investigate a coast/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /The harbour is rusting/ })).toBeVisible()
 
   const holdsLayout = async (label: string) => {
     await expect
@@ -175,5 +194,6 @@ test('layout holds at 360, 768, 1024 and 1440px, and at 200% zoom reflow', async
   // Scope to the masthead: the footer nav repeats these labels.
   const masthead = page.locator('.landing-nav')
   await expect(masthead.getByRole('button', { name: 'Experiments', exact: true })).toBeVisible()
-  await expect(masthead.getByRole('link', { name: /Teacher workspace/ })).toBeVisible()
+  await expect(masthead.getByRole('link', { name: 'For teachers' })).toHaveAttribute('href', '#/teacher')
+  await expect(masthead.getByRole('link', { name: 'Your data' })).toBeVisible()
 })

@@ -1,20 +1,24 @@
 // Pure decisions for the landing page's progress actions, kept apart from the
 // components so the resume rules can be tested without a browser.
 import type { MissionProgress } from '../../data/schema'
-import { missionHref, routeHref } from '../router'
+import { routeHref } from '../router'
 
-/** True once this device holds any saved mission record for the landing visitor. */
-export function hasSavedProgress(progress: readonly MissionProgress[] | null): boolean {
-  return progress !== null && progress.length > 0
+/**
+ * True once this device holds real progress for the landing visitor: a saved
+ * mission record, or evidence in an official investigation (from the C16 task
+ * projection — opening a lab without doing anything is not progress).
+ */
+export function hasSavedProgress(progress: readonly MissionProgress[] | null, investigationStarted = false): boolean {
+  return investigationStarted || (progress !== null && progress.length > 0)
 }
 
 /**
- * Where “Continue investigation” goes: straight back into an unfinished mission
- * when one is saved, otherwise to the town, which is the progress map.
+ * Where Start and Continue go (V3.1): the central expedition hub, the town.
+ * The hub holds the one active objective and the resume action, so the
+ * landing page never jumps past it into a single mission or lab.
  */
-export function continueHref(progress: readonly MissionProgress[] | null): string {
-  const unfinished = progress?.find((p) => p.status === 'in-progress')
-  return unfinished ? missionHref(unfinished.missionId) : routeHref('explore')
+export function continueHref(): string {
+  return routeHref('explore')
 }
 
 /** The counts a landing visitor sees before confirming that a backup may replace this device's data. */

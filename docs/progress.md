@@ -2046,3 +2046,56 @@ Also fixed a stale comment in `src/data/experimentSessions.ts`: sessions
 have been in backups since C03.
 
 Next: A02 (landing).
+
+## 2026-12-22 — V3.1 A02: landing page as the entrance to the adventure
+
+Visual refinement only. C02 routes, C03 backups, C04 completion and the C16
+task contract are unchanged.
+
+What changed:
+- Removed the folio bar, Roman numerals, the "Plate I" framing and the
+  decorative labels.
+- The hero is now a horizon: a short headline ("The harbour is rusting. Find
+  out why."), one line of plain copy, crimson **Start investigating** and an
+  outlined **Choose an experiment**. The existing 3D island (with its 2D
+  fallback) fills the right side and bleeds off the edge. On narrow screens
+  the scene sits above the copy.
+- **Start/Continue:**
+  - Both open the expedition hub (`#/explore`), where the one resume action
+    lives. The landing no longer deep-links into legacy town missions.
+  - Continue shows when there is mission progress, or when the C16 task
+    projection shows any official investigation has started. The projection
+    is loaded lazily, so first-screen JS stays small.
+- **Lower page:**
+  - The six experiments are a plain numbered list, each linking straight to
+    its official lab. The numbers are the official experiment IDs.
+  - "How an investigation works" has five steps.
+  - The teacher entry, Save/Load `.rustcoast`, offline status and the portable
+    file are in one band, followed by the footer.
+- Header nav: Experiments, For teachers, Your data.
+- The 3D/2D toggle is a small pill. The scene caption is still available to
+  screen readers.
+- The landing page alone resets the browser's default 8 px body margin
+  (`body:has(main.landing)`); other screens are unchanged.
+- No new assets or dependencies.
+
+Evidence:
+- Start's bottom edge measured on the production preview:
+  - 1440×900: 552
+  - 1366×768: 532
+  - 768×1024: 810
+  - 390×844: 664
+  - 360×740: 646
+
+  No horizontal scroll at any size. A new e2e test checks the four reviewed
+  sizes.
+- axe (WCAG 2.1 AA) is clean at 1366 and 390.
+- Tests: tsc clean; Vitest 1042/1042; Playwright 214/214 (pwa-chromium,
+  single-chromium, pwa-update), including offline and file://.
+- Budgets:
+  - dist 3952.7 KB / 5120
+  - single file 1975.2 KB / 5120
+  - first-screen JS 254.8 KB gzip / 500 (was 268.0 before A02)
+
+Open for review: the composition is ready for the owner's visual review.
+A03 has not started.

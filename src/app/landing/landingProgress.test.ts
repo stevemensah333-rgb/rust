@@ -23,12 +23,14 @@ describe('landing progress actions', () => {
     expect(hasSavedProgress([record('solved')])).toBe(true)
   })
 
-  it('continues into an unfinished mission, and otherwise to the town', () => {
-    expect(continueHref(null)).toBe('#/explore')
-    expect(continueHref([])).toBe('#/explore')
-    expect(continueHref([record('solved')])).toBe('#/explore')
-    expect(continueHref([record('in-progress')])).toBe('#/mission/shipyard')
-    expect(continueHref([record('solved'), record('in-progress', 'bridge')])).toBe('#/mission/bridge')
+  it('counts evidence in an official investigation as saved progress', () => {
+    expect(hasSavedProgress(null, true)).toBe(true)
+    expect(hasSavedProgress([], true)).toBe(true)
+    expect(hasSavedProgress([], false)).toBe(false)
+  })
+
+  it('Start and Continue both enter the expedition hub (V3.1), never a single mission', () => {
+    expect(continueHref()).toBe('#/explore')
   })
 
   it('counts what a backup would restore, for the confirmation preview', () => {

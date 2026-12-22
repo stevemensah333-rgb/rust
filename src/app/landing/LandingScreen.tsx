@@ -1,42 +1,23 @@
-// The public landing page (V2 proposal §5.3): the primary website interface,
-// reachable from every screen by the wordmark. It renders meaningful text and
-// navigation immediately, shows the 2D miniature first, and lazy-loads the 3D
-// diorama behind it. Progress actions reuse the existing validated .rustcoast
-// backup format — nothing here invents a new one, and loading always asks
-// before it replaces anything on this device.
-//
-// CANDIDATE B ("Field Guide"): an alternative art direction for the same
-// page — an editorial scientific-expedition field guide. Folio masthead,
-// roman-numeral chapters, ruled notebook paper, and the miniature presented
-// as a framed plate. All behaviour, strings and contracts are identical to
-// the merged candidate; only the markup presentation and stylesheet differ.
+// The public landing page (V3.1 A02): the entrance to the expedition. One
+// cinematic first fold — the harbour town on its coast, a short headline and
+// the one primary action (Start, or Continue once there is real progress),
+// which always enters the central expedition hub. Direct experiment access,
+// teacher entry and the local .rustcoast save/load stay on this page; save
+// and load reuse the existing validated backup format and always ask before
+// replacing anything. The 2D town is drawn first; the 3D town loads lazily
+// behind it and never blocks the headline or the primary action.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { AnchorIcon } from '@phosphor-icons/react/dist/csr/Anchor'
-import { ArrowRightIcon } from '@phosphor-icons/react/dist/csr/ArrowRight'
-import { BatteryChargingIcon } from '@phosphor-icons/react/dist/csr/BatteryCharging'
-import { ChatCircleTextIcon } from '@phosphor-icons/react/dist/csr/ChatCircleText'
-import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle'
+import { CheckIcon } from '@phosphor-icons/react/dist/csr/Check'
 import { ClockIcon } from '@phosphor-icons/react/dist/csr/Clock'
-import { CoinsIcon } from '@phosphor-icons/react/dist/csr/Coins'
 import { DownloadSimpleIcon } from '@phosphor-icons/react/dist/csr/DownloadSimple'
-import { DropIcon } from '@phosphor-icons/react/dist/csr/Drop'
-import { FileArrowUpIcon } from '@phosphor-icons/react/dist/csr/FileArrowUp'
-import { FlaskIcon } from '@phosphor-icons/react/dist/csr/Flask'
-import { GraduationCapIcon } from '@phosphor-icons/react/dist/csr/GraduationCap'
-import { LightbulbIcon } from '@phosphor-icons/react/dist/csr/Lightbulb'
-import { NotebookIcon } from '@phosphor-icons/react/dist/csr/Notebook'
-import { ShieldCheckIcon } from '@phosphor-icons/react/dist/csr/ShieldCheck'
-import { SparkleIcon } from '@phosphor-icons/react/dist/csr/Sparkle'
 import { UploadSimpleIcon } from '@phosphor-icons/react/dist/csr/UploadSimple'
 import { WifiSlashIcon } from '@phosphor-icons/react/dist/csr/WifiSlash'
 import { WarningCircleIcon } from '@phosphor-icons/react/dist/csr/WarningCircle'
 import { useSwReadiness } from './useSwReadiness'
 import { confirmKeyDown } from '../../ui/confirmTrap'
 import { experiments } from '../../content/experiments'
-import { missions } from '../../content/missions'
+import { investigationFor } from '../../content/investigations'
 import { strings } from '../../content/strings'
-import { town } from '../../content/town'
-import type { TownStructureId } from '../../content/types'
 import {
   backupFileName,
   backupPreview,
@@ -58,10 +39,27 @@ import { backupCounts, continueHref, hasSavedProgress } from './landingProgress'
 import { Wordmark } from './Wordmark'
 import './landing.css'
 
-const EXP_ICONS = [FlaskIcon, DropIcon, BatteryChargingIcon, ShieldCheckIcon, SparkleIcon, CoinsIcon]
-const HOW_ICONS = [LightbulbIcon, FlaskIcon, NotebookIcon, ChatCircleTextIcon, ShieldCheckIcon]
-const FILE_JOB_ICONS = [NotebookIcon, FileArrowUpIcon, GraduationCapIcon, DownloadSimpleIcon]
-const ROMAN = ['i', 'ii', 'iii', 'iv']
+/**
+ * True once the explore learner has evidence in any official investigation
+ * or application task (the C16 projection). Loaded after first paint; until
+ * then the page shows Start, never a false Continue.
+ */
+function useInvestigationStarted(refreshKey: number): boolean {
+  const [started, setStarted] = useState(false)
+  useEffect(() => {
+    let live = true
+    void import('../../data/tasks')
+      .then((m) => m.loadTaskProjection('explore'))
+      .then((p) => {
+        if (live) setStarted(p.tasks.some((t) => t.category !== 'field' && t.status !== 'not-started'))
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [refreshKey])
+  return started
+}
 
 function downloadText(text: string, fileName: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
@@ -77,7 +75,8 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
   const reducedMotion = useReducedMotion()
   const [refreshKey, setRefreshKey] = useState(0)
   const progress = useTownProgress(refreshKey)
-  const saved = hasSavedProgress(progress)
+  const investigationStarted = useInvestigationStarted(refreshKey)
+  const saved = hasSavedProgress(progress, investigationStarted)
   const usable = storage === 'ok'
 
   const [message, setMessage] = useState('')
@@ -223,70 +222,57 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
       </button>
 
       <header className="landing-header">
-        <div className="landing-folio">
-          <div className="landing-wrap landing-folio-inner">
-            <span>{t.folioLeft}</span>
-            <span className="landing-folio-right">{t.folioRight}</span>
-          </div>
-        </div>
         <div className="landing-wrap landing-header-inner">
           <a className="landing-wordmark" href={routeHref('home')}>
-            <Wordmark subline />
+            <Wordmark />
           </a>
           <nav className="landing-nav" aria-label={t.navAria}>
             <button type="button" onClick={() => scrollTo('experiments')}>
-              <span className="landing-nav-num" aria-hidden="true">I.</span> {t.nav.experiments}
+              {t.nav.experiments}
             </button>
-            <a href={routeHref('teacher')}>
-              <span className="landing-nav-num" aria-hidden="true">III.</span> {t.nav.teacher}
-            </a>
-            <button type="button" onClick={() => scrollTo('offline')}>
-              <span className="landing-nav-num" aria-hidden="true">IV.</span> {t.nav.offline}
-            </button>
+            <a href={routeHref('teacher')}>{t.nav.teacher}</a>
+            <a href={routeHref('data')}>{t.nav.data}</a>
           </nav>
-          <div className="landing-header-actions">
-            <a className="landing-header-quiet" href={routeHref('data')}>{t.yourData}</a>
-            <a className="landing-btn landing-btn-small" href={routeHref('explore')}>
-              {t.exploreTown} <ArrowRightIcon aria-hidden="true" size={18} weight="bold" />
-            </a>
-          </div>
         </div>
       </header>
 
-      <section className="landing-hero">
-        <div className="landing-wrap landing-hero-grid">
+      <section className="landing-hero" aria-labelledby="landing-title">
+        <div className="landing-scene">
+          <CoastDiorama />
+        </div>
+        <div className="landing-wrap landing-hero-inner">
           <div className="landing-hero-copy">
-            <p className="landing-eyebrow">{t.eyebrow}</p>
-            <h1 tabIndex={-1}>
-              {t.headlineBefore}
-              <span className="landing-rust-word">{t.headlineRust}</span>
+            <h1 id="landing-title" tabIndex={-1}>
+              {t.headline.map((line) => (
+                <span key={line} className="landing-h1-line">
+                  {line}{' '}
+                </span>
+              ))}
             </h1>
             <p className="landing-standfirst">{t.standfirst}</p>
 
             <div className="landing-ctas">
-              {saved && (
-                <a className="landing-btn landing-btn-primary" href={continueHref(progress)}>
-                  {t.continueInvestigation} <ArrowRightIcon aria-hidden="true" size={20} weight="bold" />
-                </a>
-              )}
-              <a
-                className={saved ? 'landing-btn landing-btn-secondary' : 'landing-btn landing-btn-primary'}
-                href={routeHref('explore')}
-              >
-                {t.startInvestigating} <ArrowRightIcon aria-hidden="true" size={20} weight="bold" />
+              <a className="landing-btn landing-btn-primary" href={continueHref()}>
+                {saved ? t.continueInvestigation : t.startInvestigating}
               </a>
+              <button type="button" className="landing-btn landing-btn-secondary" onClick={() => scrollTo('experiments')}>
+                {t.chooseExperiment}
+              </button>
+            </div>
+
+            <div className="landing-files">
               <button
                 ref={loadButtonRef}
                 type="button"
-                className="landing-btn landing-btn-secondary landing-btn-file"
+                className="landing-text-btn"
                 onClick={() => fileRef.current?.click()}
                 disabled={!usable}
               >
-                <UploadSimpleIcon aria-hidden="true" size={20} weight="bold" /> {t.loadProgress}
+                <UploadSimpleIcon aria-hidden="true" size={18} weight="bold" /> {t.loadProgress}
               </button>
               {saved && usable && (
-                <button type="button" className="landing-btn landing-btn-quiet" onClick={() => void onSaveProgress()}>
-                  <DownloadSimpleIcon aria-hidden="true" size={20} weight="bold" /> {t.saveProgress}
+                <button type="button" className="landing-text-btn" onClick={() => void onSaveProgress()}>
+                  <DownloadSimpleIcon aria-hidden="true" size={18} weight="bold" /> {t.saveProgress}
                 </button>
               )}
               <input
@@ -342,282 +328,171 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
             </div>
 
             <ul className="landing-trust">
-              <li><CheckCircleIcon aria-hidden="true" size={18} weight="bold" /> {t.offlineReadyLine}</li>
+              {t.trust.map((line) => (
+                <li key={line}>
+                  <CheckIcon aria-hidden="true" size={16} weight="bold" /> {line}
+                </li>
+              ))}
             </ul>
-          </div>
-
-          <div className="landing-plate">
-            <p className="landing-plate-head">
-              <span className="landing-plate-kicker">{t.plateKicker}</span>
-              <span>{t.plateTitle}</span>
-            </p>
-            <CoastDiorama />
-            <p className="landing-plate-foot" aria-hidden="true">
-              <span className="landing-scale" />
-              <span className="landing-plate-foot-note">Fig. 1 — not to scale; the rust is real enough.</span>
-            </p>
           </div>
         </div>
       </section>
 
-      <section className="landing-section landing-experiments" id="experiments">
+      <section className="landing-section" id="experiments" aria-labelledby="experiments-heading">
         <div className="landing-wrap">
-          <p className="landing-kicker">Chapter I · Experiments</p>
-          <h2
-            id="experiments-heading"
-            tabIndex={-1}
-            ref={(el) => {
-              headingRefs.current.experiments = el
-            }}
-          >
-            {t.experimentsTitle}
-          </h2>
-          <p className="landing-section-intro">{t.experimentsIntro}</p>
-
+          <div className="landing-section-head">
+            <h2
+              id="experiments-heading"
+              tabIndex={-1}
+              ref={(el) => {
+                headingRefs.current.experiments = el
+              }}
+            >
+              {t.experimentsTitle}
+            </h2>
+            <p>{t.experimentsIntro}</p>
+          </div>
           <ol className="exp-list">
-            {experiments.map((exp, i) => {
-              const Icon = EXP_ICONS[i]!
+            {experiments.map((exp) => {
+              const context = investigationFor(exp.id)?.contextTitle
               return (
                 <li key={exp.id} className="exp-row">
-                  <span className="exp-number" aria-hidden="true">{String(exp.number).padStart(2, '0')}</span>
-                  <span className="exp-icon" aria-hidden="true">
-                    <Icon size={24} weight="bold" />
+                  <span className="exp-number" aria-hidden="true">
+                    {exp.number}
                   </span>
                   <div className="exp-main">
                     <h3>
                       Experiment {exp.number}: {exp.title}
+                      {context && <span className="exp-context"> · {context}</span>}
                     </h3>
-                    <p className="exp-question">{exp.question}</p>
-                    <p className="exp-bench">{exp.benchSummary}</p>
-                    <p className="exp-town">
-                      <AnchorIcon aria-hidden="true" size={15} weight="bold" /> {exp.townLink}
-                    </p>
+                    <p>{exp.question}</p>
                   </div>
-                  <div className="exp-action">
-                    {exp.status === 'lab-ready' ? (
-                      <p className="exp-status exp-status-ready">
-                        <CheckCircleIcon aria-hidden="true" size={16} weight="bold" /> {exp.statusLine}
-                      </p>
-                    ) : (
-                      <p className="exp-status">
-                        <ClockIcon aria-hidden="true" size={16} weight="bold" /> {exp.statusLine}
-                      </p>
-                    )}
-                    <a className="landing-btn landing-btn-small" href={investigationHref(exp.id, 'explore', 'landing')}>
-                      {strings.lab.openLab} <ArrowRightIcon aria-hidden="true" size={16} weight="bold" />
-                    </a>
-                  </div>
+                  <a className="exp-open" href={investigationHref(exp.id, 'explore', 'landing')}>
+                    {strings.lab.openLab}
+                  </a>
                 </li>
               )
             })}
           </ol>
-          <p className="landing-section-note">{t.experimentsNote}</p>
         </div>
       </section>
 
-      <section className="landing-section" id="how">
+      <section className="landing-section landing-how" aria-labelledby="how-heading">
         <div className="landing-wrap">
-          <p className="landing-kicker">Chapter II · The method</p>
-          <h2
-            id="how-heading"
-            tabIndex={-1}
-            ref={(el) => {
-              headingRefs.current.how = el
-            }}
-          >
-            {t.howTitle}
-          </h2>
-          <p className="landing-section-intro">{t.howIntro}</p>
-          <ol className="how-steps">
-            {t.howSteps.map((step, i) => {
-              const Icon = HOW_ICONS[i]!
-              return (
-                <li key={step.title} className="how-step">
-                  <span className="how-count" aria-hidden="true">{i + 1}</span>
-                  <h3>
-                    <span className="how-icon" aria-hidden="true">
-                      <Icon size={20} weight="bold" />
-                    </span>
-                    {step.title}
-                  </h3>
-                  <p>{step.body}</p>
-                </li>
-              )
-            })}
-          </ol>
-
-          <h3 className="landing-subheading">{t.placesTitle}</h3>
-          <p className="landing-section-intro">{t.placesIntro}</p>
-          <ul className="place-list">
-            {town.structures.map((s) => {
-              const hasMission = missions.some((m) => m.id === s.missionId)
-              const status = hasMission
-                ? t.visitInTown
-                : s.availability === 'playable'
-                  ? t.missionBeingBuilt
-                  : t.opensLater
-              return (
-                <li key={s.id} className="place-item">
-                  <a href={routeHref('explore')}>{strings.town.names[s.id as TownStructureId]}</a>
-                  <p>{t.places[s.id as TownStructureId]}</p>
-                  <p className="place-status">{status}</p>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      </section>
-
-      <section className="landing-section landing-teacher" id="teachers">
-        <div className="landing-wrap">
-          <div className="landing-teacher-panel">
-            <p className="landing-kicker">Chapter III · The expedition leader</p>
-            <div className="landing-teacher-grid">
-              <div>
-                <h2
-                  id="teachers-heading"
-                  tabIndex={-1}
-                  ref={(el) => {
-                    headingRefs.current.teachers = el
-                  }}
-                >
-                  {t.teacherTitle}
-                </h2>
-                <p>{t.teacherBody}</p>
-                <a className="landing-btn landing-btn-primary" href={routeHref('teacher')}>
-                  <GraduationCapIcon aria-hidden="true" size={20} weight="bold" /> {t.teacherCta}
-                </a>
-              </div>
-              <ul className="landing-teacher-points">
-                {t.teacherPoints.map((point) => (
-                  <li key={point}>
-                    <CheckCircleIcon aria-hidden="true" size={20} weight="bold" /> <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div className="landing-section-head">
+            <h2 id="how-heading">{t.howTitle}</h2>
+            <p>{t.howIntro}</p>
           </div>
+          <ol className="how-steps">
+            {t.howSteps.map((step) => (
+              <li key={step.title} className="how-step">
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      <section className="landing-section landing-offline" id="offline">
-        <div className="landing-wrap">
-          <p className="landing-kicker">Chapter IV · Offline · files</p>
-          <h2
-            id="offline-heading"
-            tabIndex={-1}
-            ref={(el) => {
-              headingRefs.current.offline = el
-            }}
-          >
-            {t.offlineTitle}
-          </h2>
-          <p className="landing-section-intro">{t.offlineIntro}</p>
+      <div className="landing-band">
+        <div className="landing-wrap landing-band-grid">
+          <section className="landing-teacher" id="teachers" aria-labelledby="teachers-heading">
+            <h2
+              id="teachers-heading"
+              tabIndex={-1}
+              ref={(el) => {
+                headingRefs.current.teachers = el
+              }}
+            >
+              {t.teacherTitle}
+            </h2>
+            <p>{t.teacherBody}</p>
+            <a className="landing-btn landing-btn-strong" href={routeHref('teacher')}>
+              {t.teacherCta}
+            </a>
+          </section>
 
-          <p className="landing-offline-status" role="status">
-            {swState === 'standalone' ? (
-              <>
-                <CheckCircleIcon aria-hidden="true" size={18} weight="bold" /> {t.swStandalone}
-              </>
-            ) : swState === 'ready' ? (
-              online ? (
+          <section className="landing-offline" id="offline" aria-labelledby="offline-heading">
+            <h2
+              id="offline-heading"
+              tabIndex={-1}
+              ref={(el) => {
+                headingRefs.current.offline = el
+              }}
+            >
+              {t.offlineTitle}
+            </h2>
+            <p>{t.offlineIntro}</p>
+            <p className="landing-offline-status" role="status">
+              {swState === 'standalone' ? (
                 <>
-                  <CheckCircleIcon aria-hidden="true" size={18} weight="bold" /> {t.online}{' '}
-                  {t.swReady}
+                  <CheckIcon aria-hidden="true" size={18} weight="bold" /> {t.swStandalone}
+                </>
+              ) : swState === 'ready' ? (
+                <>
+                  {online ? <CheckIcon aria-hidden="true" size={18} weight="bold" /> : <WifiSlashIcon aria-hidden="true" size={18} weight="bold" />}{' '}
+                  {online ? t.online : t.offlineNow} {t.swReady}
+                </>
+              ) : swState === 'preparing' ? (
+                <>
+                  <ClockIcon aria-hidden="true" size={18} weight="bold" /> {t.online} {t.swPreparing}
+                </>
+              ) : swState === 'failed' ? (
+                <>
+                  <WarningCircleIcon aria-hidden="true" size={18} weight="bold" /> {t.swFailed}{' '}
+                  <button type="button" className="landing-sw-retry" onClick={retrySw}>
+                    {t.swRetry}
+                  </button>
                 </>
               ) : (
                 <>
-                  <WifiSlashIcon aria-hidden="true" size={18} weight="bold" /> {t.offlineNow}{' '}
-                  {t.swReady}
+                  {online ? <CheckIcon aria-hidden="true" size={18} weight="bold" /> : <WifiSlashIcon aria-hidden="true" size={18} weight="bold" />}{' '}
+                  {online ? t.online : t.offlineNow} {t.swNotReady}
                 </>
-              )
-            ) : swState === 'preparing' ? (
-              <>
-                <ClockIcon aria-hidden="true" size={18} weight="bold" /> {t.online}{' '}
-                {t.swPreparing}
-              </>
-            ) : swState === 'failed' ? (
-              <>
-                <WarningCircleIcon aria-hidden="true" size={18} weight="bold" /> {t.swFailed}{' '}
-                <button type="button" className="landing-sw-retry" onClick={retrySw}>
-                  {t.swRetry}
-                </button>
-              </>
-            ) : (
-              <>
-                {online ? (
-                  <CheckCircleIcon aria-hidden="true" size={18} weight="bold" />
-                ) : (
-                  <WifiSlashIcon aria-hidden="true" size={18} weight="bold" />
-                )}{' '}
-                {online ? t.online : t.offlineNow} {t.swNotReady}
-              </>
-            )}
-          </p>
-
-          <ul className="file-jobs">
-            {t.fileJobs.map((job, i) => {
-              const Icon = FILE_JOB_ICONS[i]!
-              return (
-                <li key={job.title} className="file-job">
-                  <span className="fj-num" aria-hidden="true">{ROMAN[i]}.</span>
-                  <span className="file-job-icon" aria-hidden="true">
-                    <Icon size={22} weight="bold" />
-                  </span>
-                  <div>
-                    <h3>{job.title}</h3>
-                    <p>{job.body}</p>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-
-          <div className="landing-offline-actions">
-            <button
-              type="button"
-              className="landing-btn landing-btn-primary"
-              onClick={() => {
-                scrollToPanel()
-                void onSaveProgress()
-              }}
-              disabled={!usable}
-            >
-              <DownloadSimpleIcon aria-hidden="true" size={20} weight="bold" /> {t.saveProgress} (.rustcoast)
-            </button>
-            <button
-              type="button"
-              className="landing-btn landing-btn-secondary"
-              onClick={() => {
-                scrollToPanel()
-                fileRef.current?.click()
-              }}
-              disabled={!usable}
-            >
-              <UploadSimpleIcon aria-hidden="true" size={20} weight="bold" /> {t.loadProgress}
-            </button>
-            <span className="landing-offline-portable">
-              <a
+              )}
+            </p>
+            <div className="landing-offline-actions">
+              <button
+                type="button"
                 className="landing-btn landing-btn-secondary"
+                onClick={() => {
+                  scrollToPanel()
+                  void onSaveProgress()
+                }}
+                disabled={!usable}
+              >
+                <DownloadSimpleIcon aria-hidden="true" size={18} weight="bold" /> {t.saveProgress} (.rustcoast)
+              </button>
+              <button
+                type="button"
+                className="landing-btn landing-btn-secondary"
+                onClick={() => {
+                  scrollToPanel()
+                  fileRef.current?.click()
+                }}
+                disabled={!usable}
+              >
+                <UploadSimpleIcon aria-hidden="true" size={18} weight="bold" /> {t.loadProgress}
+              </button>
+            </div>
+            <p className="landing-portable">
+              <a
                 href={fromFile ? '#portable-app' : 'rust-coast-portable.html'}
                 download={fromFile ? undefined : 'rust-coast.html'}
                 onClick={onPortableDownload}
               >
-                <DownloadSimpleIcon aria-hidden="true" size={20} weight="bold" /> {t.downloadPortable}
+                {t.downloadPortable}
               </a>
               <small>{t.portableNote}</small>
-            </span>
-          </div>
-          <p className="landing-section-note">
-            <a href={routeHref('data')}>{t.yourData}</a> · {t.footerLine}
-          </p>
+            </p>
+          </section>
         </div>
-      </section>
+      </div>
 
       <footer className="landing-footer">
         <div className="landing-wrap landing-footer-inner">
           <a className="landing-wordmark" href={routeHref('home')}>
-            <Wordmark light subline />
+            <Wordmark light />
           </a>
           <nav aria-label={t.footerNavAria} className="landing-footer-nav">
             <button type="button" onClick={() => scrollTo('experiments')}>{t.nav.experiments}</button>
@@ -630,7 +505,6 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
           <p>{t.safetyNote}</p>
           <p>{t.footerLine}</p>
           <p>{t.footerCredits}</p>
-          <p>{t.colophon}</p>
         </div>
       </footer>
     </main>

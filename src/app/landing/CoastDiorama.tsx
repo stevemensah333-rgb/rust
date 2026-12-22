@@ -86,10 +86,9 @@ export function CoastDiorama() {
           </button>
         </div>
       </div>
-      <figcaption className="diorama-caption">
-        <strong>{t.captionTitle}</strong>
-        <span>{t.captionBody}</span>
-        <span className="diorama-help">{t.viewHelp}</span>
+      {/* The scene is decoration with a text equivalent; the caption is for assistive tech only. */}
+      <figcaption className="rc-visually-hidden">
+        {t.captionTitle}. {t.captionBody} {t.viewHelp}
       </figcaption>
     </figure>
   )
