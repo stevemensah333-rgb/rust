@@ -1572,3 +1572,22 @@ Flagged for confirmation, not silently changed: no licence notices
 survive minification into built JS, Apache-2.0 vs the stated asset
 rule, and 4 moderate build-time advisories (glob/minimatch via
 workbox-build). Unit 924/82; affected e2e 21 passed; build green.
+
+Independent educational product review 2026-12-22
+(docs/educational-review.md): adversarial review against the contest
+criteria, with every claim tagged verified behaviour, judgement or
+untested assumption. Chemistry sourcing and misconception-level
+feedback verified strong in source and in live walks (Exp1/2/5/6,
+learner recorder, notebook, full teacher-pack/results chain in fresh
+contexts). Findings: Exp6's preset selector duplicates and bypasses
+its lead-wiring interaction; Exp1 couples prediction to vessel choice;
+learner notebook provenance leaks "(proposal §6)" jargon; hub profile
+drops on plain #/student navigation; assignment edits don't prompt
+pack re-export. Blockers are gates, not code: no human educator
+review exists (issue #38 unanswered — this review does not substitute
+for it), no real-device classroom run, and the offline file-transfer
+logistics are unproven. Recommendation: pilot-ready, not
+educator-approved; educator playtest checklist included. One fix
+applied: "1 result submission received" pluralisation (+unit test).
+Cut candidates listed (Exp6 presets, further 3D, in-flow career
+links) rather than polished.
