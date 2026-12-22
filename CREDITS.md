@@ -1,6 +1,10 @@
 # Credits
 
-Every asset shipped in Rust Coast, with its source and licence. Allowed licences: CC0, MIT, OFL.
+Every asset and third-party library shipped in Rust Coast, with its source
+and licence. Project rule: shipped assets and runtime libraries use CC0, MIT,
+OFL or Apache-2.0 licences only (Apache-2.0 applies to Dexie alone; its
+licence text ships with the package). Fonts are bundled from npm packages —
+nothing is fetched from a font CDN or any other external host at runtime.
 
 | Asset | Source | Licence |
 |---|---|---|
@@ -11,3 +15,7 @@ Every asset shipped in Rust Coast, with its source and licence. Allowed licences
 | Phosphor Icons (List, SpeakerHigh, SpeakerSlash, CaretLeft, CaretRight, CaretUp, CaretDown, and the landing page's Anchor, ArrowRight, BatteryCharging, ChatCircleText, CheckCircle, Clock, Coins, DownloadSimple, Drop, FileArrowUp, Flask, GraduationCap, Lightbulb, Notebook, ShieldCheck, Sparkle, UploadSimple, WifiSlash; bold weight), via `@phosphor-icons/react` 2.1.10 | Phosphor Icons, https://phosphoricons.com (source: https://github.com/phosphor-icons/react) | MIT |
 | Sound cues (knock, click, coming-soon knock, chime, canoe slosh, gull call) | Synthesised in code by `src/audio/cues.ts`; no sound files | MIT (project) |
 | Three.js 0.180.0 (`three`), loaded only for the landing page's 3D miniature; all geometry is procedural code in `src/app/landing/CoastScene3D.tsx`, with no model or texture files | Three.js Authors, https://threejs.org (source: https://github.com/mrdoob/three.js) | MIT |
+| React and ReactDOM 19.3.1 (`react`, `react-dom`) | Meta Open Source, https://github.com/facebook/react | MIT |
+| Dexie 4.4.7 (`dexie`) — the IndexedDB wrapper behind all on-device storage | Dexie.js contributors, https://github.com/dexie/Dexie.js | Apache-2.0 |
+| Motion 15.0.3 (`motion/react`, used by the dive transition) | Motion (Framer) contributors, https://github.com/motiondivision/motion | MIT |
+| Workbox Window 7.4.1 (`workbox-window`, pulled in by `vite-plugin-pwa`'s register module for the service-worker update prompt) | GoogleChromeLabs, https://github.com/GoogleChrome/workbox | MIT |
