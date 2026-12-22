@@ -1321,7 +1321,7 @@ export const strings = {
     viewHelp: 'The 3D miniature needs WebGL and loads after this page. The 2D illustration is the full fallback.',
     experimentsTitle: 'Six investigations, one notebook',
     experimentsIntro:
-      'Each official cKit experiment starts with a prediction and ends with evidence you can explain. Only the shipyard bench is built today; the rest are shown honestly as work in progress, in the order they will be finished.',
+      'Each official cKit experiment starts with a prediction and ends with evidence you can explain. All six benches are built — every investigation below opens straight away.',
     experimentsNote: 'Finished benches open straight away. Nothing here needs an account or a connection.',
     openBench: 'Open the shipyard bench',
     howTitle: 'How an investigation works',
