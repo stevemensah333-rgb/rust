@@ -11,6 +11,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, waitForServiceWorker } from './helpers.ts'
+import { finishRemaining } from './labRun.ts'
 import { ORIENTATION_DISMISSED_KEY } from '../src/app/town/firstVisit.ts'
 
 const TIER_KEY = 'rust-coast:render-quality:v1'
@@ -110,7 +111,6 @@ async function answerByLabels(page: import('@playwright/test').Page, labels: rea
     await page.getByLabel(label).check()
     await page.getByRole('button', { name: 'Check answer' }).click()
   }
-  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible({ timeout: 30_000 })
 }
 
 const EXP1_LABELS: readonly RegExp[] = [
@@ -261,18 +261,28 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     await student.reload()
     await expect(student.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible({ timeout: 30_000 })
 
-    // Exp1: peroxide + salt at 24 simulated hours, correct prediction, all eight explanations first try.
+    // Exp1 (deliberately partial, C04): one liquid through the guide's looks, correct
+    // prediction, all eight explanations first try — still in progress, because the
+    // other three liquids have no evidence. The export and dashboard must say so.
     await openStudent(student, profileId)
     await openHubLab(student, 'Corrosion Exposure', 'Experiment 1: Corrosion Exposure', 'medium')
     await student.locator('[data-medium="peroxideSalt"]').click()
-    await student.getByRole('button', { name: 'Add 1 day' }).click()
     await student.getByRole('button', { name: 'Continue to prediction' }).click()
     await student.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
     await student.getByRole('button', { name: 'Run trial' }).click()
+    await student.getByLabel('I could not tell').check()
+    await student.getByRole('button', { name: 'Record observation' }).click()
+    await student.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
+    await student.getByRole('textbox', { name: /What you noticed at 5 minutes/ }).fill('Gate note: tiny bubbles on the wool')
+    await student.getByLabel('Not sure').check()
+    await student.getByRole('button', { name: 'Record observation' }).click()
+    await student.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
     await student.getByLabel(/Your reflection/).fill('Gate evidence: peroxide and salt darkened the wool.')
     await student.getByRole('button', { name: 'Continue', exact: true }).click()
     await student.getByRole('button', { name: 'Explain your results' }).click()
     await answerByLabels(student, EXP1_LABELS)
+    await expect(student.getByRole('heading', { name: 'Experiment complete' })).toHaveCount(0)
+    await expect(student.locator('.labframe-requirements')).toContainText('Water')
 
     // Exp3: magnesium pair, correct prediction, first explanation wrong then right (miss recorded).
     await openStudent(student, profileId)
@@ -306,7 +316,7 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     await student.getByRole('button', { name: 'Check answer' }).click()
     await student.getByLabel(/zinc corrodes sacrificially/).check()
     await student.getByRole('button', { name: 'Check answer' }).click()
-    await expect(student.getByRole('heading', { name: 'Experiment complete' })).toBeVisible({ timeout: 30_000 })
+    await finishRemaining(student, 'fruit-juice-objective', ['al', 'zn', 'fe', 'sn', 'pb', 'glass'])
 
     // Exp4: bare aluminium in strong acid, wrong first prediction (water), all ten explanations right.
     await openStudent(student, profileId)
@@ -321,6 +331,7 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     await student.getByRole('button', { name: 'Continue', exact: true }).click()
     await student.getByRole('button', { name: 'Explain your results' }).click()
     await answerByLabels(student, EXP4_LABELS)
+    await finishRemaining(student, 'poly-coat', ['water', 'cola', 'vinegar', 'strongBase', 'copperSulfateSalt'])
 
     // Export one results file from the class profile while offline.
     await openStudent(student, profileId)
@@ -342,9 +353,12 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     })
     const exps = new Map<string, Record<string, unknown>>((resultFile.data.experiments ?? []).map((e: { experimentId: string }) => [e.experimentId, e]))
     expect([...exps.keys()].sort()).toEqual(['corrosion-exposure', 'fruit-juice-objective', 'poly-coat'])
+    // C04: one liquid plus the explanation exports as started, not completed (no first-try summary).
     expect(exps.get('corrosion-exposure')).toMatchObject({
-      completed: true, predictionGrade: 'correct', predictionChoice: 'peroxideSalt', explanationAttempts: 8, explanationFirstTryAll: true,
+      completed: false, predictionGrade: 'correct', predictionChoice: 'peroxideSalt', explanationAttempts: 8,
     })
+    expect(exps.get('corrosion-exposure')?.explanationFirstTryAll).toBeUndefined()
+    expect(exps.get('corrosion-exposure')?.mastered).toBeUndefined()
     expect(exps.get('corrosion-exposure')?.firstTryMisses).toBeUndefined()
     expect(exps.get('fruit-juice-objective')).toMatchObject({
       completed: true, predictionGrade: 'correct', predictionChoice: 'sample', explanationAttempts: 9, explanationFirstTryAll: false,
@@ -438,6 +452,8 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
       await expect(teacher.getByText(new RegExp(`Ama — ${title}`))).toBeVisible()
     }
     await expect(teacher.getByText(/first prediction: Hydrogen peroxide \+ salt water/)).toBeVisible()
+    await expect(teacher.getByText(/Ama — Corrosion Exposure \(started, not completed/)).toBeVisible()
+    await expect(teacher.getByText(/Ama — Poly Coat \(completed in the lab/)).toBeVisible()
     await expect(teacher.getByText(/prediction wrong first try/)).toBeVisible()
     await expect(teacher.getByText(/1 explanation item missed first try/)).toBeVisible()
     // The reflection text appears twice (per-learner lab row + evidence list); either proves it carried through.

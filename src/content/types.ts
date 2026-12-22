@@ -317,6 +317,72 @@ export interface ObservationChannelDef {
   source: string
   /** The modelling assumption behind a qualitative derivation, where no sourced number exists. */
   assumption?: string
+  /**
+   * Learner-recorded channels only: the timed look (ExperimentDefinition.looks)
+   * this note belongs to. The note can only be recorded while the trial is at
+   * that look.
+   */
+  lookId?: string
+}
+
+/**
+ * One timed look in a trial, from the official procedure (e.g. cKit Exp1:
+ * initial, 5 minutes, 15 or 20 minutes, optional overnight). The trial moves
+ * forward to each look in simulated time; it never moves back.
+ */
+export interface ObservationLookDef {
+  id: string
+  label: string
+  /** Simulated minutes when this look is made. */
+  minutes: number
+  /** Last simulated minute still inside this look (a guide range such as 15–20 min). Defaults to `minutes`. */
+  maxMinutes?: number
+  /** An extension beyond the required procedure. */
+  optional?: boolean
+  /**
+   * True when the source gives no example outcome for this look. The bench
+   * then shows no reference appearance and says so; the learner records what
+   * they noticed, or that they are unsure or could not tell.
+   */
+  noReference?: boolean
+  source: string
+}
+
+/** An apparatus value a completion condition accepts: one value, or any of several. */
+export type CompletionMatchValue = string | number | boolean | readonly (string | number | boolean)[]
+
+/** One piece of evidence a completion condition needs, judged from the saved evidence trail only. */
+export type CompletionEvidenceDef =
+  /** A frozen trial checkpoint with a reading on this channel (inside the look's window, or after minMinutes). */
+  | { kind: 'reading'; channelId: string; lookId?: string; minMinutes?: number; optional?: boolean }
+  /** A frozen trial checkpoint where the channel honestly had no reading for this reason (a control). */
+  | { kind: 'no-reading'; channelId: string; reason: string; optional?: boolean }
+  /** A note the learner recorded on this learner-recorded channel during a matching trial. */
+  | { kind: 'learner-note'; channelId: string; optional?: boolean }
+
+/** One official condition (a liquid, a metal, an arrangement) and the evidence it needs. */
+export interface CompletionConditionDef {
+  id: string
+  label: string
+  /** Apparatus values a trial must have had to count for this condition. */
+  match: Record<string, CompletionMatchValue>
+  evidence: CompletionEvidenceDef[]
+  /** A control or extension that is recorded but not required. */
+  optional?: boolean
+}
+
+/**
+ * What official completion of an experiment requires (C04). Completion is
+ * derived from this and the saved evidence; it is never a stored flag.
+ */
+export interface CompletionRuleDef {
+  conditions: CompletionConditionDef[]
+  /** Whether the explanation check must be passed (every item answered correctly at least once). */
+  explanation: 'required' | 'none'
+  /** Where each requirement comes from in the official source. */
+  source: string
+  /** Source steps the digital lab cannot yet evidence (audit gaps), stated rather than hidden. */
+  gaps?: string[]
 }
 
 /** How a prediction is graded against the sourced model. 'not-graded' only records the choice. */
@@ -403,4 +469,8 @@ export interface ExperimentDefinition {
   assumptions: string[]
   /** Optional linked application challenge, kept scientifically separate. */
   challengeLink?: ApplicationChallengeLink
+  /** Timed looks within one trial, in order (cKit procedure checkpoints). */
+  looks?: ObservationLookDef[]
+  /** Official completion requirements (C04). */
+  completion: CompletionRuleDef
 }

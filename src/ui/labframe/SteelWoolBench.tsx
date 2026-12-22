@@ -9,6 +9,7 @@ import type { ExperimentDefinition } from '../../content/types'
 import { strings } from '../../content/strings'
 import type { ExperimentAction, ExperimentSessionState } from '../../sim/experiment'
 import { observationValueText } from './format'
+import { lookAt } from '../../sim/completion'
 import {
   recordedSteelWoolLooks,
   steelWoolTraits,
@@ -125,10 +126,15 @@ export function SteelWoolBench({
   const look: Look = lookChoice ?? (anyLate ? 'late' : 'early')
   const selectable = state.phase === 'setup'
   const selected = state.apparatus['medium']
+  // At the guide's initial and 5-minute looks there is no reference picture:
+  // the liquid on test says so instead of drawing an outcome.
+  const onTest = state.phase === 'run' || state.phase === 'observe' ? selected : undefined
+  const noReference = lookAt(def, state.simulatedMinutes)?.noReference === true
 
   const liquidName = (m: SteelWoolMedium): string =>
     (t.options as Record<string, string>)[m] ?? m
   const statusFor = (m: SteelWoolMedium): string => {
+    if (noReference && onTest === m) return t.steelNoReference
     const l = looks[m]
     if (l.early === undefined && l.late === undefined) return t.steelNotTested
     const code = look === 'early' ? l.early : l.late
@@ -188,7 +194,7 @@ export function SteelWoolBench({
               className: `labframe-exp1-vessel${isChosen ? ' is-selected' : ''}`,
               'data-medium': m,
               'data-look': look,
-              'data-recorded': code ?? 'none',
+              'data-recorded': noReference && onTest === m ? 'no-reference' : code ?? 'none',
               'data-rust': String(traits.rust),
               'data-darkened': String(traits.darkened),
               'data-bubbles': String(traits.bubbles),

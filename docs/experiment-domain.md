@@ -35,9 +35,48 @@ displacement (from series order vs copper), or channel-value (choice equals
 the derived qualitative expectation). Anything the sources cannot settle —
 disputed pairs, below-threshold gaps, missing apparatus — grades
 `ungraded`, never right or wrong. Assessment at completion
-(`completionSummary`) reports attempts, first-try prediction grade,
-first-try explanation success, checkpoint count and learner-observation
-count; presentation decides what to show.
+(`completionSummary`) reports status (`completed` or `mastered`), attempts,
+first-try prediction grade, first-try explanation success, checkpoint count
+and learner-observation count; presentation decides what to show. It is
+null until the official rule below is met.
+
+## Official completion (C04, 2026-12-22)
+
+Completion is derived, never clicked. Each definition carries a
+`completion` rule in content data (`src/content/experimentDefs.ts`): a list
+of conditions (apparatus `match` values) with the evidence each needs, plus
+whether the explanation is required. `evaluateCompletion` in
+`src/sim/completion.ts` is the one validator; the lab frame, the town tick,
+teacher results and backups all read it.
+
+Evidence kinds: `reading` (a trial checkpoint of that condition holds a
+reading on the channel, optionally at a named look or after a minimum
+simulated time), `no-reading` (the honest unavailable result, e.g. the
+glass control's `nonconductive`), and `learner-note` (the learner's own
+note in a trial of that condition). A trial checkpoint is attributed to a
+condition by the apparatus frozen into it (checkpoint v5); older
+checkpoints without apparatus never count, so no legacy work is
+auto-awarded. Status is `not-started`, `attempted`, `completed`, or
+`mastered` (completed with every explanation item right on its first
+answer). The explanation is asked once per investigation: after it is
+passed, a new trial (`retry`) keeps it, and the session reaches `complete`
+only when every required condition has evidence. A legacy checkpoint saved
+as `complete` that does not meet the rule reloads in `observe` with its
+evidence kept.
+
+| Exp | Required conditions (cKit procedure) | Optional | Known gaps |
+| --- | --- | --- | --- |
+| 1 Corrosion Exposure | water, salt water, peroxide, peroxide + salt: a note at the initial and 5-minute looks, the guide observation at the 15–20-minute look | 24-hour look | The guide prints no example for the initial or 5-minute looks; those are learner notes with certainty (`observed`, `unsure`, `not-observed`; empty text only with `not-observed`) and the bench shows no reference |
+| 2 Mr. Copper and Miss Sulfate | Mg, Al, Zn, Fe, Sn, Pb: displacement reading + observed-change note | — | — |
+| 3 Fruit Juice Objective | Cu paired with Mg, Al, Zn, Fe, Sn, Pb (clips on): potential difference; glass control: no reading (nonconductive) | — | Series and LED extensions not modelled |
+| 4 Poly Coat | water, cola, vinegar, strong acid, strong base, copper sulfate + salt (lined or bare): reaction observation | — | The guide's initial look is not separately evidenced |
+| 5 Quick Silver | contact (soak ≥ 1 min) + tarnish note; noncontact control (soak ≥ 1 min) | dry pair | — |
+| 6 Silver Pennies | correct wiring (powered ≥ 1 min) + coating note | reversed, no power | — |
+
+Exp1 trials step through the guide's looks with `advanceTime` (forward
+only, to a minute inside a look's range); the free simulated clock
+(`setSimulatedMinutes`) is refused for definitions with looks. Notes on a
+look channel are accepted only at that look.
 
 ## Observations: sourced, deterministic, and honest about gaps
 
@@ -87,7 +126,9 @@ links in the catalogue are settings, not challenges, and carry no link.
 ## Persistence, migration, and the deviation
 
 Sessions save as versioned checkpoints
-(`{version, experimentId, state}` — v4 current; v3 added `simulatedMinutes`,
+(`{version, experimentId, state}` — v5 current; v5 (C04) adds optional
+`apparatus` on trial checkpoints and optional `simulatedMinutes`/`certainty`
+on learner notes, so v4 loads unchanged; v3 added `simulatedMinutes`,
 the trial's simulated elapsed time, a recorded condition frozen into each
 evidence checkpoint — never real waiting, never affecting a reading; v1/v2
 checkpoints migrate with 0) in the existing `meta`

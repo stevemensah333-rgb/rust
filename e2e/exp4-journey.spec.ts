@@ -9,6 +9,7 @@
 // derivation matrix is covered by domain tests and the generic lab flow by
 // labframe.spec.ts on every browser.
 import { expect, test } from './helpers.ts'
+import { finishRemaining, nextCondition } from './labRun.ts'
 
 const EXPLAIN_LABELS: readonly RegExp[] = [
   /thin natural aluminium oxide film/,
@@ -28,18 +29,12 @@ async function answerAll(page: import('@playwright/test').Page) {
     await page.getByRole('radio', { name: label }).check()
     await page.getByRole('button', { name: 'Check answer' }).click()
   }
-  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 }
 
 async function completeFromRun(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await page.getByRole('button', { name: 'Explain your results' }).click()
   await answerAll(page)
-}
-
-async function retry(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: 'Try again (new attempt)' }).click()
-  await page.getByRole('button', { name: 'Yes, continue' }).click()
 }
 
 test('Exp4 journey: vigorous bare trial, cross-section, ten-item explanation, lined retry, teacher lesson', async ({ page, browserName }) => {
@@ -65,8 +60,8 @@ test('Exp4 journey: vigorous bare trial, cross-section, ten-item explanation, li
   await expect(page.getByTestId('polycoat-cross-section-svg')).toBeVisible()
   await expect(page.locator('.labframe-poly-cross-state')).toContainText('Vigorous bubbling reaction and possible heat (recorded at 1 day simulated time)')
   await completeFromRun(page)
-  await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
-  await retry(page)
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toHaveCount(0)
+  await nextCondition(page)
 
   // --- Attempt 2: lined sample in water is shielded. ---
   await page.locator('[data-sample-card="lined"]').click()
@@ -82,7 +77,10 @@ test('Exp4 journey: vigorous bare trial, cross-section, ten-item explanation, li
   // Panel inspection reads the recorded water evidence per spot.
   await expect(page.locator('[data-inspect="intact"]')).toContainText('Polymer liner intact')
   await expect(page.locator('[data-inspect="scratched"]')).toContainText('Not tested yet')
-  await completeFromRun(page)
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  // C04: every guide solution needs an observation before the experiment is complete.
+  await finishRemaining(page, 'poly-coat', ['cola', 'vinegar', 'strongBase', 'copperSulfateSalt'])
+  await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
 
   // Notebook keeps both attempts' evidence.
   await page.setViewportSize({ width: 390, height: 844 })

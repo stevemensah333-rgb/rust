@@ -1,11 +1,13 @@
 // The town's lab and challenge completions, read from the records the labs
-// and challenges themselves wrote: lab sessions (phase 'complete' in the
-// saved checkpoint) and town-challenge records. The town never writes
+// and challenges themselves wrote: lab sessions (official completion derived
+// from the saved checkpoint's evidence by the canonical C04 validator, so a
+// new attempt after finishing keeps the tick) and town-challenge records. The town never writes
 // either — it only reflects them, so a tick can never appear for work that
 // was not actually recorded. Failures degrade to "not completed yet".
 import { useEffect, useState } from 'react'
 import { experimentDefFor } from '../../content/experimentDefs'
 import { loadExperimentSession } from '../../data/experimentSessions'
+import { isOfficiallyComplete } from '../../sim/completion'
 import { db, type RustCoastDb } from '../../data/db'
 import { EXPLORE_PROFILE_ID } from '../../data/records'
 import { loadTownChallenge } from '../../data/townChallenges'
@@ -37,7 +39,7 @@ export async function loadTownExtras(database: RustCoastDb = db): Promise<TownEx
       if (!def) return
       try {
         const { state } = await loadExperimentSession(EXPLORE_PROFILE_ID, def, database)
-        if (state.phase === 'complete') completedLabs.add(id)
+        if (isOfficiallyComplete(def, state)) completedLabs.add(id)
       } catch {
         // An unreadable session counts as not completed, never as completed.
       }

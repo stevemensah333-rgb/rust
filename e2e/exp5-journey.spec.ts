@@ -8,6 +8,7 @@
 // arrangement/control matrix is covered by domain tests and labframe.spec.ts
 // on every browser.
 import { expect, test } from './helpers.ts'
+import { nextCondition, recordNotes } from './labRun.ts'
 
 const EXPLAIN_LABELS: readonly RegExp[] = [
   /Touching completes an electrical path/,
@@ -22,18 +23,12 @@ async function answerAll(page: import('@playwright/test').Page) {
     await page.getByRole('radio', { name: label }).check()
     await page.getByRole('button', { name: 'Check answer' }).click()
   }
-  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 }
 
 async function completeFromRun(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await page.getByRole('button', { name: 'Explain your results' }).click()
   await answerAll(page)
-}
-
-async function retry(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: 'Try again (new attempt)' }).click()
-  await page.getByRole('button', { name: 'Yes, continue' }).click()
 }
 
 test('Exp5 journey: contact lifts tarnish and darkens aluminium, five-item explanation, then noncontact control stays tarnished', async ({ page, browserName }) => {
@@ -72,11 +67,14 @@ test('Exp5 journey: contact lifts tarnish and darkens aluminium, five-item expla
   await page.getByRole('button', { name: 'Hide the Quick Silver diagram' }).click()
   await expect(page.getByTestId('quick-silver-diagram-svg')).toHaveCount(0)
 
+  await recordNotes(page)
   await completeFromRun(page)
-  await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
+  // C04: the guide's noncontact control is required too.
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toHaveCount(0)
+  await expect(page.locator('.labframe-requirements')).toContainText('Aluminium not touching (control)')
 
   // --- Attempt 2: noncontact control — tarnish stays. ---
-  await retry(page)
+  await nextCondition(page)
   await page.getByLabel('Noncontact control — aluminium in the same electrolyte, not touching', { exact: true }).check()
   await page.getByRole('button', { name: /Standard virtual soak/ }).click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
@@ -93,4 +91,8 @@ test('Exp5 journey: contact lifts tarnish and darkens aluminium, five-item expla
   await expect(bench.locator('[data-quick-comparison="lift-vs-stay"]')).toContainText(/touching path, with electrolyte, made the difference/)
   await expect(bench.locator('[data-recorded-code="quick-silver-lifted-bright"]')).toBeVisible()
   await expect(bench.locator('[data-recorded-code="quick-silver-noncontact"]')).toBeVisible()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: 'Finish the investigation' }).click()
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
 })

@@ -1,4 +1,5 @@
 import { expect, exploreCreatedAt, loadedFonts, test, waitForServiceWorker } from './helpers.ts'
+import { finishRemaining, recordNotes } from './labRun.ts'
 
 test('works offline after the first visit', async ({ page, context }) => {
   await page.goto('/#/explore')
@@ -103,7 +104,8 @@ test('the Quick Silver bench runs offline, keeps its recorded trial, and complet
   await expect(resumed).toBeVisible()
   await expect(resumed.locator('[data-recorded-code="quick-silver-lifted-bright"]')).toBeVisible({ timeout: 15_000 })
 
-  // …and the lab completes fully offline (explanation included).
+  // …and the lab completes fully offline (explanation and the required noncontact control included).
+  await recordNotes(fresh)
   await fresh.getByRole('button', { name: 'Continue', exact: true }).click()
   await fresh.getByRole('button', { name: 'Explain your results' }).click()
   for (const label of [
@@ -116,7 +118,7 @@ test('the Quick Silver bench runs offline, keeps its recorded trial, and complet
     await fresh.getByRole('radio', { name: label }).check()
     await fresh.getByRole('button', { name: 'Check answer' }).click()
   }
-  await expect(fresh.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  await finishRemaining(fresh, 'quick-silver', ['noncontact'])
 })
 
 test('uses the bundled fonts, even offline', async ({ page, context }) => {
@@ -145,6 +147,7 @@ test('Exp2 completes fully offline', async ({ page, context }) => {
   await fresh.getByLabel('A copper coating forms on the specimen', { exact: true }).check()
   await fresh.getByRole('button', { name: 'Run trial' }).click()
   await expect(fresh.getByRole('cell', { name: 'Rapid reaction — reddish copper deposit forms and bubbles rise' })).toBeVisible()
+  await recordNotes(fresh)
   await fresh.getByRole('button', { name: 'Continue', exact: true }).click()
   await fresh.getByRole('button', { name: 'Explain your results' }).click()
   for (const label of [
@@ -171,7 +174,7 @@ test('Exp2 completes fully offline', async ({ page, context }) => {
   await fresh.getByRole('button', { name: 'Check answer' }).click()
   await fresh.getByLabel(/This order ranks metals by displacing copper/).check()
   await fresh.getByRole('button', { name: 'Check answer' }).click()
-  await expect(fresh.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  await finishRemaining(fresh, 'mr-copper-miss-sulfate', ['al', 'zn', 'fe', 'sn', 'pb'])
 })
 
 test('Exp6 completes fully offline', async ({ page, context }) => {
@@ -188,6 +191,7 @@ test('Exp6 completes fully offline', async ({ page, context }) => {
   await fresh.getByLabel('A silver-coloured zinc coating forms on the penny', { exact: true }).check()
   await fresh.getByRole('button', { name: 'Run trial' }).click()
   await expect(fresh.getByTestId('silver-pennies-bench')).toHaveAttribute('data-appearance', 'silver-penny-standard-bright')
+  await recordNotes(fresh)
   await fresh.getByRole('button', { name: 'Continue', exact: true }).click()
   await fresh.getByRole('button', { name: 'Explain your results' }).click()
   for (const label of [

@@ -4,6 +4,7 @@
 // experiment, its learner notes in tests are invented text, and nothing here
 // claims a measurement was taken.
 import { describe, expect, it } from 'vitest'
+import { completeOfficially } from '../test/completionKit'
 import { experimentDefs } from '../content/experimentDefs'
 import { simulation } from '../content/simulation'
 import type { ExperimentDefinition, MetalId } from '../content/types'
@@ -65,6 +66,8 @@ const fixtureDef: ExperimentDefinition = {
   ],
   sources: [FIXTURE_SOURCE],
   assumptions: ['FIXTURE: proves genericity with different variable ids.'],
+  // No official conditions: this fixture tests the generic flow, where the explanation completes it.
+  completion: { conditions: [], explanation: 'required', source: FIXTURE_SOURCE },
 }
 
 const defOf = (id: string): ExperimentDefinition => {
@@ -291,18 +294,18 @@ describe('Exp 2 activity series (H5): guide outcomes, Al delayed, Sn/Pb observat
       'displacement-not-seawater',
     ])
     for (const answer of answers) s = experimentReducer(s, { type: 'answerExplain', answer }, def)
-    expect(s.phase).toBe('complete')
-    expect(s.checkpoints.map((c) => c.kind)).toEqual(['trial', 'explanation', 'completion'])
-    expect(completionSummary(def, s)).toEqual({
-      attempts: 1,
+    // C04: one metal plus the explanation is not official completion (six metals are required).
+    expect(s.phase).toBe('observe')
+    expect(s.explainDone).toBe(true)
+    expect(s.checkpoints.map((c) => c.kind)).toEqual(['trial', 'explanation'])
+    expect(completionSummary(def, s)).toBeNull()
+    expect(completionSummary(def, completeOfficially(def, { predict: 'deposit' }))).toMatchObject({
+      status: 'mastered',
+      attempts: 6,
       predictionFirstTry: { questionId: 'displacement-outcome', choiceId: 'deposit', grade: 'right', attempt: 1 },
-      predictionFirstTryRight: true,
       explanationFirstTryAll: true,
-      evidenceCheckpoints: 3,
-      learnerObservations: 1,
-      simulatedMinutes: 0,
+      learnerObservations: 6,
       explanationAttempts: 8,
-      reflectionPresent: true,
     })
   })
 
@@ -461,7 +464,9 @@ describe('other experiments derivations (sourced or honestly qualitative)', () =
       { type: 'answerExplain', answer: ['control-shows-path-needed'] },
       { type: 'answerExplain', answer: ['professional-assessment'] },
     ])
-    expect(done.phase).toBe('complete')
+    // C04: the contact trial alone is not complete (the noncontact control is required too).
+    expect(done.phase).toBe('observe')
+    expect(done.explainDone).toBe(true)
     expect(done.prediction).toMatchObject({ questionId: 'quick-silver-lift', choiceId: 'tarnish-lifts', grade: 'right' })
   })
 })
@@ -593,6 +598,7 @@ describe('Exp6 Silver Pennies: polarity, controls and powered duration', () => {
     expect(s.checkpoints.map((c) => c.kind)).toEqual(['trial', 'explanation', 'completion'])
     expect(s.checkpoints[0]?.simulatedMinutes).toBe(SILVER_PENNY_STANDARD_MINUTES)
     expect(completionSummary(def, s)).toEqual({
+      status: 'mastered',
       attempts: 1,
       predictionFirstTry: { questionId: 'silver-pennies-outcome', choiceId: 'zinc-coating-on-penny', grade: 'right', attempt: 1 },
       predictionFirstTryRight: true,
@@ -644,6 +650,7 @@ describe('session state transitions (fixture definition)', () => {
     expect(s.phase).toBe('complete')
     expect(s.checkpoints.map((c) => c.kind)).toEqual(['trial', 'explanation', 'completion'])
     expect(completionSummary(fixtureDef, s)).toEqual({
+      status: 'completed',
       attempts: 1,
       predictionFirstTry: { questionId: 'fixture-anode', choiceId: 'A', grade: 'right', attempt: 1 },
       predictionFirstTryRight: true,
@@ -821,8 +828,11 @@ describe('Experiment 4: Poly Coat sessions (six trials, grading, reset, completi
       'protect-intact-maintain',
     ]
     const done = run(def, correct.map((answer) => ({ type: 'answerExplain', answer: [answer] } as ExperimentAction)), explaining)
-    expect(done.phase).toBe('complete')
-    const summary = completionSummary(def, done)
+    // C04: one solution is not the six-solution investigation; the explanation is kept for the next trials.
+    expect(done.phase).toBe('observe')
+    expect(done.explainDone).toBe(true)
+    expect(completionSummary(def, done)).toBeNull()
+    const summary = completionSummary(def, completeOfficially(def, { predict: 'strongAcid' }))
     expect(summary?.predictionFirstTry?.grade).toBe('right')
     expect(summary?.explanationFirstTryAll).toBe(true)
   })
@@ -867,25 +877,26 @@ describe('Experiment 1: steel-wool guide observations (qualitative, checkpoint-g
     expect(val(earlyAt('vinegar', 1440))).toBe('invalid')
   })
 
+  // C04: every Exp1 trial starts at the initial look and moves forward to a later look.
   const toRun = (medium: string, choiceId: string, minutes: number) =>
     run(def, [
       { type: 'setVariable', id: 'medium', value: medium },
-      { type: 'setSimulatedMinutes', minutes },
       { type: 'next' },
       { type: 'predict', choiceId },
       { type: 'next' },
+      ...(minutes > 0 ? [{ type: 'advanceTime', minutes } as ExperimentAction] : []),
     ])
   const obsOf = (state: ExperimentSessionState, channelId: string) =>
     (state.observations ?? []).find((o) => o.channelId === channelId)
 
-  it('runs a trial only after a prediction, freezing both checkpoint looks at the set clock', () => {
-    const s = toRun('peroxideSalt', 'peroxideSalt', 60)
+  it('runs a trial only after a prediction, freezing both checkpoint looks at each look', () => {
+    const s = toRun('peroxideSalt', 'peroxideSalt', 20)
     expect(s.phase).toBe('run')
     expect(s.prediction?.grade).toBe('right')
     expect(val(obsOf(s, 'early-observation')!)).toBe('wool-extensive-early')
     expect(val(obsOf(s, 'late-observation')!)).toBe('too-early')
-    expect(s.checkpoints).toHaveLength(1)
-    expect(s.checkpoints[0]?.simulatedMinutes).toBe(60)
+    // The initial look and the 20-minute look are both frozen.
+    expect(s.checkpoints.map((c) => c.simulatedMinutes)).toEqual([0, 20])
     // No prediction: next cannot conjure a headless trial.
     const headless = run(def, [
       { type: 'setVariable', id: 'medium', value: 'water' },
@@ -905,22 +916,22 @@ describe('Experiment 1: steel-wool guide observations (qualitative, checkpoint-g
   })
 
   it('keeps the evidence trail across retry and checkpoint round-trip (compare flow)', () => {
-    const first = toRun('peroxideSalt', 'peroxideSalt', 60)
+    const first = toRun('peroxideSalt', 'peroxideSalt', 20)
     const retried = run(def, [{ type: 'retry' }], first)
     expect(retried.simulatedMinutes).toBe(0)
     expect(retried.observations).toBeNull()
-    expect(retried.checkpoints).toHaveLength(1)
-    expect(retried.checkpoints[0]?.simulatedMinutes).toBe(60)
+    expect(retried.checkpoints).toHaveLength(2)
+    expect(retried.checkpoints[1]?.simulatedMinutes).toBe(20)
     const second = run(def, [
       { type: 'setVariable', id: 'medium', value: 'water' },
-      { type: 'setSimulatedMinutes', minutes: 1440 },
       { type: 'next' },
       { type: 'predict', choiceId: 'water' },
       { type: 'next' },
+      { type: 'advanceTime', minutes: 1440 },
     ], retried)
     expect(val(obsOf(second, 'late-observation')!)).toBe('wool-rust-late')
     const restored = fromSessionCheckpoint(toSessionCheckpoint(second), def)
-    expect(restored?.checkpoints).toHaveLength(2)
+    expect(restored?.checkpoints).toHaveLength(4)
     expect(restored?.simulatedMinutes).toBe(1440)
     expect(restored?.observations).toEqual(second.observations)
   })
@@ -932,8 +943,10 @@ describe('Experiment 1: steel-wool guide observations (qualitative, checkpoint-g
     expect(completionSummary(def, explaining)).toBeNull()
     const correct = ['acme-correct', 'both-on-wool', 'obs-then-interp', 'pattern-correct', 'ions-conduct', 'bubbles-not-proof', 'protect-dry-barrier', 'qualitative']
     const done = run(def, correct.map((answer) => ({ type: 'answerExplain', answer: [answer] } as ExperimentAction)), explaining)
-    expect(done.phase).toBe('complete')
-    const summary = completionSummary(def, done)
+    // C04: one liquid is not complete; all four liquids at the initial, 5- and 15–20-minute looks are.
+    expect(done.phase).toBe('observe')
+    expect(completionSummary(def, done)).toBeNull()
+    const summary = completionSummary(def, completeOfficially(def, { predict: 'peroxideSalt' }))
     expect(summary?.predictionFirstTry?.grade).toBe('right')
     expect(summary?.explanationFirstTryAll).toBe(true)
   })
@@ -1001,9 +1014,11 @@ describe('Exp 3 explanation: evidence-gated, misconception feedback, retries', (
   it('completing every item from trial evidence completes the session and reports first-try success', () => {
     let s = toExplain()
     for (const ans of correctAnswers) s = answer(s, ans)
-    expect(s.phase).toBe('complete')
+    // C04: one metal pair is not complete; the explanation is passed and kept.
+    expect(s.phase).toBe('observe')
     expect(s.explainDone).toBe(true)
-    const summary = completionSummary(exp3, s)
+    expect(completionSummary(exp3, s)).toBeNull()
+    const summary = completionSummary(exp3, completeOfficially(exp3))
     expect(summary?.explanationFirstTryAll).toBe(true)
     expect(summary?.explanationAttempts).toBe(correctAnswers.length)
   })
@@ -1013,8 +1028,11 @@ describe('Exp 3 explanation: evidence-gated, misconception feedback, retries', (
     s = answer(s, ['juice-makes-voltage'])
     expect(s.lastFeedback?.text).toContain('copper against copper would still read a voltage')
     for (const ans of correctAnswers) s = answer(s, ans)
-    expect(s.phase).toBe('complete')
-    const summary = completionSummary(exp3, s)
+    expect(s.phase).toBe('observe')
+    expect(s.explainFirstTry[0]).toBe(false)
+    expect(s.explainAttempts).toHaveLength(correctAnswers.length + 1)
+    const summary = completionSummary(exp3, completeOfficially(exp3, { missFirst: [exp3.explanation[0]!.id] }))
+    expect(summary?.status).toBe('completed')
     expect(summary?.explanationFirstTryAll).toBe(false)
     expect(summary?.explanationAttempts).toBe(correctAnswers.length + 1)
   })
@@ -1239,6 +1257,7 @@ describe('formative assessment items (single / multiple / sequence)', () => {
     ],
     sources: [FIXTURE_SOURCE],
     assumptions: ['FIXTURE: test only.'],
+    completion: { conditions: [], explanation: 'required', source: FIXTURE_SOURCE },
   }
 
   const toExplain = () =>
@@ -1323,8 +1342,8 @@ describe('formative assessment items (single / multiple / sequence)', () => {
   })
 })
 
-describe('retry starts a genuine new attempt (regression: explanation was skipped)', () => {
-  it('after completing and retrying, attempt 2 goes through explain again and its summary describes attempt 2', () => {
+describe('retry starts a genuine new attempt; the passed explanation belongs to the investigation (C04)', () => {
+  it('after completing and retrying, attempt 2 records a new trial and completes without repeating the explanation', () => {
     const setup: ExperimentAction[] = [
       { type: 'setVariable', id: 'leftMetal', value: 'Fe' },
       { type: 'setVariable', id: 'rightMetal', value: 'Cu' },
@@ -1343,23 +1362,24 @@ describe('retry starts a genuine new attempt (regression: explanation was skippe
     const retried = experimentReducer(s, { type: 'retry' }, fixtureDef)
     expect(retried.phase).toBe('setup')
     expect(retried.attempt).toBe(2)
-    expect(retried.explainDone).toBe(false)
-    expect(retried.explainFirstTry).toEqual([true])
+    // The explanation was passed in attempt 1: it is not asked again (no duplicate quiz).
+    expect(retried.explainDone).toBe(true)
     // Evidence trail and attempt history survive the retry.
     expect(retried.predictionHistory).toHaveLength(1)
     expect(retried.explainAttempts).toHaveLength(2)
     expect(retried.checkpoints.length).toBeGreaterThan(0)
 
-    // Attempt 2: correct first try.
-    const s2 = run(fixtureDef, [...setup, { type: 'answerExplain', answer: ['potentials'] }], retried)
+    // Attempt 2: a new trial, then observe → complete directly.
+    const s2 = run(fixtureDef, setup, retried)
     expect(s2.phase).toBe('complete')
+    expect(s2.predictionHistory).toHaveLength(2)
     const summary = completionSummary(fixtureDef, s2)
     expect(summary?.attempts).toBe(2)
-    expect(summary?.explanationFirstTryAll).toBe(true)
-    expect(summary?.explanationAttempts).toBe(3)
-    // The mid-attempt-2 checkpoint round-trips (stale explainDone would also fail validation here).
-    const midAttempt2 = run(fixtureDef, setup, retried)
-    expect(fromSessionCheckpoint(toSessionCheckpoint(midAttempt2), fixtureDef)?.phase).toBe('explain')
+    // First-try status stays the investigation's real first try (attempt 1 had a miss).
+    expect(summary?.status).toBe('completed')
+    expect(summary?.explanationAttempts).toBe(2)
+    const midAttempt2 = run(fixtureDef, setup.slice(0, 6), retried)
+    expect(fromSessionCheckpoint(toSessionCheckpoint(midAttempt2), fixtureDef)?.phase).toBe('run')
   })
 })
 

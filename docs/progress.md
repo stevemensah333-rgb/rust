@@ -1933,3 +1933,57 @@ with reduced motion; keyboard focus rings verified on the dark HUD.
 
 Firefox first-visit update fix (8d4d812) merged to main after team CI run
 51099507228 passed in Chromium, Firefox and Edge (623 e2e passed).
+
+## 2026-12-22 — V3.1 C04: scientific completion rules for all six official labs
+
+Completion is now derived from experiment-specific evidence, not from one
+trial plus the explanation (the C01 finding). Requirements are content data
+(`completion` on each definition in `src/content/experimentDefs.ts`, with
+source and known gaps); `evaluateCompletion` in `src/sim/completion.ts` is
+the single validator used by the lab frame, the town tick, teacher results
+and backups. Status: not started / attempted / completed / mastered
+(mastered = completed with every explanation item right first time).
+
+Audit against the cKit procedures (read locally; no kit file committed):
+
+| Exp | Required for completion | Optional | Gap recorded |
+| --- | --- | --- | --- |
+| 1 | Four liquids; each: learner note at initial and 5-minute looks, guide observation at 15–20 min | 24 h | No guide example for the initial/5-minute looks: learner notes with "I saw this / Not sure / I could not tell"; empty note allowed only for "could not tell"; the bench shows "no guide picture", never an invented reading |
+| 2 | Mg, Al, Zn, Fe, Sn, Pb: reading + learner note | — | — |
+| 3 | Cu with Mg, Al, Zn, Fe, Sn, Pb (clips on) + glass control (no reading) | — | Series/LED extensions not modelled |
+| 4 | Six solutions (lined or bare) | — | Initial look not separately evidenced |
+| 5 | Contact (soak ≥ 1 min) + note; noncontact control | dry pair | — |
+| 6 | Correct wiring (≥ 1 min) + note | reversed, no power | — |
+
+Done:
+- Domain: checkpoint v5 (optional `apparatus` on trial checkpoints;
+  `simulatedMinutes` and `certainty` on notes; v4 loads unchanged). Exp1
+  steps through the guide looks with `advanceTime` (forward only); the free
+  clock is refused for it. The explanation is asked once per investigation;
+  further conditions are new attempts that keep it. Old checkpoints without
+  apparatus never count, and a legacy saved `complete` that fails the rule
+  reloads in `observe` with all evidence kept (no auto-awarded completion).
+- Lab UI: observation checkpoint stepper with the no-reference notice,
+  certainty choice on look notes, "Still needed to finish" list,
+  "Test the next condition" / "Run another trial" / "Finish the
+  investigation", completed vs mastered on the complete panel, notebook
+  shows which note and how sure.
+- Town lab ticks use the canonical rule (and survive a new attempt after
+  finishing). Teacher result export: `completed` from the rule, additive
+  `mastered`, first prediction reported while in progress.
+- Tests: the C01 bug reproductions are now regression tests
+  (`exp1CompletionAudit.test.ts`); new `completion.test.ts` (per-lab
+  complete/missing/explanation/mastered, Exp1 looks, legacy demotion);
+  backup round trip keeps completed vs in progress and demotes a legacy
+  `complete`; town tick test; e2e journeys now finish every required
+  condition through the real UI (`e2e/labRun.ts`); the teacher core gate
+  exports a deliberately partial Exp1 and checks the dashboard says
+  "started, not completed".
+
+Evidence (local, macOS): tsc clean; unit 87 files / 1007 passed; build ok,
+dist 4046.0 KB / 5120, single 2021.8 KB / 5120, first-screen JS 268.0 KB
+gzip / 500; e2e 213/213 (pwa-chromium, single-chromium, pwa-update; Firefox
+and Edge run in team CI). Browser check of the Exp1 checkpoint UI at 1366
+and 500 px wide found one copy bug ("look look"), fixed and re-verified.
+
+Next: C16 task contract, then A02.

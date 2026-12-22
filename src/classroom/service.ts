@@ -107,6 +107,7 @@ export async function createClassProfile(args: {
 
 import { experimentDefs } from '../content/experimentDefs'
 import { loadExperimentSession } from '../data/experimentSessions'
+import { evaluateCompletion } from '../sim/completion'
 import { completionSummary } from '../sim/experiment'
 import type { ExperimentResult } from './contracts'
 
@@ -117,9 +118,12 @@ async function experimentResultsForProfile(profileId: string, database: RustCoas
   const results: ExperimentResult[] = []
   for (const def of experimentDefs) {
     const { state } = await loadExperimentSession(profileId, def, database)
+    // Official completion comes from the canonical validator (C04), the same
+    // rule the lab, town and notebook use.
+    const evaluation = evaluateCompletion(def, state)
     const summary = completionSummary(def, state)
     const reflection = state.reflection.trim()
-    const hasEvidence = summary !== null || state.explainAttempts.length > 0 || reflection !== '' || state.learnerObservations.length > 0
+    const hasEvidence = evaluation.status !== 'not-started' || reflection !== ''
     if (!hasEvidence) continue
     const firstPrediction = state.predictionHistory[0]
     const firstTryMisses = def.explanation
@@ -128,7 +132,9 @@ async function experimentResultsForProfile(profileId: string, database: RustCoas
     results.push({
       experimentId: def.experimentId,
       completed: summary !== null,
-      predictionGrade: summary?.predictionFirstTry ? (summary.predictionFirstTry.grade === 'right' ? 'correct' : summary.predictionFirstTry.grade === 'wrong' ? 'incorrect' : 'ungraded') : null,
+      ...(evaluation.status === 'mastered' ? { mastered: true } : {}),
+      // The first graded prediction is evidence whether or not the lab is complete.
+      predictionGrade: firstPrediction ? (firstPrediction.grade === 'right' ? 'correct' : firstPrediction.grade === 'wrong' ? 'incorrect' : 'ungraded') : null,
       explanationAttempts: state.explainAttempts.length,
       ...(summary ? { explanationFirstTryAll: summary.explanationFirstTryAll } : {}),
       ...(reflection ? { reflection } : {}),

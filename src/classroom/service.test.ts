@@ -59,310 +59,101 @@ describe('student class profiles', () => {
 })
 
 describe('experiment result output', () => {
-  it('buildStudentResultText carries completed Exp3 evidence with first-try explanation status', async () => {
-    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
-      import('../sim/experiment'),
+  // Sessions are built through the real reducer with the shared test driver,
+  // which runs every official condition (C04). Reflections are learner text.
+  async function exportFor(
+    experimentId: string,
+    build: (def: import('../content/types').ExperimentDefinition) => import('../sim/experiment').ExperimentSessionState,
+  ) {
+    const [{ experimentDefFor }, { saveExperimentSession }] = await Promise.all([
       import('../content/experimentDefs'),
       import('../data/experimentSessions'),
     ])
-    const def = experimentDefFor('fruit-juice-objective')!
+    const def = experimentDefFor(experimentId)!
     await putRecord('classes', classRecord)
     const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
-
-    let state = initialExperimentState(def)
-    const act = (a: Parameters<typeof experimentReducer>[1]) => {
-      state = experimentReducer(state, a, def)
-    }
-    act({ type: 'setVariable', id: 'sampleStrip', value: 'Mg' })
-    act({ type: 'setVariable', id: 'clipsAttached', value: true })
-    act({ type: 'setVariable', id: 'leadOrientation', value: 'guide' })
-    act({ type: 'next' })
-    act({ type: 'predict', choiceId: 'sample' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    expect(state.phase).toBe('explain')
-    // One wrong answer (with its misconception feedback) then all correct: retries recorded, not first-try.
-    act({ type: 'answerExplain', answer: ['juice-makes-voltage'] })
-    for (const ans of [
-      ['different-potentials'],
-      ['ions-loop'],
-      ['anode-to-cathode'],
-      ['anode-gives', 'wire-carries', 'cathode-receives'],
-      ['sign-flips'],
-      ['no-circuit'],
-      ['ocv'],
-      ['zinc-sacrifices'],
-    ]) {
-      act({ type: 'answerExplain', answer: ans })
-    }
-    expect(state.phase).toBe('complete')
-    await saveExperimentSession(profile.id, state, db)
-
+    await saveExperimentSession(profile.id, build(def), db)
     const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 99))
     expect(parsed.ok).toBe(true)
-    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'fruit-juice-objective') : undefined
+    return parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === experimentId) : undefined
+  }
+  const withReflection = async (
+    s: import('../sim/experiment').ExperimentSessionState,
+    def: import('../content/types').ExperimentDefinition,
+    text: string,
+  ) => (await import('../sim/experiment')).experimentReducer(s, { type: 'setReflection', text }, def)
+
+  it('Exp3 completed with a first-try miss: completed, not mastered; miss and prediction travel', async () => {
+    const { completeOfficially } = await import('../test/completionKit')
+    const exp = await exportFor('fruit-juice-objective', (def) => completeOfficially(def, { predict: 'sample', missFirst: ['fruit-juice-why-difference'] }))
     expect(exp).toMatchObject({ completed: true, predictionGrade: 'correct', explanationAttempts: 9, explanationFirstTryAll: false })
-    // The learner's first prediction and the item missed on the first try travel with the evidence.
+    expect(exp?.mastered).toBeUndefined()
     expect(exp?.predictionChoice).toBe('sample')
     expect(exp?.firstTryMisses).toEqual(['fruit-juice-why-difference'])
   })
 
-  it('carries a completed Exp1 session with first-try prediction and explanation', async () => {
-    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
-      import('../sim/experiment'),
-      import('../content/experimentDefs'),
-      import('../data/experimentSessions'),
-    ])
-    const def = experimentDefFor('corrosion-exposure')!
-    await putRecord('classes', classRecord)
-    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
-
-    let state = initialExperimentState(def)
-    const act = (a: Parameters<typeof experimentReducer>[1]) => {
-      state = experimentReducer(state, a, def)
-    }
-    act({ type: 'setVariable', id: 'medium', value: 'peroxideSalt' })
-    act({ type: 'setSimulatedMinutes', minutes: 1440 })
-    act({ type: 'next' })
-    act({ type: 'predict', choiceId: 'peroxideSalt' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    expect(state.phase).toBe('explain')
-    for (const ans of [
-      ['acme-correct'],
-      ['both-on-wool'],
-      ['obs-then-interp'],
-      ['pattern-correct'],
-      ['ions-conduct'],
-      ['bubbles-not-proof'],
-      ['protect-dry-barrier'],
-      ['qualitative'],
-    ]) {
-      act({ type: 'answerExplain', answer: ans })
-    }
-    expect(state.phase).toBe('complete')
-    await saveExperimentSession(profile.id, state, db)
-
-    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 100))
-    expect(parsed.ok).toBe(true)
-    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'corrosion-exposure') : undefined
-    expect(exp).toMatchObject({ completed: true, predictionGrade: 'correct', explanationAttempts: 8, explanationFirstTryAll: true })
+  it('Exp1 completed with every look and a clean explanation is reported as mastered', async () => {
+    const { completeOfficially } = await import('../test/completionKit')
+    const exp = await exportFor('corrosion-exposure', (def) => completeOfficially(def, { predict: 'peroxideSalt' }))
+    expect(exp).toMatchObject({ completed: true, mastered: true, predictionGrade: 'correct', explanationAttempts: 8, explanationFirstTryAll: true })
     expect(exp?.reflection).toBeUndefined()
     expect(exp?.predictionChoice).toBe('peroxideSalt')
     // Nothing missed on the first try, so the field is omitted rather than empty.
     expect(exp?.firstTryMisses).toBeUndefined()
   })
 
-  it('carries a completed Exp4 session: wrong first prediction, clean explanation, reflection kept', async () => {
-    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
-      import('../sim/experiment'),
-      import('../content/experimentDefs'),
-      import('../data/experimentSessions'),
-    ])
-    const def = experimentDefFor('poly-coat')!
-    await putRecord('classes', classRecord)
-    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
-
-    let state = initialExperimentState(def)
-    const act = (a: Parameters<typeof experimentReducer>[1]) => {
-      state = experimentReducer(state, a, def)
-    }
-    act({ type: 'setVariable', id: 'sample', value: 'bare' })
-    act({ type: 'setVariable', id: 'environment', value: 'strongAcid' })
-    act({ type: 'next' })
-    act({ type: 'predict', choiceId: 'water' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    expect(state.phase).toBe('explain')
-    for (const ans of [
-      ['oxide-film'],
-      ['layers-differ'],
-      ['obs-dulled'],
-      ['slow-disturb'],
-      ['amphoteric'],
-      ['hydrogen'],
-      ['polymer-resists'],
-      ['copper-deposit'],
-      ['ph-not-everything'],
-      ['protect-intact-maintain'],
-    ]) {
-      act({ type: 'answerExplain', answer: ans })
-    }
-    expect(state.phase).toBe('complete')
-    act({ type: 'setReflection', text: 'The liner stayed behind, even in strong acid.' })
-    await saveExperimentSession(profile.id, state, db)
-
-    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 101))
-    expect(parsed.ok).toBe(true)
-    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'poly-coat') : undefined
-    expect(exp).toMatchObject({
-      completed: true,
-      predictionGrade: 'incorrect',
-      explanationAttempts: 10,
-      explanationFirstTryAll: true,
-      reflection: 'The liner stayed behind, even in strong acid.',
-    })
+  it('Exp1 after one liquid plus the explanation is reported as in progress, never completed (C01 regression)', async () => {
+    const { passExplanation, runCondition } = await import('../test/completionKit')
+    const { initialExperimentState } = await import('../sim/experiment')
+    const exp = await exportFor('corrosion-exposure', (def) =>
+      passExplanation(def, runCondition(def, initialExperimentState(def), def.completion.conditions[0]!, { predict: 'peroxideSalt' })),
+    )
+    expect(exp).toMatchObject({ completed: false, predictionGrade: 'correct', explanationAttempts: 8 })
+    expect(exp?.mastered).toBeUndefined()
+    // First-try status is only reported for completed sessions.
+    expect(exp?.explanationFirstTryAll).toBeUndefined()
   })
 
-  it('carries a completed Exp2 session: correct prediction, one first-try quiz miss recorded', async () => {
-    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
-      import('../sim/experiment'),
-      import('../content/experimentDefs'),
-      import('../data/experimentSessions'),
-    ])
-    const def = experimentDefFor('mr-copper-miss-sulfate')!
-    await putRecord('classes', classRecord)
-    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+  it('Exp4 completed: wrong first prediction, clean explanation, reflection kept', async () => {
+    const { completeOfficially } = await import('../test/completionKit')
+    const exp = await exportFor('poly-coat', (def) => completeOfficially(def, { predict: 'water' }))
+    expect(exp).toMatchObject({ completed: true, predictionGrade: 'incorrect', predictionChoice: 'water', explanationFirstTryAll: true })
+  })
 
-    let state = initialExperimentState(def)
-    const act = (a: Parameters<typeof experimentReducer>[1]) => {
-      state = experimentReducer(state, a, def)
-    }
-    act({ type: 'setVariable', id: 'specimenMetal', value: 'Zn' })
-    act({ type: 'next' })
-    act({ type: 'predict', choiceId: 'deposit' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    expect(state.phase).toBe('explain')
-    // The redox item is missed first try, then answered correctly: the miss must travel.
-    for (const ans of [
-      ['order'],
-      ['copper-alone'],
-      ['both-change'],
-      ['ions-leave'],
-      ['film-delays'],
-      ['copper-not-rust'],
-      ['near-copper-rate'],
-      ['mg', 'al', 'zn', 'fe', 'sn', 'pb'],
-      ['different-ranking'],
-    ]) {
-      act({ type: 'answerExplain', answer: ans })
-    }
-    expect(state.phase).toBe('complete')
-    act({ type: 'setReflection', text: 'Dark copper coat on the zinc; the iron one is not rust either.' })
-    await saveExperimentSession(profile.id, state, db)
-
-    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 102))
-    expect(parsed.ok).toBe(true)
-    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'mr-copper-miss-sulfate') : undefined
-    expect(exp).toMatchObject({
-      completed: true,
-      predictionGrade: 'correct',
-      explanationAttempts: 9,
-      explanationFirstTryAll: false,
-      reflection: 'Dark copper coat on the zinc; the iron one is not rust either.',
-    })
+  it('Exp2 completed: correct prediction, one first-try quiz miss recorded', async () => {
+    const { completeOfficially } = await import('../test/completionKit')
+    const exp = await exportFor('mr-copper-miss-sulfate', (def) => completeOfficially(def, { predict: 'deposit', missFirst: ['displacement-redox'] }))
+    expect(exp).toMatchObject({ completed: true, predictionGrade: 'correct', explanationFirstTryAll: false })
     expect(exp?.predictionChoice).toBe('deposit')
     expect(exp?.firstTryMisses).toEqual(['displacement-redox'])
   })
 
-  it('carries a completed Exp6 session: correct plating prediction, one first-try quiz miss recorded', async () => {
-    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
-      import('../sim/experiment'),
-      import('../content/experimentDefs'),
-      import('../data/experimentSessions'),
-    ])
-    const def = experimentDefFor('silver-pennies')!
-    await putRecord('classes', classRecord)
-    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
-
-    let state = initialExperimentState(def)
-    const act = (a: Parameters<typeof experimentReducer>[1]) => {
-      state = experimentReducer(state, a, def)
-    }
-    act({ type: 'setVariable', id: 'circuitMode', value: 'correct' })
-    act({ type: 'setSimulatedMinutes', minutes: 60 })
-    act({ type: 'next' })
-    act({ type: 'predict', choiceId: 'zinc-coating-on-penny' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    expect(state.phase).toBe('explain')
-    // The cathode item is missed first try ("copper becomes silver"), then corrected: the miss must travel.
-    for (const ans of [
-      ['zn-anode-penny-cathode'],
-      ['copper-becomes-silver'],
-      ['zinc-ions-reduced'],
-      ['zinc-oxidised'],
-      ['source-drives-electrolysis'],
-      ['reversed-arrangement', 'no-power-control', 'incomplete-circuit'],
-      ['zinc-coating-copper-underneath'],
-      ['guide-example-duller-not-thickness'],
-      ['hydrogen-may-occur'],
-    ]) {
-      act({ type: 'answerExplain', answer: ans })
-    }
-    expect(state.phase).toBe('complete')
-    act({ type: 'setReflection', text: 'Silver-coloured zinc on copper — the penny itself is still copper underneath.' })
-    await saveExperimentSession(profile.id, state, db)
-
-    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 103))
-    expect(parsed.ok).toBe(true)
-    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'silver-pennies') : undefined
-    expect(exp).toMatchObject({
-      completed: true,
-      predictionGrade: 'correct',
-      explanationAttempts: 9,
-      explanationFirstTryAll: false,
-      reflection: 'Silver-coloured zinc on copper — the penny itself is still copper underneath.',
+  it('Exp6 completed with a reflection: correct plating prediction, one first-try miss', async () => {
+    const { completeOfficially } = await import('../test/completionKit')
+    const reflection = 'Silver-coloured zinc on copper — the penny itself is still copper underneath.'
+    let built: import('../sim/experiment').ExperimentSessionState | null = null
+    const exp = await exportFor('silver-pennies', (def) => {
+      built = completeOfficially(def, { predict: 'zinc-coating-on-penny', missFirst: ['silver-pennies-cathode'] })
+      return built
     })
+    expect(exp).toMatchObject({ completed: true, predictionGrade: 'correct', explanationFirstTryAll: false })
     expect(exp?.predictionChoice).toBe('zinc-coating-on-penny')
     expect(exp?.firstTryMisses).toEqual(['silver-pennies-cathode'])
+    // A reflection added after completion is exported with it.
+    const { experimentDefFor } = await import('../content/experimentDefs')
+    const def = experimentDefFor('silver-pennies')!
+    const { saveExperimentSession } = await import('../data/experimentSessions')
+    const profileId = classProfileId(classRecord.id, 'Ama')
+    await saveExperimentSession(profileId, await withReflection(built!, def, reflection), db)
+    const parsed = parseResultFile(await buildStudentResultText(profileId, db, 100))
+    const again = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'silver-pennies') : undefined
+    expect(again?.reflection).toBe(reflection)
   })
 
-  it('carries a completed Exp5 session: contact prediction right, one first-try quiz miss recorded', async () => {
-    const [{ experimentReducer, initialExperimentState }, { experimentDefFor }, { saveExperimentSession }] = await Promise.all([
-      import('../sim/experiment'),
-      import('../content/experimentDefs'),
-      import('../data/experimentSessions'),
-    ])
-    const def = experimentDefFor('quick-silver')!
-    await putRecord('classes', classRecord)
-    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
-
-    let state = initialExperimentState(def)
-    const act = (a: Parameters<typeof experimentReducer>[1]) => {
-      state = experimentReducer(state, a, def)
-    }
-    act({ type: 'setVariable', id: 'arrangement', value: 'contact' })
-    act({ type: 'setSimulatedMinutes', minutes: 10 })
-    act({ type: 'next' })
-    act({ type: 'predict', choiceId: 'tarnish-lifts' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    act({ type: 'next' })
-    expect(state.phase).toBe('explain')
-    // The reduction item is missed first try ("bulk silver removed"), then corrected: the miss must travel.
-    for (const ans of [
-      ['path-complete'],
-      ['bulk-silver-removed'],
-      ['compound-reduced'],
-      ['aluminium-oxidised'],
-      ['control-shows-path-needed'],
-      ['professional-assessment'],
-    ]) {
-      act({ type: 'answerExplain', answer: ans })
-    }
-    expect(state.phase).toBe('complete')
-    act({ type: 'setReflection', text: 'The tarnish compound changed back to silver; the aluminium darkened instead of scrubbing.' })
-    await saveExperimentSession(profile.id, state, db)
-
-    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 104))
-    expect(parsed.ok).toBe(true)
-    const exp = parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === 'quick-silver') : undefined
-    expect(exp).toMatchObject({
-      completed: true,
-      predictionGrade: 'correct',
-      explanationAttempts: 6,
-      explanationFirstTryAll: false,
-      reflection: 'The tarnish compound changed back to silver; the aluminium darkened instead of scrubbing.',
-    })
-    expect(exp?.predictionChoice).toBe('tarnish-lifts')
-    expect(exp?.firstTryMisses).toEqual(['quick-silver-reduction'])
+  it('Exp5 needs the noncontact control: contact alone exports as in progress', async () => {
+    const { completeOfficially } = await import('../test/completionKit')
+    const partial = await exportFor('quick-silver', (def) => completeOfficially(def, { only: ['contact'], predict: 'tarnish-lifts' }))
+    expect(partial).toMatchObject({ completed: false, predictionGrade: 'correct' })
   })
 })
 

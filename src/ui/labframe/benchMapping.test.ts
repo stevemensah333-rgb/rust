@@ -33,6 +33,7 @@ const fixtureDef: ExperimentDefinition = {
   explanation: [],
   sources: ['FIXTURE: test only.'],
   assumptions: ['FIXTURE: test only.'],
+  completion: { conditions: [], explanation: 'required', source: 'FIXTURE: test only.' },
 }
 
 describe('galvanicBenchFor', () => {

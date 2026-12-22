@@ -53,8 +53,9 @@ async function runTrial(
   await expect(page.getByRole('cell', { name: opts.cell }).first()).toBeVisible()
   if (opts.roles) await expect(page.getByRole('cell', { name: opts.roles })).toBeVisible()
   if (opts.announce) await expect(page.locator('.labframe-feedback')).toContainText(opts.announce)
-  await page.getByRole('button', { name: 'Start over' }).click()
-  await page.getByRole('button', { name: 'Yes, continue' }).click()
+  // C04: every trial's evidence is kept; the next trial is a new attempt, not a wipe.
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: /^(Test the next condition|Run another trial)$/ }).click()
   await expect(page.getByText('The bench is empty.')).toBeVisible()
 }
 
@@ -121,25 +122,9 @@ async function exp3Journey(
     testInfo.annotations.push({ type: 'bench adapter', description: is3d ? 'labbench-3d' : 'labbench-2d (3D fallback)' })
   }
 
-  // --- Exploratory trials: six guide pairs, glass, reversal, copper zero, disconnected. ---
-  const pairs: { sample: RegExp; cell: string; roles: string }[] = [
-    { sample: /magnesium/i, cell: '1.8', roles: 'magnesium' },
-    { sample: /aluminium/i, cell: '0.92', roles: 'aluminium' },
-    { sample: /zinc/i, cell: '0.82', roles: 'zinc' },
-    { sample: /steel \(iron\)/i, cell: '0.55', roles: 'steel' },
-    { sample: /tin/i, cell: '0.4', roles: 'tin' },
-    { sample: /lead/i, cell: '0.28', roles: 'lead' },
-  ]
-  for (const c of pairs) {
-    await runTrial(page, { ...c, clips: true, orientation: /guide setup/i, announce: 'Meter reading:' })
-  }
-  await runTrial(page, {
-    sample: /glass — non-conductive control/i,
-    clips: true,
-    orientation: /guide setup/i,
-    cell: /glass strip does not conduct/i,
-    announce: 'No meter reading. The glass strip does not conduct',
-  })
+  // --- Trials: reversal, glass control, copper zero, disconnected, then the guide pairs. ---
+  // (The pairs come last: the official rule needs all six pairs and the glass
+  // control, so the final magnesium trial is the one that completes it.)
   await runTrial(page, {
     sample: /magnesium/i,
     clips: true,
@@ -147,6 +132,13 @@ async function exp3Journey(
     cell: '-1.8',
     roles: 'magnesium',
     announce: 'Meter reading: -1.8 volts.',
+  })
+  await runTrial(page, {
+    sample: /glass — non-conductive control/i,
+    clips: true,
+    orientation: /guide setup/i,
+    cell: /glass strip does not conduct/i,
+    announce: 'No meter reading. The glass strip does not conduct',
   })
   await runTrial(page, {
     sample: /copper/i,
@@ -162,6 +154,16 @@ async function exp3Journey(
     cell: /Disconnected — nothing is connected/i,
     announce: 'No meter reading. Disconnected',
   })
+  const pairs: { sample: RegExp; cell: string; roles: string }[] = [
+    { sample: /aluminium/i, cell: '0.92', roles: 'aluminium' },
+    { sample: /zinc/i, cell: '0.82', roles: 'zinc' },
+    { sample: /steel \(iron\)/i, cell: '0.55', roles: 'steel' },
+    { sample: /tin/i, cell: '0.4', roles: 'tin' },
+    { sample: /lead/i, cell: '0.28', roles: 'lead' },
+  ]
+  for (const c of pairs) {
+    await runTrial(page, { ...c, clips: true, orientation: /guide setup/i, announce: 'Meter reading:' })
+  }
 
   // --- Final completing trial + evidence reflection. ---
   await fieldset(page, 'Sample strip').getByLabel(/magnesium/i).check()

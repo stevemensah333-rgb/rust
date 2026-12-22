@@ -22,6 +22,7 @@
 // - Separate challenges: application challenges (missions) are linked from
 //   definitions as content only. Nothing here reads or writes mission state.
 import { simulation } from '../content/simulation'
+import { evaluateCompletion, lookAt } from './completion'
 import type {
   ApparatusVariableDef,
   EnvironmentKind,
@@ -112,6 +113,9 @@ export interface PredictionRecord {
   attempt: number
 }
 
+/** How sure the learner was about a note: they may say they are unsure or could not make the look. */
+export type ObservationCertainty = 'observed' | 'unsure' | 'not-observed'
+
 /** An observation the learner recorded (for learner-recorded channels). Stored, never measured by the domain. */
 export interface LearnerObservation {
   channelId: string
@@ -119,6 +123,10 @@ export interface LearnerObservation {
   text: string
   value: number | null
   unit: string
+  /** Simulated minutes of the trial when the note was recorded (C04; absent on older notes). */
+  simulatedMinutes?: number
+  /** Absent on older notes, which were all free-text observations. */
+  certainty?: ObservationCertainty
 }
 
 /** One immutable entry in the session's evidence trail. */
@@ -130,6 +138,12 @@ export interface EvidenceCheckpoint {
   /** Simulated elapsed time set for the trial (minutes): a recorded condition, not real time. */
   simulatedMinutes: number
   observations: ObservationSummary[]
+  /**
+   * The apparatus the trial ran with (trial checkpoints, C04 onward). It lets
+   * completion attribute evidence to an official condition. Older checkpoints
+   * lack it and therefore never count toward completion.
+   */
+  apparatus?: Record<string, ApparatusValue>
 }
 
 export interface ExperimentSessionState {
@@ -165,7 +179,9 @@ export type ExperimentAction =
   | { type: 'setSimulatedMinutes'; minutes: number }
   | { type: 'next' }
   | { type: 'predict'; choiceId: string }
-  | { type: 'recordObservation'; channelId: string; text: string; value?: number | null }
+  | { type: 'recordObservation'; channelId: string; text: string; value?: number | null; certainty?: ObservationCertainty }
+  /** Moves the running trial forward to a later timed look (defs with looks only). Freezes a new trial checkpoint. */
+  | { type: 'advanceTime'; minutes: number }
   /** Submits an explanation answer: one id (single), the chosen set (multiple), or the full order (sequence). */
   | { type: 'answerExplain'; answer: string[] }
   /** Sets the open reflection text (max 1000 characters; unscored). */
@@ -934,6 +950,7 @@ function appendCheckpoint(
       kind,
       simulatedMinutes: state.simulatedMinutes,
       observations: summarize(state.observations ?? []),
+      ...(kind === 'trial' ? { apparatus: { ...state.apparatus } } : {}),
     },
   ]
 }
@@ -959,6 +976,27 @@ function completeSession(state: ExperimentSessionState): ExperimentSessionState 
   return { ...state, phase: 'complete', hint: null, checkpoints: appendCheckpoint(state, 'completion', 'complete') }
 }
 
+/**
+ * After the explanation is passed: complete only when the experiment's
+ * official requirements are met (C04); otherwise return to the observe stage,
+ * where the learner sees what evidence is still needed.
+ */
+function completeIfMet(state: ExperimentSessionState, def: ExperimentDefinition): ExperimentSessionState {
+  return evaluateCompletion(def, state).complete ? completeSession(state) : { ...state, phase: 'observe', hint: null }
+}
+
+function advanceTime(state: ExperimentSessionState, minutes: number, def: ExperimentDefinition, values: SimulationValues): ExperimentSessionState {
+  if (state.phase !== 'run' && state.phase !== 'observe') return state
+  // Any minute inside a look's time range (e.g. 15 or 20 for the guide's 15–20-minute look), forward only.
+  if (!Number.isInteger(minutes) || lookAt(def, minutes) === null || minutes <= state.simulatedMinutes) return state
+  const moved: ExperimentSessionState = {
+    ...state,
+    simulatedMinutes: minutes,
+    observations: deriveAllObservations(def, state.apparatus, values, minutes),
+  }
+  return { ...moved, checkpoints: appendCheckpoint(moved, 'trial', state.phase) }
+}
+
 function next(state: ExperimentSessionState, def: ExperimentDefinition, values: SimulationValues): ExperimentSessionState {
   switch (state.phase) {
     case 'setup':
@@ -968,8 +1006,8 @@ function next(state: ExperimentSessionState, def: ExperimentDefinition, values: 
     case 'run':
       return { ...state, phase: 'observe' }
     case 'observe': {
-      if (state.explainDone) return completeSession(state)
-      return { ...state, phase: 'explain' }
+      if (!state.explainDone) return { ...state, phase: 'explain' }
+      return evaluateCompletion(def, state).complete ? completeSession(state) : state
     }
     default:
       return state
@@ -1043,7 +1081,7 @@ function answerExplain(state: ExperimentSessionState, answer: string[], def: Exp
     ...explained,
     checkpoints: appendCheckpoint(explained, 'explanation', 'explain'),
   }
-  return completeSession(withExplanation)
+  return completeIfMet(withExplanation, def)
 }
 
 export function experimentReducer(
@@ -1085,6 +1123,9 @@ export function experimentReducer(
     }
     case 'setSimulatedMinutes': {
       if (state.phase !== 'setup') return state
+      // Defs with timed looks start every trial at the first look and move
+      // forward with advanceTime, so each look is actually made.
+      if (def.looks && def.looks.length > 0) return state
       if (!Number.isFinite(action.minutes) || action.minutes < 0) return state
       return { ...state, simulatedMinutes: Math.floor(action.minutes) }
     }
@@ -1102,17 +1143,32 @@ export function experimentReducer(
       if (state.phase !== 'run' && state.phase !== 'observe') return state
       const channel = def.channels.find((c) => c.id === action.channelId)
       if (!channel || channel.derivation !== 'learner-recorded') return state
-      if (action.text.trim() === '') return state
+      const certainty = action.certainty
+      if (certainty !== undefined && certainty !== 'observed' && certainty !== 'unsure' && certainty !== 'not-observed') return state
+      // A learner who could not make the look may say so without inventing a description.
+      if (action.text.trim() === '' && certainty !== 'not-observed') return state
+      if (action.text.length > 500) return state
+      if (channel.lookId !== undefined && lookAt(def, state.simulatedMinutes)?.id !== channel.lookId) return state
       const value = action.value ?? null
       if (value !== null && !Number.isFinite(value)) return state
       return {
         ...state,
         learnerObservations: [
           ...state.learnerObservations,
-          { channelId: channel.id, attempt: state.attempt, text: action.text, value, unit: channel.unit },
+          {
+            channelId: channel.id,
+            attempt: state.attempt,
+            text: action.text.trim(),
+            value,
+            unit: channel.unit,
+            simulatedMinutes: state.simulatedMinutes,
+            ...(certainty ? { certainty } : {}),
+          },
         ],
       }
     }
+    case 'advanceTime':
+      return advanceTime(state, action.minutes, def, values)
     case 'answerExplain':
       return state.phase === 'explain' ? answerExplain(state, action.answer, def) : state
     case 'setReflection': {
@@ -1122,6 +1178,23 @@ export function experimentReducer(
     }
     case 'retry': {
       if (state.phase === 'setup' || state.phase === 'predict') return state
+      // The explanation check belongs to the investigation, not to each trial:
+      // once passed, a new trial (the next liquid or metal) does not repeat it.
+      const passed = state.checkpoints.some((c) => c.kind === 'explanation')
+      if (passed) {
+        return {
+          ...state,
+          phase: 'setup',
+          attempt: state.attempt + 1,
+          apparatus: {},
+          simulatedMinutes: 0,
+          prediction: null,
+          observations: null,
+          explainDone: true,
+          lastFeedback: null,
+          hint: null,
+        }
+      }
       return {
         ...state,
         phase: 'setup',
@@ -1143,6 +1216,8 @@ export function experimentReducer(
 }
 
 export interface ExperimentCompletion {
+  /** 'mastered' = completed with every explanation item right on its first try. */
+  status: 'completed' | 'mastered'
   attempts: number
   /** The first attempt's graded prediction, or null when no trial has run. */
   predictionFirstTry: PredictionRecord | null
@@ -1157,12 +1232,13 @@ export interface ExperimentCompletion {
   reflectionPresent: boolean
 }
 
-/** The completion record for a finished session; null until the session completes. */
+/** The completion record once the experiment's official requirements are met (C04); null until then. */
 export function completionSummary(def: ExperimentDefinition, state: ExperimentSessionState): ExperimentCompletion | null {
-  void def
-  if (state.phase !== 'complete') return null
+  const evaluation = evaluateCompletion(def, state)
+  if (!evaluation.complete) return null
   const first = state.predictionHistory[0] ?? null
   return {
+    status: evaluation.status === 'mastered' ? 'mastered' : 'completed',
     attempts: state.attempt,
     predictionFirstTry: first,
     predictionFirstTryRight: first?.grade === 'right',
@@ -1184,16 +1260,16 @@ export function completionSummary(def: ExperimentDefinition, state: ExperimentSe
 // Anything else, or any state that fails validation, loads as damaged (null)
 // rather than being guessed at.
 
-export const SESSION_CHECKPOINT_VERSION = 4
+export const SESSION_CHECKPOINT_VERSION = 5
 
 export interface ExperimentSessionCheckpoint {
-  version: 4
+  version: 5
   experimentId: string
   state: ExperimentSessionState
 }
 
 export function toSessionCheckpoint(state: ExperimentSessionState): ExperimentSessionCheckpoint {
-  return { version: 4, experimentId: state.experimentId, state: JSON.parse(JSON.stringify(state)) as ExperimentSessionState }
+  return { version: 5, experimentId: state.experimentId, state: JSON.parse(JSON.stringify(state)) as ExperimentSessionState }
 }
 
 type Obj = Record<string, unknown>
@@ -1261,6 +1337,31 @@ function validSummary(s: unknown, def: ExperimentDefinition): s is ObservationSu
   )
 }
 
+function validLearnerObservation(o: unknown, def: ExperimentDefinition): boolean {
+  return (
+    isObj(o) &&
+    isStr(o.channelId) &&
+    def.channels.some((c) => c.id === o.channelId && c.derivation === 'learner-recorded') &&
+    isNum(o.attempt) &&
+    o.attempt >= 1 &&
+    isStr(o.text) &&
+    (o.value === null || isNum(o.value)) &&
+    isStr(o.unit) &&
+    (o.simulatedMinutes === undefined || (isNum(o.simulatedMinutes) && o.simulatedMinutes >= 0)) &&
+    (o.certainty === undefined || o.certainty === 'observed' || o.certainty === 'unsure' || o.certainty === 'not-observed')
+  )
+}
+
+/** A trial checkpoint's recorded apparatus: every entry must be a current variable with a valid value. */
+function validCheckpointApparatus(a: unknown, def: ExperimentDefinition): boolean {
+  if (a === undefined) return true
+  if (!isObj(a)) return false
+  return Object.entries(a).every(([id, value]) => {
+    const varDef = variableDef(def, id)
+    return varDef !== undefined && validValue(varDef, value)
+  })
+}
+
 function validState(s: Obj, def: ExperimentDefinition): boolean {
   if (!isObj(s.apparatus)) return false
   for (const [id, value] of Object.entries(s.apparatus)) {
@@ -1283,14 +1384,7 @@ function validState(s: Obj, def: ExperimentDefinition): boolean {
     Array.isArray(s.learnerObservations) &&
     s.learnerObservations.every(
       (o) =>
-        isObj(o) &&
-        isStr(o.channelId) &&
-        def.channels.some((c) => c.id === o.channelId && c.derivation === 'learner-recorded') &&
-        isNum(o.attempt) &&
-        o.attempt >= 1 &&
-        isStr(o.text) &&
-        (o.value === null || isNum(o.value)) &&
-        isStr(o.unit),
+        validLearnerObservation(o, def),
     ) &&
     isNum(s.explainIndex) &&
     Number.isInteger(s.explainIndex) &&
@@ -1335,7 +1429,8 @@ function validState(s: Obj, def: ExperimentDefinition): boolean {
         (PHASES as readonly string[]).includes(c.phase) &&
         (c.kind === 'trial' || c.kind === 'explanation' || c.kind === 'completion') &&
         Array.isArray(c.observations) &&
-        c.observations.every((o) => validSummary(o, def)),
+        c.observations.every((o) => validSummary(o, def)) &&
+        validCheckpointApparatus(c.apparatus, def),
     )
   if (!ok) return false
   const seqs = (s.checkpoints as { seq: number }[]).map((c) => c.seq)
@@ -1424,14 +1519,7 @@ function repairState(state: Obj, def: ExperimentDefinition): Obj {
   if (Array.isArray(out.learnerObservations)) {
     out.learnerObservations = out.learnerObservations.filter(
       (o) =>
-        isObj(o) &&
-        isStr(o.channelId) &&
-        def.channels.some((c) => c.id === o.channelId && c.derivation === 'learner-recorded') &&
-        isNum(o.attempt) &&
-        o.attempt >= 1 &&
-        isStr(o.text) &&
-        (o.value === null || isNum(o.value)) &&
-        isStr(o.unit),
+        validLearnerObservation(o, def),
     )
   }
   if (Array.isArray(out.explainFirstTry) && out.explainFirstTry.every((b) => typeof b === 'boolean')) {
@@ -1466,7 +1554,13 @@ function repairState(state: Obj, def: ExperimentDefinition): Obj {
   if (Array.isArray(out.checkpoints)) {
     out.checkpoints = out.checkpoints.map((c) =>
       isObj(c) && Array.isArray(c.observations)
-        ? { ...c, observations: c.observations.filter((o) => validSummary(o, def)) }
+        ? (() => {
+            const kept: Obj = { ...c, observations: c.observations.filter((o) => validSummary(o, def)) }
+            // Apparatus from older content that no longer validates cannot be
+            // attributed to a condition: drop it rather than guess.
+            if (!validCheckpointApparatus(kept.apparatus, def)) delete kept.apparatus
+            return kept
+          })()
         : c,
     )
   }
@@ -1477,7 +1571,8 @@ function repairState(state: Obj, def: ExperimentDefinition): Obj {
 export function fromSessionCheckpoint(raw: unknown, def: ExperimentDefinition): ExperimentSessionState | null {
   if (!isObj(raw) || !isObj(raw.state) || raw.experimentId !== def.experimentId) return null
   let state: Obj
-  if (raw.version === 4) {
+  // v5 adds optional fields only (trial apparatus, note minutes/certainty), so v4 loads unchanged.
+  if (raw.version === 5 || raw.version === 4) {
     state = raw.state
   } else if (raw.version === 3) {
     state = fillFormative(raw.state)
@@ -1492,5 +1587,12 @@ export function fromSessionCheckpoint(raw: unknown, def: ExperimentDefinition): 
   }
   const repaired = repairState(state, def)
   if (!validState(repaired, def)) return null
-  return repaired as unknown as ExperimentSessionState
+  const loaded = repaired as unknown as ExperimentSessionState
+  // A session saved as 'complete' under the pre-C04 rule (one trial plus the
+  // explanation) is not official completion. It reopens at the observe stage
+  // with all its evidence kept, and shows what is still needed.
+  if (loaded.phase === 'complete' && !evaluateCompletion(def, loaded).complete) {
+    return { ...loaded, phase: 'observe', hint: null }
+  }
+  return loaded
 }

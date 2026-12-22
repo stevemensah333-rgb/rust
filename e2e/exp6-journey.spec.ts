@@ -8,6 +8,7 @@
 // other full journeys: the polarity/control/duration matrix is covered by
 // domain tests and by labframe.spec.ts on every browser.
 import { expect, test } from './helpers.ts'
+import { recordNotes } from './labRun.ts'
 
 const EXPLAIN_LABELS: readonly RegExp[] = [
   /Zinc is the anode connected to the positive terminal/,
@@ -87,6 +88,8 @@ test('Exp6 journey: correct polarity plates the penny bright, eight-item explana
   await page.getByRole('button', { name: 'Hide the plating diagram' }).click()
   await expect(page.getByTestId('exp6-plating-diagram-svg')).toHaveCount(0)
 
+  // C04: the correct-wiring trial needs the learner's own note on the penny; the controls are optional.
+  await recordNotes(page)
   await completeFromRun(page)
   await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
 

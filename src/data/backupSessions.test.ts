@@ -10,6 +10,8 @@ import { db } from './db'
 import { loadExperimentSession, saveExperimentSession } from './experimentSessions'
 import { putRecord } from './records'
 import { SCHEMA_VERSION } from './schema'
+import { evaluateCompletion } from '../sim/completion'
+import { completeOfficially } from '../test/completionKit'
 
 const exp1 = experimentDefFor('corrosion-exposure')!
 const exp4 = experimentDefFor('poly-coat')!
@@ -18,14 +20,14 @@ const CLASS_PROFILE = 'student:c1:ama'
 const run = (def: typeof exp1, actions: ExperimentAction[]) =>
   actions.reduce((s, a) => experimentReducer(s, a, def), initialExperimentState(def))
 
-/** Exp1 part-way: salt water set up, prediction made, trial run. */
+/** Exp1 part-way: salt water set up, prediction made, trial run to the 15–20-minute look. */
 const exp1Mid = () =>
   run(exp1, [
     { type: 'setVariable', id: 'medium', value: 'saltWater' },
-    { type: 'setSimulatedMinutes', minutes: 20 },
     { type: 'next' },
     { type: 'predict', choiceId: 'peroxideSalt' },
     { type: 'next' },
+    { type: 'advanceTime', minutes: 20 },
   ])
 
 /** Exp4 at setup only. */
@@ -191,6 +193,40 @@ describe('.rustcoast v4 carries official lab sessions (C03)', () => {
       const file = await exported()
       file.data.experimentSessions![0]!.checkpoint.state.reflection = 'edited'
       expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.checksumMismatch })
+    })
+  })
+
+  describe('canonical completion status through a backup (C04)', () => {
+    it('an officially completed lab restores completed, and a partial one restores in progress', async () => {
+      await seedLearners()
+      await saveExperimentSession('explore', completeOfficially(exp1, { missFirst: [exp1.explanation[0]!.id] }))
+      await saveExperimentSession(CLASS_PROFILE, completeOfficially(exp1, { only: ['water'] }))
+      const text = await exportBackup()
+      await wipeDevice()
+      await restoreBackup(parsed(text))
+      const done = (await loadExperimentSession('explore', exp1)).state
+      const partial = (await loadExperimentSession(CLASS_PROFILE, exp1)).state
+      expect(evaluateCompletion(exp1, done).status).toBe('completed')
+      expect(done.phase).toBe('complete')
+      expect(evaluateCompletion(exp1, partial).status).toBe('attempted')
+      expect(partial.phase).toBe('observe')
+    })
+
+    it('a legacy "complete" from before C04 (one liquid plus the explanation) restores in progress, evidence kept', async () => {
+      await seedLearners()
+      const oneLiquid = completeOfficially(exp1, { only: ['water'] })
+      // What the C01-era rule saved: phase complete after one trial and the explanation.
+      const legacy = { ...oneLiquid, phase: 'complete' as const }
+      await saveExperimentSession('explore', exp1Mid())
+      const file = JSON.parse(await exportBackup()) as BackupFile
+      file.data.experimentSessions![0]!.checkpoint = { ...toSessionCheckpoint(legacy), version: 4 } as unknown as ReturnType<typeof toSessionCheckpoint>
+      await wipeDevice()
+      await restoreBackup(parsed(resigned(file)))
+      const restored = (await loadExperimentSession('explore', exp1)).state
+      expect(restored.phase).toBe('observe')
+      expect(evaluateCompletion(exp1, restored).complete).toBe(false)
+      expect(restored.checkpoints).toEqual(oneLiquid.checkpoints)
+      expect(restored.learnerObservations).toEqual(oneLiquid.learnerObservations)
     })
   })
 

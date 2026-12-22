@@ -4,6 +4,7 @@
 // undo, the reset confirmation, and resume after reload. All controls are
 // HTML; the bench drawings are decoration.
 import { expect, test, waitForServiceWorker } from './helpers.ts'
+import { finishRemaining } from './labRun.ts'
 
 const EXP3 = '#/experiment/fruit-juice-objective'
 
@@ -135,9 +136,14 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   // Transfer: zinc sacrifices itself at the shipyard; fruit-cell values are never ship values.
   await page.getByLabel(/zinc corrodes sacrificially/).check()
   await page.getByRole('button', { name: 'Check answer' }).click()
-  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  // C04: one pair plus the explanation is not the official experiment — the
+  // other five guide pairs and the glass control still need evidence.
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toHaveCount(0)
+  await expect(page.locator('.labframe-requirements')).toContainText('Copper and glass rod (control)')
+  await expect(page.locator('.labframe-requirements')).not.toContainText('Copper and iron')
+  await finishRemaining(page, 'fruit-juice-objective', ['mg', 'al', 'zn', 'sn', 'pb', 'glass'])
   await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
-  await expect(page.getByText('Simulated time on the final attempt: 1 hour')).toBeVisible()
+  await expect(page.getByText('Completed — every explanation answer right first time')).toHaveCount(0)
 
   // Autosave is queued async; reload only once the completion checkpoint is
   // durably stored, or the reload can race the write and lose the session.
@@ -191,15 +197,18 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   await page.getByRole('button', { name: 'Bench', exact: true }).click()
   await page.locator('[data-medium="peroxideSalt"]').click()
   await expect(page.getByLabel('Hydrogen peroxide + salt water', { exact: true })).toBeChecked()
-  // The simulated clock is set on the bench, before predicting (guide checkpoints: 15–20 min, 24 h).
-  await page.getByRole('button', { name: 'Add 1 hour' }).click()
+  // The guide's checkpoints are stepped after the trial starts (no free clock in setup).
+  await expect(page.getByRole('button', { name: 'Add 1 hour' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
-  // At 1 simulated hour the early look shows the guide's extensive reaction, while the
-  // 24-hour look is honestly unavailable (too early) — never a zero, never a rate.
+  await expect(page.getByText('Now: Initial look')).toBeVisible()
+  await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
+  await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
+  // At the 15–20-minute look the guide's extensive reaction shows, while the
+  // 24-hour look is honestly unavailable (not yet) — never a zero, never a rate.
   await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toBeVisible()
-  await expect(page.getByRole('cell', { name: /Not yet — this checkpoint needs more simulated time/ })).toBeVisible()
+  await expect(page.getByRole('cell', { name: /Not yet — this look comes later/ })).toBeVisible()
 })
 
 test('undo removes the last apparatus choice; reset needs confirmation and cancel keeps the session', async ({ page }) => {

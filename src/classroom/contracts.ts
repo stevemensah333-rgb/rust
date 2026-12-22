@@ -75,6 +75,12 @@ export interface ExperimentResult {
    * predates the field; when present it must agree with explanationFirstTryAll.
    */
   firstTryMisses?: string[]
+  /**
+   * Additive (C04): present and true only when the lab was completed with
+   * every explanation item right on its first try. Absent means attempted or
+   * completed; `completed` keeps its meaning.
+   */
+  mastered?: boolean
 }
 
 export interface ResultData {
@@ -225,6 +231,7 @@ const EXPERIMENT_RESULT_KEYS: ReadonlySet<string> = new Set([
   'predictionChoice',
   'predictionGrade',
   'reflection',
+  'mastered',
 ])
 
 function isExperimentResult(value: unknown): value is ExperimentResult {
@@ -244,6 +251,7 @@ function isExperimentResult(value: unknown): value is ExperimentResult {
     (value.explanationAttempts as number) < 0 ||
     (value.explanationAttempts as number) > 1000 ||
     (value.explanationFirstTryAll !== undefined && typeof value.explanationFirstTryAll !== 'boolean') ||
+    (value.mastered !== undefined && !(value.mastered === true && value.completed === true)) ||
     (value.reflection !== undefined && !(isString(value.reflection) && value.reflection.length <= 1000))
   ) {
     return false

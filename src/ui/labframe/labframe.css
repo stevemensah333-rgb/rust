@@ -1741,3 +1741,112 @@ button.labframe-exp1-vessel:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
+
+/* C04 — guide observation checkpoints, look notes and requirements */
+.labframe-looks {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--warm-sunk);
+  padding: 0.6rem 0.8rem 0.8rem;
+  margin-bottom: 0.9rem;
+}
+
+.labframe-looks h3 {
+  margin: 0 0 0.4rem;
+}
+
+.labframe-look-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.labframe-look-list li {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-soft);
+}
+
+.labframe-look-list li.is-done {
+  color: var(--ink);
+}
+
+.labframe-look-list li.is-done::before {
+  content: '✓ ';
+}
+
+.labframe-look-list li.is-current {
+  border-color: var(--ink);
+  border-width: 2px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.labframe-look-now {
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+}
+
+.labframe-look-noref {
+  margin: 0 0 0.6rem;
+  padding-left: 0.6rem;
+  border-left: 4px solid var(--ocean);
+}
+
+.labframe-recorder .labframe-certainty {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.labframe-recorder .labframe-certainty legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.2rem;
+}
+
+.labframe-recorder .labframe-certainty label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 400;
+  min-height: 44px;
+}
+
+.labframe-recorder .labframe-certainty input {
+  min-height: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.labframe-requirements {
+  border-top: 1px solid var(--line);
+  margin-top: 0.9rem;
+  padding-top: 0.6rem;
+}
+
+.labframe-requirements h3 {
+  margin: 0 0 0.3rem;
+}
+
+.labframe-requirements ul {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.labframe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.labframe-status {
+  font-weight: 700;
+}

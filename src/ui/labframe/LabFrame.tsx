@@ -30,7 +30,9 @@ import {
   type ExperimentPhase,
   type ExperimentSessionState,
   type Observation,
+  type ObservationCertainty,
 } from '../../sim/experiment'
+import { evaluateCompletion, lookAt, type RequirementResult } from '../../sim/completion'
 import { missionHref } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
 import { SteelWoolBench } from './SteelWoolBench'
@@ -416,7 +418,8 @@ function SetupPanel({ api }: { api: FrameApi }) {
         )
       })}
       {/* Exp6 sets powered duration from bench presets instead of the generic steppers. */}
-      {def.experimentId !== 'silver-pennies' && def.experimentId !== 'quick-silver' && <SimulatedTimeControls api={api} />}
+      {/* Exp1 moves its clock through the guide's checkpoints after the trial starts (see LookStepper). */}
+      {def.experimentId !== 'silver-pennies' && def.experimentId !== 'quick-silver' && !def.looks && <SimulatedTimeControls api={api} />}
       <p>
         <button type="button" className="labframe-primary" onClick={() => advance(api)}>
           {t.nextSetup}
@@ -599,13 +602,22 @@ function PredictPanel({ api }: { api: FrameApi }) {
 }
 
 function ObservePanel({ api }: { api: FrameApi }) {
-  const { def, state, dispatch } = api
+  const { def, state, dispatch, say } = api
   const uid = useId().replace(/:/g, '')
-  const learnerChannels = def.channels.filter((c) => c.derivation === 'learner-recorded')
+  const currentLook = lookAt(def, state.simulatedMinutes)
+  // A checkpoint note channel only takes notes at its own look.
+  const learnerChannels = def.channels.filter(
+    (c) => c.derivation === 'learner-recorded' && (c.lookId === undefined || c.lookId === currentLook?.id),
+  )
   const learnerNotes = state.learnerObservations
+  const evaluation = evaluateCompletion(def, state)
+  const nextCondition = () => {
+    if (dispatch({ type: 'retry' })) say(t.stageHint.setup)
+  }
   return (
     <section className="labframe-panel" aria-labelledby={`${uid}-observe`}>
       <h2 id={`${uid}-observe`}>{t.observationsTitle}</h2>
+      {def.looks && <LookStepper api={api} />}
       {state.observations === null || state.observations.length === 0 ? (
         <p>{t.observationsEmpty}</p>
       ) : (
@@ -656,7 +668,7 @@ function ObservePanel({ api }: { api: FrameApi }) {
               {learnerNotes.map((o, i) => {
                 const label = def.channels.find((c) => c.id === o.channelId)?.label ?? o.channelId
                 const note =
-                  `${o.text}${o.value !== null ? ` — ${formatReadingValue(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''}` : ''}` +
+                  `${learnerNoteText(o)}${o.value !== null ? ` — ${formatReadingValue(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''}` : ''}` +
                   (o.attempt === state.attempt ? ` (${t.compareCurrent})` : '')
                 return (
                   <tr key={i}>
@@ -673,6 +685,7 @@ function ObservePanel({ api }: { api: FrameApi }) {
       {learnerChannels.map((ch) => (
         <LearnerRecorder key={ch.id} api={api} channel={ch} uid={uid} />
       ))}
+      <RequirementsList def={def} missing={evaluation.missing} explanationPassed={evaluation.explanationPassed} />
       <div className="labframe-reflection">
         <label htmlFor={`${uid}-reflection`}>{t.reflectionLabel}</label>
         <p className="labframe-note">{t.reflectionNote}</p>
@@ -685,12 +698,128 @@ function ObservePanel({ api }: { api: FrameApi }) {
           onChange={(e) => dispatch({ type: 'setReflection', text: e.target.value })}
         />
       </div>
-      <p>
-        <button type="button" className="labframe-primary" onClick={() => advance(api)}>
-          {state.phase === 'run' ? t.nextObserve : t.nextExplain}
-        </button>
+      <p className="labframe-actions">
+        {state.phase === 'run' ? (
+          <button type="button" className="labframe-primary" onClick={() => advance(api)}>
+            {t.nextObserve}
+          </button>
+        ) : !state.explainDone ? (
+          <button type="button" className="labframe-primary" onClick={() => advance(api)}>
+            {t.nextExplain}
+          </button>
+        ) : evaluation.complete ? (
+          <button type="button" className="labframe-primary" onClick={() => advance(api)}>
+            {t.finishInvestigation}
+          </button>
+        ) : null}
+        {state.phase === 'observe' && !(state.explainDone && evaluation.complete) && (
+          <button
+            type="button"
+            className={state.explainDone ? 'labframe-primary' : 'labframe-tool'}
+            onClick={nextCondition}
+          >
+            {evaluation.missing.length > 0 ? t.nextCondition : t.anotherTrial}
+          </button>
+        )}
       </p>
     </section>
+  )
+}
+
+/** A learner note as text: its words, plus how sure the learner said they were. */
+function learnerNoteText(o: ExperimentSessionState['learnerObservations'][number]): string {
+  const sure = o.certainty ? t.certaintyShort[o.certainty] : ''
+  if (o.text === '') return sure
+  return sure ? `${o.text} (${sure})` : o.text
+}
+
+/** The guide's observation checkpoints for this trial; the clock only moves forward. */
+function LookStepper({ api }: { api: FrameApi }) {
+  const { def, state, dispatch, say } = api
+  const looks = def.looks ?? []
+  const current = lookAt(def, state.simulatedMinutes)
+  const nextLook = looks.find((l) => l.minutes > state.simulatedMinutes)
+  return (
+    <div className="labframe-looks">
+      <h3>{t.lookTitle}</h3>
+      <ol className="labframe-look-list">
+        {looks.map((l) => (
+          <li
+            key={l.id}
+            aria-current={current?.id === l.id ? 'step' : undefined}
+            className={current?.id === l.id ? 'is-current' : l.minutes < state.simulatedMinutes ? 'is-done' : undefined}
+          >
+            {l.label}
+          </li>
+        ))}
+      </ol>
+      {current && <p className="labframe-look-now">{t.lookNow(current.label)}</p>}
+      {current?.noReference && (
+        <p className="labframe-look-noref" role="note">
+          {t.lookNoReference}
+        </p>
+      )}
+      {nextLook ? (
+        <button
+          type="button"
+          className="labframe-step"
+          onClick={() => {
+            if (dispatch({ type: 'advanceTime', minutes: nextLook.minutes })) say(t.lookNow(nextLook.label))
+          }}
+        >
+          {t.lookAdvance(nextLook.label)}
+        </button>
+      ) : (
+        <p className="labframe-var-note">{t.lookAllDone}</p>
+      )}
+    </div>
+  )
+}
+
+/** Which required evidence is still missing, in the learner's words. Derived from the canonical validator. */
+function RequirementsList({
+  def,
+  missing,
+  explanationPassed,
+}: {
+  def: ExperimentDefinition
+  missing: RequirementResult[]
+  explanationPassed: boolean
+}) {
+  const lookLabel = (id: string | undefined) => def.looks?.find((l) => l.id === id)?.label
+  const describe = (r: RequirementResult): string => {
+    const e = r.evidence
+    if (e.kind === 'no-reading') return t.requirementNoReading
+    if (e.kind === 'reading') {
+      const look = lookLabel(e.lookId)
+      return look ? t.requirementLook(look) : t.requirementReading
+    }
+    const channel = def.channels.find((c) => c.id === e.channelId)
+    const look = lookLabel(channel?.lookId)
+    return look ? `${t.requirementNote} (${look})` : t.requirementNote
+  }
+  const byCondition = new Map<string, { label: string; parts: string[] }>()
+  for (const r of missing) {
+    const entry = byCondition.get(r.conditionId) ?? { label: r.conditionLabel, parts: [] }
+    entry.parts.push(describe(r))
+    byCondition.set(r.conditionId, entry)
+  }
+  return (
+    <div className="labframe-requirements">
+      <h3>{t.requirementsTitle}</h3>
+      {byCondition.size === 0 && explanationPassed ? (
+        <p>{t.requirementsAllDone}</p>
+      ) : (
+        <ul>
+          {[...byCondition.values()].map((c) => (
+            <li key={c.label}>
+              <strong>{c.label}</strong>: {c.parts.join('; ')}
+            </li>
+          ))}
+          {!explanationPassed && <li>{t.requirementsExplain}</li>}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -699,10 +828,12 @@ function LearnerRecorder({ api, channel, uid }: { api: FrameApi; channel: Observ
   const [text, setText] = useState('')
   const [valueText, setValueText] = useState('')
   const [error, setError] = useState('')
+  const isLook = channel.lookId !== undefined
+  const [certainty, setCertainty] = useState<ObservationCertainty>('observed')
   const mine = state.learnerObservations.filter((o) => o.channelId === channel.id && o.attempt === state.attempt)
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (text.trim() === '') {
+    if (text.trim() === '' && !(isLook && certainty === 'not-observed')) {
       setError(t.recordEmptyWarn)
       return
     }
@@ -716,15 +847,18 @@ function LearnerRecorder({ api, channel, uid }: { api: FrameApi; channel: Observ
       value = n
     }
     setError('')
-    if (dispatch({ type: 'recordObservation', channelId: channel.id, text: text.trim(), value })) {
+    const action: ExperimentAction = isLook
+      ? { type: 'recordObservation', channelId: channel.id, text: text.trim(), value: null, certainty }
+      : { type: 'recordObservation', channelId: channel.id, text: text.trim(), value }
+    if (dispatch(action)) {
       setText('')
       setValueText('')
-      say(t.recorded)
+      say(isLook ? t.lookNoteDone : t.recorded)
     }
   }
   return (
     <form className="labframe-recorder" onSubmit={submit}>
-      <h3>{t.recordTitle}</h3>
+      <h3>{isLook ? t.lookNoteTitle(channel.label) : t.recordTitle}</h3>
       <label>
         {channel.label} — {t.recordTextLabel}{' '}
         <input
@@ -735,18 +869,40 @@ function LearnerRecorder({ api, channel, uid }: { api: FrameApi; channel: Observ
           aria-invalid={error !== '' || undefined}
         />
       </label>
-      <label>
-        {t.recordValueLabel}
-        {channel.unit !== '—' ? ` (${channel.unit})` : ''}{' '}
-        <input
-          id={`${uid}-obsval-${channel.id}`}
-          type="number"
-          inputMode="decimal"
-          step="any"
-          value={valueText}
-          onChange={(e) => setValueText(e.target.value)}
-        />
-      </label>
+      {isLook ? (
+        <fieldset className="labframe-certainty">
+          <legend>{t.certaintyLegend}</legend>
+          {(['observed', 'unsure', 'not-observed'] as const).map((c) => (
+            <label key={c} className="labframe-option">
+              <input
+                type="radio"
+                name={`${uid}-certainty-${channel.id}`}
+                value={c}
+                checked={certainty === c}
+                onChange={() => {
+                  setCertainty(c)
+                  setError('')
+                }}
+              />{' '}
+              {t.certainty[c]}
+            </label>
+          ))}
+          {certainty === 'not-observed' && <p className="labframe-var-note">{t.certaintyNoteEmpty}</p>}
+        </fieldset>
+      ) : (
+        <label>
+          {t.recordValueLabel}
+          {channel.unit !== '—' ? ` (${channel.unit})` : ''}{' '}
+          <input
+            id={`${uid}-obsval-${channel.id}`}
+            type="number"
+            inputMode="decimal"
+            step="any"
+            value={valueText}
+            onChange={(e) => setValueText(e.target.value)}
+          />
+        </label>
+      )}
       {error && (
         <span className="labframe-error" role="alert">
           {error}
@@ -759,7 +915,7 @@ function LearnerRecorder({ api, channel, uid }: { api: FrameApi; channel: Observ
         <ul className="labframe-recorded">
           {mine.map((o, i) => (
             <li key={i}>
-              {o.text}
+              {learnerNoteText(o)}
               {o.value !== null ? ` — ${formatReadingValue(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''}` : ''}
             </li>
           ))}
@@ -965,6 +1121,7 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
   return (
     <section className="labframe-panel" aria-labelledby={`${uid}-complete`}>
       <h2 id={`${uid}-complete`}>{t.completeTitle}</h2>
+      {summary && <p className="labframe-status">{t.statusLabel[summary.status]}</p>}
       {summary && (
         <ul className="labframe-summary">
           <li>{t.summaryAttempts(summary.attempts)}</li>
@@ -1181,7 +1338,7 @@ function NotebookPanel({ def, state }: { def: ExperimentDefinition; state: Exper
           <ul>
             {state.learnerObservations.map((o, i) => (
               <li key={i}>
-                {t.attemptLabel(o.attempt)} — {o.text}
+                {t.attemptLabel(o.attempt)} · {channelLabel(o.channelId)} — {learnerNoteText(o)}
                 {o.value !== null ? ` (${formatReadingValue(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''})` : ''}
               </li>
             ))}

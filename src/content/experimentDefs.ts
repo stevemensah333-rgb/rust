@@ -16,6 +16,7 @@ const ELECTROLYTE_RULE =
 
 const GUIDE_EXP1 =
   'cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics'
+const GUIDE_EXP1_PROCEDURE = 'cKit Exp. 1 procedure p. 4'
 const GUIDE_EXP2 =
   'cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change'
 const GUIDE_EXP3 =
@@ -58,6 +59,24 @@ export const experimentDefs: ExperimentDefinition[] = [
         reads: ['medium'],
         source: GUIDE_EXP1,
         assumption: 'Recorded at the later checkpoint: 24 simulated hours (1440 minutes). Wording mirrors the guide example.',
+      },
+      {
+        id: 'initial-look',
+        label: 'What you noticed at the start',
+        derivation: 'learner-recorded',
+        unit: '—',
+        reads: ['medium'],
+        lookId: 'initial',
+        source: 'Learner observation at the initial look (cKit Exp. 1 procedure step 5). The guide prints no example for this look, so nothing is shown or checked against a reference.',
+      },
+      {
+        id: 'five-minute-look',
+        label: 'What you noticed at 5 minutes',
+        derivation: 'learner-recorded',
+        unit: '—',
+        reads: ['medium'],
+        lookId: 'five-minutes',
+        source: 'Learner observation at the 5-minute look (cKit Exp. 1 procedure step 6). The guide prints no example for this look, so nothing is shown or checked against a reference.',
       },
     ],
     prediction: {
@@ -279,6 +298,25 @@ export const experimentDefs: ExperimentDefinition[] = [
         source: GUIDE_EXP1,
       },
     ],
+    looks: [
+      { id: 'initial', label: 'Initial look', minutes: 0, noReference: true, source: `${GUIDE_EXP1_PROCEDURE} step 5` },
+      { id: 'five-minutes', label: '5-minute look', minutes: 5, noReference: true, source: `${GUIDE_EXP1_PROCEDURE} step 6` },
+      { id: 'fifteen-twenty', label: '15–20-minute look', minutes: 15, maxMinutes: 20, source: `${GUIDE_EXP1_PROCEDURE} step 6; example observations p. 4` },
+      { id: 'overnight', label: '24-hour look (optional)', minutes: 1440, optional: true, source: `${GUIDE_EXP1_PROCEDURE} step 7 (optional); example observations p. 4` },
+    ],
+    completion: {
+      conditions: [
+        { id: 'water', label: 'Water', match: { medium: 'water' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
+        { id: 'saltWater', label: 'Salt water', match: { medium: 'saltWater' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
+        { id: 'peroxide', label: 'Hydrogen peroxide', match: { medium: 'peroxide' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
+        { id: 'peroxideSalt', label: 'Hydrogen peroxide + salt water', match: { medium: 'peroxideSalt' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
+      ],
+      explanation: 'required',
+      source: `${GUIDE_EXP1_PROCEDURE}: four cups (water; salt water; 3% peroxide; peroxide + salt), initial observations, then after 5 minutes and after 15 or 20 minutes; overnight is optional`,
+      gaps: [
+        'The guide prints no example observation for the initial or 5-minute looks (its photos are labelled initial, 10 and 20 minutes). Those looks are the learner\'s own notes; the bench shows no reference for them.',
+      ],
+    },
     sources: [GUIDE_EXP1],
     assumptions: [
       'Identical virtual steel-wool containers under the same conditions except the liquid (water; salt water; hydrogen peroxide; hydrogen peroxide with salt) — the guide’s comparison setup.',
@@ -526,6 +564,18 @@ export const experimentDefs: ExperimentDefinition[] = [
         source: GUIDE_EXP2,
       },
     ],
+    completion: {
+      conditions: [
+        { id: 'mg', label: 'Magnesium', match: { specimenMetal: 'Mg' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
+        { id: 'al', label: 'Aluminium', match: { specimenMetal: 'Al' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
+        { id: 'zn', label: 'Zinc', match: { specimenMetal: 'Zn' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
+        { id: 'fe', label: 'Iron', match: { specimenMetal: 'Fe' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
+        { id: 'sn', label: 'Tin', match: { specimenMetal: 'Sn' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
+        { id: 'pb', label: 'Lead', match: { specimenMetal: 'Pb' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
+      ],
+      explanation: 'required',
+      source: 'cKit Exp. 2 procedure steps 4–6: each of the six metals in the blue solution, observations recorded (5–10 minutes), metals ranked by reactivity (the ranking is the explanation sequence item)',
+    },
     sources: [GUIDE_EXP2],
     assumptions: [
       'Copper sulfate solution is a fixed condition of this experiment def, not a variable; the virtual bench gives no concentration, quantity or preparation procedure, and none is needed.',
@@ -789,6 +839,20 @@ export const experimentDefs: ExperimentDefinition[] = [
         source: `${GUIDE_EXP3}; shipyard challenge keeps its own sea values (see challengeLink)`,
       },
     ],
+    completion: {
+      conditions: [
+        { id: 'mg', label: 'Copper and magnesium', match: { sampleStrip: 'Mg', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
+        { id: 'al', label: 'Copper and aluminium', match: { sampleStrip: 'Al', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
+        { id: 'zn', label: 'Copper and zinc', match: { sampleStrip: 'Zn', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
+        { id: 'fe', label: 'Copper and iron', match: { sampleStrip: 'Fe', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
+        { id: 'sn', label: 'Copper and tin', match: { sampleStrip: 'Sn', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
+        { id: 'pb', label: 'Copper and lead', match: { sampleStrip: 'Pb', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
+        { id: 'glass', label: 'Copper and glass rod (control)', match: { sampleStrip: 'glass', clipsAttached: true }, evidence: [{ kind: 'no-reading', channelId: 'potential-difference', reason: 'nonconductive' }] },
+      ],
+      explanation: 'required',
+      source: 'cKit Exp. 3 procedure steps 4–9 and sample data table: copper with each other metal (magnesium, aluminium, zinc, iron, tin, lead) and the glass-rod control, voltage recorded for each, metals ranked',
+      gaps: ['Extension 1 (series circuit) and Extension 2 (LED) are optional in the guide and not modelled.'],
+    },
     sources: [GUIDE_EXP3, ELECTROLYTE_RULE],
     assumptions: [
       'Readings are the cKit guide’s illustrative potential differences for each sample strip paired with copper in fruit juice (Mg 1.800 V, Al 0.920 V, Zn 0.820 V, Fe 0.550 V, Sn 0.400 V, Pb 0.280 V) — examples for this cell, not universal electrode potentials or measurements on a real device.',
@@ -1114,6 +1178,21 @@ export const experimentDefs: ExperimentDefinition[] = [
         source: GUIDE_EXP4,
       },
     ],
+    completion: {
+      conditions: [
+        { id: 'water', label: 'Water', match: { environment: 'water', sample: ['lined', 'bare'] }, evidence: [{ kind: 'reading', channelId: 'reaction-observation' }] },
+        { id: 'cola', label: 'Cola', match: { environment: 'cola', sample: ['lined', 'bare'] }, evidence: [{ kind: 'reading', channelId: 'reaction-observation' }] },
+        { id: 'vinegar', label: 'Vinegar', match: { environment: 'vinegar', sample: ['lined', 'bare'] }, evidence: [{ kind: 'reading', channelId: 'reaction-observation' }] },
+        { id: 'strongAcid', label: 'Strong acid', match: { environment: 'strongAcid', sample: ['lined', 'bare'] }, evidence: [{ kind: 'reading', channelId: 'reaction-observation' }] },
+        { id: 'strongBase', label: 'Strong base', match: { environment: 'strongBase', sample: ['lined', 'bare'] }, evidence: [{ kind: 'reading', channelId: 'reaction-observation' }] },
+        { id: 'copperSulfateSalt', label: 'Copper sulfate + salt', match: { environment: 'copperSulfateSalt', sample: ['lined', 'bare'] }, evidence: [{ kind: 'reading', channelId: 'reaction-observation' }] },
+      ],
+      explanation: 'required',
+      source: 'cKit Exp. 4 procedure steps 4–7 and student observations: a can strip in each of the six solutions, observed after 10–15 minutes (the scratched sample is a model extension and does not count)',
+      gaps: [
+        'Guide steps 6–7 ask for initial and 10–15-minute observations; the model gives one representative outcome per solution, so the initial look is not separately evidenced yet.',
+      ],
+    },
     sources: [GUIDE_EXP4],
     assumptions: [
       'Soda-can aluminium with its polymer liner (as supplied) versus a bare, liner-removed control, compared across the guide’s six environments (water; cola; vinegar; strong acid; strong base; copper sulfate with salt).',
@@ -1314,6 +1393,15 @@ export const experimentDefs: ExperimentDefinition[] = [
         source: `${GUIDE_EXP5}; proposal §6 application caution: valuable artifacts and mixed materials need professional assessment, not generic cleaning advice`,
       },
     ],
+    completion: {
+      conditions: [
+        { id: 'contact', label: 'Aluminium touching the silver', match: { arrangement: 'contact' }, evidence: [{ kind: 'reading', channelId: 'reversal', minMinutes: 1 }, { kind: 'learner-note', channelId: 'tarnish-observed' }] },
+        { id: 'noncontact', label: 'Aluminium not touching (control)', match: { arrangement: 'noncontact' }, evidence: [{ kind: 'reading', channelId: 'reversal', minMinutes: 1 }] },
+        { id: 'dry', label: 'Dry pair (control)', match: { arrangement: 'dry' }, evidence: [{ kind: 'reading', channelId: 'reversal', minMinutes: 1 }], optional: true },
+      ],
+      explanation: 'required',
+      source: 'cKit Exp. 5 procedure steps 5–7 and teacher notes: tarnished silver on aluminium foil in the hot salt/baking-soda water for several minutes, then observed; the notes say the silver and aluminium must be in contact, so the noncontact control is required for the comparison',
+    },
     sources: [GUIDE_EXP5],
     assumptions: [
       'A tarnished silver item, an aluminium contact and a warm virtual electrolyte are fixed parts of the guide setup; the learner chooses only the arrangement (contact / noncontact control / dry pair) and the virtual soak checkpoints.',
@@ -1585,6 +1673,15 @@ export const experimentDefs: ExperimentDefinition[] = [
         source: GUIDE_EXP6,
       },
     ],
+    completion: {
+      conditions: [
+        { id: 'correct', label: 'Correct wiring (penny on the negative lead)', match: { circuitMode: 'correct' }, evidence: [{ kind: 'reading', channelId: 'plating', minMinutes: 1 }, { kind: 'learner-note', channelId: 'coating-observed' }] },
+        { id: 'reversed', label: 'Reversed wiring (control)', match: { circuitMode: 'reversed' }, evidence: [{ kind: 'reading', channelId: 'plating', minMinutes: 1 }], optional: true },
+        { id: 'no-power', label: 'No power (control)', match: { circuitMode: 'no-power' }, evidence: [{ kind: 'reading', channelId: 'plating', minMinutes: 1 }], optional: true },
+      ],
+      explanation: 'required',
+      source: 'cKit Exp. 6 procedure steps 2–9: the penny on the negative (black) lead and zinc on the positive (red) lead, powered contact, then the plating checked; reversed and no-power runs are app controls, recorded but not required',
+    },
     sources: [GUIDE_EXP6],
     assumptions: [
       'The copper penny, zinc electrode, electrolyte and external battery are fixed parts of the virtual guide setup. The app gives no electrolyte composition, concentration, quantity or real battery/chemical assembly recipe.',

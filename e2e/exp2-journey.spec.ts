@@ -5,11 +5,13 @@
 // passivation versus activity, deposit identity, the Sn/Pb boundary, the
 // activity-order sequence, and the not-seawater limit), then a second
 // lead trial (little visible change in the guide interval) with the first
-// trial's evidence still recorded on the bench.
+// trial's evidence still recorded on the bench. C04: the experiment is
+// complete only once all six specimens carry a reading and a learner note.
 // Chromium-scoped like exp1-journey: the same machine science is covered on
 // Firefox/Edge by labframe.spec.ts, and the full specimen × outcome matrix
 // is covered by domain tests.
 import { expect, test } from './helpers.ts'
+import { finishRemaining, nextCondition, recordNotes } from './labRun.ts'
 
 const EXPLAIN_LABELS: readonly RegExp[] = [
   /Metals above copper in the activity order/,
@@ -44,18 +46,12 @@ async function answerAll(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Check answer' }).click()
   await page.getByLabel(/This order ranks metals by displacing copper/).check()
   await page.getByRole('button', { name: 'Check answer' }).click()
-  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 }
 
 async function completeFromRun(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await page.getByRole('button', { name: 'Explain your results' }).click()
   await answerAll(page)
-}
-
-async function retry(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: 'Try again (new attempt)' }).click()
-  await page.getByRole('button', { name: 'Yes, continue' }).click()
 }
 
 /** Choose a specimen beaker, commit the prediction, and run the trial. */
@@ -97,13 +93,23 @@ test('Exp2 journey: magnesium rapid trial with bubbles, eight-item explanation, 
   await expect(page.getByTestId('exp2-redox-diagram-svg')).toHaveCount(0)
   await expect(page.locator('[data-specimen="Pb"][data-outcome="none"]')).toBeVisible()
 
+  await recordNotes(page)
   await completeFromRun(page)
+  // One specimen plus the explanation is not the official experiment.
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toHaveCount(0)
+  await expect(page.locator('.labframe-requirements')).toContainText('Lead')
 
   // --- Attempt 2: lead — little visible change; magnesium evidence stays recorded. ---
-  await retry(page)
+  await nextCondition(page)
   await runSpecimen(page, 'Pb', /Lead/, 'Little or no visible change')
   await expect(page.getByRole('cell', { name: 'Little visible change in the guide interval' })).toBeVisible()
   await expect(page.locator('[data-specimen="Pb"][data-outcome="pb-little-change"][data-deposit="none"]')).toBeVisible()
   await expect(page.locator('.labframe-exp2-list').getByText(/Rapid reaction — reddish copper deposit forms and bubbles rise/)).toBeVisible()
   await expect(page.locator('[data-specimen="Mg"][data-outcome="mg-rapid-deposit-bubbles"]')).toBeVisible()
+  await recordNotes(page)
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+
+  // --- The remaining specimens complete the investigation (explanation is not repeated). ---
+  await finishRemaining(page, 'mr-copper-miss-sulfate', ['al', 'zn', 'fe', 'sn'])
+  await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
 })

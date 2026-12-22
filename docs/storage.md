@@ -136,14 +136,15 @@ other types.
 Experiment sessions (the pure domain in `src/sim/experiment.ts`, see
 `docs/experiment-domain.md`) persist in the existing device-only `meta`
 table under `experimentSession:<profileId>:<experimentId>` keys, holding a
-versioned checkpoint envelope (`{version, experimentId, state}`, v4
-current). The Dexie schema stays at v3 (no new table). Since backup file v4 (C03)
+versioned checkpoint envelope (`{version, experimentId, state}`, v5
+current; v5 adds only optional fields, so v4 records and v4-era backups
+load unchanged). The Dexie schema stays at v3 (no new table). Since backup file v4 (C03)
 these records travel inside `.rustcoast` backups as
 `data.experimentSessions` (validated as described above), so moving a
 backup to a new device restores in-progress and finished lab work in the
 same learner scope. Other `meta` records stay device-only. Clear local
 data still wipes them (it clears `meta`). Loading validates the checkpoint strictly and
-migrates older checkpoints (v1 fixture to v3) to v4; a damaged checkpoint loads as a
+migrates older checkpoints (v1 fixture to v3) to v5; a damaged checkpoint loads as a
 fresh session flagged damaged, mirroring mission loading.
 
 ## The portable single file on `file://` (`rust-coast.html`)
