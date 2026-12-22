@@ -1,13 +1,13 @@
-# AGENTS.md — Rust Coast V3
+# AGENTS.md — Rust Coast V3.1
 
 Instructions for Codex and any other coding agent working in this repository.
 
 ## Read first
 
-- [V3 Project Proposal (existing filename)](docs/Rust_Coast_V2_Project_Proposal.md) is the current product and technical source of truth.
+- [V3.1 Project Proposal (existing filename)](docs/Rust_Coast_V2_Project_Proposal.md) is the current product and technical source of truth.
 - [CLAUDE.md](CLAUDE.md) contains the aligned project rules.
 - [Field Scan & Ama implementation playbook](docs/Rust_Coast_Field_Scan_and_Ama_Playbook.md) defines the optional ML dataset/training/validation workflow, offline tutor, integration and additional prompts.
-- Read [README.md](README.md) and [docs/progress.md](docs/progress.md) before implementing. The original December 13 design is a historical reference; V3 takes precedence on conflicting product decisions.
+- Read [README.md](README.md) and [docs/progress.md](docs/progress.md) before implementing. The original December 13 design is a historical reference; V3.1 takes precedence on conflicting product decisions.
 - Inspect the existing implementation before making changes. Ask the owner when a material product decision is not specified.
 
 ## Product priorities
@@ -18,12 +18,22 @@ Instructions for Codex and any other coding agent working in this repository.
 - Use the proposal's design language. Three.js/WebGL 2 is conditional on an early measured performance spike; preserve a complete, accessible 2D equivalent. Keep rendering separate from simulation state.
 - Use Arena.ai as the primary visual/interactive prototyping tool. Integrate its actual code carefully rather than replacing the working application wholesale. No fake controls or placeholder features presented as functional.
 
-## V3 architecture and visual refinement rules
+## V3.1 game-first refinement (supersedes conflicting presentation guidance)
+
+- Central student expedition hub: town map, one active objective/resume action, genuine 6-investigation progress, Tasks (including direct official catalogue), Field Scan and Notebook. No story gate or separate central server. Teacher retains direct access; independent/class contexts stay separate.
+- Task list projects existing canonical evidence: official investigation objectives, optional field assignments and optional linked application decisions. Stable typed task IDs, scoped evidence refs, deterministic/idempotent predicates; no parallel scores, currencies, lives, streaks or duplicate attempt. Only canonical official lab completion changes 6/6. Do not auto-award old or unverified work. Test migrations and backup/import, repeated save, class isolation and teacher reporting. Optional achievement cues only if derived from actual evidence.
+- Field assignment examples: observe visible corrosion, identify a protective coating, compare coated/uncoated objects. Safely accessible objects only; no touching unsafe materials/structures, trespassing or unsupervised physical experiments. Photo/camera/model are optional; manual description and clearly labeled curated alternative satisfy field learning task. Photo retention opt-in; bounded, deletable, excluded by default from backups/results. Don't infer structural safety, material or mechanism from a photo.
+- Student gameplay is not a dossier or textbook. Use short briefing, one primary contextual action, tactile apparatus, prediction before expected answers, observation before explanation/reveal, brief learning check, return to hub. Adapt steps to actual official procedure, preserve all required evidence, safety, instructions, accessibility, source traceability and teacher access. Hide default answer-revealing source panels; accessible references/methodology on demand. Never disclose reference activity order before Exp2 learner attempts comparison. Questions selected from reviewed bank, not a compulsory long test; shuffle by stable IDs not positional keys.
+- Exp1: Rusting Pier contextual title, four official conditions, initial/5-min/15–20-min observations per cKit; 24h optional unless reviewed digital requirements explicitly include it. Audit before changing completion, no invented temperature/readings. Atomic Zoom optional lightweight reviewed visual explanation after observations. Exp2: mystery blue solution, six actual samples, observed comparison then copper sulfate/copper deposition reveal, aluminum delay and ambiguous tin/lead, optional dance analogy (not minigame). Teammate notes are candidate content, not authority over official sources.
+- Notebook grows from genuine discoveries, optional local photos, predictions, results, explanations/reflections; Ama is continuous contextual guide (deterministic, short reviewed hints, no spoilers). Respect current V3.1 playbook sequencing; C16 task contract before Arena hub prototypes, A19 task interface, C08 integration. Preserve completed valid work; do not restart earlier prompts.
+- Deadline January 4; priorities are elimination of duplicated activity, scientific reliability/progress, consistent game-first UI, offline and teacher gates (throughout), validated optional recognition. Freeze major product decisions; cut optional animations/achievements/ML if threatened. No raw team documents/kit in public git.
+
+## Retained V3 architecture and visual refinement rules
 
 - One official investigation per stable cKit experiment ID, not separate town and lab practices. Town, direct catalogue, assignment and Field Scan recommendations open the same canonical attempt in the active learner/class scope. Resume by default; explicit new attempt only. No independent town stars, scores, completion or duplicate quiz/bench.
 - Location registry: harbor → 1 Corrosion Exposure; materials workshop → 2 Mr. Copper and Miss Sulfate; shipyard → 3 Fruit Juice Objective; market → 4 Poly Coat; restoration studio → 5 Quick Silver; plating facility → 6 Silver Pennies. Bridge/pipeline/pier can be contextual scenery, never dead-end Coming Soon missions. Optional application decisions belong to the same experiment and remain separate from completion. Fruit cell is an analogy, not ship/seawater measurements.
 - Preserve historical mission records; migrate only verified equivalent evidence. Derive completion from every required condition/checkpoint and configured assessment, not visited screens or old flags. Audit the observed premature Exp1 completion. Distinguish attempted/completed/mastered; teacher and notebook use the same canonical evidence. Version and test storage, exports, migrations and class/independent learner isolation.
-- Student shell: Explore, Experiments, Field Scan, Notebook; Your data/settings secondary, teacher direct entry. Ama context follows the learner, not a competing destination. Field Scan suggestions link to official IDs and never auto-complete experiments. Notebook is evidence and reflections, not parallel scores.
+- Student shell: Explore (hub), Tasks (with direct Experiments access), Field Scan, Notebook; Your data/settings secondary, teacher direct entry. Ama context follows the learner, not a competing destination. Field Scan suggestions link to official IDs and never auto-complete experiments. Notebook is evidence and reflections, not parallel scores.
 - AMPP-inspired red and warm white, natural coastal colors, scientific semantics; proposed palette in proposal §4, no unlicensed official branding. Compact cinematic landing with visible primary action, less decoration; detailed coastal diorama with accessible list; tactile apparatus-first labs with contextual controls and collapsible evidence; meaningful notebook. Framer inspiration is composition only, not a template rebuild or copied design/assets.
 - Prototype in Arena within bounded components; preserve actual domain contracts, use no new mock state or fake controls; code agents own integration, migrations, validation, rollback and commits. Read the [V3 refinement playbook](docs/Rust_Coast_V3_Refinement_Playbook.md). Do not repeat the initial 50+ prompts or restart the project.
 
@@ -48,4 +58,4 @@ Instructions for Codex and any other coding agent working in this repository.
 5. Update `docs/progress.md` at each milestone with results, next steps and blockers.
 6. Deliver verified changes to `main` in small reversible commits, as the owner requested. Do not force-push, overwrite unrelated work, or deploy an untested rewrite.
 
-Do not claim completion based only on an Arena preview, screenshots, a successful compilation, or the previous version's test results. Follow the V3 acceptance criteria.
+Do not claim completion based only on an Arena preview, screenshots, a successful compilation, or the previous version's test results. Follow the V3.1 acceptance criteria.
