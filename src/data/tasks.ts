@@ -1,0 +1,70 @@
+// Loads the evidence the expedition task projection reads (V3.1 C16), for
+// one learner scope, and the local objective preference.
+//
+// - Lab sessions: the canonical saved attempt per official experiment, in
+//   this scope only (the same keys the labs and backups use).
+// - Field observations: none are stored yet — Field Scan (C08) will add the
+//   store; until then field tasks honestly project as not started.
+// - Application decisions: the shipyard challenge record belongs to the
+//   explore town (it is not scoped per profile), so it is read for the
+//   explore learner only and never leaks into a class learner's tasks.
+// - Preference (`taskPreference:<scope>` in meta): which task to suggest
+//   and which optional tasks were skipped. A suggestion, never evidence; not
+//   carried in backups (losing it only loses a suggestion).
+// Loads never throw: an unreadable record counts as no evidence.
+import { experimentDefFor } from '../content/experimentDefs'
+import { OFFICIAL_EXPERIMENT_IDS, type OfficialExperimentId } from '../content/investigations'
+import { applicationTasks, type ApplicationTaskId } from '../content/tasks'
+import type { ExperimentSessionState } from '../sim/experiment'
+import type { TownChallengeRecord } from '../town/challenge'
+import { projectTasks, sanitisePreference, type TaskEvidenceInput, type TaskPreference, type TaskProjection } from '../tasks/projection'
+import { db, type RustCoastDb } from './db'
+import { loadExperimentSession } from './experimentSessions'
+import { EXPLORE_PROFILE_ID } from './records'
+import { SCHEMA_VERSION } from './schema'
+import { loadTownChallenge } from './townChallenges'
+
+const preferenceKey = (scope: string) => `taskPreference:${scope}`
+
+export async function loadTaskEvidence(scope: string, database: RustCoastDb = db): Promise<TaskEvidenceInput> {
+  const labSessions: Partial<Record<OfficialExperimentId, ExperimentSessionState>> = {}
+  await Promise.all(
+    OFFICIAL_EXPERIMENT_IDS.map(async (id) => {
+      const def = experimentDefFor(id)
+      if (!def) return
+      try {
+        const { state, damaged } = await loadExperimentSession(scope, def, database)
+        if (!damaged) labSessions[id] = state
+      } catch {
+        // Unreadable: no evidence, never a guess.
+      }
+    }),
+  )
+  const applications: Partial<Record<ApplicationTaskId, TownChallengeRecord>> = {}
+  if (scope === EXPLORE_PROFILE_ID) {
+    for (const task of applicationTasks) {
+      const record = await loadTownChallenge(task.challengeId, database)
+      if (record) applications[task.challengeId] = record
+    }
+  }
+  return { scope, labSessions, fieldObservations: [], applications }
+}
+
+export async function loadTaskPreference(scope: string, database: RustCoastDb = db): Promise<TaskPreference> {
+  try {
+    const record = await database.meta.get(preferenceKey(scope))
+    return sanitisePreference(record?.value)
+  } catch {
+    return sanitisePreference(null)
+  }
+}
+
+export async function saveTaskPreference(scope: string, preference: TaskPreference, database: RustCoastDb = db): Promise<void> {
+  await database.meta.put({ key: preferenceKey(scope), value: sanitisePreference(preference), schemaVersion: SCHEMA_VERSION })
+}
+
+/** The learner's task projection: evidence and preference for this scope, projected. */
+export async function loadTaskProjection(scope: string, database: RustCoastDb = db): Promise<TaskProjection> {
+  const [evidence, preference] = await Promise.all([loadTaskEvidence(scope, database), loadTaskPreference(scope, database)])
+  return projectTasks(evidence, preference)
+}

@@ -132,3 +132,45 @@ touched: no optimization without a measurement.
 - **First-screen JS is 53% of budget** (264/500 KB gz): headroom exists,
   but the single 877 KB-raw entry chunk is the parse cost on very slow
   CPUs (see the 2.2 s simulated-phone headline time).
+
+## Build-size contributors (22 Dec 2026, after C04/C16, before A02 assets)
+
+Measured on `npm run build` at C16. Budgets pass: `dist/` 4046 KB / 5120,
+single file 2022 KB / 5120, first-screen JS 268 KB gzip / 500. Attribution
+by summing source text per module from a source-map build (pre-minify, so
+relative only; the map build lives outside the repo).
+
+| Output | Raw | Gzip | Main contents |
+| --- | --- | --- | --- |
+| `assets/index-*.js` (entry, first screen) | 916 KB | 275 KB | react-dom (620 KB src), Dexie (270 KB), app screens (111 KB), `experimentDefs` (103 KB), `strings` (92 KB), Phosphor icons (93 KB, already per-icon imports), town UI (88 KB), lab reducer (66 KB), `lessonPlans` (50 KB), landing (47 KB) |
+| `three.module` + `three.core` (lazy: 3D bench, 3D town) | 521 KB | 131 KB | three.js |
+| `MissionScreen-*.js` (lazy: legacy shipyard mission) | 158 KB | 54 KB | framer-motion + motion-dom (432 KB src), mission UI |
+| `ExperimentScreen-*.js` (lazy: labs) | 125 KB | 28 KB | lab frame and benches |
+| `rust-coast-portable.html` | 2071 KB | — | copy of the single file for the landing download; counts toward `dist/` but is **not** precached (the service worker lists only `index.html`) |
+| Fonts (3 × woff2) | 76 KB | — | bundled, offline |
+
+Opportunities, largest first (none applied yet):
+1. Lazy-load the teacher, student-hub and Your data screens, plus
+   `lessonPlans`, `classroom/contracts` and `backup`, which the landing page
+   never needs. Expected to move roughly 40–60 KB gzip out of the first
+   screen, at the cost of one more chunk on those routes.
+2. Keep `experimentDefs` and the lab reducer out of the entry. Today the town
+   tick and the student hub import them. A small completion summary loaded
+   on demand (or the C16 task loader behind a dynamic import) would let the
+   landing page skip about 35 KB gzip.
+3. In `MissionScreen`, use Motion's `LazyMotion` + `domAnimation` (or `m`
+   components) instead of the full `motion` bundle. Typically this halves
+   the framer-motion cost (about 25 KB gzip on that route).
+4. The single file inlines three.js (about 130 KB gzip of its 2 MB). If the
+   single-file budget gets tight, a 2D-only standalone (3D stays in the PWA)
+   is the largest saving. That is a product decision; ask before doing it.
+5. New graphical assets for A02–A05 should be SVG or compressed WebP, sized
+   to display, and added to `CREDITS.md`. Track `dist/` growth per prompt
+   because the portable copy doubles every byte that goes into the single
+   file.
+
+Optional corrosion recognition model: none is in the repo, dependencies or
+build (no ONNX/TFLite/TF.js/WASM). The Field Scan pack stays a separate,
+explicitly installed same-origin download with its own ≤10 MB budget; the
+C16 task contract needs no camera, photo or model (manual and curated
+provenance satisfy field tasks).

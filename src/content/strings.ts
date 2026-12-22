@@ -154,6 +154,28 @@ export const strings = {
     rightBeaker: 'Right beaker',
     inBeaker: (side: string) => `In the ${side.toLowerCase()} beaker`,
   },
+  // Expedition task list (C16 contract; the Tasks view arrives in A19/C05).
+  tasks: {
+    categories: { official: 'Investigations', field: 'Field assignments', application: 'Apply what you found' },
+    status: { 'not-started': 'Not started', 'in-progress': 'In progress', done: 'Done' },
+    mastered: 'Done — every explanation answer right first time',
+    optional: 'Optional',
+    skipped: 'Skipped for now',
+    officialProgress: (done: number, total: number) => `${done} of ${total} investigations complete`,
+    action: {
+      officialStart: 'Start investigation',
+      officialResume: 'Resume investigation',
+      officialReview: 'Review investigation',
+      fieldNotReady: 'Field Scan is coming soon',
+      applicationStart: 'Open the challenge',
+      applicationReview: 'Review your decision',
+    },
+    nextCondition: (label: string) => `Next: ${label}`,
+    nextExplain: 'Next: answer the explanation questions',
+    provenance: { 'field-photo': 'Your photo', 'field-manual': 'Your description', 'curated-example': 'Curated example' },
+    applicationNote: 'A practice decision about a made-up boat. It does not count as a lab and does not judge a real structure.',
+    fieldNote: 'Optional. It never changes your investigation count.',
+  },
   lab: {
     // The shared experiment lab frame (src/ui/labframe): objective, stage
     // navigation, prediction, apparatus/inventory, bench, observations with

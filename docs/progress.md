@@ -1987,3 +1987,62 @@ and Edge run in team CI). Browser check of the Exp1 checkpoint UI at 1366
 and 500 px wide found one copy bug ("look look"), fixed and re-verified.
 
 Next: C16 task contract, then A02.
+
+## 2026-12-22 — V3.1 C16: unified evidence-derived task contract
+
+Contract only. The Tasks view and hub objective are A19 (Arena) and
+C05/C08. Audit of existing task state: official lab sessions (canonical
+since C04), one application decision (the explore town's shipyard anode
+challenge, device-local and not per profile), and no field observations
+yet (Field Scan is not built). No new store replaces any of these.
+
+Done:
+- `src/content/tasks.ts`: stable typed IDs. Six `official:<experimentId>`
+  tasks; three optional field assignments from proposal §3.4 (spot visible
+  corrosion, find a protective coating, compare coated and uncoated), each
+  with safety text and a tag predicate; and one optional application task
+  (`application:shipyard-anode`, linked to Exp3).
+- `src/tasks/projection.ts`: a pure projection that is recomputed every
+  time and never stored.
+  - Official status and the n/6 count come only from `evaluateCompletion`.
+  - Field tasks need confirmed observations, in the learner's scope, carrying
+    the required tags. Manual descriptions and curated examples count and
+    keep their provenance label.
+  - Application status follows the recorded decision.
+  - Evidence refs are scoped (session key and trial checkpoints, observation
+    id with provenance, challenge id).
+  - The active objective is a sanitised preference (optional tasks can be
+    skipped; official ones cannot), with fallback to the investigation under
+    way, then the next not started.
+- `src/tasks/fieldObservation.ts`: field observation record v1 contract and
+  strict validator. Provenance is `field-photo`, `field-manual` or
+  `curated-example`; a photo is optional, referenced by id, and only allowed
+  on photo records.
+- `src/tasks/view.ts`: typed `TaskListProps`/`TaskCardProps` for A19.
+  - Official cards link through the one route resolver.
+  - Field cards have no route until Field Scan exists (`href: null`, never
+    a dead button).
+  - The application card is reachable only in the explore town.
+- `src/data/tasks.ts`: scoped loader and the `taskPreference:<scope>`
+  record (suggestion only; not in backups). No Dexie schema change.
+- No new scores, stars, coins, gates, camera or model requirement.
+
+Tests (34 new):
+- Validator parity for all six labs (empty, partial, complete, first-try
+  miss).
+- Partial Exp1 names the next liquid; a legacy `complete` is not credited.
+- Field predicates, provenance labels, unconfirmed observations, scope
+  isolation, and the same observation counted once.
+- Application status; active objective, skip and fallback.
+- Repeated save and double backup restore give the same projection;
+  damaged session; preference isolation; preference not in backups.
+
+Build-size investigation recorded in `docs/performance.md`. The entry chunk
+is 275 KB gzip, dominated by react-dom and Dexie, with lazy-loading
+opportunities for teacher/student screens, lesson plans and experiment
+definitions. No recognition model or runtime is in the core bundle.
+
+Also fixed a stale comment in `src/data/experimentSessions.ts`: sessions
+have been in backups since C03.
+
+Next: A02 (landing).

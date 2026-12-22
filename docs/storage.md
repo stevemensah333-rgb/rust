@@ -213,3 +213,16 @@ backup/restore across fresh contexts; full within-file teacher exchange
 (pack → student device context → results → teacher dashboard); zero
 non-file requests and zero page errors throughout. Firefox/Safari
 `file://` remain **not tested** — hence the manual-transfer rule above.
+
+## Expedition task preference (C16, 2026-12-22)
+
+Task status is never stored: `src/data/tasks.ts` projects it on demand from
+lab sessions (C04 validator), field observations (none stored until Field
+Scan, C08) and the explore town's application decision. The only new
+record is a suggestion preference in `meta` under `taskPreference:<scope>`
+(`{version: 1, activeTaskId, skipped}`; unknown ids dropped, official
+tasks cannot be skipped). It is not evidence, is not carried in backups or
+result exports, and is cleared with local data. No Dexie schema change.
+Field observation records (`src/tasks/fieldObservation.ts`, version 1) are
+a typed contract only. Field Scan will own their store, their backup
+inclusion (evidence yes, photos excluded by default) and migration.

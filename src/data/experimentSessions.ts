@@ -5,10 +5,10 @@
 // on load; a checkpoint that fails validation loads as a fresh session with
 // `damaged: true`, never as a guess.
 //
-// Deviation recorded in docs/experiment-domain.md: sessions are device-local
-// working state (like other meta records) and are not carried in .rustcoast
-// backups. Mission progress remains the backup-carried record. Clearing all
-// local data clears meta, sessions included.
+// Since backup file v4 (C03) sessions travel in .rustcoast backups as
+// `data.experimentSessions` (see docs/experiment-domain.md); other meta
+// records stay device-only. Clearing all local data clears meta, sessions
+// included.
 import type { ExperimentDefinition } from '../content/types'
 import {
   fromSessionCheckpoint,
