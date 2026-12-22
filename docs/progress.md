@@ -1656,3 +1656,159 @@ in this build); demo video not produced. Also fixed stale landing
 copy ("Only the shipyard bench is built today") contradicted by the
 six complete-lab cards, verified on the live deployment page.
 Educator review (#38) still outstanding; human playtest not yet run.
+
+## 2026-12-22 — V3.1 C01: baseline audit and freeze (no UI or schema changes)
+
+Baseline: `main` at 3acbb7c (V3.1 docs) + 1fabe11 (build fix below).
+Machine: macOS (Darwin 27.4), Node 26.3.1, npm 11.16.0, Playwright
+Chromium 1259. Firefox and Edge auto-skipped by e2e/browsers.ts
+(Firefox does not start on macOS 27; Edge not installed), so local e2e
+evidence is Chromium only; CI (ubuntu-latest) remains the Firefox record.
+
+### Commands and measured results
+
+| Command | Result |
+|---|---|
+| `npm ci` | first try ETIMEDOUT (network); retried with longer fetch timeout, OK |
+| `npm run typecheck` | **failed on main** (TS1261/TS2305, case clash) → fixed in 1fabe11 → pass |
+| `npm test` | 81 files, 922 passed (before and after the fix); +1 audit file below |
+| `npm run build` | **failed on main** (same clash) → pass after 1fabe11 |
+| budgets (check-budgets.mjs) | dist/ 3994.5 KB / 5120 KB (includes the 2 MB portable copy); dist-single/rust-coast.html 1996.0 KB / 5120 KB; first-screen JS 264.3 KB gzip / 500 KB; PWA precache 28 entries, 1961.84 KiB |
+| `npx playwright test` | 211 passed, 0 failed, 5.5 min (201 pwa-chromium, 9 single-chromium, 1 pwa-update) |
+
+Historical figures in proposal §2.2 (557 unit / 142 e2e / ~875 KB / 165.6 KB
+gzip) are superseded by the numbers above. The main index chunk is 898.6 KB
+raw / 273.1 KB gzip (Vite warns >500 kB raw); within budget but it is the
+first-screen cost to watch in C10.
+
+**Build fix (1fabe11).** `src/ui/diorama/DioramaScene.tsx` and
+`dioramaScene.ts` differed only by case + extension. On a case-insensitive
+disk (macOS default) `import '…/DioramaScene'` resolved to the `.ts` file, so
+main could not typecheck or build on the owner's Mac while Linux CI passed.
+Renamed `dioramaScene(.test).ts` → `dioramaBuild(.test).ts`; no behaviour change.
+
+### Exp1 incomplete-yet-complete: reproduced — rule defect, not legacy state
+
+`src/sim/exp1CompletionAudit.test.ts` drives the real Exp1 def through the real
+reducer. One container (water) at 15 simulated minutes, prediction, all
+explanation items answered → `phase: 'complete'` and a non-null
+`completionSummary`, with the 24 h channel `unavailable: too-early` and three
+containers never set up. Worse: 0 simulated minutes (every observation
+`unavailable`) also completes. Cause: `next()`/`answerExplain()` in
+src/sim/experiment.ts complete a session after the first trial + explanation;
+no experiment-specific coverage of conditions or checkpoints exists anywhere
+(domain, LabFrame, classroom service — teacher `completed: summary !== null`).
+Legacy restore cannot forge completion (fromSessionCheckpoint rejects
+`complete` without `explainDone`), so stored data is a symptom, not the cause.
+The same generic rule applies to all six labs; C04 must audit each.
+The two `it.fails` tests state the correct expectation and will turn red when
+C04 lands — remove `.fails` then.
+
+Source gap for C04 (owner/educator to confirm against the guide; kit PDFs are
+correctly not in the repo): the def records "early (≥15 min)" + "24 h" looks;
+V3.1 asks for initial + 5 min + 15–20 min with 24 h optional. Neither initial
+nor 5-minute looks exist in code today. Not changed here.
+
+### Route → domain map (as built)
+
+| Route | Screen | Domain / identity | Scope | Progress source |
+|---|---|---|---|---|
+| `#/` | LandingScreen | — | — | — |
+| `#/explore` | TownScreen (2D iso + lazy 3D diorama) | 5 legacy structures: shipyard, bridge, pipeline, pier, market | always `explore` | legacy mission stars; "0 of 3 restored" |
+| `#/mission/shipyard` | MissionScreen (legacy galvanic bench) | legacy mission `shipyard` | explore or `student:*` | Dexie `progress` (backed up) |
+| `#/mission/bridge`, `/pipeline` | BeingBuiltScreen | "playable" but no mission → "This mission is being built" | — | dead end |
+| `#/mission/pier`, `/market` | BeingBuiltScreen | "Coming soon" | — | dead end |
+| `#/challenge/shipyard-anode` | ChallengeScreen | optional town decision | **unscoped** key `townChallenge:<id>` | meta (not backed up) |
+| `#/experiment/<id>` | ExperimentScreen → LabFrame + specialist bench | six official IDs: corrosion-exposure, mr-copper-miss-sulfate, fruit-juice-objective, poly-coat, quick-silver, silver-pennies | explore or `student:*` | meta `experimentSession:<profile>:<id>` (**not backed up**) |
+| `#/notebook/<missionId>` | NotebookScreen | legacy mission notebook only | explore or `student:*` | mission progress |
+| `#/student[?profile&section]` | StudentScreen hub | catalogue of six + recent + evidence | `student:*` | sessions + progress |
+| `#/teacher` | TeacherScreen | classes, lesson plans, result import | PIN-gated | `classes`, `results` |
+| `#/data` | DataScreen | .rustcoast save/load, clear | device | all four data tables |
+
+Town ↔ official labs: only a focus-revealed "lab log" linking Exp 3/1/4 in the
+`explore` scope. Catalogue Exp3 `benchHref` still points at the legacy
+`#/mission/shipyard` (second bench for the same investigation). Catalogue town
+links disagree with the V3.1 registry for Exp1 ("shipyard and bridge", not
+harbour) and Exp5 ("market", not restoration studio). No materials workshop,
+restoration studio or plating facility exists in the town.
+
+### Storage and exchange inventory
+
+- Dexie `rust-coast` v1→v2→v3: tables profiles, progress, classes, results, meta.
+  No task table; no field-observation table.
+- `.rustcoast` (`rust-coast-backup`, schemaVersion 3, checksum; v1/v2 migrate):
+  carries profiles/progress/classes/results only. **Official lab sessions and
+  town challenges (meta) are excluded by design** — restoring on device B loses
+  all six-lab evidence. Gap for C03/C09 (proposal §7.3 cross-device resume).
+- Class pack `rust-coast-class-pack` v1 and results `rust-coast-student-results`
+  v1 (teacher exchange does read lab sessions).
+- Render tiers: `2d | lite3d | standard | high` (src/ui/render/quality.ts),
+  default standard, context-loss fallback to 2D.
+
+### Field Scan, Ama, tasks
+
+- **Field Scan: not implemented** (no code, route or storage). Proposal §2.2
+  says it is presented today; that statement is inaccurate for this baseline.
+- **Ama: fixed town dialogue only** ("Engineer Ama", src/content/strings.ts +
+  townState mentorLine keyed to legacy structures). No event-driven hint rules.
+- **Task contract: none exists** (no task types, IDs or predicates). C16 starts
+  from scratch on top of sessions/progress; nothing reusable beyond
+  `completionSummary` (which is itself defective, see above).
+- Stack note: zustand was removed (972c374); CLAUDE.md/AGENTS.md still list it.
+
+### First-time student comprehension (V3.1 audit; screenshots in docs/audit/c01-screens/, 1440×900 and 390×844, no page errors)
+
+- Goal/action: town says "Start at the shipyard" → legacy mission, not an
+  official lab; stars and "0 of 3 restored" are a second progress system.
+- Lab first screen stacks title, question, three tools and five phase chips
+  above the apparatus; on 390 px the bench starts below the fold.
+- **Default spoilers:** Exp2 setup shows a numbered "Guide activity order …
+  most reactive first: 1 Mg, 2 Al, 3 Zn, 4 Fe, 5 Sn, 6 Pb" block and the
+  specimen picker in that order before any prediction; the always-visible
+  notebook aside lists `def.sources`, which for Exp2 spells out every metal's
+  expected outcome (Exp1's panel names only checkpoint times, not outcomes).
+- Exp1 requires "Try again" (a new attempt that resets apparatus) to compare
+  the next liquid — the forced reset C04 must remove.
+- Apparatus is card-like (selectable tiles with captions) rather than tactile.
+- No answer-choice shuffling exists; choices render in authored order.
+- Teammate proposals (Atomic Zoom, dance analogy, 40-question bank) are not in
+  the repo (correct for a public repo) and so are unreviewed: gap until the
+  owner supplies reviewed excerpts.
+- `docs/submission/` claims "six of six official labs complete"; with the
+  completion defect above that is not yet backed by a validator. Revisit after
+  C04 before any submission.
+
+### Test matrix (what exists vs what V3.1 needs)
+
+| Area | Existing coverage | Missing (owner prompt) |
+|---|---|---|
+| Domain per-lab rules | 922 unit incl. derivations for all six | per-ID completion validator, multi-condition/checkpoint coverage (C04) |
+| Canonical identity | router tests; separate mission/experiment routes | one resolver; same attempt from town/catalogue/assignment/Scan (C02) |
+| Storage | v1→v3 backup + Dexie migrations, checksum, size cap | sessions in backup; legacy mission → official evidence policy (C03) |
+| Class isolation | profile-keyed sessions; class pack/results v1 | town challenge scope; task scope (C02/C16) |
+| Tasks | none | contract, idempotence, import, parity with validator (C16) |
+| Spoilers / progressive reveal | none | default-view no-spoiler e2e per lab (C06/C07) |
+| E2E journeys | 211 Chromium (six labs, teacher gate, offline, single-file) | first-time learner, hub objective, Firefox locally |
+
+### Reversible integration plan (order unchanged from the playbook)
+
+1. C02: typed location→official-ID registry in src/content; one resolver used by
+   town, catalogue, student hub, teacher assignment; retarget Exp3 catalogue
+   away from the legacy mission; scope town challenge by profile. Legacy
+   routes stay reachable for history.
+2. C03: add official sessions to `.rustcoast` (schema v4, v1–v3 still import);
+   keep legacy shipyard records labelled, never promoted to Exp3 completion.
+3. C04: per-ID validator next to the domain (attempted/completed/mastered),
+   used by LabFrame, notebook, teacher service; Exp1 checkpoint set confirmed
+   against the guide first; flip the audit tests.
+4. C16: task projection over (2)+(3); no store replacement.
+Each step is its own commit with tests; nothing in C01 changed UI or schema.
+
+### Open questions for the owner
+
+1. Exp1 required looks: confirm from the guide whether initial and 5-minute
+   observations are required, and whether 24 h stays optional (affects C04).
+2. Should restoring a `.rustcoast` on another device carry official lab
+   sessions (recommended; needs schema v4)?
+3. The uncommitted Firefox first-visit UpdatePrompt fix from branch
+   `town-firefox-fix` is stashed (`git stash list`), not on main: keep, port or drop?
