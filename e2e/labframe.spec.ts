@@ -624,6 +624,9 @@ test('Exp5 bench: contact with no soak time yet stays tarnished (no guessed brig
 })
 
 test('fruit cell: each guide sample reads its guide potential against copper, sample as anode', async ({ page }) => {
+  // Six full trials in one test: about 20 s locally both before and after A01,
+  // so the default 30 s budget was too tight for CI runners (team run 51109290592).
+  test.setTimeout(90_000)
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto(EXP3)
   const cases: { sample: RegExp; cell: string; roles: string }[] = [
