@@ -1121,7 +1121,7 @@ export const strings = {
     predictionCount: (right: number, total: number) => `${right} right of ${total}`,
     importResults: 'Import a student results file',
     resultsHelp: 'Choose a .rustcoast result file from a student. Imports stay on this device.',
-    resultsCount: (n: number) => `${n} result submissions received`,
+    resultsCount: (n: number) => (n === 1 ? '1 result submission received' : `${n} result submissions received`),
     noResultsYet: 'No results have been imported for this class yet. Import a student’s results file and the table will fill in.',
     dashboardTitle: 'Class progress',
     tableCaption: 'Student progress from the latest result file received for each student and mission.',
