@@ -24,8 +24,10 @@ export type CupMix =
 /** Which guide liquid a cup holds, if any. */
 export function mixOf(cup: Cup): CupMix {
   const [water, salt, peroxide] = [cup.includes('water'), cup.includes('salt'), cup.includes('peroxide')]
-  if (peroxide && salt) return { kind: 'medium', medium: 'peroxideSalt' }
-  if (peroxide) return water ? { kind: 'not-guide' } : { kind: 'medium', medium: 'peroxide' }
+  // cKit Exp. 1 procedure p. 4: cups 3 and 4 hold 3% peroxide with no added
+  // water, so water with peroxide (with or without salt) is not a guide cup.
+  if (peroxide && water) return { kind: 'not-guide' }
+  if (peroxide) return { kind: 'medium', medium: salt ? 'peroxideSalt' : 'peroxide' }
   if (water) return { kind: 'medium', medium: salt ? 'saltWater' : 'water' }
   return { kind: salt ? 'dry' : 'empty' }
 }

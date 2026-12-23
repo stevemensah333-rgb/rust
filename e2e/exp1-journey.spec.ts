@@ -345,3 +345,43 @@ test('Exp1 four-cup evidence: a cleared note blocks the save, and Break the ACME
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
   expect(await storedExp1(page), 'Break the ACME saves nothing').toEqual(done)
 })
+
+test('Exp1 four-cup: no bench switch after mixing, water + peroxide + salt is not cup 4, close-up focus, undo keeps notes [regression]', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('#/experiment/corrosion-exposure')
+  const oneCup = page.getByRole('button', { name: 'Test one cup at a time instead' })
+  await page.getByRole('button', { name: 'Fill the guide’s four cups' }).click()
+
+  // Adding water to cup 4 makes it a non-guide mix: it no longer counts as cup 4.
+  const cup4 = page.getByRole('group', { name: 'Cup 4', exact: true })
+  await cup4.getByRole('button', { name: 'H₂O Water' }).click()
+  await expect(page.locator('.fourcup-cup[data-cup="4"]')).toContainText('Use water or hydrogen peroxide, not both.')
+  await expect(page.locator('.fourcup-next [role="status"]')).toHaveText('3 of 4 different guide mixes ready.')
+  await cup4.getByRole('button', { name: 'H₂O Water' }).click()
+
+  await expect(oneCup).toBeVisible()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  // From the prediction on, the one-cup bench is out of reach: no predicting after seeing results.
+  await expect(oneCup).toHaveCount(0)
+  await page.getByLabel('Water', { exact: true }).check()
+  await page.getByRole('button', { name: 'Start the clock for all four cups' }).click()
+  await expect(oneCup).toHaveCount(0)
+  await page.getByLabel('Cup 1 note, Initial look').fill('TEST: grey wool')
+  await toGuideLook(page)
+  await expect(oneCup).toHaveCount(0)
+
+  // Look closer moves focus into the close-up and back to the cup's button on close.
+  await page.getByRole('button', { name: 'Look closer at cup 2' }).click()
+  await expect(page.getByRole('heading', { name: 'Cup 2 up close: Salt water' })).toBeFocused()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Look closer at cup 2' })).toBeFocused()
+
+  // Undo after saving brings back the comparison with its notes, still past mixing.
+  await page.getByRole('button', { name: 'Save this comparison as evidence' }).click()
+  await expect(page.locator('.labframe-requirements li')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Undo last change' }).click()
+  await expect(page.locator('.fourcup-clock [aria-current="step"]')).toHaveText('15–20-minute look')
+  await expect(page.locator('.fourcup-table-wrap')).toContainText('TEST: grey wool')
+  await expect(page.getByRole('button', { name: 'Save this comparison as evidence' })).toBeVisible()
+  await expect(oneCup).toHaveCount(0)
+})

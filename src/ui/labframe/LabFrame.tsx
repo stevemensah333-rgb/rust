@@ -217,12 +217,15 @@ export function LabFrame({
     setFeedback('')
     setCompare(next)
   }
+  // Undoing a save brings back the comparison as it was, notes included.
+  const savedFrom = useRef<{ state: ExperimentSessionState; compare: CompareState } | null>(null)
   const saveComparison = (media: SteelWoolMedium[], choiceId: string, notes: CompareNotes, lastMinutes: number) => {
     // Saved whole or not at all: an unfinished or repeated comparison records nothing.
     const next = comparisonEvidence(def, state, media, choiceId, notes, lastMinutes)
     if (!next) return say(compareText.notSaved)
     setPast((p) => [...p.slice(-49), state])
     setState(next)
+    savedFrom.current = { state, compare }
     setCompare(initialCompare)
     setDrawerOpen(true)
     say(compareText.saved)
@@ -233,6 +236,7 @@ export function LabFrame({
     if (!prev) return
     setPast(past.slice(0, -1))
     setState(prev)
+    if (savedFrom.current?.state === prev) setCompare(savedFrom.current.compare)
     setFeedback('')
   }
   const openConfirm = (kind: 'reset' | 'retry', trigger: HTMLElement) => {
@@ -374,7 +378,9 @@ export function LabFrame({
               >
                 {compareText.acmeTab(acmeWon.length, acmeScenarios.length)}
               </button>
-              {state.phase === 'setup' && !showAcme && (
+              {/* Only before anything is predicted or shown on the four-cup bench: switching
+                  later would let a learner predict on the one-cup bench after seeing results. */}
+              {state.phase === 'setup' && !showAcme && (oneCup || compare.step === 'mix') && (
                 <button type="button" className="labframe-clear exp1-mode" onClick={() => setOneCup((o) => !o)}>
                   {oneCup ? compareText.four : compareText.single}
                 </button>

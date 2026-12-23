@@ -15,6 +15,10 @@ describe('Exp1 four-cup comparison', () => {
     expect(mixOf([]).kind).toBe('empty')
     expect(mixOf(['salt']).kind).toBe('dry')
     expect(mixOf(['water', 'peroxide']).kind).toBe('not-guide')
+    // Water + peroxide + salt is not cup 4: the guide's cup 4 has no added water (regression).
+    expect(mixOf(['water', 'peroxide', 'salt']).kind).toBe('not-guide')
+    expect(mixOf(['salt', 'peroxide', 'water']).kind).toBe('not-guide')
+    expect(readyMedia([['water'], ['water', 'salt'], ['peroxide'], ['water', 'peroxide', 'salt']])).toBeNull()
     expect(readyMedia([['water'], ['water'], ['peroxide'], ['peroxide', 'salt']])).toBeNull()
   })
 

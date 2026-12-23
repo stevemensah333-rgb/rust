@@ -7,10 +7,13 @@ import type { SteelWoolMedium } from '../ui/labframe/steelWoolView'
 
 export type ReagentId = 'water' | 'salt' | 'peroxide'
 
+// Notes stay neutral descriptions: shown before the prediction, they must not
+// give a mechanism the learner is asked about later (cKit Exp. 1 questions 3
+// and 6: what peroxide contributes, what role salt plays).
 export const reagents: readonly { id: ReagentId; name: string; formula: string; note: string }[] = [
-  { id: 'water', name: 'Water', formula: 'H₂O', note: 'Moisture with some dissolved air' },
-  { id: 'salt', name: 'Table salt', formula: 'NaCl', note: 'Dissolves into ions' },
-  { id: 'peroxide', name: 'Hydrogen peroxide, 3%', formula: 'H₂O₂', note: 'Can supply extra oxygen' },
+  { id: 'water', name: 'Water', formula: 'H₂O', note: 'A clear liquid' },
+  { id: 'salt', name: 'Table salt', formula: 'NaCl', note: 'White crystals, as used in cooking' },
+  { id: 'peroxide', name: 'Hydrogen peroxide, 3%', formula: 'H₂O₂', note: 'A clear liquid, 3% strength' },
 ]
 
 /** The guide's four cups (cKit Exp. 1 procedure p. 4), in the guide's order. */
@@ -67,8 +70,8 @@ export const compareText = {
   cup: (n: number) => `Cup ${n}`,
   pour: (n: number, name: string, has: boolean) => `Cup ${n}: ${has ? 'take out' : 'add'} ${name}`,
   cupEmpty: 'Empty',
-  cupDry: 'Dry salt: no liquid, so no electrolyte',
-  cupNotGuide: 'Not one of the guide’s mixes. Take out the water or add salt.',
+  cupDry: 'Salt only. Add a liquid.',
+  cupNotGuide: 'Not one of the guide’s mixes. Use water or hydrogen peroxide, not both.',
   cupRepeat: (n: number) => `Same mix as cup ${n}`,
   cupReady: 'Ready to test',
   needFour: (n: number) => `${n} of 4 different guide mixes ready.`,
@@ -112,7 +115,7 @@ export const compareText = {
   contents: (formulas: string) => `Holds ${formulas}`,
   ama: {
     mix: ['Mix four different cups, so you can see what each ingredient changes.', 'Try water, water with salt, peroxide, and peroxide with salt. “Fill the guide’s four cups” does it for you.'],
-    predict: ['Pick the cup you expect to change most by 24 hours. A wrong prediction is fine.'],
+    predict: ['Pick the cup you expect to change most by the 15–20-minute look. A wrong prediction is fine.'],
     watch: ['Compare the cups at the same time on the clock. What differs between two cups, and what stays the same?', 'You can go back to an earlier look at any time. Save the comparison when you are ready to explain it.'],
   },
   save: 'Save this comparison as evidence',

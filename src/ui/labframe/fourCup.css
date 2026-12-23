@@ -414,7 +414,8 @@ button.fourcup-pour:hover {
 .acme-result.is-ok {
   border-left-color: var(--ocean);
 }
-.fourcup h2:focus {
+.fourcup h2:focus,
+.fourcup-detail h3:focus {
   outline: none;
 }
 .fourcup button:focus-visible,

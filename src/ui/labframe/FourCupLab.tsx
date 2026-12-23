@@ -22,6 +22,7 @@ import {
   type CompareNotes,
 } from './compareModel'
 import { WoolVessel } from './SteelWoolBench'
+import { unsavedCompareKey } from '../../data/unsavedWork'
 import { steelWoolTraits, type SteelWoolMedium } from './steelWoolView'
 import './fourCup.css'
 
@@ -46,7 +47,7 @@ export const initialCompare: CompareState = {
   notes: {},
 }
 
-const key = (profileId: string) => `rc-exp1-compare:${profileId}`
+const key = unsavedCompareKey
 
 /** An unfinished comparison survives a reload of this tab. It is not evidence until it is saved. */
 export function storeCompare(profileId: string, value: CompareState): void {
@@ -127,6 +128,23 @@ export function FourCupLab({
   const set = (patch: Partial<CompareState>) => onChange({ ...value, ...patch })
   // Which cup is open for a closer look. Display only: not saved anywhere.
   const [closer, setCloser] = useState<number | null>(null)
+  // Opening a close-up moves focus to it; closing returns focus to the cup's button.
+  const closerHeadRef = useRef<HTMLHeadingElement>(null)
+  const closerButtons = useRef<(HTMLButtonElement | null)[]>([])
+  const openedCloser = useRef(false)
+  useEffect(() => {
+    if (closer !== null && openedCloser.current) closerHeadRef.current?.focus()
+    openedCloser.current = false
+  }, [closer])
+  const openCloser = (i: number) => {
+    openedCloser.current = closer !== i
+    setCloser(closer === i ? null : i)
+  }
+  const closeCloser = () => {
+    const back = closer
+    setCloser(null)
+    if (back !== null) closerButtons.current[back]?.focus()
+  }
   // Changing step replaces the buttons, so move keyboard focus to the new heading.
   const headRef = useRef<HTMLHeadingElement>(null)
   const lastStep = useRef(step)
@@ -267,7 +285,10 @@ export function FourCupLab({
             className="labframe-step fourcup-closer"
             aria-expanded={closer === i}
             aria-controls={`${uid}-closer`}
-            onClick={() => setCloser(closer === i ? null : i)}
+            ref={(el) => {
+              closerButtons.current[i] = el
+            }}
+            onClick={() => openCloser(i)}
           >
             {c.lookCloser}
             <span className="rc-visually-hidden"> {c.atCup(i + 1)}</span>
@@ -359,8 +380,10 @@ export function FourCupLab({
         {step === 'watch' && closer !== null && closerMedium && (
           <section id={`${uid}-closer`} className="fourcup-detail" aria-labelledby={`${uid}-closer-title`}>
             <div className="fourcup-detail-head">
-              <h3 id={`${uid}-closer-title`}>{c.upClose(closer + 1, liquid(closerMedium))}</h3>
-              <button type="button" className="labframe-step" onClick={() => setCloser(null)}>
+              <h3 id={`${uid}-closer-title`} ref={closerHeadRef} tabIndex={-1}>
+                {c.upClose(closer + 1, liquid(closerMedium))}
+              </h3>
+              <button type="button" className="labframe-step" onClick={closeCloser}>
                 {c.closeLook}
               </button>
             </div>
