@@ -2578,3 +2578,40 @@ first-screen JS 220.0 KB gzip (was 235.1). Playwright 127/127 locally
 because the mission specs were deleted).
 
 Next: A08 (Exp3 Fruit Juice Objective).
+
+## V3.1 A08: Experiment 3, Fruit Juice Objective (23 Dec 2026)
+
+A presentation pass on the existing official Exp3 lab. The procedure,
+domain state, readings, completion rule and assessment are unchanged.
+
+- Apparatus first. The strip rack (eight strips, with element symbols), the
+  meter clips and the lead arrangement now sit with the bench in
+  `FruitCellControls`. They use the A07 contract: the three variables are
+  bench-owned, so the set-up panel no longer repeats them and only holds
+  the Continue action. They are native radios and a checkbox, so tap,
+  keyboard and screen readers work, with no dragging.
+- Clips off says "no reading", never 0 V. The meter still reads only after
+  a trial runs, so no value is shown in advance.
+- Lead tiles show the black and red clips on the sample and copper strips,
+  so the sign rule is visible before the reveal.
+- A short shipyard briefing (registry data, `investigations.ts`) shows
+  once before the first trial. A unit test keeps briefings free of numbers
+  and of the words anode, cathode and volt.
+- The header line no longer gives away the ending ("from a voltage
+  reading to a sacrificial anode" is now "two metals, one juice and a
+  meter").
+- Fruit-cell readings never depend on simulated time, so Exp3 no longer
+  offers time steppers or a clock. `setupOffersSimulatedTime` and
+  `TIME_FREE_EXPERIMENTS` in `benchContract.ts` now hold this rule in place
+  of inline id checks. A test proves no Exp3 completion condition needs
+  minutes.
+- The shipyard sacrificial-anode challenge is still offered only on the
+  completion panel, as an optional link.
+
+Evidence: tsc clean; Vitest 800/800; Playwright 128/128 locally (new A08
+test at desktop and phone sizes; PWA incl. offline, single-file file://,
+update); budgets dist 3267.1 KB, single 1627.6 KB, first-screen JS
+220.3 KB gzip. Screenshots were reviewed at 1366×768 and 390×844.
+
+Next: A09 (Exp1 Corrosion Exposure).
+
