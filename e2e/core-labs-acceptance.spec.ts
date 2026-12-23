@@ -91,7 +91,7 @@ test('backup round trip: a real lab attempt restores in a fresh browser, resumes
   const [download] = await Promise.all([pageA.waitForEvent('download'), pageA.getByRole('button', { name: 'Back up my data' }).click()])
   const backupText = readFileSync(await download.path(), 'utf8')
   const backup = JSON.parse(backupText)
-  expect(backup.schemaVersion).toBe(6)
+  expect(backup.schemaVersion).toBe(7)
   expect(backup.data.fieldObservations).toEqual([])
   expect(backup.data.experimentSessions.map((s: { experimentId: string }) => s.experimentId)).toEqual(['poly-coat'])
   await a.close()

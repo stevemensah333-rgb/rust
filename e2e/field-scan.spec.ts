@@ -152,7 +152,7 @@ test('C08: field notes appear in the notebook and survive a backup round trip wi
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Back up my data' }).click()])
   const text = readFileSync(await download.path(), 'utf8')
   const file = JSON.parse(text)
-  expect(file.schemaVersion).toBe(6)
+  expect(file.schemaVersion).toBe(7)
   expect(file.data.fieldObservations).toHaveLength(1)
   expect(text).not.toMatch(/data:image|blob:/)
 
