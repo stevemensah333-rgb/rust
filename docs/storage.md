@@ -1,25 +1,27 @@
 # Storage, backup and file formats
 
-Documented from source (`src/data/`, `src/classroom/`, `src/mission/saver.ts`),
-2026-12-19. Nothing here is sent anywhere: storage is local to the device.
+Documented from source (`src/data/`, `src/classroom/`), 2026-12-19; updated
+2026-12-23 when the pre-cKit shipyard mission was retired. Nothing here is sent anywhere: storage is local to the device.
 
 ## On-device storage
 
 - Backend: IndexedDB via Dexie, database `rust-coast` (`src/data/db.ts`).
-- Tables: `profiles`, `progress`, `classes`, `results`, plus a device-only
-  `meta` table. Backups never copy `meta` wholesale; since backup file v4
+- Tables: `profiles`, `classes`, `results`, plus a device-only `meta`
+  table (the mission `progress` table was dropped in DB v4). Backups never copy `meta` wholesale; since backup file v4
   (C03, 2026-12-22) only the validated official experiment session records
   in it travel (see below).
 - DB schema versions: **1 → 2** (classes gain `missionIds: []` and
-  `hintsEnabled: true` defaults) **→ 3** (restamp only; no field changes,
-  added 2026-12-19 with the backup checksum). `SCHEMA_VERSION = 3`.
+  `hintsEnabled: true` defaults) **→ 3** (restamp only; added 2026-12-19
+  with the backup checksum) **→ 4** (2026-12-23: shipyard mission retired;
+  `progress` table dropped, classes swap `missionIds` for `experimentIds`
+  set to all six official investigations, mission-era `results` cleared).
+  `SCHEMA_VERSION = 4`.
 - Every record carries `schemaVersion`; the only write path (`putRecord`)
   stamps the current version.
-- Autosave: mission state saves through `createMissionSaver` — immediately
-  for non-dial changes, throttled to 500 ms for dial-only changes, and
-  **flushed on `pagehide` and unmount**, so reloads do not lose progress.
-  After the first meaningful save (class created, non-explore profile
-  created, mission solved) the app asks once for persistent storage
+- Autosave: official lab sessions save to `meta` as the learner works
+  (see "Experiment session records" below). After the first meaningful
+  save (class created, non-explore profile created) the app asks once for
+  persistent storage
   (`navigator.storage.persist()`), recorded in `meta`.
 - If IndexedDB is unavailable (possible on `file://`), boot reports
   `unavailable`: the app shows an alert on every screen ("…will be lost
@@ -39,13 +41,12 @@ other types.
 `{ format: "rust-coast-backup", schemaVersion, exportedAt, settings?, checksum?, data }`
 
 - `data.profiles[]`: `{id, nickname, classId|null, createdAt, schemaVersion}`
-- `data.progress[]`: `{id, profileId, missionId, status, stars, checkpoint,
-  predictions[{questionId, correct, answer?}], updatedAt, schemaVersion}`;
-  `checkpoint` is opaque mission state (may be absent — JSON drops
-  `undefined`, and the parser accepts that).
-- `data.classes[]`: `{id, name, nicknames[], missionIds[], hintsEnabled,
-  createdAt, schemaVersion}` (v1 files lack the middle two; migrated to
-  `[]` / `true`).
+- `data.progress[]` (v1–v4 files only): retired shipyard mission records.
+  Accepted structurally and **dropped** on import.
+- `data.classes[]`: `{id, name, nicknames[], experimentIds[], hintsEnabled,
+  createdAt, schemaVersion}`. v1–v4 files carry `missionIds` instead (only
+  the retired `shipyard` id is accepted); they migrate to all six official
+  `experimentIds`.
 - `data.results[]`: `{id, classId, nickname, importedAt, payload, schemaVersion}`;
   `payload` is opaque (may be absent).
 - `settings` (v3+, optional): `{renderTier}` — the display-quality
@@ -63,48 +64,54 @@ other types.
   classpath shared with classroom files) over
   `{schemaVersion, exportedAt, data, settings?}`. **v1/v2 files have no
   checksum** and rely on structural validation only.
-- Supported `schemaVersion`: **1–4** (`BACKUP_FILE_VERSION = 4`; the DB
-  `SCHEMA_VERSION` stays 3). Migration chain 1 → 2 → 3 → 4; the 3 → 4 step
-  only restamps, so a migrated v1–v3 file has **no** `experimentSessions`.
-  Newer files are rejected with an "update the app" message; an older app
-  reading a v4 file rejects it the same way (graceful both directions).
-- Restoring sessions: a v4 file **replaces** every experiment session on
+- Supported `schemaVersion`: **1–5** (`BACKUP_FILE_VERSION = 5`). Migration
+  chain 1 → 2 → 3 → 4 → 5; the 3 → 4 step only restamps, so a migrated
+  v1–v3 file has **no** `experimentSessions`. The 4 → 5 step drops mission
+  progress, empties mission-era results and gives classes all six
+  `experimentIds`. Newer files are rejected with an "update the app"
+  message; an older app reading a v5 file rejects it the same way.
+- Restoring sessions: a v4+ file **replaces** every experiment session on
   the device with the file's sessions (the preview says how many). A
   v1–v3 file carries none, so the device's sessions are **kept** (the
   preview says so) — restoring an old backup never wipes lab work.
 - Size cap: **10,000,000 characters**, checked before parsing.
 - Restore: the file is fully parsed, structurally validated field-by-field,
   checksum-verified (re-verified again inside `restoreBackup`), and only
-  then — after an explicit confirmation — replaces all four tables in one
+  then — after an explicit confirmation — replaces all three tables in one
   transaction. Corrupted, tampered, oversized or incompatible files cannot
   alter current data; a failed write rolls the transaction back.
 
 ### 2. Class pack — `rust-coast-class-<id>.rustcoast` (teacher → class devices)
 
-`{ format: "rust-coast-class-pack", version: 1, data, checksum }`
+`{ format: "rust-coast-class-pack", version: 2, data, checksum }`
 
-- `data`: `{id, name, nicknames[1..60], missionIds[1..n, unique, playable],
-  hintsEnabled, createdAt}` — exact key set enforced.
+- `data`: `{id, name, nicknames[1..60], experimentIds[1..6, unique,
+  official, catalogue order], hintsEnabled, createdAt}` — exact key set
+  enforced.
 - `checksum`: FNV-1a over canonical `data`. Size cap **100,000 chars**.
-- Errors distinguish `wrongType` / `newer` / `damaged`.
-- Unchanged by the v3 backup change: already checksummed and capped, so
-  the format version stays 1.
+- Errors distinguish `wrongType` / `newer` / `older` / `damaged`. Version 1
+  packs (shipyard mission assignments) are rejected as `older`: the teacher
+  makes a new pack. This was a deliberate clean break during the dev phase
+  (no real classes existed).
 
 ### 3. Student results — `rust-coast-results-YYYY-MM-DD.rustcoast`
 
-`{ format: "rust-coast-student-results", version: 1, data, checksum }`
+`{ format: "rust-coast-student-results", version: 2, data, checksum }`
 
-- `data`: `{resultId, classId, nickname, exportedAt, missions[]}` where each
-  mission is `{missionId, status, stars, predictions[{questionId, correct,
-  answer?}]}` — exact key sets enforced, predictions limited to each
-  mission's own question.
+- `data`: `{resultId, classId, nickname, exportedAt, experiments[]}` where
+  each entry is `{experimentId, completed, predictionGrade,
+  explanationAttempts, explanationFirstTryAll?, reflection?,
+  predictionChoice?, ...}` summarising one official lab attempt — only
+  assigned investigations are exported. Version 1 (mission) files are
+  rejected as `older`.
 - `checksum` and size cap as class packs. Import checks class membership,
-  nickname, assignment coverage and duplicates before writing.
+  nickname, assignment (results for unassigned investigations are
+  rejected) and duplicates before writing.
 
 ## Migration chains
 
-- IndexedDB: 1 → 2 (class defaults) → 3 (restamp).
-- Backup files: 1 → 2 → 3. The 2 → 3 step stamps records and computes the
+- IndexedDB: 1 → 2 (class defaults) → 3 (restamp) → 4 (mission retired).
+- Backup files: 1 → 2 → 3 → 4 → 5. The 2 → 3 step stamps records and computes the
   checksum over the migrated content (legacy files gain one in memory; the
   files on disk are never modified — "preserve old files" is literal).
 - Fixtures: `backup.test.ts` carries hand-built v1 and v2 files shaped
@@ -116,9 +123,8 @@ other types.
 - `checkpoint` and result `payload` are opaque `unknown` by design; the
   backup parser validates everything around them but not inside them. A
   tampered-but-well-formed checkpoint inside a v1/v2 backup would restore
-  (v3 checksums catch it). Mission loading tolerates unknown checkpoint
-  shapes by restarting the step, but the backup layer cannot prove a
-  checkpoint is sane.
+  (v3 checksums catch it). Experiment session checkpoints are the
+  exception: they are strictly validated (see above).
 - FNV-1a checksums detect accidental changes (truncation, bit rot, wrong
   file); they are **not** signatures — anyone can recompute one. The
   classroom contracts say the same in code.
@@ -138,14 +144,15 @@ Experiment sessions (the pure domain in `src/sim/experiment.ts`, see
 table under `experimentSession:<profileId>:<experimentId>` keys, holding a
 versioned checkpoint envelope (`{version, experimentId, state}`, v5
 current; v5 adds only optional fields, so v4 records and v4-era backups
-load unchanged). The Dexie schema stays at v3 (no new table). Since backup file v4 (C03)
+load unchanged). No dedicated table (the Dexie schema is v4 since the
+mission retirement). Since backup file v4 (C03)
 these records travel inside `.rustcoast` backups as
 `data.experimentSessions` (validated as described above), so moving a
 backup to a new device restores in-progress and finished lab work in the
 same learner scope. Other `meta` records stay device-only. Clear local
 data still wipes them (it clears `meta`). Loading validates the checkpoint strictly and
 migrates older checkpoints (v1 fixture to v3) to v5; a damaged checkpoint loads as a
-fresh session flagged damaged, mirroring mission loading.
+fresh session flagged damaged.
 
 ## The portable single file on `file://` (`rust-coast.html`)
 
@@ -184,12 +191,12 @@ never be confused by accident — but keep them apart when copying to USB.
    Copy that file plus `rust-coast.html` to each student device.
 2. **Student starts:** open `rust-coast.html` (double-click, or USB drive)
    → *Student* → *Import a class pack* → choose the pack file → pick your
-   nickname → *Start as this student*. Work in the town, missions and labs
+   nickname → *Start as this student*. Work in the town and labs
    exactly as hosted; no connection is needed at any point.
 3. **Student hands results back:** *Student* page → *Save results file*
    (`rust-coast-results-*.rustcoast`) → return the file to the teacher.
-   Results carry mission progress (status/stars/predictions) and an
-   `experiments` summary of each official lab attempt for the teacher
+   Results carry an `experiments` summary of each assigned official lab
+   attempt for the teacher
    dashboard; they do not carry the full lab checkpoints. Full lab
    sessions travel only in personal backups (v4+).
 4. **Teacher imports:** *Teacher workspace* (unlock with the PIN) →
@@ -206,7 +213,8 @@ never be confused by accident — but keep them apart when copying to USB.
 Artifact copied alone to a fresh directory and opened via `file://` in
 Chromium 158.0.8127.0 with all http(s) blocked: all 14 routes render
 (home, explore, student, teacher, data, shipyard mission/notebook/
-challenge, experiments 1–6); Experiment 5 completed in both renderers
+challenge, experiments 1–6; the mission and mission notebook routes were
+retired on 2026-12-23 and now redirect to Explore); Experiment 5 completed in both renderers
 (interactive presentation with WebGL; static presentation + flat town map
 with WebGL unavailable and the 2d render tier forced); `.rustcoast`
 backup/restore across fresh contexts; full within-file teacher exchange

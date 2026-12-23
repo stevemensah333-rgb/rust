@@ -13,8 +13,9 @@ there is no attached hardware). Real-browser evidence comes from CI
 (Playwright Chromium/Firefox on GitHub runners, software GL). Frame-rate,
 cold-load and memory numbers on a low-spec physical device (the actual
 target: classroom Chromebooks) are therefore **not measured here**;
-`scripts/perf/` exists for exactly that and its README has the
-Chromebook procedure. Software-GL FPS in CI would not be a meaningful
+the manual `scripts/perf/` probes written for that targeted the pre-cKit
+town and shipyard mission and were retired with them on 2026-12-23; a
+probe for the current hub and lab benches is still to be written. Software-GL FPS in CI would not be a meaningful
 proxy for low-spec GPU performance, so none is claimed.
 
 ## Measured here (build artifacts, `npm run build`)
@@ -82,10 +83,11 @@ composition, re-evaluate with measurements, not preference.
   geometries/materials/textures and the renderer on unmount (bench also
   `forceContextLoss`), only one lazy scene is mounted at a time, the
   bench renders on demand, and town/bench 3D sit behind persisted quality
-  tiers with 2D one tap away. To close the gap: run `npm run perf:town`
-  and `npm run perf:shipyard` on a target-class Chromebook
-  (`PERF_CPU_THROTTLE=1`, see `scripts/perf/README.md`) and record FPS
-  during town drag, the dive, and the 20-year fast-forward.
+  tiers with 2D one tap away. To close the gap: write a manual probe for
+  the current Explore hub and the official lab benches (the old
+  `perf:town` / `perf:shipyard` probes were retired with the pre-cKit
+  UI on 2026-12-23), run it on a target-class Chromebook and record FPS
+  during town drag and bench interaction.
 
 ## Why ADJUST, not GO or STOP
 
@@ -103,5 +105,5 @@ composition, re-evaluate with measurements, not preference.
   Three.js (~128 KB gz) is fetched only when a student asks for it,
   except the PWA precache which caches it at install (1568 KiB install
   payload — watched, acceptable for offline-first use); (3) before any
-  future "3D by default" promotion, attach the `scripts/perf` results
-  from target-class hardware to this gate.
+  future "3D by default" promotion, attach probe results from
+  target-class hardware to this gate.

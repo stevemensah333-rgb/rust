@@ -2529,3 +2529,52 @@ first-screen JS 235.1 KB gzip.
 
 Next: retire the pre-cKit shipyard mission (scope awaiting owner decision),
 then A08 (Exp3 Fruit Juice Objective).
+
+## Retire the pre-cKit shipyard mission (23 Dec 2026)
+
+The owner approved a clean break because the project is still in development
+and testing, with no real learners or teachers. The optional town shipyard
+challenge (`#/challenge/shipyard-anode`) was kept, as asked.
+
+Removed:
+- The mission screens, the mission notebook page, the mission engine
+  (`src/mission/`), mission content (missions, quiz, old town spec, mission
+  dialogue) and the old scenery/UI used only by them (boat, dive, drop,
+  rust masks, iso town, materials library, old lab bench shell).
+- The rust-mask generator and its build step. Its CREDITS row was removed.
+- The manual `scripts/perf` probes. They drove the old town and the
+  mission and had been broken since C05. `docs/performance-gate.md` now
+  records that a probe for the current hub and benches still needs to be
+  written.
+- `e2e/shipyard.spec.ts` and `e2e/notebook.spec.ts` (mission notebook).
+
+Format changes (tested in `src/data/*.test.ts` and `src/classroom/*.test.ts`;
+details in `docs/storage.md`):
+- IndexedDB v4: the `progress` table is dropped. Classes swap `missionIds`
+  for `experimentIds`, which are set to all six official investigations.
+  Mission-era results are cleared.
+- Backup file v5. Files v1–v4 still import: mission progress is dropped
+  and classes get all six investigations.
+- Class pack v2 and student results v2. Teachers assign official
+  investigations. Results carry only lab summaries for the investigations
+  the teacher assigned. Version 1 files are refused with an "older file"
+  message.
+- Old `#/mission/*` and `#/notebook/*` links redirect to Explore, with the
+  matching place selected.
+
+What learners and teachers see now:
+- The Notebook page lists each lab's status, prediction, trials, notes and
+  reflection, each with a link back into its lab. It also lists the
+  investigations a class pack assigns.
+- The teacher dashboard shows one row per student per assigned
+  investigation (status and first prediction). Teachers choose which
+  investigations to assign; all six are ticked by default.
+- The Exp3 challenge link now points to the town shipyard challenge.
+
+Evidence: tsc clean; Vitest 797/797 (the mission suites were deleted);
+build budgets dist 3254.2 KB (was 3971.6), single 1621.1 KB (was 1984.2),
+first-screen JS 220.0 KB gzip (was 235.1). Playwright 127/127 locally
+(PWA incl. offline, single-file file:// and update projects; down from 196
+because the mission specs were deleted).
+
+Next: A08 (Exp3 Fruit Juice Objective).

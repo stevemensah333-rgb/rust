@@ -90,7 +90,6 @@ currently ≈264 KB).
   e2e suite in Chromium and Firefox on every push/PR (≈20 min).
   Microsoft Edge runs locally if installed; any browser that cannot
   start is named in the log. WebKit is not in the matrix.
-- Manual perf probes: `npm run perf:town`, `npm run perf:shipyard`.
 
 ## Renderer notes
 
@@ -147,8 +146,8 @@ session checkpoints are never included in backups. File formats:
 
 ## Project layout
 
-- `src/content/`: all content as typed data (missions, dialogue,
-  quiz, the six experiment definitions, lesson plans, simulation
+- `src/content/`: all content as typed data (the six experiment
+  definitions, town challenges, lesson plans, simulation
   values with sources, interface text).
 - `src/sim/`: the pure-TypeScript simulation engine (no React/DOM) —
   potentials, galvanic couples, environments, coatings, session state
@@ -156,7 +155,7 @@ session checkpoints are never included in backups. File formats:
 - `src/data/`: IndexedDB storage, schema/migrations, backup/restore.
 - `src/classroom/`: class-pack/result file contracts, import/export
   service, evidence aggregation, teacher PIN.
-- `src/ui/labframe/`, `src/ui/labbench/`, `src/ui/town/`,
+- `src/ui/labframe/`, `src/ui/labbench/`, `src/ui/world/`,
   `src/ui/diorama/`: benches and scenes (2D-first, optional 3D).
 - `src/app/`: app shell, router, screens (landing, town, student hub,
   teacher workspace, notebook, data) and the service-worker
