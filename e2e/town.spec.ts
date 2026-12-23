@@ -2,21 +2,17 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, seedProgress, test } from './helpers.ts'
 
-for (const [id, name] of [['bridge', 'The bridge'], ['pipeline', 'The pipeline']]) {
-  test(`the ${id} route says the mission is being built, with a way back`, async ({ page }) => {
+// Old structure routes that never had a mission are scenery now (C05): no
+// "being built" or "opens later" dead ends; they open the town hub, selecting
+// the investigation the structure illustrates.
+for (const [id, place] of [['bridge', null], ['pipeline', null], ['pier', 'harbour'], ['market', 'market']] as const) {
+  test(`the old ${id} mission route opens the town hub${place ? ` at the ${place}` : ''}, with no dead end`, async ({ page }) => {
     await page.goto(`#/mission/${id}`)
-    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
-    await expect(page.getByText('This mission is being built. Check back soon.')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Back to Explore' })).toHaveAttribute('href', '#/explore')
-  })
-}
-
-for (const [id, name] of [['pier', 'The pier'], ['market', 'The market']]) {
-  test(`the ${id} route says it opens later`, async ({ page }) => {
-    await page.goto(`#/mission/${id}`)
-    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
-    await expect(page.getByText('This place opens later in the game.')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Back to Explore' })).toHaveAttribute('href', '#/explore')
+    await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+    await expect.poll(() => new URL(page.url()).hash).toBe('#/explore')
+    await expect(page.getByText(/being built|opens later|coming soon/i)).toHaveCount(0)
+    if (place) await expect(page.locator(`main .th-pin[data-location="${place}"]`)).toHaveAttribute('aria-pressed', 'true')
+    // Back does not bounce into the old route: it was replaced, not pushed.
   })
 }
 
@@ -249,8 +245,13 @@ test.describe('the town hub at 1366×768', () => {
     await page.getByRole('button', { name: 'Flat map' }).click()
     await expect(page.locator('main')).toHaveAttribute('data-town-view', 'map')
     await page.reload()
-    await expect(page.getByRole('button', { name: 'Flat map' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(pins(page)).toHaveCount(6)
     await expect(page.getByTestId('town-map')).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem('rust-coast:town-view'))).toBe('2d')
+    // As above: an engine that lost WebGL offers only the map, which is the remembered choice anyway.
+    if ((await page.getByRole('button', { name: 'Flat map' }).count()) > 0) {
+      await expect(page.getByRole('button', { name: 'Flat map' })).toHaveAttribute('aria-pressed', 'true')
+    }
   })
 
   test('with storage blocked the hub still shows all six places, unstarted, beside the storage warning', async ({ page }) => {

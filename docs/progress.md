@@ -2443,3 +2443,55 @@ Evidence:
   gzip.
 
 Next: C05 (integration verification of landing, shell, town and catalogue).
+
+## A06 CI fix (23 Dec 2026)
+
+A06 CI run 51208429836 passed 552 of 555; three failures, two real:
+- The 3D scene's frame measurement waited for 70 frames. On CI's very slow
+  software renderer (and so on a genuinely slow device) that took over
+  30 s, so the slow-device fallback came far too late. It now ends after
+  70 frames or 5 s, whichever is first (`MEASURE_MAX_MS`,
+  `measuredMedian`). A simulated 400 ms-per-frame device falls back to the
+  map in 6.8 s instead of over 28 s.
+- Firefox headless lost WebGL at a second reload in the view-choice test;
+  the test now accepts a map-only hub there (the choice is still asserted).
+- Locally, axe once caught a pin mid-fade between selected and unselected
+  colours (low contrast for 0.12 s). Pin selection colour now changes at
+  once.
+
+## V3.1 C05 — integrate landing, shell, town and catalogue (23 Dec 2026)
+
+Audit of A01–A06 and A19 against the integration checklist:
+- No mock data or duplicate stores. Hub, Tasks, shell objective and
+  landing all read the C16 projection; every official link comes from
+  `investigationHref`/`resolveInvestigation`, with the origin (town, tasks,
+  landing, hub) setting the way back.
+- Fixed: the old `#/mission/bridge`, `pipeline`, `pier` and `market`
+  routes still opened "being built" and "opens later" dead ends. They never
+  held records, so they now replace themselves with the town hub
+  (`src/app/legacyRedirect.ts`): pier selects the harbour (The Rusting
+  Pier), market selects the market (Poly Coat). `BeingBuiltScreen` and its
+  strings are removed. The playable legacy shipyard mission and its history
+  stay, because class packs still assign it and no equivalence is claimed.
+- Verified by tests:
+  - first-time entry from the landing to the hub, with no map or story gate
+    (all six open);
+  - hub objective and resume;
+  - the direct official list in Tasks;
+  - skipping and bringing back optional tasks;
+  - in-progress status after a real recorded lab trial, on return to Tasks
+    and the town;
+  - deep links and back origins (canonical-routes);
+  - the teacher entry and class isolation (teacher gate);
+  - keyboard and axe on the hub, Tasks and Notebook;
+  - PWA and file:// offline;
+  - budgets.
+
+Evidence: Vitest 1061/1061; Playwright 196/196 locally (town and diorama
+specs also passed twice in a row after the fixes); budgets dist 3967.7 KB,
+single 1982.2 KB, first-screen JS 235.0 KB gzip.
+
+Known issues: none open. Field assignments remain hidden until Field Scan
+(C08).
+
+Next: A07 (reusable tactile lab bench).

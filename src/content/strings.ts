@@ -917,11 +917,6 @@ export const strings = {
     webglUnavailable:
       '3D is not available here (WebGL unavailable), so the flat view is shown instead. Your experiment is unchanged.',
   },
-  beingBuilt: {
-    title: (name: string) => `The ${name.toLowerCase()}`,
-    building: 'This mission is being built. Check back soon.',
-    comingSoon: 'This place opens later in the game.',
-  },
   mission: {
     notFound: "We couldn't find that mission.",
     notAssigned: 'This mission is not assigned to this class.',

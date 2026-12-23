@@ -10,7 +10,8 @@ import { UpdatePrompt } from './UpdatePrompt'
 import { StorageWarning } from './StorageWarning'
 import { useStorageState } from './useStorageState'
 import { LandingScreen } from './landing/LandingScreen'
-import { BeingBuiltScreen } from './screens/BeingBuiltScreen'
+import { legacyRedirectFor } from './legacyRedirect'
+import { writeSelected } from './town/townSelection'
 import { DataScreen } from './screens/DataScreen'
 import { StudentScreen } from './screens/StudentScreen'
 import { TasksScreen } from './screens/TasksScreen'
@@ -90,6 +91,15 @@ export default function App() {
   // The landing page carries its own header (V2 §5.3); everywhere else the bar is the way home.
   const onLanding = missionId === null && notebookId === null && experimentId === null && challengeId === null && route === 'home'
 
+  // Old structure routes that never had a mission go to the town hub (C05), selecting the place they illustrate.
+  const unbuiltId = unbuilt?.id
+  useEffect(() => {
+    if (unbuiltId === undefined) return
+    const redirect = legacyRedirectFor(unbuiltId)
+    if (redirect?.select) writeSelected(redirect.select)
+    window.location.replace(redirect?.href ?? routeHref('explore'))
+  }, [unbuiltId])
+
   // Sound can start only after a gesture; the first press anywhere unlocks it.
   useEffect(() => unlockOnGesture(), [])
 
@@ -126,7 +136,9 @@ export default function App() {
         />
       )}
       {unbuilt ? (
-        <BeingBuiltScreen structure={unbuilt} />
+        <main>
+          <p role="status">{strings.townHub.loading}</p>
+        </main>
       ) : missionId !== null ? (
         <LazyScreenBoundary key={`mission:${missionId}`}>
           <Suspense
