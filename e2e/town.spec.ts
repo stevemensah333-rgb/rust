@@ -370,9 +370,18 @@ test.describe('the expedition route for a class learner', () => {
       `#/explore?profile=${encodeURIComponent(PROFILE)}`,
     )
     await expect.poll(() => new URL(page.url()).hash).toBe(`#/explore?profile=${encodeURIComponent(PROFILE)}`)
+    // "See all tasks" stays with the class learner, never another learner's Tasks.
+    await expect(list(page).getByRole('link', { name: 'See all tasks' })).toHaveAttribute('href', `#/tasks?profile=${encodeURIComponent(PROFILE)}`)
+    await list(page).getByRole('link', { name: 'See all tasks' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Student pages' }).getByRole('link', { name: 'Explore' })).toHaveAttribute(
+      'href',
+      `#/explore?profile=${encodeURIComponent(PROFILE)}`,
+    )
     // The independent learner's town is unchanged.
     await page.goto('#/explore')
     await expect(pin(page, 'market')).toHaveAttribute('data-route-state', 'locked')
+    await expect(list(page).getByRole('link', { name: 'See all tasks' })).toHaveAttribute('href', '#/tasks')
   })
 })
 

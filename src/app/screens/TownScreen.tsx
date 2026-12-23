@@ -32,7 +32,7 @@ import { viewportKind, type ViewportKind } from '../../town/viewport'
 import { IllustratedMap } from '../../ui/townmap/IllustratedMap'
 import { readDeviceSignals, readMarkedSlow, readTownPreference, writeMarkedSlow, writeTownPreference } from '../town/deviceSignals'
 import { deviceWideDefaults } from '../../ui/render/quality'
-import { parseTownProfileId, routeHref, townHref } from '../router'
+import { parseRoute, parseTownProfileId, tasksHref, townHref } from '../router'
 import { RouteGlyph, routeStateSr } from '../../ui/townmap/LocationPin'
 import type { useStorageState } from '../useStorageState'
 import type { DioramaPerf, DioramaSceneProps, DioramaStats } from '../../ui/diorama/DioramaScene'
@@ -128,11 +128,17 @@ function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): num
 
 type HubState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; model: HubModel }
 
-/** The learner the town shows: the independent learner, or a class learner from `#/explore?profile=…`. */
+/**
+ * The learner the town shows: the independent learner, or a class learner
+ * from `#/explore?profile=…`. Only a town hash changes it: leaving the town
+ * (for Tasks, a lab…) must not switch the learner on the way out.
+ */
 function useTownScope(): string {
   const [scope, setScope] = useState(() => parseTownProfileId(window.location.hash))
   useEffect(() => {
-    const on = () => setScope(parseTownProfileId(window.location.hash))
+    const on = () => {
+      if (parseRoute(window.location.hash) === 'explore') setScope(parseTownProfileId(window.location.hash))
+    }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
@@ -191,6 +197,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
   // ?restored= belonged to the old town's restore animation; drop it (and any
   // other stray parameter) quietly, keeping only a class learner's profile.
   useEffect(() => {
+    if (parseRoute(window.location.hash) !== 'explore') return
     const clean = townHref(parseTownProfileId(window.location.hash))
     if (window.location.hash !== clean) history.replaceState(null, '', clean)
   }, [scope])
@@ -354,13 +361,13 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
                 </li>
               ))}
             </ol>
-            <a className="th-all" href={routeHref('tasks')}>
+            <a className="th-all" href={tasksHref(scope)}>
               {s.allTasks}
             </a>
           </section>
         )}
         {hub.status === 'failed' && (
-          <a className="th-all" href={routeHref('tasks')}>
+          <a className="th-all" href={tasksHref(scope)}>
             {s.allTasks}
           </a>
         )}
