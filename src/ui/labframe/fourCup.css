@@ -399,6 +399,13 @@ button.fourcup-pour:hover {
   stroke: var(--steel);
   stroke-width: 3;
 }
+.acme-review {
+  margin: var(--space-2) 0 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+}
 .acme-result {
   padding: var(--space-3);
   border-left: 6px solid var(--ink);

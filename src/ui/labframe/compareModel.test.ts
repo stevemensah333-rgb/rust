@@ -91,6 +91,13 @@ describe('Exp1 four-cup comparison', () => {
     expect(compareDoNow(def, 'watch', 3, notes)).toEqual({ kind: 'save' })
   })
 
+  it('Break the ACME: sealing or drying cannot protect wool kept under salty peroxide (review fix)', () => {
+    const works = (id: string) => acmeDefences.find((d) => d.id === id)!.worksIn
+    expect(works('no-oxygen')).not.toContain('cup')
+    expect(works('desiccant')).not.toContain('cup')
+    expect(acmeDefences.filter((d) => d.worksIn.includes('cup')).map((d) => d.id)).toEqual(['coating', 'zinc'])
+  })
+
   it('every scenario can be solved, needs a real choice, and explains wrong picks', () => {
     for (const s of acmeScenarios) {
       const working = acmeDefences.filter((d) => d.worksIn.includes(s.id))

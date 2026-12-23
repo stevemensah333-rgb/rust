@@ -60,6 +60,7 @@ export function BreakAcme({ won, onWin }: { won: readonly string[]; onWin: (id: 
     <section className="labframe-panel acme" aria-labelledby={`${uid}-acme`}>
       <h2 id={`${uid}-acme`}>{c.acmeTitle}</h2>
       <p className="labframe-panel-hint">{c.acmeIntro}</p>
+      <p className="acme-review">{c.acmeReview}</p>
       <ol className="fourcup-clock">
         {acmeScenarios.map((s, i) => (
           <li key={s.id}>

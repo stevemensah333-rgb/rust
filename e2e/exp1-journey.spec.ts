@@ -197,6 +197,8 @@ test('Exp1 four-cup comparison: mix, predict once, compare, save, explain, then 
   await expect(page.locator('.acme-result')).toContainText('Corrosion is active')
   await expectAccessible(page, 'acme')
   await page.getByRole('button', { name: /^Take out the oxygen/ }).click()
+  await expect(page.locator('.acme-result')).toContainText('the peroxide itself gives off oxygen')
+  await page.getByRole('button', { name: /^Barrier coating/ }).click()
   await page.getByRole('button', { name: 'Next scenario' }).click()
   await page.getByRole('button', { name: /^Insulating washer/ }).click()
   await page.getByRole('button', { name: 'Next scenario' }).click()

@@ -123,6 +123,7 @@ export const compareText = {
   four: 'Compare all four cups instead',
   acmeTitle: 'Break the ACME',
   acmeIntro: 'Corrosion needs all four parts of the cell. Break one part to stop it. This activity is extra practice: it does not change your experiment result.',
+  acmeReview: 'These are made-up practice cases written by the Rust Coast team. They are not your results and not official AMPP material, and a teacher has not checked them yet.',
   target: 'Protect',
   hint: 'Hint',
   pickDefence: 'Choose a defence',
@@ -143,14 +144,16 @@ export const acmeLegs: Readonly<Record<AcmeLeg, { name: string; on: string; off:
   E: { name: 'Electrolyte', on: 'Water and ions', off: 'Kept off the metal' },
 }
 
-// Scenario wording adapted from ampp_v2; needs the same educator review as the other labs.
+// Scenario wording adapted from the team's ampp_v2 prototype. Made-up practice
+// cases, not observations and not official AMPP material. Still waiting for
+// educator/AMPP review (issue #38); see docs/science-sources.md.
 export const acmeScenarios = [
   {
     id: 'cup',
     title: 'Steel wool in salty peroxide',
-    story: 'Your fourth cup fell apart fastest. Protect a fresh piece of steel wool in the same liquid.',
-    target: 'Steel wool in a small, closed lab cup',
-    hint: 'A lab cup is small enough to seal or dry. Which part of the cell can you take away?',
+    story: 'In the guide’s example, cup 4 (peroxide with salt) fell apart fastest. Protect a fresh piece of steel wool that must stay in the same liquid.',
+    target: 'Steel wool kept under salty peroxide in a lab cup',
+    hint: 'The wool stays under the liquid, and the peroxide keeps giving off oxygen into it. What could stop the liquid touching the steel?',
   },
   {
     id: 'pipe',
@@ -180,9 +183,12 @@ export interface AcmeDefence {
 
 export const acmeDefences: readonly AcmeDefence[] = [
   { id: 'coating', name: 'Barrier coating', note: 'Paint, epoxy or oil over the steel', leg: 'E', worksIn: ['cup', 'pipe', 'bridge'], win: 'An unbroken coating keeps the electrolyte off the steel. It only works while it stays intact.', fail: '' },
-  { id: 'desiccant', name: 'Drying pack', note: 'Soaks up moisture in a small closed space', leg: 'E', worksIn: ['cup'], win: 'With no liquid there is no electrolyte, so the cell stops.', fail: 'A drying pack cannot dry out wet soil or sea spray.' },
+  // Review 24 Dec 2026: no longer "works" in the cup scenario. The wool is under the liquid, so there is nothing to dry.
+  { id: 'desiccant', name: 'Drying pack', note: 'Soaks up moisture in a small closed space', leg: 'E', worksIn: [], win: '', fail: 'A drying pack only helps in a small, closed, dry space. Here the steel stays wet (under liquid, in wet soil or in sea spray), so the electrolyte stays.' },
   { id: 'washer', name: 'Insulating washer', note: 'Plastic between two metals', leg: 'M', worksIn: ['pipe'], win: 'The metals no longer touch, so electrons cannot pass from the iron to the copper.', fail: 'A washer only helps where two different metals touch. Here one piece of steel holds both the anode and the cathode.' },
   { id: 'zinc', name: 'Zinc coat', note: 'A more reactive metal on the steel', leg: 'A', worksIn: ['cup', 'pipe', 'bridge'], win: 'Zinc gives up electrons more readily than iron, so the zinc corrodes and the steel is spared.', fail: '' },
-  { id: 'no-oxygen', name: 'Take out the oxygen', note: 'Seal the space and remove the air', leg: 'C', worksIn: ['cup'], win: 'With no oxygen to take the electrons, the cathode reaction stops.', fail: 'You cannot seal a buried pipeline or a whole bridge away from air.' },
+  // Review 24 Dec 2026: no longer "works" in the cup scenario. cKit Exp. 1 teacher notes p. 5: the peroxide breaks down into
+  // water and oxygen inside cup 4, so sealing out the air does not remove the oxygen.
+  { id: 'no-oxygen', name: 'Take out the oxygen', note: 'Seal the space and remove the air', leg: 'C', worksIn: [], win: '', fail: 'Sealing out the air does not work here. In the cup, the peroxide itself gives off oxygen. And you cannot seal a buried pipe or a whole bridge away from air.' },
   { id: 'salt', name: 'Extra salt', note: 'Sprinkle more salt on the surface', leg: null, worksIn: [], win: '', fail: 'More salt means more ions. That strengthens the electrolyte and helps the cell run.' },
 ]
