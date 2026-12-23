@@ -77,6 +77,8 @@ function ShipyardChallenge() {
     void loadTownExtras(undefined, scope).then((extras) => {
       if (live) setLabCompleted(extras.completedLabs.has(GALVANIC_LAB_ID))
     })
+    // Opened before any hub visit: record what was already earned, silently (V3.2 G04).
+    void import('../../data/announcements').then((m) => m.seedAnnouncements(scope))
     return () => {
       live = false
     }

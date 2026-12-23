@@ -158,6 +158,82 @@ a.shell-icon-btn:visited {
   box-shadow: 0 0 0 3px var(--hud), 0 0 0 6px var(--hud-ink);
 }
 
+/* The one-time achievement notice (V3.2 G04): a small static toast, no
+   motion. Empty, it stays in the page as a hidden status line, so the news
+   is read out when it arrives. */
+.shell-notice:not([data-open]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shell-notice[data-open] {
+  position: fixed;
+  right: clamp(12px, 2vw, 24px);
+  bottom: clamp(12px, 2vw, 24px);
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  width: min(24rem, calc(100vw - 24px));
+  padding: 0.75rem 0.5rem 0.75rem 0.9rem;
+  color: var(--hud-ink);
+  background: var(--hud-raised);
+  border: 1px solid var(--hud-ink-soft);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+}
+
+.shell-notice-icon {
+  flex: none;
+  margin-top: 0.1rem;
+}
+
+.shell-notice-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.shell-notice-text {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.shell-notice a.shell-notice-link:link,
+.shell-notice a.shell-notice-link:visited {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--hud-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+
+.shell-notice-close {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -0.4rem 0 0;
+  padding: 0;
+  color: var(--hud-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.shell-notice-close:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
 /* Teacher variant: the plain band, no student HUD. */
 .shell-context {
   margin: 0 auto 0 0;
@@ -397,6 +473,14 @@ a.shell-objective-go:hover {
     min-height: var(--shell-tabs-h);
     padding: 0.35rem 0.25rem;
     font-size: 0.9rem;
+  }
+
+  /* Above the bottom tab bar, the full width of the screen. */
+  .shell-notice[data-open] {
+    right: 12px;
+    left: 12px;
+    bottom: calc(var(--shell-tabs-h, 64px) + 12px + env(safe-area-inset-bottom, 0px));
+    width: auto;
   }
 
   .shell-places a[aria-current='page']::after {

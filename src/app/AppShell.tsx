@@ -10,6 +10,9 @@
 // - Your data and sound are secondary; the teacher workspace gets a plain
 //   variant of the bar with no student HUD.
 //
+// - A one-time notice when an achievement or a higher rank newly appears
+//   (AchievementNotice; V3.2 G04).
+//
 // The projection is imported lazily (as on the landing page), so the shell
 // adds nothing to the first screen's script.
 import { useEffect, useState } from 'react'
@@ -26,6 +29,7 @@ import { strings } from '../content/strings'
 import type { TaskListProps } from '../tasks/view'
 import { fieldScanHref, parseShellScope, routeHref, studentHref, tasksHref, townHref, type Route } from './router'
 import { Wordmark } from './landing/Wordmark'
+import { AchievementNotice } from './AchievementNotice'
 import './shell.css'
 
 /**
@@ -208,6 +212,8 @@ export function AppShell({ route, refreshKey }: { route: Route | null; refreshKe
         <span className="shell-data-word">{strings.nav.data}</span>
       </a>
       {mute}
+      {/* New achievements and ranks, said once (V3.2 G04); only on the four places that show this learner. */}
+      {here !== null && <AchievementNotice scope={scope} refreshKey={refreshKey} />}
     </header>
   )
 }

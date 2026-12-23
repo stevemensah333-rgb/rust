@@ -3533,3 +3533,23 @@ Chromium-only C13 tests on Firefox and Edge.
   evidence on each call; nothing stored, no first-try `mastered`, no effect on 6/6.
 - Harbour protector is never earned until Exp1 gets an application (Task 7).
 - No UI yet. Verified: typecheck, Vitest 965/965, build within budget.
+
+## V3.2 Task 5: expedition profile, rank in hub, achievement notice (23 Dec 2026)
+
+- Hub: one quiet line "Rank: …" under the n/6 progress (`rankForCompleted`,
+  same canonical count). No new header item on phones.
+- Notebook: "Your expedition" block (`src/app/student/ExpeditionBlock.tsx`):
+  rank, milestone and next rank, official progress, per-lab marks (Completed;
+  Applied in town, or "No town decision for this lab"), and all eight
+  achievements with how to earn each, as lists, state said in words.
+- Notice: `AchievementNotice` in the shell (Explore, Tasks, Field Scan,
+  Notebook only) compares the derived set and rank with the per-scope
+  `announcedAchievements:<scope>` meta preference (`src/data/announcements.ts`,
+  pure diff in `src/tasks/announce.ts`). First load records silently; the record
+  only grows, so reload or restore never re-announces. Read-compare-write is one
+  meta transaction. Labs and the shipyard challenge seed it silently when nothing
+  is stored yet. Polite status line plus a static, dismissible toast (Escape or
+  close; focus returns to the page heading). Not in backups or teacher results.
+- Verified: typecheck, Vitest, build within budget, Playwright (town, student hub,
+  C13 QA, accessibility, explore layout, data, classroom, town challenge, field
+  scan, new `e2e/expedition.spec.ts`).
