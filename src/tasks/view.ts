@@ -118,7 +118,6 @@ export function taskCardProps(task: ProjectedTask, projection: TaskProjection): 
       official: null,
     }
   }
-  // Application decisions live in the explore town (see src/data/tasks.ts).
   return {
     ...base,
     title: def.title,
@@ -126,7 +125,7 @@ export function taskCardProps(task: ProjectedTask, projection: TaskProjection): 
     detail: def.brief,
     statusLabel: task.skipped ? t.skipped : t.status[task.status],
     actionLabel: task.status === 'done' ? t.action.applicationReview : t.action.applicationStart,
-    href: projection.scope === 'explore' ? challengeHref(def.challengeId) : null,
+    href: challengeHref(def.challengeId, projection.scope),
     note: t.applicationNote,
     safety: null,
     official: null,

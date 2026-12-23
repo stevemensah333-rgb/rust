@@ -32,7 +32,7 @@ import {
   type ObservationCertainty,
 } from '../../sim/experiment'
 import { evaluateCompletion, explanationOpen, lookAt, type RequirementResult } from '../../sim/completion'
-import { challengeHref } from '../../app/router'
+import { challengeHref, parseExperimentProfileId } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
 import { BENCH_RENDERERS, SETUP_CONTROLS } from './benchRegistry'
 import { TIME_FREE_EXPERIMENTS, setupOffersSimulatedTime, setupPanelOffers } from './benchContract'
@@ -1268,7 +1268,7 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
           <p>{link.relationship}</p>
           <p>{t.challengeLinkBody}</p>
           <p>
-            <a href={challengeHref(link.challengeId)}>{t.openChallenge}</a>
+            <a href={challengeHref(link.challengeId, parseExperimentProfileId(window.location.hash))}>{t.openChallenge}</a>
           </p>
         </div>
       )}

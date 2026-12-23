@@ -105,3 +105,56 @@ export async function finishRemaining(page: Page, lab: LabId, conditions: readon
   await page.getByRole('button', { name: 'Finish the investigation' }).click()
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 }
+
+const EXP1_EXPLAIN: readonly RegExp[] = [
+  /Anode, Cathode, Metallic pathway, Electrolyte/,
+  /Both on the wool/,
+  /salt-water wool turned murky/,
+  /Water and salt water show visible rust/,
+  /Dissolved salt adds ions/,
+  /Bubbles alone do not prove hydrogen/,
+  /Keep it as dry as practical/,
+  /Conditions affected visible change/,
+]
+
+/**
+ * Completes Experiment 1 through the real lab UI, as exp1-journey does but
+ * without its extra checks: each guide liquid at the initial, 5-minute and
+ * 15–20-minute looks (labelled test notes), the ACME explanation once, then
+ * "Finish the investigation". Start on the lab's setup stage.
+ */
+export async function completeExp1(page: Page): Promise<void> {
+  const liquids = [
+    ['peroxideSalt', 'Hydrogen peroxide + salt water'],
+    ['water', 'Water'],
+    ['peroxide', 'Hydrogen peroxide'],
+    ['saltWater', 'Salt water'],
+  ] as const
+  // Exp1 opens on the four-cup comparison; this driver uses the one-cup bench.
+  await openOneCupBench(page)
+  for (const [i, [medium, label]] of liquids.entries()) {
+    if (i > 0) await nextCondition(page)
+    await page.locator(`[data-medium="${medium}"]`).click()
+    await page.getByRole('button', { name: 'Continue to prediction' }).click()
+    await page.getByLabel(label, { exact: true }).check()
+    await page.getByRole('button', { name: 'Run trial' }).click()
+    await page.getByRole('textbox', { name: /What you noticed at the start/ }).fill('TEST NOTE: wool in the liquid')
+    await page.getByRole('button', { name: 'Record observation' }).click()
+    await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
+    await page.getByLabel('I could not tell').check()
+    await page.getByRole('button', { name: 'Record observation' }).click()
+    await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
+    await expect(page.locator('.labframe-look-now', { hasText: 'Now: 15–20-minute look' })).toBeVisible()
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    if (i === 0) {
+      await page.getByRole('button', { name: 'Explain your results' }).click()
+      for (const answer of EXP1_EXPLAIN) {
+        await page.getByLabel(answer).check()
+        await page.getByRole('button', { name: 'Check answer' }).click()
+      }
+    }
+  }
+  await expect(page.locator('.labframe-requirements')).toContainText('Every required condition has evidence.')
+  await page.getByRole('button', { name: 'Finish the investigation' }).click()
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+}

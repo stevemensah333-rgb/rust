@@ -19,7 +19,7 @@ import {
 } from '../content/investigations'
 import { experimentSessionKey } from '../data/sessionKey'
 import { SHIPYARD_ANODE_CHALLENGE_ID } from '../town/challenge'
-import { challengeHref, experimentHref, fieldScanHref, routeHref, studentHref, tasksHref, type EntryOrigin } from './router'
+import { challengeHref, experimentHref, fieldScanHref, routeHref, studentHref, tasksHref, townHref, type EntryOrigin } from './router'
 
 /** 'explore' (independent learner on this device) or a namespaced class profile 'student:…'. */
 export type LearnerScope = string
@@ -81,11 +81,11 @@ export function labReturnFor(origin: EntryOrigin | null, scope: LearnerScope): L
   const landing: LabReturn = { href: routeHref('home'), label: t.landing }
   switch (origin) {
     case 'town':
-      return { href: routeHref('explore'), label: t.town }
+      return { href: townHref(scope), label: t.town }
     case 'teacher-preview':
       return { href: routeHref('teacher'), label: t.teacher }
     case 'challenge':
-      return { href: challengeHref(SHIPYARD_ANODE_CHALLENGE_ID), label: t.challenge }
+      return { href: challengeHref(SHIPYARD_ANODE_CHALLENGE_ID, scope), label: t.challenge }
     case 'tasks':
       return { href: tasksHref(scope), label: t.tasks }
     case 'student-hub':

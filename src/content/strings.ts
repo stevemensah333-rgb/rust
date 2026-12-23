@@ -40,7 +40,6 @@ export const strings = {
     mapLabel: 'Town map. Each pin is a place with an investigation.',
     listTitle: 'Six investigations',
     selectedTitle: 'Selected place',
-    objective: 'Next',
     objectiveSr: 'current objective',
     loading: 'Loading the town',
     failed: "The town's investigations couldn't be loaded. Your saved work is not affected.",
@@ -58,6 +57,33 @@ export const strings = {
     resetView: 'Show the whole town',
     mapHint: 'Tap a pin to see its investigation',
     hint3d: 'Drag to look around. Scroll or pinch to zoom.',
+    // V3.2 expedition route (docs/progression-rules.md). The lock is only a
+    // suggested order on the map: every lab can still be opened.
+    nextStop: 'Next stop',
+    nextStopSr: 'next stop',
+    stopOf: (n: number, total: number) => `Stop ${n} of ${total}`,
+    routeState: {
+      locked: 'Locked',
+      available: 'Ready to start',
+      'in-progress': 'In progress',
+      completed: 'Completed',
+      mastered: 'Mastered',
+    },
+    routeStateSr: {
+      locked: (previous: number) => `locked: finish stop ${previous} first`,
+      available: 'ready to start',
+      'in-progress': 'in progress',
+      completed: 'completed',
+      mastered: 'mastered: completed and applied in town',
+    },
+    masteredNote: 'Completed, and applied in town.',
+    lockedReason: (previous: number, place: string) => `Finish stop ${previous}, ${place}, first.`,
+    lockedNote: 'The map shows a suggested order. You can still start this investigation now.',
+    goToPrevious: (previous: number) => `Go to stop ${previous}`,
+    startAnyway: 'Start investigation anyway',
+    // Map key for the route lines (decorative: each pin also says its state).
+    legendWalked: 'Route walked',
+    legendAhead: 'Route ahead',
   },
   challenge: {
     // The optional town challenge (src/app/screens/ChallengeScreen.tsx): a
@@ -156,6 +182,36 @@ export const strings = {
     leftBeaker: 'Left beaker',
     rightBeaker: 'Right beaker',
     inBeaker: (side: string) => `In the ${side.toLowerCase()} beaker`,
+  },
+  // V3.2 G03-G05: rank, marks and achievements, all read from saved lab work.
+  // Rank and achievement names live in src/content/ranks.ts and achievements.ts.
+  progression: {
+    /** One quiet line under the hub's progress. */
+    rankLine: (title: string) => `Rank: ${title}`,
+    // The one-time notice when something new is earned.
+    noticeAchievements: (titles: string[]) =>
+      titles.length === 1 ? `Achievement earned: ${titles[0]}.` : `Achievements earned: ${titles.join(', ')}.`,
+    noticeRank: (title: string) => `New rank: ${title}.`,
+    noticeLink: 'See your expedition',
+    noticeDismiss: 'Close this message',
+    // The "Your expedition" block in the Notebook.
+    expeditionTitle: 'Your expedition',
+    expeditionIntro: 'Your rank, marks and achievements come from the work saved in your labs. Wrong answers and extra tries never take anything away.',
+    rankLabel: 'Rank',
+    nextRank: (title: string, labs: number) => `Next rank: ${title}. Finish ${labs} more ${labs === 1 ? 'lab' : 'labs'}.`,
+    topRank: 'This is the top rank.',
+    marksTitle: 'Lab marks',
+    markCompleted: 'Completed',
+    markNotCompleted: 'Not completed yet',
+    markApplied: 'Applied in town',
+    markNotApplied: 'Not applied in town yet',
+    markNoApplication: 'No town decision for this lab',
+    achievementsTitle: 'Achievements',
+    achievementsCount: (earned: number, total: number) => `${earned} of ${total} earned`,
+    earned: 'Earned',
+    notEarned: 'Not earned yet',
+    loading: 'Loading your expedition',
+    expeditionFailed: 'Your expedition could not be loaded. Try again later. Your saved work is not changed.',
   },
   // Expedition task list (C16 contract; the Tasks view arrives in A19/C05).
   tasks: {

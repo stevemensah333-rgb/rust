@@ -200,3 +200,107 @@
     background: none;
   }
 }
+
+/* V3.2 G03-G05: Your expedition — rank, marks and achievements, all read
+   from saved work. Every state is said in words; icons only repeat it. */
+.hub-expedition-rank {
+  padding: var(--space-4);
+  background: var(--notebook);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.hub-expedition-rank p {
+  margin: 0;
+  line-height: var(--leading-body);
+}
+.hub-expedition-rank-name {
+  font-size: 1.15rem;
+}
+.hub-expedition-label {
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.hub-expedition-milestone {
+  margin-top: var(--space-1);
+}
+p.hub-expedition-progress {
+  margin-top: var(--space-1);
+  color: var(--ink-soft);
+}
+.hub-marks,
+.hub-achievements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hub-marks-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.hub-marks-lab {
+  font-weight: 700;
+}
+.hub-marks-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+.hub-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+.hub-mark[data-on] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.hub-mark[data-on] svg {
+  color: var(--harbour);
+}
+.hub-mark-none {
+  font-style: italic;
+}
+.hub-achievements-count {
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.hub-achievements {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+.hub-achievement {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  line-height: var(--leading-body);
+}
+.hub-achievement-icon {
+  flex: none;
+  margin-top: 0.2rem;
+  color: var(--ink-soft);
+}
+.hub-achievement[data-earned] .hub-achievement-icon {
+  color: var(--harbour);
+}
+.hub-achievement:not([data-earned]) strong {
+  color: var(--ink-soft);
+}
+.hub-achievement-status {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+.hub-achievement-how {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}

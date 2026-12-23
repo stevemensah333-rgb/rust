@@ -42,6 +42,11 @@ function LoadedExperiment({ exp, profileId }: { exp: Experiment; profileId: stri
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exp.id, profileId])
+  // A lab opened before any hub visit records what this learner had already
+  // earned (silently), so what they earn here is announced back in the hub (V3.2 G04).
+  useEffect(() => {
+    void import('../../data/announcements').then((m) => m.seedAnnouncements(profileId))
+  }, [profileId])
   if (!loaded) {
     return (
       <main className="experiment-screen">

@@ -5,10 +5,11 @@ import { exportBackup, parseBackup, restoreBackup } from './backup'
 import { db } from './db'
 import { loadFieldObservations, saveFieldObservation } from './fieldObservations'
 import { putRecord } from './records'
+import { loadTownChallenge, saveTownChallenge } from './townChallenges'
 
 async function snapshot() {
   const [profiles, classes, results, meta] = await Promise.all([db.profiles.toArray(), db.classes.toArray(), db.results.toArray(), db.meta.toArray()])
-  return JSON.stringify({ profiles, classes, results, meta: meta.filter((m) => m.key.startsWith('fieldObservation:') || m.key.startsWith('experimentSession:')) })
+  return JSON.stringify({ profiles, classes, results, meta: meta.filter((m) => m.key.startsWith('fieldObservation:') || m.key.startsWith('experimentSession:') || m.key.startsWith('townChallenge:')) })
 }
 
 beforeEach(async () => {
@@ -60,5 +61,37 @@ describe('restore rolls back on a failed write (C09)', () => {
     await restoreBackup(parsed.backup)
     expect((await loadFieldObservations('explore')).map((n) => n.id)).toEqual(['obs-file'])
     expect(await db.classes.count()).toBe(0)
+  })
+
+  it('a quota error while writing application decisions leaves the device decision untouched', async () => {
+    const mk = (completed: boolean) => ({
+      version: 1 as const, challengeId: 'shipyard-anode', completed, firstTryComplete: completed,
+      choiceId: 'zinc-anode', justificationId: 'zinc-more-reactive', attempts: 1, updatedAt: 1,
+    })
+    await putRecord('profiles', { id: 'explore', nickname: 'From file', classId: null, createdAt: 1 })
+    await saveTownChallenge('explore', mk(true))
+    const parsed = parseBackup(await exportBackup())
+    if (!parsed.ok) throw new Error(parsed.error)
+
+    await db.delete()
+    await db.open()
+    await putRecord('profiles', { id: 'explore', nickname: 'On device', classId: null, createdAt: 5 })
+    const before = await snapshot()
+
+    // bulkPut order: sessions, field notes, application decisions (the third).
+    const real = db.meta.bulkPut.bind(db.meta)
+    let calls = 0
+    vi.spyOn(db.meta, 'bulkPut').mockImplementation(((...args: Parameters<typeof real>) => {
+      calls++
+      if (calls === 3) return Promise.reject(new DOMException('Storage is full', 'QuotaExceededError'))
+      return real(...args)
+    }) as typeof real)
+    await expect(restoreBackup(parsed.backup)).rejects.toThrow()
+    vi.restoreAllMocks()
+    expect(await snapshot()).toBe(before)
+    expect(await loadTownChallenge('explore', 'shipyard-anode')).toBeNull()
+
+    await restoreBackup(parsed.backup)
+    expect((await loadTownChallenge('explore', 'shipyard-anode'))?.completed).toBe(true)
   })
 })

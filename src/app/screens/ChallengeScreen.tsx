@@ -22,13 +22,16 @@ import {
 } from '../../town/challenge'
 import { Bust } from '../../ui/characters/Bust'
 import { PageLayout } from '../PageLayout'
-import { routeHref } from '../router'
+import { parseChallengeProfileId, townHref } from '../router'
 import { investigationHref } from '../investigationRoute'
 import { loadTownExtras } from '../town/useTownExtras'
 import './challenge.css'
 
 const ama = characters.find((c) => c.id === townMentor.characterId)!
 const GALVANIC_LAB_ID = 'fruit-juice-objective'
+
+/** The way back from a challenge: the town hub, in the same learner scope (V3.2: class learners have their own town). */
+export const challengeLeaveHref = (scope: string) => townHref(scope)
 
 export function ChallengeScreen({ challengeId }: { challengeId: string }) {
   const t = strings.challenge
@@ -37,7 +40,7 @@ export function ChallengeScreen({ challengeId }: { challengeId: string }) {
       <main className="challenge-screen">
         <h1>{t.notFound}</h1>
         <p>
-          <a className="back-link" href={routeHref('explore')}>{t.leave}</a>
+          <a className="back-link" href={challengeLeaveHref(parseChallengeProfileId(window.location.hash))}>{t.leave}</a>
         </p>
       </main>
     )
@@ -47,6 +50,8 @@ export function ChallengeScreen({ challengeId }: { challengeId: string }) {
 
 function ShipyardChallenge() {
   const t = strings.challenge
+  // The learner this decision belongs to: the route's class profile, else Explore.
+  const [scope] = useState(() => parseChallengeProfileId(window.location.hash))
   const [loaded, setLoaded] = useState(false)
   const [record, setRecord] = useState<TownChallengeRecord | null>(null)
   const [labCompleted, setLabCompleted] = useState(false)
@@ -57,7 +62,7 @@ function ShipyardChallenge() {
 
   useEffect(() => {
     let live = true
-    void loadTownChallenge(SHIPYARD_ANODE_CHALLENGE_ID).then((rec) => {
+    void loadTownChallenge(scope, SHIPYARD_ANODE_CHALLENGE_ID).then((rec) => {
       if (!live) return
       setRecord(rec)
       setLoaded(true)
@@ -69,13 +74,15 @@ function ShipyardChallenge() {
       }
       if (rec?.completed) setOutcome('complete')
     })
-    void loadTownExtras().then((extras) => {
+    void loadTownExtras(undefined, scope).then((extras) => {
       if (live) setLabCompleted(extras.completedLabs.has(GALVANIC_LAB_ID))
     })
+    // Opened before any hub visit: record what was already earned, silently (V3.2 G04).
+    void import('../../data/announcements').then((m) => m.seedAnnouncements(scope))
     return () => {
       live = false
     }
-  }, [])
+  }, [scope])
 
   if (!loaded) {
     return (
@@ -103,7 +110,7 @@ function ShipyardChallenge() {
     setRecord(next)
     setOutcome(grade.outcome)
     sound.play(grade.complete ? 'chime' : 'click')
-    void saveTownChallenge(next)
+    void saveTownChallenge(scope, next)
   }
 
   return (
@@ -192,7 +199,7 @@ function ShipyardChallenge() {
               <>
                 <p>{t.townChange}</p>
                 <p>
-                  <a className="back-link" href={routeHref('explore')}>{t.leave}</a>
+                  <a className="back-link" href={challengeLeaveHref(scope)}>{t.leave}</a>
                 </p>
               </>
             ) : (
@@ -205,7 +212,7 @@ function ShipyardChallenge() {
           <h2 id="challenge-lab-title">{t.labTitle}</h2>
           <p>{labCompleted ? t.labAfter : t.labBefore}</p>
           <p>
-            <a href={investigationHref(GALVANIC_LAB_ID, 'explore', 'challenge')}>{t.labLink}</a>
+            <a href={investigationHref(GALVANIC_LAB_ID, scope, 'challenge')}>{t.labLink}</a>
           </p>
         </section>
       </main>

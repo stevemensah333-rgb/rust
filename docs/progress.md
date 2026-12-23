@@ -1,5 +1,13 @@
 # Progress
 
+## V3.2 Task 3: route rendering, soft lock and class-scope town (23 December 2026)
+
+The six town places are now stops on one expedition route, drawn from one polyline (`EXPEDITION_ROUTE` / `routeLegs()` in `src/ui/world/geo.ts`, along the existing streets and keeping right so a way in and out never overlap). 3D: five separate ribbon meshes (`src/ui/world/routeMesh.ts`), not merged into the world, that swap a prebuilt shape and one of two shared materials when progress changes (walked = solid zinc teal, ahead = charcoal dashes; never crimson in scenery). 2D: matching SVG legs in `IllustratedMap.tsx`, with a small key. A leg is walked when the stop it leads into is Completed or Mastered (`walkedLegs` in `src/town/route.ts`). Pins carry `data-route-state` and a shape per state (lock badge, number, half-filled badge, check, check plus flag), a "Next stop" tag and screen-reader text such as "Stop 2 of 6, locked: finish stop 1 first". A locked stop stays selectable; its panel says which stop to finish first, offers "Go to stop N" and still links to the same canonical attempt ("Start investigation anyway"). The town follows the active learner: `#/explore?profile=…` (shell Explore link, lab and challenge "back to the town", Tasks map links) loads that learner's projection and passes the class's `experimentIds` as `assignedIds` (`loadAssignedExperimentIds` in `src/data/tasks.ts`). Tests: `src/ui/world/geo.test.ts`, route/hub/world/router/data unit tests, e2e `town.spec.ts` (fresh route, locked pin, in progress never locked, catalogue and landing still open every lab, completing Exp1 opens stop 2, class learner's assigned labs open). Open: the 3D roads and surf are not visible from above (ribbon faces wind downward and their materials are front-sided; the route uses double-sided materials); `field-scan.spec.ts` still expects backup version 6 after Task 2.
+
+## V3.2 Task 2: per-learner application records, backup v7 (23 December 2026)
+
+Application (town challenge) decisions are now per learner: `townChallenge:<scope>:<id>` in `meta`, the legacy device-wide key migrates to the explore scope on first read/export, `loadTaskEvidence(scope)` reads every scope, the challenge route takes `?profile=`, and `.rustcoast` file version 7 carries `data.townChallenges[]` (v1-v6 still import and keep device decisions). Teacher results and the six-lab completion are unchanged. See `docs/storage.md`. Tests: `src/data/backupTownChallenges.test.ts`, `townChallenges.test.ts`, `backupRollback.test.ts`, e2e `town-challenge.spec.ts` (save, clear, restore).
+
 ## Bridge/Pipeline pre-guide preparation (17 December 2026; active branch `arena/c14b7d81-rust`)
 
 The owner approved `docs/superpowers/plans/2026-12-17-bridge-pipeline-missions.md`. Stage A's draft evidence ledger/baseline and the Bridge/Pipeline flow skeleton are complete. Stage B now includes the behavior-preserving mission-view extraction, generic scenario field names, a Shipyard-only visual adapter seam, and isolated draft-only experiment/prediction types with tests. Layout capture, production reference validation, mission-specific fix choices/visuals/content, and all guide/science-dependent gates remain open; no procedure or science-dependent code is being inferred. This does **not** complete either mission or approve any new procedure/science claim.
@@ -3479,6 +3487,72 @@ Chromium-only C13 tests on Firefox and Edge.
 - C11's failed gate stands. The model is not released.
 
 **Next:** the owner checklist in docs/release-handoff.md.
+
+## Fix: empty scroll area below Explore (24 Dec 2026)
+
+- **Cause:** the six-place list in the town hub's side panel contains
+  visually hidden labels (`.sr-only`, `position: absolute`). `.th-panel`
+  scrolls, but it was not a positioned element. The labels were therefore
+  placed against the page, escaped the panel's scroll clip, and stretched
+  the document down to where they would sit in the list. Side-by-side
+  layouts got empty scroll below the town: 550 px at 844×390, 76 px at
+  1024×768 and 8 px at 1280×800. Stacked phone layouts were not affected.
+- **Fix:** `position: relative` on `.th-panel`
+  (src/ui/townmap/townhub.css). There is no `overflow: hidden` on the
+  page, and no change to layout, content or map switching.
+- **Measured after the fix:**
+  - Side-by-side layouts now exactly fill the screen: 1440×900, 1366×768,
+    1280×800, 1024×768, 960×600, 844×390 and 932×430.
+  - The exception is 740×360. There the town's 240 px minimum adds 48 px
+    of real scroll.
+  - Stacked layouts (768×1024, 390×844, 360×740) end at "See all tasks",
+    plus the panel padding and the space the fixed phone tab bar covers.
+- **Test:** new `e2e/explore-layout.spec.ts` runs at seven sizes. It fails
+  without the fix (1024×768 and 844×390) and passes with it.
+- **Verified:**
+  - build within budget;
+  - Vitest 901/901;
+  - Playwright 89/89 for town, diorama, WebGL fallback, offline,
+    accessibility, C13 QA, student hub, single file and the new spec.
+
+## V3.2 Task 1: progression rules and route states (23 Dec 2026)
+
+- Added `docs/progression-rules.md` and pure `src/town/route.ts`
+  (`routeStates`, `appliedExperiments`): five derived states per stop, map-only
+  soft lock, class-assigned override, Mastered = Completed + Applied where a lab
+  has an application. Nothing is stored.
+- `APPLICATION_FOR_EXPERIMENT` in `src/content/tasks.ts` (Exp3 only for now).
+- `HubLocation` gains `routeState`, `isNext`, `lockedBy`; `hubModel` takes optional
+  route options. No UI change yet (Task 3 renders it).
+- Verified: typecheck, Vitest 915/915, build within budget.
+
+## V3.2 Task 4: pure achievements, ranks and marks (23 Dec 2026)
+
+- Added `src/tasks/progression.ts` (`marksFor`, `achievementsFor`, `rankFor`) with text in
+  `src/content/achievements.ts` and `src/content/ranks.ts`. All derived from existing
+  evidence on each call; nothing stored, no first-try `mastered`, no effect on 6/6.
+- Harbour protector is never earned until Exp1 gets an application (Task 7).
+- No UI yet. Verified: typecheck, Vitest 965/965, build within budget.
+
+## V3.2 Task 5: expedition profile, rank in hub, achievement notice (23 Dec 2026)
+
+- Hub: one quiet line "Rank: …" under the n/6 progress (`rankForCompleted`,
+  same canonical count). No new header item on phones.
+- Notebook: "Your expedition" block (`src/app/student/ExpeditionBlock.tsx`):
+  rank, milestone and next rank, official progress, per-lab marks (Completed;
+  Applied in town, or "No town decision for this lab"), and all eight
+  achievements with how to earn each, as lists, state said in words.
+- Notice: `AchievementNotice` in the shell (Explore, Tasks, Field Scan,
+  Notebook only) compares the derived set and rank with the per-scope
+  `announcedAchievements:<scope>` meta preference (`src/data/announcements.ts`,
+  pure diff in `src/tasks/announce.ts`). First load records silently; the record
+  only grows, so reload or restore never re-announces. Read-compare-write is one
+  meta transaction. Labs and the shipyard challenge seed it silently when nothing
+  is stored yet. Polite status line plus a static, dismissible toast (Escape or
+  close; focus returns to the page heading). Not in backups or teacher results.
+- Verified: typecheck, Vitest, build within budget, Playwright (town, student hub,
+  C13 QA, accessibility, explore layout, data, classroom, town challenge, field
+  scan, new `e2e/expedition.spec.ts`).
 
 ## Experiment 1 four-cup comparison and Break the ACME (23 Dec 2026, branch `v1`)
 

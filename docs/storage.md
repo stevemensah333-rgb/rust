@@ -67,20 +67,33 @@ other types.
   pass the same `validFieldObservation` the store uses. Notes inside a
   pre-v6 file are rejected. No photo bytes or model results are ever
   carried.
+- `data.townChallenges[]` (v7+, optional): per-learner application
+  decisions, `{profileId, record}` where `record` is a `TownChallengeRecord`
+  (today only `shipyard-anode`). Only `explore` or a profile carried in the
+  same backup, a known challenge id, at most one per learner and challenge,
+  and each must pass `validTownChallengeRecord` (the validator the store uses
+  on load). Pre-v7 files carrying them are rejected. They are not lab results
+  and never change the six official investigations; teacher results are
+  unchanged.
 - `checksum` (v3+, required): FNV-1a (canonical key-sorted JSON, the
   classpath shared with classroom files) over
   `{schemaVersion, exportedAt, data, settings?}`. **v1/v2 files have no
   checksum** and rely on structural validation only.
-- Supported `schemaVersion`: **1–6** (`BACKUP_FILE_VERSION = 6`). Migration
-  chain 1 → 2 → 3 → 4 → 5 → 6; the 3 → 4 step only restamps, so a migrated
+- Supported `schemaVersion`: **1–7** (`BACKUP_FILE_VERSION = 7`). Migration
+  chain 1 → 2 → 3 → 4 → 5 → 6 → 7; the 3 → 4 step only restamps, so a migrated
   v1–v3 file has **no** `experimentSessions`. The 4 → 5 step drops mission
   progress, empties mission-era results and gives classes all six
   `experimentIds`. The 5 → 6 step only restamps, so a migrated v1–v5 file
-  has **no** `fieldObservations`. Newer files are rejected with an "update
-  the app" message; an older app reading a v6 file rejects it the same way.
+  has **no** `fieldObservations`. The 6 → 7 step only restamps, so a migrated
+  v1–v6 file has **no** `townChallenges`. Newer files are rejected with an "update
+  the app" message; an older app reading a v7 file rejects it the same way.
 - Restoring field notes: a v6 file **replaces** every field note on the
   device (replace, never merge, so restoring twice cannot add evidence);
   a v1–v5 file carries none, so the device's notes are **kept**.
+- Restoring application decisions: a v7 file **replaces** every decision on
+  the device (including any not-yet-migrated legacy key), in the same
+  transaction as sessions and field notes; a v1–v6 file carries none, so the
+  device's decisions are **kept**.
 - Restoring sessions: a v4+ file **replaces** every experiment session on
   the device with the file's sessions (the preview says how many). A
   v1–v3 file carries none, so the device's sessions are **kept** (the
@@ -269,3 +282,16 @@ Two typed slots are reserved and locked to `null`:
   own response and label). Off until `FIELD_CLASSIFICATION_ENABLED`, which
   needs a trained, independently validated model pack. Until then any record
   carrying either slot is refused, on save and on import.
+
+## Application decisions, per learner (V3.2, backup v7)
+
+Town-challenge (application) records live in `meta` under
+`townChallenge:<scope>:<challengeId>`, where `<scope>` is `explore` or a class
+profile id (`src/data/townChallenges.ts`). A record counts only under its own
+key (the challenge id in the key must match the record). Before V3.2 there was
+one device-wide key, `townChallenge:<challengeId>`, owned by the explore town:
+it is migrated to `townChallenge:explore:<challengeId>` on first read or
+export, idempotently (an existing scoped record is never overwritten, and the
+legacy key is always removed). `loadTaskEvidence(scope)` reads the scope's own
+records for every scope. The challenge route carries the learner as
+`#/challenge/<id>?profile=<student:...>` (absent means Explore).

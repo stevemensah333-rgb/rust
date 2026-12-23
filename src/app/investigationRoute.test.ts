@@ -69,6 +69,8 @@ describe('canonical route resolver (C02)', () => {
 
   it('return navigation follows the origin; with no origin it keeps the old behaviour', () => {
     expect(labReturnFor('town', 'explore').href).toBe('#/explore')
+    // V3.2: a class learner's town is their own.
+    expect(labReturnFor('town', CLASS_A).href).toBe(`#/explore?profile=${encodeURIComponent(CLASS_A)}`)
     expect(labReturnFor('teacher-preview', 'explore').href).toBe('#/teacher')
     expect(labReturnFor('challenge', 'explore').href).toBe('#/challenge/shipyard-anode')
     expect(labReturnFor('student-hub', 'explore').href).toBe('#/student')

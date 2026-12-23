@@ -66,22 +66,24 @@ describe('hubModel', () => {
     expect(model.locations.filter((l) => l.status === 'done')).toHaveLength(1)
   })
 
-  it('has one objective at most, and no scores, stars or locks', () => {
+  it('has one objective at most, and no stored scores, stars or ranks (route state is derived)', () => {
     const model = hubModel(projectTasks(input()))
     expect(model.locations.filter((l) => l.isObjective).length).toBeLessThanOrEqual(1)
     for (const l of model.locations) {
-      expect(Object.keys(l).some((k) => /star|score|lock|rank/i.test(k))).toBe(false)
+      expect(Object.keys(l).some((k) => /star|score|rank/i.test(k))).toBe(false)
+      // No stored unlock flag either: the only lock-like key is the derived reason.
+      expect(Object.keys(l).filter((k) => /lock/i.test(k))).toEqual(['lockedBy'])
       expect(l.href).toMatch(/^#\/experiment\//)
     }
   })
 
-  it('attaches the optional shipyard decision to Exp3 only, and only in Explore', () => {
+  it('attaches the optional shipyard decision to Exp3 only, and in each learner’s own scope', () => {
     const explore = hubModel(projectTasks(input()))
     const withApps = explore.locations.filter((l) => l.applications.length > 0)
     expect(withApps.map((l) => l.experimentId)).toEqual(['fruit-juice-objective'])
     expect(withApps[0]!.applications[0]!.href).toBe('#/challenge/shipyard-anode')
     const klass = hubModel(projectTasks(input({ scope: 'student:class-1:kofi' })))
-    expect(klass.locations.find((l) => l.experimentId === 'fruit-juice-objective')!.applications[0]!.href).toBeNull()
+    expect(klass.locations.find((l) => l.experimentId === 'fruit-juice-objective')!.applications[0]!.href).toBe('#/challenge/shipyard-anode?profile=student%3Aclass-1%3Akofi')
   })
 
   it('recognises location IDs', () => {

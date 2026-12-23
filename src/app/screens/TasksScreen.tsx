@@ -22,7 +22,7 @@ import type { TaskId } from '../../content/tasks'
 import type { TaskStatus } from '../../tasks/projection'
 import { PlaceThumb } from '../../ui/townmap/PlaceThumb'
 import { writeSelected } from '../town/townSelection'
-import { routeHref, studentHref } from '../router'
+import { routeHref, studentHref, townHref } from '../router'
 import { FIELD_SCAN_AVAILABLE } from '../AppShell'
 import { PageLayout } from '../PageLayout'
 import { parseTasksProfileId } from '../router'
@@ -130,12 +130,10 @@ function OfficialRow({ task, scope, actions }: { task: TaskCardProps; scope: str
           </a>
         )}
         <PreferenceButtons task={task} actions={actions}>
-          {scope === 'explore' && (
-            <a className="task-map" href={routeHref('explore')} onClick={() => writeSelected(o.locationId)}>
-              {t.onMap}
-              <span className="rc-visually-hidden">: {o.place}</span>
-            </a>
-          )}
+          <a className="task-map" href={townHref(scope)} onClick={() => writeSelected(o.locationId)}>
+            {t.onMap}
+            <span className="rc-visually-hidden">: {o.place}</span>
+          </a>
         </PreferenceButtons>
       </div>
     </li>
@@ -177,11 +175,11 @@ function NextStep({ task, scope }: { task: TaskCardProps; scope: string }) {
   )
 }
 
-/** Back to the hub and on to the notebook: the town belongs to the independent learner only. */
+/** Back to the town hub and on to the notebook, in the same learner scope (V3.2: class learners have their own town). */
 function Returns({ scope }: { scope: string }) {
   return (
     <nav className="tasks-returns" aria-label={strings.bar.pages}>
-      {scope === 'explore' && <a href={routeHref('explore')}>{t.backToTown}</a>}
+      <a href={townHref(scope)}>{t.backToTown}</a>
       <a href={scope === 'explore' ? routeHref('student') : studentHref(scope)}>{t.openNotebook}</a>
     </nav>
   )

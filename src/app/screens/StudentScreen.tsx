@@ -16,6 +16,7 @@ import { useReducedMotion } from '../../ui/sky/SkyLayer'
 import { fieldScanHref, parseStudentSection, routeHref, readStudentProfileParam, studentHref, tasksHref, type StudentSection } from '../router'
 import { investigationHref } from '../investigationRoute'
 import { labNotebookEntry, type LabNotebookEntry } from '../student/labNotebook'
+import { ExpeditionBlock } from '../student/ExpeditionBlock'
 import { loadFieldObservations } from '../../data/fieldObservations'
 import type { FieldObservationRecord } from '../../tasks/fieldObservation'
 import { fieldTasks } from '../../content/tasks'
@@ -281,6 +282,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
 
       {ready && (
         <>
+          <ExpeditionBlock scope={hubProfileId} refreshKey={String(refreshKey)} enabled={storage === 'ok'} />
 
           <section className="hub-section" aria-labelledby="hub-notebook-title">
             <h2

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { experimentHref, exploreHref, parseExperimentId, parseExperimentProfileId, parseMissionId, parseNotebookId, parseRestored, parseRoute, parseShellScope, parseTasksProfileId, tasksHref, parseStudentSection, readStudentProfileParam, routeHref, studentHref, studentSectionHref } from './router'
+import { experimentHref, exploreHref, parseExperimentId, parseExperimentProfileId, parseMissionId, parseNotebookId, parseRestored, parseRoute, parseShellScope, parseTasksProfileId, tasksHref, townHref, parseTownProfileId, parseStudentSection, readStudentProfileParam, routeHref, studentHref, studentSectionHref } from './router'
 
 describe('parseRoute', () => {
   // V2 §5.3: the root is the landing page; the town moved to `#/explore`.
@@ -48,8 +48,16 @@ describe('class route hand-off', () => {
     expect(parseTasksProfileId(studentHref(profileId))).toBe('explore')
     expect(parseShellScope(tasksHref(profileId))).toBe(profileId)
     expect(parseShellScope(studentHref(profileId))).toBe(profileId)
-    // The town is the independent learner's, whatever a stray parameter says.
-    expect(parseShellScope('#/explore?profile=student%3Ac%3Aama')).toBe('explore')
+    // V3.2: the town hub follows a class learner too, through its own link.
+    expect(parseShellScope('#/explore?profile=student%3Ac%3Aama')).toBe('student:c:ama')
+    expect(parseShellScope(townHref(profileId))).toBe(profileId)
+    expect(parseTownProfileId(townHref(profileId))).toBe(profileId)
+    expect(townHref()).toBe('#/explore')
+    expect(townHref('explore')).toBe('#/explore')
+    // Anything that is not a class profile stays with the independent learner.
+    expect(parseShellScope('#/explore?profile=other')).toBe('explore')
+    expect(parseTownProfileId('#/explore?profile=explore')).toBe('explore')
+    expect(parseTownProfileId(tasksHref(profileId))).toBe('explore')
     expect(parseShellScope('#/data')).toBe('explore')
   })
 
