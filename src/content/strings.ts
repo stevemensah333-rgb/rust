@@ -883,6 +883,10 @@ export const strings = {
     fieldSafety: 'Stay safe: only look at things you can reach and are allowed to see. Do not touch rusty or sharp edges.',
     fieldLook: 'Look at the colour, the texture and where the change is. Is it the same all over, or only in some places?',
     fieldLimits: 'A photo cannot show how corrosion started. Write what you know: is another metal touching it? Is it often wet? Then test the idea in a lab.',
+    // After an experimental AI suggestion: the learner's own evidence comes first.
+    fieldSuggestionLook: 'Before you trust the suggestion, look for yourself. What colour is it? Is the surface rough, flaky or smooth? Where on the object is the change?',
+    fieldSuggestionDisagree: 'The suggestion can be wrong. If what you see does not match it, say so in your own words. Only your description goes in your notebook.',
+    askAboutSuggestion: 'Ask Ama about this',
   },
   // Field Scan optional model (v1, experimental). NOT SHOWN: release gates are
   // closed (src/fieldscan/contract.ts). Wording from the v1 handoff (23 Dec
@@ -904,9 +908,12 @@ export const strings = {
     // Experimental demo (owner decision, 23 Dec 2026). Not a release: the
     // C11 independent test found corrosion in only 2 of 32 corrosion photos
     // at the 0.98 cut. Wording needs educator review before any wider use.
-    demoTitle: 'Experimental AI demo',
-    demoWarning:
-      'This photo helper is a test, not a finished tool. In its last check it spotted corrosion in only 2 of 32 photos that showed corrosion. It can only say “possible corrosion” or that it can’t tell. It never says something is clean or safe. Your own observation is what counts.',
+    demoTitle: 'Experimental AI',
+    demoWarning: 'A test, not a finished tool: in its last check it found only 2 of 32 photos of corrosion. It never says something is clean or safe. Your own observation is what counts.',
+    demoStop: 'Stop',
+    demoStopped: 'Stopped. Nothing was checked.',
+    demoNeedsFiles: 'Experimental AI is turned on, but its files are not on this device. Add them in Your data, or carry on with your own notes.',
+    demoDescribe: 'Describe what you see',
     demoRunning: 'Checking the photo on this device…',
     demoDamaged: 'The demo files did not pass their check, so the demo did not run. Remove them in Your data and add them again. Your own notes still count.',
     demoNotInstalled: 'The demo files are not on this device any more. Your own notes still count.',
@@ -948,7 +955,20 @@ export const strings = {
     sourceManual: 'I will describe what I see',
     sourcePhoto: 'I will add a photo too',
     sourceCurated: 'I cannot go out: use a curated example',
-    photoPick: 'Choose or take a photo',
+    photoPick: 'Choose a photo',
+    photoPickAgain: 'Choose another photo',
+    cameraOpen: 'Take a photo',
+    cameraRetake: 'Retake with the camera',
+    cameraTake: 'Take the photo',
+    cameraClose: 'Close the camera',
+    cameraView: 'Camera view',
+    cameraStarting: 'Opening the camera…',
+    cameraDenied: 'The camera was not allowed. You can choose a photo instead, or just describe what you see.',
+    cameraNone: 'No camera was found. You can choose a photo instead, or just describe what you see.',
+    cameraUnsupported: 'This browser cannot open the camera here. You can choose a photo instead, or just describe what you see.',
+    cameraFailed: 'The camera could not start. You can choose a photo instead, or just describe what you see.',
+    photoInvalid: 'That file is not a photo this app can open. Use a JPEG, PNG or WebP photo.',
+    photoTooBig: 'That photo is too big to open here. Try a smaller photo.',
     photoNote: 'Your photo stays on this screen only. It is not saved, shared or sent anywhere. Only your words are saved.',
     photoAlt: 'Your photo, shown here only',
     photoZoomIn: 'Look closer',

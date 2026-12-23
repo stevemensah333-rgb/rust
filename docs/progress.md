@@ -3418,3 +3418,22 @@ Chromium-only C13 tests on Firefox and Edge.
 - The owner checklist is in docs/release-handoff.md.
 - Model status is stated separately: not released, with an opt-in demo
   only.
+
+## Field Scan: camera, photo checks and the AI block (23 Dec 2026)
+
+- Added an in-page camera, with tracks always stopped, and plain messages
+  for a refused permission, no camera and unsupported browsers.
+- Photos are checked from their bytes before they are shown. Added
+  retake, choose another and remove; old URLs are released.
+- Experimental AI block:
+  - an "Experimental AI" label and a metal question for each photo;
+  - explicit Ask, plus Stop;
+  - a note when the demo is on but its files are missing;
+  - after an answer, "Describe what you see" and an Ama ladder (look for
+    yourself; it can be wrong, so say so).
+- Field Scan restarts when the learner changes.
+- Unchanged: photo and classification slots stay null, backup is still v6,
+  and nothing changes the 6/6 count. Details are in
+  docs/fieldscan-model-v1.md §8.
+- **CI for 1850944** (C15) passed: 453 passed and 28 skipped. That is the
+  22 known skips plus the 2 real-pack tests on each of 3 browsers.

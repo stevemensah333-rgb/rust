@@ -12,17 +12,35 @@ import { type DemoStatus, readDemoStatus } from '../../fieldscan/packStore'
 import type { MetalAnswer, Suggestion } from '../../fieldscan/policy'
 import { createScanJobs } from '../../fieldscan/session'
 import type { DemoEngineStart } from '../../fieldscan/demoEngine'
+import { AmaPanel } from '../../ui/ama/AmaPanel'
+import { amaForFieldSuggestion } from '../ama/amaRules'
+import { routeHref } from '../router'
 
 const t = strings.fieldScanModel
 
 type Answer = { kind: Suggestion['kind'] | 'error'; text: string }
 
-export function DemoSuggestion({ photo, photoId, scope, taskId }: { photo: File; photoId: string; scope: string; taskId: string | null }) {
+export function DemoSuggestion({
+  photo,
+  photoId,
+  scope,
+  taskId,
+  describeId,
+}: {
+  photo: File
+  photoId: string
+  scope: string
+  taskId: string | null
+  /** The learner's own description box: "Describe what you see" moves focus there. */
+  describeId: string
+}) {
   const uid = useId()
   const [status, setStatus] = useState<DemoStatus | null>(null)
   const [metal, setMetal] = useState<MetalAnswer | null>(null)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [running, setRunning] = useState(false)
+  const [amaLevel, setAmaLevel] = useState(0)
+  const amaButtonRef = useRef<HTMLButtonElement>(null)
   const [jobs] = useState(createScanJobs)
   const engineRef = useRef<Promise<DemoEngineStart> | null>(null)
   const key = JSON.stringify([scope, taskId, photoId, metal])
@@ -38,12 +56,18 @@ export function DemoSuggestion({ photo, photoId, scope, taskId }: { photo: File;
     }
   }, [])
 
+  // A new photo may show a different object: ask about metal again.
+  useEffect(() => {
+    setMetal(null)
+  }, [photoId])
+
   // A new photo, task, scope or metal answer makes any answer stale.
   useEffect(() => {
     keyRef.current = key
     jobs.contextChanged(key)
     setAnswer(null)
     setRunning(false)
+    setAmaLevel(0)
   }, [key, jobs])
 
   // Leaving Field Scan (or removing the photo) frees the engine.
@@ -56,7 +80,23 @@ export function DemoSuggestion({ photo, photoId, scope, taskId }: { photo: File;
     [jobs],
   )
 
-  if (!status || !status.optedIn || status.install !== 'stored') return null
+  if (!status || !status.optedIn) return null
+  if (status.install !== 'stored') {
+    return (
+      <p className="fs-note fs-demo-missing" data-demo-missing>
+        {t.demoNeedsFiles}{' '}
+        <a className="coast-link" href={routeHref('data')}>
+          {strings.nav.data}
+        </a>
+      </p>
+    )
+  }
+
+  function stopCheck() {
+    jobs.cancel()
+    setRunning(false)
+    setAnswer({ kind: 'error', text: t.demoStopped })
+  }
 
   async function ask() {
     if (metal !== 'yes') {
@@ -65,6 +105,7 @@ export function DemoSuggestion({ photo, photoId, scope, taskId }: { photo: File;
     }
     const job = jobs.start(keyRef.current)
     setAnswer(null)
+    setAmaLevel(0)
     setRunning(true)
     try {
       const mod = await import('../../fieldscan/demoEngine')
@@ -88,7 +129,9 @@ export function DemoSuggestion({ photo, photoId, scope, taskId }: { photo: File;
 
   return (
     <section className="fs-demo" aria-labelledby={`${uid}-title`} data-demo-suggestion>
-      <h3 id={`${uid}-title`}>{t.demoTitle}</h3>
+      <h3 id={`${uid}-title`} className="fs-demo-title">
+        <span className="fs-ai-tag">{t.demoTitle}</span>
+      </h3>
       <p className="fs-note">{t.demoWarning}</p>
       <fieldset className="fs-choices fs-choices--row">
         <legend>{t.metalQuestion}</legend>
@@ -100,10 +143,15 @@ export function DemoSuggestion({ photo, photoId, scope, taskId }: { photo: File;
         ))}
       </fieldset>
       <p className="fs-note">{t.localOnly}</p>
-      <p>
+      <p className="fs-photo-actions">
         <button type="button" className="rc-btn rc-btn--sm" disabled={running} onClick={() => void ask()}>
           {t.ask}
         </button>
+        {running && (
+          <button type="button" className="rc-btn rc-btn--sm" onClick={stopCheck}>
+            {t.demoStop}
+          </button>
+        )}
       </p>
       <div role="status" className="fs-demo-answer">
         {running && <p>{t.demoRunning}</p>}
@@ -116,6 +164,32 @@ export function DemoSuggestion({ photo, photoId, scope, taskId }: { photo: File;
           </>
         )}
       </div>
+      {!running && answer && answer.kind !== 'error' && (
+        <>
+          <p className="fs-photo-actions">
+            <button type="button" className="rc-btn rc-btn--sm rc-btn--primary" onClick={() => document.getElementById(describeId)?.focus()}>
+              {t.demoDescribe}
+            </button>
+            <button
+              type="button"
+              ref={amaButtonRef}
+              className="rc-btn rc-btn--sm"
+              aria-expanded={amaLevel > 0}
+              onClick={() => setAmaLevel((n) => (n > 0 ? 0 : 1))}
+            >
+              {strings.ama.askAboutSuggestion}
+            </button>
+          </p>
+          {amaLevel > 0 && (
+            <AmaPanel
+              line={amaForFieldSuggestion(amaLevel)}
+              onMore={() => setAmaLevel((n) => n + 1)}
+              onClose={() => setAmaLevel(0)}
+              returnFocusRef={amaButtonRef}
+            />
+          )}
+        </>
+      )}
     </section>
   )
 }

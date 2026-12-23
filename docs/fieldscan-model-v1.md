@@ -278,3 +278,65 @@ fixture; scores of procedural images mean nothing about corrosion):
 - Educator review of the wording.
 - Rights clearance for the weights. The pack must not be published or
   committed.
+
+## 8. Field Scan photo input and the AI block (23 Dec 2026)
+
+**Photo input** (Field Scan → "I will add a photo too"):
+- **Take a photo:** an in-page camera that prefers the back camera. The
+  picture is drawn to a canvas and kept as an in-memory JPEG, with no
+  location or other metadata. Every camera track is stopped on capture,
+  on "Close the camera", on Escape, on errors and when leaving the page.
+- **Camera problems:**
+  - permission refused: "The camera was not allowed…";
+  - no camera: "No camera was found…";
+  - other failure: "The camera could not start…";
+  - unsupported browser: the button is replaced by "This browser cannot
+    open the camera here…".
+  Each message points to choosing a photo or simply describing.
+- **Choose a photo:** a file picker for JPEG, PNG or WebP; on phones it
+  also offers the camera. The file is checked from its own bytes (format,
+  size and pixels) before it is shown. A bad file shows a message and
+  never replaces the photo on screen. A picture that fails to draw is
+  removed with the same message.
+- **Retake, choose another, remove.** Older photo URLs are released. If
+  photos change quickly, only the newest is kept.
+- **Manual description** stays the default path and needs no photo.
+
+**AI block** (only when Experimental AI is on):
+- It is labelled "Experimental AI" and quotes the C11 result.
+- It asks "Do you know this object is made of metal?" again for each new
+  photo.
+- Inference runs only when the learner presses "Ask for a suggestion".
+  There is a Stop button, and a stopped check shows nothing.
+- If the demo is on but its files are missing, a short note links to
+  Your data.
+- After an answer, "Describe what you see" moves focus to the learner's
+  own description. "Ask Ama about this" opens a reviewed ladder:
+  1. look for yourself (colour, texture, where);
+  2. the suggestion can be wrong, so say so in your own words;
+  3. what a photo cannot show.
+- A new photo, task or metal answer drops the answer and Ama's line. A
+  different learner (`?profile=`) gets a fresh screen, so no photo,
+  answer or draft carries over.
+
+**Unchanged:**
+- Notes save `photo: null` and `classification: null`; backup v6 is
+  unchanged.
+- Task credit comes from the learner's saved note (description, or a
+  curated example), never from the AI answer.
+- The six investigations and the 6/6 count never change.
+
+**Tests:**
+- `e2e/field-scan-camera.spec.ts` runs in every browser, with the camera
+  stubbed by a canvas stream. It covers capture, retake, Escape, leaving
+  the page (tracks stopped), refused, none, unsupported, bad files,
+  quick photo changes and URL release, files missing, learner change, and
+  axe at 390 px.
+- `e2e/fieldscan-demo.spec.ts` (real pack) covers the Ama ladder,
+  "Describe what you see" focus, and a new photo dropping the answer.
+- `amaRules.test.ts` checks the new Ama ladder.
+
+**Not tested:**
+- A real phone camera. The stub proves the code paths, not device
+  hardware.
+- iOS Safari.

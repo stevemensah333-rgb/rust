@@ -216,6 +216,31 @@ test.describe('with the private demo pack', () => {
     expect(errors).toEqual([])
   })
 
+  test(`after a suggestion, Ama asks for the learner's own evidence and says it can be wrong; a new photo drops the answer`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'real-pack journey measured on Chromium')
+    test.setTimeout(90_000)
+    await importPack(page)
+    await photo(page)
+    await expect(demo(page).locator('.fs-ai-tag')).toHaveText('Experimental AI')
+    await demo(page).getByLabel('Yes, it is metal').check()
+    await demo(page).getByRole('button', { name: 'Ask for a suggestion' }).click()
+    await expect(demo(page).locator('.fs-demo-result')).toBeVisible({ timeout: 30_000 })
+
+    await demo(page).getByRole('button', { name: 'Ask Ama about this' }).click()
+    await expect(page.locator('.ama-panel[data-rule="field-suggestion:1"]')).toContainText('look for yourself')
+    await page.getByRole('button', { name: 'Another hint' }).click()
+    await expect(page.getByText(/The suggestion can be wrong/)).toBeVisible()
+
+    await demo(page).getByRole('button', { name: 'Describe what you see' }).click()
+    await expect(page.getByLabel('Describe it in your own words')).toBeFocused()
+
+    // A different photo: the old answer and Ama's line go at once.
+    await page.locator('.fs-photo input[type=file]').setInputFiles('e2e/fixtures/fieldscan/scene-480x360.jpg')
+    await expect(demo(page).locator('.fs-demo-result')).toHaveCount(0)
+    await expect(page.getByText(/The suggestion can be wrong/)).toHaveCount(0)
+    await expect(demo(page).getByLabel('Yes, it is metal')).not.toBeChecked()
+  })
+
   test('clearing local data also removes the demo files and turns the demo off', async ({ page }) => {
     test.setTimeout(60_000)
     await importPack(page)

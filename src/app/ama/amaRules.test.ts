@@ -3,7 +3,7 @@ import { experimentDefs } from '../../content/experimentDefs'
 import type { ExperimentDefinition } from '../../content/types'
 import { experimentReducer, initialExperimentState, type ExperimentSessionState } from '../../sim/experiment'
 import { completeOfficially, correctAnswer, runCondition, wrongAnswer } from '../../test/completionKit'
-import { amaForFieldScan, amaForLab, amaLabContextKey } from './amaRules'
+import { amaForFieldScan, amaForFieldSuggestion, amaForLab, amaLabContextKey } from './amaRules'
 
 const defOf = (id: string): ExperimentDefinition => experimentDefs.find((d) => d.experimentId === id)!
 const step = (def: ExperimentDefinition, s: ExperimentSessionState, ...actions: Parameters<typeof experimentReducer>[1][]) =>
@@ -91,5 +91,16 @@ describe('Ama (A16): deterministic, on request, from reviewed text only', () => 
     expect(amaForFieldScan(1).text).toMatch(/safe/i)
     expect(amaForFieldScan(3).maxLevel).toBe(3)
     for (let level = 1; level <= 3; level++) expect(amaForFieldScan(level).text).not.toMatch(/galvanic corrosion is|this is rust|unsafe structure/i)
+  })
+
+  it('after an experimental AI suggestion: look for yourself first, you may disagree, and no verdict about the object', () => {
+    expect(amaForFieldSuggestion(1).ruleId).toBe('field-suggestion:1')
+    expect(amaForFieldSuggestion(1).text).toMatch(/look for yourself/i)
+    expect(amaForFieldSuggestion(2).text).toMatch(/can be wrong/i)
+    expect(amaForFieldSuggestion(2).text).toMatch(/your own words/i)
+    expect(amaForFieldSuggestion(9).level).toBe(3)
+    for (let level = 1; level <= 3; level++) {
+      expect(amaForFieldSuggestion(level).text).not.toMatch(/%|\d|\bsafe\b|\bclean\b|severe|severity|structur|this is rust|caused by/i)
+    }
   })
 })

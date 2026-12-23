@@ -218,3 +218,27 @@
 .fs-demo-result {
   font-weight: 700;
 }
+
+.fs-ai-tag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.fs-demo-missing {
+  margin-top: 0.75rem;
+}
+.fs-camera {
+  margin: 0.5rem 0;
+}
+.fs-camera-video {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  max-height: 60vh;
+  border-radius: 8px;
+  background: #1f2328;
+  object-fit: contain;
+}

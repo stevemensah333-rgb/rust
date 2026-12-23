@@ -25,6 +25,8 @@ import type { StorageStatus } from '../useStorageState'
 import { AmaPanel } from '../../ui/ama/AmaPanel'
 import { amaForFieldScan } from '../ama/amaRules'
 import { DemoSuggestion } from '../fieldscan/DemoSuggestion'
+import { CameraCapture } from '../fieldscan/CameraCapture'
+import { MAX_IMAGE_BYTES, checkImageBytes } from '../../fieldscan/imageInput'
 import './field-scan.css'
 
 const t = strings.fieldScan
@@ -38,7 +40,24 @@ const newId = () =>
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 const titleOfLab = (id: string) => experiments.find((e) => e.id === id)?.title ?? id
 
+/** The learner scope in the address; changes when only the ?profile= part of the hash changes. */
+function useFieldScanScope(): string {
+  const [scope, setScope] = useState(() => parseFieldScanProfileId(window.location.hash))
+  useEffect(() => {
+    const onHash = () => setScope(parseFieldScanProfileId(window.location.hash))
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  return scope
+}
+
+/** A different learner gets a fresh screen: no photo, AI answer or draft carries over. */
 export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
+  const scope = useFieldScanScope()
+  return <FieldScanForLearner key={scope} storage={storage} />
+}
+
+function FieldScanForLearner({ storage }: { storage: StorageStatus }) {
   const uid = useId()
   const [scope] = useState(() => parseFieldScanProfileId(window.location.hash))
   const [scopeOk, setScopeOk] = useState<boolean | null>(scope === 'explore' ? true : null)
@@ -50,6 +69,7 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   // In memory only, for the optional demo; never saved.
   const [photo, setPhoto] = useState<{ file: File; id: string } | null>(null)
+  const [photoProblem, setPhotoProblem] = useState('')
   const [zoom, setZoom] = useState(false)
   const [tags, setTags] = useState<FieldObservationTag[]>([])
   const [words, setWords] = useState('')
@@ -103,13 +123,36 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
     if (confirmingDelete) confirmRef.current?.focus()
   }, [confirmingDelete])
 
-  function pickPhoto(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file || !file.type.startsWith('image/')) return
+  // A photo is checked from its own bytes (format, size, pixel count) before
+  // it is shown. A bad file never replaces the photo already on screen.
+  const photoSeq = useRef(0)
+  async function acceptPhoto(file: File) {
+    const seq = ++photoSeq.current
+    setPhotoProblem('')
+    if (file.size > MAX_IMAGE_BYTES) return setPhotoProblem(t.photoTooBig)
+    let check: ReturnType<typeof checkImageBytes>
+    try {
+      check = checkImageBytes(new Uint8Array(await file.arrayBuffer()))
+    } catch {
+      check = { ok: false, reason: 'unreadable-header' }
+    }
+    if (seq !== photoSeq.current) return // a newer photo arrived meanwhile
+    if (!check.ok) return setPhotoProblem(check.reason === 'too-large-file' || check.reason === 'too-many-pixels' ? t.photoTooBig : t.photoInvalid)
     setPhotoUrl(URL.createObjectURL(file))
     setPhoto({ file, id: newId() })
     setZoom(false)
+  }
+
+  function pickPhoto(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file) void acceptPhoto(file)
+  }
+
+  function removePhoto() {
+    photoSeq.current++
+    setPhotoUrl(null)
+    setPhoto(null)
   }
 
   function toggleTag(tag: FieldObservationTag) {
@@ -121,8 +164,8 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
     setDraftId(newId())
     setSavedRecord(null)
     setSource('manual')
-    setPhotoUrl(null)
-    setPhoto(null)
+    removePhoto()
+    setPhotoProblem('')
     setTags([])
     setWords('')
     setProblem('')
@@ -248,32 +291,40 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
 
                 {source === 'photo' && (
                   <div className="fs-photo">
-                    <label className="rc-btn rc-btn--sm fs-photo-pick">
-                      {t.photoPick}
-                      <input type="file" accept="image/*" className="sr-only" onChange={pickPhoto} />
-                    </label>
+                    <p className="fs-photo-actions">
+                      <label className="rc-btn rc-btn--sm fs-photo-pick">
+                        {photoUrl ? t.photoPickAgain : t.photoPick}
+                        <input type="file" accept="image/jpeg,image/png,image/webp,image/*" className="sr-only" onChange={pickPhoto} />
+                      </label>
+                    </p>
+                    <CameraCapture onPhoto={(file) => void acceptPhoto(file)} retake={photoUrl !== null} />
                     <p className="fs-note">{t.photoNote}</p>
+                    {photoProblem && (
+                      <p className="coast-notice coast-notice--error" role="alert" data-photo-problem>
+                        {photoProblem}
+                      </p>
+                    )}
                     {photoUrl && (
                       <>
                         <div className={`fs-photo-frame${zoom ? ' fs-photo-frame--zoom' : ''}`}>
-                          <img src={photoUrl} alt={t.photoAlt} />
+                          <img
+                            src={photoUrl}
+                            alt={t.photoAlt}
+                            onError={() => {
+                              removePhoto()
+                              setPhotoProblem(t.photoInvalid)
+                            }}
+                          />
                         </div>
                         <p className="fs-photo-actions">
                           <button type="button" className="rc-btn rc-btn--sm" aria-pressed={zoom} onClick={() => setZoom((z) => !z)}>
                             {zoom ? t.photoZoomOut : t.photoZoomIn}
                           </button>
-                          <button
-                            type="button"
-                            className="rc-btn rc-btn--sm"
-                            onClick={() => {
-                              setPhotoUrl(null)
-                              setPhoto(null)
-                            }}
-                          >
+                          <button type="button" className="rc-btn rc-btn--sm" onClick={removePhoto}>
                             {t.photoRemove}
                           </button>
                         </p>
-                        {photo && <DemoSuggestion photo={photo.file} photoId={photo.id} scope={scope} taskId={taskId} />}
+                        {photo && <DemoSuggestion photo={photo.file} photoId={photo.id} scope={scope} taskId={taskId} describeId={`${uid}-words`} />}
                       </>
                     )}
                   </div>
