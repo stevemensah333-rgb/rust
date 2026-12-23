@@ -39,6 +39,9 @@ async function answerAll(page: import('@playwright/test').Page) {
     await page.getByRole('button', { name: 'Check answer' }).click()
   }
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  // The career card shows after completion with its link line, and can be skipped.
+  await expect(page.getByText('You used a powered circuit to coat a penny.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hide this card' })).toBeVisible()
 }
 
 async function completeFromRun(page: import('@playwright/test').Page) {

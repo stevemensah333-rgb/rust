@@ -1,5 +1,20 @@
 # Progress
 
+## V3.2 Task 6: careers audit (G09, 23 December 2026)
+
+Audit result: career cards show only on the lab complete panel, which `LabFrame` renders only when `evaluateCompletion` says the lab is complete (`src/ui/labframe/LabFrame.tsx:407`, panel at `:1153`). A card writes nothing except a "hidden" preference in localStorage (`src/ui/careerDismiss.ts:6,35`), which is not evidence, not backed up and not in teacher results. Skipping with "Hide this card" is harmless (focus returns to the retry button, `LabFrame.tsx:1163-1168`). Only one change was needed: each mapping now has a short "how this lab's science is used in the job" line (`CAREER_LINK_BY_EXPERIMENT`, `src/content/careers.ts:95`), shown at the top of the existing card. Wording reuses each card's own sourced day-to-day or fact text; no new professions or facts, no PLACEHOLDER lines. The optional card after the shipyard decision was skipped: the card is built into the lab complete panel and the challenge screen would need a new surface and dismiss handling for no required gain.
+
+| Experiment | Career | Trigger | Awards nothing | Evidence |
+|---|---|---|---|---|
+| 1 corrosion-exposure | Corrosion engineer | Lab complete panel after canonical completion | Yes | `careers.ts:78-84`, `LabFrame.tsx:1159,1193` |
+| 2 mr-copper-miss-sulfate | Materials engineer | same | Yes | same |
+| 3 fruit-juice-objective | Marine engineer | same | Yes | same |
+| 4 poly-coat | Coatings inspector | same | Yes | same |
+| 5 quick-silver | None by design (no sourced role fits) | n/a | n/a | `careers.ts:77` comment |
+| 6 silver-pennies | Cathodic protection technician | same | Yes | same |
+
+Tests: `src/content/careers.test.ts` (every mapping has a card and a link line; Exp5 has none), existing content validation tests, and an `e2e/exp6-journey.spec.ts` check that the card with its link line shows after completion and can be hidden.
+
 ## V3.2 Task 3: route rendering, soft lock and class-scope town (23 December 2026)
 
 The six town places are now stops on one expedition route, drawn from one polyline (`EXPEDITION_ROUTE` / `routeLegs()` in `src/ui/world/geo.ts`, along the existing streets and keeping right so a way in and out never overlap). 3D: five separate ribbon meshes (`src/ui/world/routeMesh.ts`), not merged into the world, that swap a prebuilt shape and one of two shared materials when progress changes (walked = solid zinc teal, ahead = charcoal dashes; never crimson in scenery). 2D: matching SVG legs in `IllustratedMap.tsx`, with a small key. A leg is walked when the stop it leads into is Completed or Mastered (`walkedLegs` in `src/town/route.ts`). Pins carry `data-route-state` and a shape per state (lock badge, number, half-filled badge, check, check plus flag), a "Next stop" tag and screen-reader text such as "Stop 2 of 6, locked: finish stop 1 first". A locked stop stays selectable; its panel says which stop to finish first, offers "Go to stop N" and still links to the same canonical attempt ("Start investigation anyway"). The town follows the active learner: `#/explore?profile=…` (shell Explore link, lab and challenge "back to the town", Tasks map links) loads that learner's projection and passes the class's `experimentIds` as `assignedIds` (`loadAssignedExperimentIds` in `src/data/tasks.ts`). Tests: `src/ui/world/geo.test.ts`, route/hub/world/router/data unit tests, e2e `town.spec.ts` (fresh route, locked pin, in progress never locked, catalogue and landing still open every lab, completing Exp1 opens stop 2, class learner's assigned labs open). Open: the 3D roads and surf are not visible from above (ribbon faces wind downward and their materials are front-sided; the route uses double-sided materials); `field-scan.spec.ts` still expects backup version 6 after Task 2.

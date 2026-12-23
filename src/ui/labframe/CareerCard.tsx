@@ -7,7 +7,7 @@ import './career.css'
 /** A readable text label for a source link: the site and the path, without the scheme. */
 const label = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '')
 
-export function CareerCard({ career, character }: { career: Career; character: Character }) {
+export function CareerCard({ career, character, link }: { career: Career; character: Character; link?: string }) {
   const t = strings.career
   return (
     <section className="career" aria-label={t.cardLabel(career.role)}>
@@ -18,6 +18,7 @@ export function CareerCard({ career, character }: { career: Career; character: C
           <p className="career-name">{character.name}</p>
         </div>
       </div>
+      {link && <p className="career-link">{link}</p>}
       <dl className="career-body">
         <div>
           <dt>{t.dayToDay}</dt>

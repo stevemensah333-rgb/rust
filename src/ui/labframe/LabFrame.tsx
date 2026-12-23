@@ -37,7 +37,7 @@ import { Bench2D } from '../labbench/Bench2D'
 import { BENCH_RENDERERS, SETUP_CONTROLS } from './benchRegistry'
 import { TIME_FREE_EXPERIMENTS, setupOffersSimulatedTime, setupPanelOffers } from './benchContract'
 import { investigationFor } from '../../content/investigations'
-import { careerForExperiment } from '../../content/careers'
+import { careerForExperiment, careerLinkForExperiment } from '../../content/careers'
 import { characters } from '../../content/characters'
 import { CareerCard } from './CareerCard'
 import { dismissCareer, isCareerDismissed } from '../careerDismiss'
@@ -1195,7 +1195,7 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
           <p className="labframe-career-intro">
             <strong>{t.careerIntro}</strong>
           </p>
-          <CareerCard career={career} character={careerCharacter} />
+          <CareerCard career={career} character={careerCharacter} link={careerLinkForExperiment(def.experimentId)} />
           <p>
             <button type="button" className="labframe-tool" onClick={hideCareer}>
               {t.careerHide}

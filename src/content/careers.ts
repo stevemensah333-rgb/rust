@@ -87,3 +87,24 @@ export function careerForExperiment(experimentId: string): CareerCard | undefine
   const id = CAREER_BY_EXPERIMENT[experimentId]
   return id ? careers.find((c) => c.id === id) : undefined
 }
+
+/**
+ * One short line per mapping: how this lab's science shows up in the job.
+ * Wording reuses each card's own dayToDay / fact above (same sources, science-sources §6); no new facts.
+ */
+export const CAREER_LINK_BY_EXPERIMENT: Record<string, string> = {
+  'corrosion-exposure':
+    'You compared how steel rusts in different conditions. A corrosion engineer checks where corrosion threatens steel and that the protection works.',
+  'mr-copper-miss-sulfate':
+    'You watched metals meet a copper sulfate solution. Materials engineers check how metals stand up to chemicals before they are trusted in a product.',
+  'fruit-juice-objective':
+    'Two different metals in a liquid can act like a battery, as in your fruit cell. Marine engineers keep ships safe at sea, where corrosion costs the world more than $2.5 trillion every year.',
+  'poly-coat':
+    'You tested a protective coating. Coatings inspectors check coatings on bridges, pipelines, tanks and ships, including whether the coating sticks properly.',
+  'silver-pennies':
+    'You used a powered circuit to coat a penny. Cathodic protection technicians also use electricity to control corrosion, on buried pipelines and harbour steelwork.',
+}
+
+export function careerLinkForExperiment(experimentId: string): string | undefined {
+  return CAREER_LINK_BY_EXPERIMENT[experimentId]
+}
