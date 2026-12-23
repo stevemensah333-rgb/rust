@@ -241,9 +241,9 @@ describe('view props for the Tasks view (A19)', () => {
     expect(card.optional).toBe(true)
   })
 
-  it('the application challenge is reachable only in the explore town', () => {
+  it('the application challenge opens in the learner’s own scope', () => {
     expect(taskListProps(projectTasks(input())).groups[2]!.tasks[0]!.href).toBe('#/challenge/shipyard-anode')
-    expect(taskListProps(projectTasks(input({ scope: 'student:c1:ama' }))).groups[2]!.tasks[0]!.href).toBeNull()
+    expect(taskListProps(projectTasks(input({ scope: 'student:c1:ama' }))).groups[2]!.tasks[0]!.href).toBe('#/challenge/shipyard-anode?profile=student%3Ac1%3Aama')
   })
 
   it('a mastered investigation says so', () => {

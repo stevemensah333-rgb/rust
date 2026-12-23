@@ -133,8 +133,16 @@ export function parseChallengeId(hash: string): string | null {
   return m ? m[1]!.toLowerCase() : null
 }
 
-export function challengeHref(challengeId: string): string {
-  return `#/challenge/${encodeURIComponent(challengeId)}`
+/** The learner scope a challenge route saves into: a valid class profile, or the independent 'explore' learner. */
+export function parseChallengeProfileId(hash: string): string {
+  if (parseChallengeId(hash) === null) return 'explore'
+  const profileId = hashQuery(hash).get('profile')
+  return profileId !== null && profileId.startsWith('student:') && profileId.length <= 180 ? profileId : 'explore'
+}
+
+export function challengeHref(challengeId: string, profileId = 'explore'): string {
+  const href = `#/challenge/${encodeURIComponent(challengeId)}`
+  return profileId === 'explore' ? href : `${href}?profile=${encodeURIComponent(profileId)}`
 }
 
 /** Old '#/notebook/shipyard' link → 'shipyard' (retired route; App redirects it). Null otherwise. */

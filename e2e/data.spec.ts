@@ -78,6 +78,8 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
   delete legacy.data.experimentSessions
   // Field notes arrived in v6 (C08); an older file carrying them is rejected.
   delete legacy.data.fieldObservations
+  // Application decisions arrived in v7; an older file carrying them is rejected.
+  delete legacy.data.townChallenges
   // A v2 file has the retired mission progress table and mission-era class
   // assignments; both migrate away on import (backup v5).
   legacy.data.progress = []

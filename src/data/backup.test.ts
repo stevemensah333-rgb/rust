@@ -61,9 +61,10 @@ describe('backup', () => {
     const file = JSON.parse(await exportBackup())
     expect(file.format).toBe(BACKUP_FORMAT)
     expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)
-    expect(Object.keys(file.data).sort()).toEqual(['classes', 'experimentSessions', 'fieldObservations', 'profiles', 'results'])
+    expect(Object.keys(file.data).sort()).toEqual(['classes', 'experimentSessions', 'fieldObservations', 'profiles', 'results', 'townChallenges'])
     expect(file.data.experimentSessions).toEqual([])
     expect(file.data.fieldObservations).toEqual([])
+    expect(file.data.townChallenges).toEqual([])
     expect(JSON.stringify(file)).not.toContain('"note"')
   })
 

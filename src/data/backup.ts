@@ -6,7 +6,10 @@ import { OFFICIAL_EXPERIMENT_IDS, isOfficialExperimentId } from '../content/inve
 import { fromSessionCheckpoint, toSessionCheckpoint, type ExperimentSessionCheckpoint } from '../sim/experiment'
 import { experimentSessionKey } from './sessionKey'
 import { validFieldObservation, type FieldObservationRecord } from '../tasks/fieldObservation'
+import { applicationTasks } from '../content/tasks'
+import { validTownChallengeRecord, type TownChallengeRecord } from '../town/challenge'
 import { db, type RustCoastDb } from './db'
+import { listTownChallenges, townChallengeKey, TOWN_CHALLENGE_KEY_PREFIX } from './townChallenges'
 import { ensureExploreProfile } from './records'
 import {
   SCHEMA_VERSION,
@@ -24,9 +27,11 @@ export const BACKUP_FORMAT = 'rust-coast-backup'
  * database change, so the file version moves on its own from here. v5 (V3.1)
  * retires the pre-cKit shipyard mission: no mission progress, and classes
  * assign official investigations. v6 (V3.1 C08) adds Field Scan notes, with
- * no database change. v1–v5 files still restore (see MIGRATIONS).
+ * no database change. v7 (V3.2) makes application (town challenge) decisions
+ * per learner and carries them, again with no database change. v1–v6 files
+ * still restore (see MIGRATIONS).
  */
-export const BACKUP_FILE_VERSION = 6
+export const BACKUP_FILE_VERSION = 7
 
 const SESSION_KEY_PREFIX = 'experimentSession:'
 const FIELD_KEY_PREFIX = 'fieldObservation:'
@@ -39,6 +44,13 @@ export interface ExperimentSessionBackup {
   experimentId: string
   /** The domain checkpoint, normalised through the same validator the lab uses on load. */
   checkpoint: ExperimentSessionCheckpoint
+}
+
+/** One learner's saved application (town challenge) decision, as carried in a v7+ backup. */
+export interface TownChallengeBackup {
+  /** 'explore' or a class profile id. */
+  profileId: string
+  record: TownChallengeRecord
 }
 
 export interface BackupSettings {
@@ -71,6 +83,11 @@ export interface BackupFile {
      * in older files: restoring one keeps this device's field notes.
      */
     fieldObservations?: FieldObservationRecord[]
+    /**
+     * Application (town challenge) decisions (v7+), per learner. Absent in
+     * older files: restoring one keeps this device's decisions.
+     */
+    townChallenges?: TownChallengeBackup[]
   }
 }
 
@@ -175,6 +192,12 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
     const stamped: BackupFile = { ...b, schemaVersion: 6 }
     return { ...stamped, checksum: backupChecksum(stamped) }
   },
+  6: (b) => {
+    // v7 adds per-learner application decisions. A v6 file has none: the
+    // field stays absent so restore leaves this device's decisions alone.
+    const stamped: BackupFile = { ...b, schemaVersion: 7 }
+    return { ...stamped, checksum: backupChecksum(stamped) }
+  },
 }
 
 function migrateBackup(b: BackupFile): BackupFile {
@@ -220,7 +243,7 @@ async function exportFieldObservations(database: RustCoastDb): Promise<FieldObse
   return out.sort((a, b) => (a.profileId + ':' + a.id).localeCompare(b.profileId + ':' + b.id))
 }
 
-/** Every data table plus official lab sessions and field notes, as pretty-printed JSON. Other device meta stays out. */
+/** Every data table plus official lab sessions, field notes and application decisions, as pretty-printed JSON. Other device meta stays out. */
 export async function exportBackup(database: RustCoastDb = db, now: Date = new Date()): Promise<string> {
   const file: BackupFile = {
     format: BACKUP_FORMAT,
@@ -233,6 +256,7 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
       results: await database.results.toArray(),
       experimentSessions: await exportSessions(database),
       fieldObservations: await exportFieldObservations(database),
+      townChallenges: await listTownChallenges(database),
     },
   }
   file.checksum = backupChecksum(file)
@@ -332,6 +356,32 @@ function validFieldNotes(value: unknown, fileVersion: number, profiles: Row[]): 
   return true
 }
 
+const APPLICATION_IDS: readonly string[] = applicationTasks.map((t) => t.challengeId)
+
+/**
+ * Application decisions are accepted only in v7+ files, only for a known
+ * challenge, only for a profile the backup carries (or Explore), at most one
+ * per learner and challenge, and only through the same record validator the
+ * store uses on load.
+ */
+function validTownChallenges(value: unknown, fileVersion: number, profiles: Row[]): boolean {
+  if (fileVersion < 7 || !Array.isArray(value)) return false
+  const profileIds = new Set(profiles.map((p) => p.id))
+  const seen = new Set<string>()
+  for (const row of value) {
+    if (!isObject(row) || !isString(row.profileId) || !isObject(row.record)) return false
+    const { profileId } = row
+    const challengeId = row.record.challengeId
+    if (!isString(challengeId) || !APPLICATION_IDS.includes(challengeId)) return false
+    if (profileId !== 'explore' && !(CLASS_PROFILE_RE.test(profileId) && profileIds.has(profileId))) return false
+    if (validTownChallengeRecord(row.record, challengeId) === null) return false
+    const key = townChallengeKey(profileId, challengeId)
+    if (seen.has(key)) return false
+    seen.add(key)
+  }
+  return true
+}
+
 /** Reads a backup file's text. Never touches the database. */
 export function parseBackup(text: string): ParseResult {
   if (text.length > MAX_BACKUP_CHARS) return { ok: false, error: strings.backup.tooLarge }
@@ -379,6 +429,9 @@ export function parseBackup(text: string): ParseResult {
   if (data.fieldObservations !== undefined && !validFieldNotes(data.fieldObservations, raw.schemaVersion as number, data.profiles as Row[])) {
     return { ok: false, error: strings.backup.damaged }
   }
+  if (data.townChallenges !== undefined && !validTownChallenges(data.townChallenges, raw.schemaVersion as number, data.profiles as Row[])) {
+    return { ok: false, error: strings.backup.damaged }
+  }
   if (raw.settings !== undefined) {
     const settings = raw.settings
     if (
@@ -407,7 +460,7 @@ export function parseBackup(text: string): ParseResult {
 /**
  * Replaces all three data tables with the backup, in one transaction: all or
  * nothing. A v4+ backup also replaces this device's official lab sessions, and
- * a v6+ backup its field notes; an older backup leaves what it lacks exactly
+ * a v6+ backup its field notes, and a v7+ backup its application decisions; an older backup leaves what it lacks exactly
  * as it is.
  */
 export async function restoreBackup(backup: BackupFile, database: RustCoastDb = db): Promise<void> {
@@ -418,6 +471,7 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
   }
   const sessions = backup.data.experimentSessions
   const fieldNotes = backup.data.fieldObservations
+  const applications = backup.data.townChallenges
   const { profiles, classes, results, meta } = database
   await database.transaction('rw', [profiles, classes, results, meta], async () => {
     await Promise.all([profiles.clear(), classes.clear(), results.clear()])
@@ -435,6 +489,13 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
       await meta.where('key').startsWith(FIELD_KEY_PREFIX).delete()
       await meta.bulkPut(fieldNotes.map((r) => ({ key: fieldKey(r), value: r, schemaVersion: SCHEMA_VERSION })))
     }
+    if (applications !== undefined) {
+      // Replace, never merge (this also clears a not-yet-migrated legacy key).
+      await meta.where('key').startsWith(TOWN_CHALLENGE_KEY_PREFIX).delete()
+      await meta.bulkPut(
+        applications.map((a) => ({ key: townChallengeKey(a.profileId, a.record.challengeId), value: a.record, schemaVersion: SCHEMA_VERSION })),
+      )
+    }
   })
 }
 
@@ -449,6 +510,8 @@ export interface BackupPreview {
   labSessions: number | null
   /** Field Scan notes in the file; null when the file predates them (device notes are then kept). */
   fieldNotes: number | null
+  /** Application decisions in the file; null when the file predates them (device decisions are then kept). */
+  applications: number | null
 }
 
 /** Safe metadata shown before a restore replaces anything: who, when, how much — never row contents. */
@@ -463,6 +526,7 @@ export function backupPreview(backup: BackupFile): BackupPreview {
     schemaVersion: backup.schemaVersion,
     labSessions: backup.data.experimentSessions?.length ?? null,
     fieldNotes: backup.data.fieldObservations?.length ?? null,
+    applications: backup.data.townChallenges?.length ?? null,
   }
 }
 

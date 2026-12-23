@@ -1,5 +1,9 @@
 # Progress
 
+## V3.2 Task 2: per-learner application records, backup v7 (23 December 2026)
+
+Application (town challenge) decisions are now per learner: `townChallenge:<scope>:<id>` in `meta`, the legacy device-wide key migrates to the explore scope on first read/export, `loadTaskEvidence(scope)` reads every scope, the challenge route takes `?profile=`, and `.rustcoast` file version 7 carries `data.townChallenges[]` (v1-v6 still import and keep device decisions). Teacher results and the six-lab completion are unchanged. See `docs/storage.md`. Tests: `src/data/backupTownChallenges.test.ts`, `townChallenges.test.ts`, `backupRollback.test.ts`, e2e `town-challenge.spec.ts` (save, clear, restore).
+
 ## Bridge/Pipeline pre-guide preparation (17 December 2026; active branch `arena/c14b7d81-rust`)
 
 The owner approved `docs/superpowers/plans/2026-12-17-bridge-pipeline-missions.md`. Stage A's draft evidence ledger/baseline and the Bridge/Pipeline flow skeleton are complete. Stage B now includes the behavior-preserving mission-view extraction, generic scenario field names, a Shipyard-only visual adapter seam, and isolated draft-only experiment/prediction types with tests. Layout capture, production reference validation, mission-specific fix choices/visuals/content, and all guide/science-dependent gates remain open; no procedure or science-dependent code is being inferred. This does **not** complete either mission or approve any new procedure/science claim.

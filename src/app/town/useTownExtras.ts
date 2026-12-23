@@ -23,12 +23,12 @@ export interface TownExtras {
 
 const EMPTY_EXTRAS: TownExtras = { completedChallenges: new Set(), completedLabs: new Set() }
 
-/** Recorded completions for the explore profile. Never throws. */
-export async function loadTownExtras(database: RustCoastDb = db): Promise<TownExtras> {
+/** Recorded completions for one learner scope (the explore town's by default). Never throws. */
+export async function loadTownExtras(database: RustCoastDb = db, scope: string = EXPLORE_PROFILE_ID): Promise<TownExtras> {
   const completedChallenges = new Set<string>()
   const completedLabs = new Set<string>()
   try {
-    const challenge = await loadTownChallenge(SHIPYARD_ANODE_CHALLENGE_ID, database)
+    const challenge = await loadTownChallenge(scope, SHIPYARD_ANODE_CHALLENGE_ID, database)
     if (challenge?.completed) completedChallenges.add(challenge.challengeId)
   } catch {
     // Not recorded yet; the town simply shows the challenge as open.
@@ -38,7 +38,7 @@ export async function loadTownExtras(database: RustCoastDb = db): Promise<TownEx
       const def = experimentDefFor(id)
       if (!def) return
       try {
-        const { state } = await loadExperimentSession(EXPLORE_PROFILE_ID, def, database)
+        const { state } = await loadExperimentSession(scope, def, database)
         if (isOfficiallyComplete(def, state)) completedLabs.add(id)
       } catch {
         // An unreadable session counts as not completed, never as completed.

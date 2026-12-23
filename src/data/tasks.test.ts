@@ -44,10 +44,12 @@ describe('loadTaskProjection', () => {
     expect(await status('explore', 'official:fruit-juice-objective')).toBe('not-started')
   })
 
-  it('reads the explore town’s application decision for the explore learner only', async () => {
-    await saveTownChallenge({ version: 1, challengeId: 'shipyard-anode', completed: true, firstTryComplete: true, choiceId: 'zinc-anode', justificationId: 'zinc-more-reactive', attempts: 1, updatedAt: 1 })
+  it('reads each learner’s own application decision (V3.2, backup v7)', async () => {
+    await saveTownChallenge('explore', { version: 1, challengeId: 'shipyard-anode', completed: true, firstTryComplete: true, choiceId: 'zinc-anode', justificationId: 'zinc-more-reactive', attempts: 1, updatedAt: 1 })
     expect(await status('explore', 'application:shipyard-anode')).toBe('done')
     expect(await status(CLASS, 'application:shipyard-anode')).toBe('not-started')
+    await saveTownChallenge(CLASS, { version: 1, challengeId: 'shipyard-anode', completed: true, firstTryComplete: true, choiceId: 'zinc-anode', justificationId: 'zinc-more-reactive', attempts: 1, updatedAt: 1 })
+    expect(await status(CLASS, 'application:shipyard-anode')).toBe('done')
     expect((await loadTaskProjection('explore')).official.completed).toBe(0)
   })
 

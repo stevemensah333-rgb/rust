@@ -21,7 +21,6 @@ import { projectTasks, sanitisePreference, type TaskEvidenceInput, type TaskPref
 import { db, type RustCoastDb } from './db'
 import { loadExperimentSession } from './experimentSessions'
 import { loadFieldObservations } from './fieldObservations'
-import { EXPLORE_PROFILE_ID } from './records'
 import { SCHEMA_VERSION } from './schema'
 import { loadTownChallenge } from './townChallenges'
 
@@ -42,11 +41,9 @@ export async function loadTaskEvidence(scope: string, database: RustCoastDb = db
     }),
   )
   const applications: Partial<Record<ApplicationTaskId, TownChallengeRecord>> = {}
-  if (scope === EXPLORE_PROFILE_ID) {
-    for (const task of applicationTasks) {
-      const record = await loadTownChallenge(task.challengeId, database)
-      if (record) applications[task.challengeId] = record
-    }
+  for (const task of applicationTasks) {
+    const record = await loadTownChallenge(scope, task.challengeId, database)
+    if (record) applications[task.challengeId] = record
   }
   const fieldObservations = await loadFieldObservations(scope, database)
   return { scope, labSessions, fieldObservations, applications }

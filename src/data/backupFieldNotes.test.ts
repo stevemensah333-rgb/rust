@@ -60,7 +60,7 @@ describe('.rustcoast v6 carries Field Scan notes (C08)', () => {
     const text = await exportBackup()
     const file = JSON.parse(text) as BackupFile
     expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)
-    expect(BACKUP_FILE_VERSION).toBe(6)
+    expect(BACKUP_FILE_VERSION).toBe(7)
     expect(file.data.fieldObservations!.map((r) => `${r.profileId}/${r.id}`)).toEqual(['explore/obs-1', `${CLASS_PROFILE}/obs-2`])
     expect(text).not.toMatch(/data:image|blob:/)
     expect(file.data.fieldObservations!.every((r) => r.photo === null && r.classification === null)).toBe(true)
@@ -103,12 +103,13 @@ describe('.rustcoast v6 carries Field Scan notes (C08)', () => {
   it('an older v5 backup restores and keeps this device’s field notes as they are', async () => {
     await seedLearners()
     const current = JSON.parse(await exportBackup()) as BackupFile
-    const { fieldObservations: _f, ...v5data } = current.data
+    const { fieldObservations: _f, townChallenges: _t, ...v5data } = current.data
     void _f
+    void _t
     const v5 = { ...current, schemaVersion: 5, data: v5data } as BackupFile
     await saveFieldObservation(note())
     const backup = parsed(signed(v5))
-    expect(backup.schemaVersion).toBe(6)
+    expect(backup.schemaVersion).toBe(7)
     expect(backup.data.fieldObservations).toBeUndefined()
     expect(backupPreview(backup).fieldNotes).toBeNull()
     await restoreBackup(backup)

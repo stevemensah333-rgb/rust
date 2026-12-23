@@ -22,7 +22,7 @@ import {
 } from '../../town/challenge'
 import { Bust } from '../../ui/characters/Bust'
 import { PageLayout } from '../PageLayout'
-import { routeHref } from '../router'
+import { parseChallengeProfileId, routeHref } from '../router'
 import { investigationHref } from '../investigationRoute'
 import { loadTownExtras } from '../town/useTownExtras'
 import './challenge.css'
@@ -47,6 +47,8 @@ export function ChallengeScreen({ challengeId }: { challengeId: string }) {
 
 function ShipyardChallenge() {
   const t = strings.challenge
+  // The learner this decision belongs to: the route's class profile, else Explore.
+  const [scope] = useState(() => parseChallengeProfileId(window.location.hash))
   const [loaded, setLoaded] = useState(false)
   const [record, setRecord] = useState<TownChallengeRecord | null>(null)
   const [labCompleted, setLabCompleted] = useState(false)
@@ -57,7 +59,7 @@ function ShipyardChallenge() {
 
   useEffect(() => {
     let live = true
-    void loadTownChallenge(SHIPYARD_ANODE_CHALLENGE_ID).then((rec) => {
+    void loadTownChallenge(scope, SHIPYARD_ANODE_CHALLENGE_ID).then((rec) => {
       if (!live) return
       setRecord(rec)
       setLoaded(true)
@@ -69,13 +71,13 @@ function ShipyardChallenge() {
       }
       if (rec?.completed) setOutcome('complete')
     })
-    void loadTownExtras().then((extras) => {
+    void loadTownExtras(undefined, scope).then((extras) => {
       if (live) setLabCompleted(extras.completedLabs.has(GALVANIC_LAB_ID))
     })
     return () => {
       live = false
     }
-  }, [])
+  }, [scope])
 
   if (!loaded) {
     return (
@@ -103,7 +105,7 @@ function ShipyardChallenge() {
     setRecord(next)
     setOutcome(grade.outcome)
     sound.play(grade.complete ? 'chime' : 'click')
-    void saveTownChallenge(next)
+    void saveTownChallenge(scope, next)
   }
 
   return (

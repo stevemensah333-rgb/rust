@@ -7,6 +7,7 @@
 // were — an optional decision is not an investigation.
 // Chromium-scoped like the lab journeys; the recorded-result and gating
 // logic is covered by domain tests.
+import { readFileSync } from 'node:fs'
 import { expect, test } from './helpers.ts'
 
 test('town challenge: paint over rust fails, zinc with its reason protects the shipyard (rust stays)', async ({ page, browserName }) => {
@@ -71,6 +72,31 @@ test('town challenge: paint over rust fails, zinc with its reason protects the s
   await page.goto('/#/challenge/shipyard-anode')
   await expect(page.locator('[data-outcome="complete"]')).toBeVisible()
   await expect(page.getByText(/protection, not magic/)).toBeVisible()
+
+  // Backup v7 carries the decision: back up, clear everything, restore, and it is back.
+  await page.goto('/#/data')
+  await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Back up my data' }).click(),
+  ])
+  const backupText = readFileSync(await download.path(), 'utf8')
+  expect(JSON.parse(backupText).schemaVersion).toBe(7)
+  await page.getByRole('button', { name: 'Clear local data' }).click()
+  await page.getByRole('button', { name: 'Clear all data' }).click()
+  await expect(page.getByRole('status')).toContainText('Local data cleared')
+  await page.goto('/#/challenge/shipyard-anode')
+  await expect(page.locator('[data-outcome="complete"]')).toHaveCount(0)
+  await page.goto('/#/data')
+  await page.getByLabel('Restore from a file').setInputFiles({
+    name: 'backup.rustcoast',
+    mimeType: 'application/json',
+    buffer: Buffer.from(backupText),
+  })
+  await page.getByRole('button', { name: 'Replace my data' }).click()
+  await expect(page.getByRole('status')).toHaveText('Your data is restored.')
+  await page.goto('/#/challenge/shipyard-anode')
+  await expect(page.locator('[data-outcome="complete"]')).toBeVisible()
 
   // Unknown challenge ids are honest, not invented.
   await page.goto('/#/challenge/nope')

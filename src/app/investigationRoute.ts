@@ -85,7 +85,7 @@ export function labReturnFor(origin: EntryOrigin | null, scope: LearnerScope): L
     case 'teacher-preview':
       return { href: routeHref('teacher'), label: t.teacher }
     case 'challenge':
-      return { href: challengeHref(SHIPYARD_ANODE_CHALLENGE_ID), label: t.challenge }
+      return { href: challengeHref(SHIPYARD_ANODE_CHALLENGE_ID, scope), label: t.challenge }
     case 'tasks':
       return { href: tasksHref(scope), label: t.tasks }
     case 'student-hub':

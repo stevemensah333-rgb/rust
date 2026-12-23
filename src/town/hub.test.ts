@@ -75,13 +75,13 @@ describe('hubModel', () => {
     }
   })
 
-  it('attaches the optional shipyard decision to Exp3 only, and only in Explore', () => {
+  it('attaches the optional shipyard decision to Exp3 only, and in each learner’s own scope', () => {
     const explore = hubModel(projectTasks(input()))
     const withApps = explore.locations.filter((l) => l.applications.length > 0)
     expect(withApps.map((l) => l.experimentId)).toEqual(['fruit-juice-objective'])
     expect(withApps[0]!.applications[0]!.href).toBe('#/challenge/shipyard-anode')
     const klass = hubModel(projectTasks(input({ scope: 'student:class-1:kofi' })))
-    expect(klass.locations.find((l) => l.experimentId === 'fruit-juice-objective')!.applications[0]!.href).toBeNull()
+    expect(klass.locations.find((l) => l.experimentId === 'fruit-juice-objective')!.applications[0]!.href).toBe('#/challenge/shipyard-anode?profile=student%3Aclass-1%3Akofi')
   })
 
   it('recognises location IDs', () => {
