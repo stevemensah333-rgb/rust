@@ -4,6 +4,8 @@
 
 Audit result: career cards show only on the lab complete panel, which `LabFrame` renders only when `evaluateCompletion` says the lab is complete (`src/ui/labframe/LabFrame.tsx:407`, panel at `:1153`). A card writes nothing except a "hidden" preference in localStorage (`src/ui/careerDismiss.ts:6,35`), which is not evidence, not backed up and not in teacher results. Skipping with "Hide this card" is harmless (focus returns to the retry button, `LabFrame.tsx:1163-1168`). Only one change was needed: each mapping now has a short "how this lab's science is used in the job" line (`CAREER_LINK_BY_EXPERIMENT`, `src/content/careers.ts:95`), shown at the top of the existing card. Wording reuses each card's own sourced day-to-day or fact text; no new professions or facts, no PLACEHOLDER lines. The optional card after the shipyard decision was skipped: the card is built into the lab complete panel and the challenge screen would need a new surface and dismiss handling for no required gain.
 
+Needs educator review: the five link lines, especially Exp3. It now says a zinc block on a steel hull works like the fruit cell's two metals, reusing the lab's own reviewed transfer item (`experimentDefs.ts`, fruit-juice-objective), and gives no fruit-cell numbers.
+
 | Experiment | Career | Trigger | Awards nothing | Evidence |
 |---|---|---|---|---|
 | 1 corrosion-exposure | Corrosion engineer | Lab complete panel after canonical completion | Yes | `careers.ts:78-84`, `LabFrame.tsx:1159,1193` |
