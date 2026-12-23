@@ -71,7 +71,7 @@ export function achievementsFor(evidence: TaskEvidenceInput): Set<AchievementId>
   ) {
     earned.add('protection-specialist')
   }
-  if (evidence.fieldObservations.some((o) => o.confirmed && (o.provenance === 'field-manual' || o.provenance === 'field-photo'))) {
+  if (evidence.fieldObservations.some((o) => o.profileId === evidence.scope && o.confirmed && (o.provenance === 'field-manual' || o.provenance === 'field-photo'))) {
     earned.add('field-researcher')
   }
   if (sessions.some(({ state }) => state.predictionHistory.length > 0 && answeredCorrectly(state, OBSERVATION_FIRST_ITEMS))) {

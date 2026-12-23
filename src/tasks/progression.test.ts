@@ -150,6 +150,12 @@ describe('achievements', () => {
     expect(ids(input())).not.toContain('field-researcher')
   })
 
+  it('Field researcher: another learner\'s confirmed observation in the list does not earn it', () => {
+    const foreign = obs({ id: 'o-other', profileId: 'student:other' })
+    expect(ids(input({ scope: 'explore', fieldObservations: [foreign] }))).not.toContain('field-researcher')
+    expect(ids(input({ scope: 'student:other', fieldObservations: [foreign] }))).toContain('field-researcher')
+  })
+
   it('Scientific thinker: a graded prediction and the observation-first item correct in one session', () => {
     expect(ids(input({ labSessions: { 'corrosion-exposure': answered('corrosion-exposure', 'exposure-observation-first', false) } }))).toContain('scientific-thinker')
     expect(ids(input({ labSessions: { 'poly-coat': answered('poly-coat', 'polycoat-observation-first', true) } }))).toContain('scientific-thinker')
