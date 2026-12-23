@@ -3,8 +3,8 @@
 //
 // - Lab sessions: the canonical saved attempt per official experiment, in
 //   this scope only (the same keys the labs and backups use).
-// - Field observations: none are stored yet — Field Scan (C08) will add the
-//   store; until then field tasks honestly project as not started.
+// - Field observations: the learner's saved Field Scan notes in this scope
+//   (src/data/fieldObservations.ts, A15). Only confirmed ones count.
 // - Application decisions: the shipyard challenge record belongs to the
 //   explore town (it is not scoped per profile), so it is read for the
 //   explore learner only and never leaks into a class learner's tasks.
@@ -20,6 +20,7 @@ import type { TownChallengeRecord } from '../town/challenge'
 import { projectTasks, sanitisePreference, type TaskEvidenceInput, type TaskPreference, type TaskProjection } from '../tasks/projection'
 import { db, type RustCoastDb } from './db'
 import { loadExperimentSession } from './experimentSessions'
+import { loadFieldObservations } from './fieldObservations'
 import { EXPLORE_PROFILE_ID } from './records'
 import { SCHEMA_VERSION } from './schema'
 import { loadTownChallenge } from './townChallenges'
@@ -47,7 +48,8 @@ export async function loadTaskEvidence(scope: string, database: RustCoastDb = db
       if (record) applications[task.challengeId] = record
     }
   }
-  return { scope, labSessions, fieldObservations: [], applications }
+  const fieldObservations = await loadFieldObservations(scope, database)
+  return { scope, labSessions, fieldObservations, applications }
 }
 
 export async function loadTaskPreference(scope: string, database: RustCoastDb = db): Promise<TaskPreference> {

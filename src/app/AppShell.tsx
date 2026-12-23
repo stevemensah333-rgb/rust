@@ -24,15 +24,15 @@ import type { Icon } from '@phosphor-icons/react'
 import { useSound } from '../audio/useSound'
 import { strings } from '../content/strings'
 import type { TaskListProps } from '../tasks/view'
-import { parseShellScope, routeHref, studentHref, tasksHref, type Route } from './router'
+import { fieldScanHref, parseShellScope, routeHref, studentHref, tasksHref, type Route } from './router'
 import { Wordmark } from './landing/Wordmark'
 import './shell.css'
 
 /**
- * Field Scan is a shell destination in V3.1, but it is not built yet
- * (A15/C08). Its tab appears only when this is true: never a dead control.
+ * Field Scan is a shell destination in V3.1. Its manual flow exists since
+ * A15 (no model). Its tab appears only when this is true: never a dead control.
  */
-export const FIELD_SCAN_AVAILABLE = false
+export const FIELD_SCAN_AVAILABLE = true
 
 type Place = 'explore' | 'tasks' | 'field-scan' | 'notebook'
 
@@ -49,6 +49,7 @@ const s = strings.shell
 export function placeFor(route: Route | null): Place | null {
   if (route === 'explore') return 'explore'
   if (route === 'tasks') return 'tasks'
+  if (route === 'field-scan') return 'field-scan'
   if (route === 'student') return 'notebook'
   return null
 }
@@ -71,7 +72,7 @@ export function shellPlaces(scope: string): PlaceLink[] {
   if (FIELD_SCAN_AVAILABLE)
     places.push({
       key: 'field-scan',
-      href: '#/field-scan',
+      href: fieldScanHref(scope),
       label: s.fieldScan,
       icon: ScanIcon,
     })

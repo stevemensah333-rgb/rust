@@ -55,8 +55,9 @@ test('Tasks lists all six official investigations from the canonical projection,
   // One current objective, one crimson action; the rest are plain.
   await expect(page.locator('.task-row[data-active]')).toHaveCount(1)
   await expect(page.locator('a.task-go-primary')).toHaveCount(1)
-  // No Field Scan task is offered until Field Scan exists.
-  await expect(page.getByText('Field Scan is coming soon')).toHaveCount(0)
+  // Field tasks lead somewhere real (A15) and are never the first next step.
+  await expect(page.locator('.task-row a[href^="#/field-scan?task=field%3A"]')).toHaveCount(3)
+  await expect(page.locator('.task-row[data-active] a[href^="#/field-scan"]')).toHaveCount(0)
 })
 
 test('an old Experiments section link lands on Tasks', async ({ page }) => {

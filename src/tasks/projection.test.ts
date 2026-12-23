@@ -222,9 +222,11 @@ describe('view props for the Tasks view (A19)', () => {
     expect(props.officialProgressLabel).toBe('0 of 6 investigations complete')
   })
 
-  it('field cards have no route until Field Scan exists (no dead control), and carry safety text', () => {
+  it('field cards open Field Scan on their task in the same scope, and carry safety text', () => {
     const card = taskListProps(projectTasks(input())).groups[1]!.tasks[0]!
-    expect(card.href).toBeNull()
+    expect(card.href).toBe('#/field-scan?task=field%3Avisible-corrosion')
+    const classCard = taskListProps(projectTasks(input({ scope: 'student:c1:ama' }))).groups[1]!.tasks[0]!
+    expect(classCard.href).toBe('#/field-scan?profile=student%3Ac1%3Aama&task=field%3Avisible-corrosion')
     expect(card.safety).toMatch(/safely/)
     expect(card.optional).toBe(true)
   })

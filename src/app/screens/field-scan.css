@@ -1,0 +1,197 @@
+/* Field Scan (A15): a field card on the page ground. Steps are ruled like
+   Tasks; the safety note is a quiet framed aside; the learner's own photo is
+   the only image. One crimson action (Save to notebook). */
+
+.field-scan-page .coast-page__inner {
+  width: min(100%, 52rem);
+}
+
+.fs-step + .fs-step {
+  margin-top: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+.fs-step h2 {
+  margin: 0 0 0.6rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--ink);
+  font-size: var(--step-1);
+  line-height: 1.2;
+}
+
+.fs-note {
+  margin: 0.4rem 0;
+  color: var(--ink-soft);
+  line-height: var(--leading-body);
+  max-width: 65ch;
+}
+
+.fs-choices,
+.fs-tags {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.fs-choices--row {
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.fs-choice,
+.fs-tag {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  cursor: pointer;
+  line-height: var(--leading-body);
+}
+
+.fs-choice:has(input:checked),
+.fs-tag:has(input:checked) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.fs-choice:has(input:disabled) {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.fs-choice input,
+.fs-tag input {
+  margin-top: 0.3rem;
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--ink);
+}
+
+.fs-choice-note {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.fs-safety {
+  margin-top: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border-left: 4px solid var(--ink);
+  background: var(--notebook);
+  line-height: var(--leading-body);
+}
+
+.fs-photo {
+  margin-top: 0.9rem;
+}
+
+/* The file input is visually hidden inside its label; show focus on the label. */
+.fs-photo-pick:focus-within {
+  outline: 3px solid var(--focus, var(--ink));
+  outline-offset: 2px;
+}
+
+.fs-photo-frame {
+  margin-top: 0.6rem;
+  max-height: 22rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--ink);
+}
+
+.fs-photo-frame img {
+  display: block;
+  width: 100%;
+  max-height: 22rem;
+  object-fit: contain;
+}
+
+.fs-photo-frame--zoom img {
+  width: 200%;
+  max-height: none;
+  max-width: none;
+}
+
+.fs-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fs-curated {
+  margin-top: 0.9rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--ink-soft);
+  border-radius: 6px;
+}
+
+.fs-curated-label {
+  margin: 0 0 0.3rem;
+  font-weight: 800;
+}
+
+.fs-curated-caption {
+  margin: 0;
+  line-height: var(--leading-body);
+}
+
+.fs-describe {
+  display: block;
+  margin-top: 1rem;
+  font-weight: 700;
+}
+
+.fs-step textarea {
+  width: 100%;
+  font: inherit;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 6px;
+}
+
+.fs-actions {
+  margin: 1.25rem 0 0;
+}
+
+.fs-saved-line {
+  font-weight: 800;
+  font-size: var(--step-1);
+}
+
+.fs-labs {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.fs-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fs-note-row {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.fs-note-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  margin: 0;
+}
+
+.fs-provenance {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.fs-note-words {
+  margin: 0.3rem 0 0.5rem;
+  line-height: var(--leading-body);
+}

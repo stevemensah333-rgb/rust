@@ -20,6 +20,8 @@ import { useChallengeId, useExperimentId, useRetiredRouteId, useRoute } from './
 
 // The lab frame carries the bench adapters, so it loads only when an experiment opens.
 const ExperimentScreen = lazy(() => import('./screens/ExperimentScreen').then((m) => ({ default: m.ExperimentScreen })))
+// Field Scan (A15) is a separate chunk too: nothing about it loads at startup.
+const FieldScanScreen = lazy(() => import('./screens/FieldScanScreen').then((m) => ({ default: m.FieldScanScreen })))
 
 /**
  * A lazy screen chunk that never arrives (connection lost on a first
@@ -52,7 +54,7 @@ class LazyScreenBoundary extends Component<{ children: ReactNode }, { failed: bo
   }
 }
 
-const SCREENS: Record<Exclude<Route, 'data'>, (props: { storage: ReturnType<typeof useStorageState> }) => React.JSX.Element> = {
+const SCREENS: Record<Exclude<Route, 'data' | 'field-scan'>, (props: { storage: ReturnType<typeof useStorageState> }) => React.JSX.Element> = {
   home: LandingScreen,
   explore: TownScreen,
   tasks: TasksScreen,
@@ -137,6 +139,18 @@ export default function App() {
         <ChallengeScreen challengeId={challengeId} />
       ) : route === 'data' ? (
         <DataScreen storage={storage} />
+      ) : route === 'field-scan' ? (
+        <LazyScreenBoundary key="field-scan">
+          <Suspense
+            fallback={
+              <main>
+                <p role="status">{strings.student.loading}</p>
+              </main>
+            }
+          >
+            <FieldScanScreen storage={storage} />
+          </Suspense>
+        </LazyScreenBoundary>
       ) : (
         <ScreenFor route={route} storage={storage} />
       )}
@@ -144,7 +158,7 @@ export default function App() {
   )
 }
 
-function ScreenFor({ route, storage }: { route: Exclude<Route, 'data'>; storage: ReturnType<typeof useStorageState> }) {
+function ScreenFor({ route, storage }: { route: Exclude<Route, 'data' | 'field-scan'>; storage: ReturnType<typeof useStorageState> }) {
   const Screen = SCREENS[route]
   return <Screen storage={storage} />
 }

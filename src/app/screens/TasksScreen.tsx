@@ -82,6 +82,7 @@ function TaskRow({ task, actions }: { task: TaskCardProps; actions: RowActions }
         </h3>
         <p className="task-detail">{task.detail}</p>
         {task.note && <p className="task-note">{task.note}</p>}
+        {task.provenanceLabels.length > 0 && <p className="task-provenance">{t.provenanceFrom(task.provenanceLabels.join(', '))}</p>}
       </div>
       <div className="task-side">
         <p className="task-status">{task.statusLabel}</p>

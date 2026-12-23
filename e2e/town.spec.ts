@@ -318,16 +318,16 @@ test.describe('the student shell (A03)', () => {
     await expect(bar(page).getByRole('link', { name: 'Rust Coast' })).toHaveAttribute('href', '#/')
   })
 
-  test('the shell shows Explore, Tasks and Notebook, with Your data and sound secondary', async ({ page }) => {
+  test('the shell shows Explore, Tasks, Field Scan and Notebook, with Your data and sound secondary', async ({ page }) => {
     await page.goto('#/explore')
     const nav = bar(page).getByRole('navigation', { name: 'Student pages' })
-    await expect(nav.getByRole('link')).toHaveText(['Explore', 'Tasks', 'Notebook'])
+    await expect(nav.getByRole('link')).toHaveText(['Explore', 'Tasks', 'Field Scan', 'Notebook'])
     await expect(nav.getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '#/explore')
     await expect(nav.getByRole('link', { name: 'Explore' })).toHaveAttribute('aria-current', 'page')
     await expect(nav.getByRole('link', { name: 'Tasks' })).toHaveAttribute('href', '#/tasks')
     await expect(nav.getByRole('link', { name: 'Notebook' })).toHaveAttribute('href', '#/student')
-    // No dead Field Scan tab before Field Scan exists.
-    await expect(bar(page).getByRole('link', { name: /Field Scan/ })).toHaveCount(0)
+    // A15: Field Scan exists (manual flow), so its tab is a real place.
+    await expect(nav.getByRole('link', { name: 'Field Scan' })).toHaveAttribute('href', '#/field-scan')
     await bar(page).getByRole('link', { name: 'Your data' }).click()
     await expect(page).toHaveURL(/\/#\/data$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Your data' })).toBeVisible()
@@ -356,6 +356,8 @@ test.describe('the student shell (A03)', () => {
     await page.keyboard.press('Tab')
     await expect(nav.getByRole('link', { name: 'Tasks' })).toBeFocused()
     await page.keyboard.press('Tab')
+    await expect(nav.getByRole('link', { name: 'Field Scan' })).toBeFocused()
+    await page.keyboard.press('Tab')
     await expect(nav.getByRole('link', { name: 'Notebook' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(bar(page).getByRole('link', { name: 'Your data' })).toBeFocused()
@@ -367,7 +369,7 @@ test.describe('the student shell (A03)', () => {
     const nav = page.getByRole('navigation', { name: 'Student pages' })
     const box = (await nav.boundingBox())!
     expect(Math.round(box.y + box.height)).toBe(844)
-    for (const name of ['Explore', 'Tasks', 'Notebook']) {
+    for (const name of ['Explore', 'Tasks', 'Field Scan', 'Notebook']) {
       const link = (await nav.getByRole('link', { name }).boundingBox())!
       expect(link.height, `${name} target`).toBeGreaterThanOrEqual(44)
     }

@@ -1,9 +1,9 @@
 // Hash routing: the single-file build runs from file://, where there is no
 // server to send every path to index.html, so routes live in the URL hash.
 
-export type Route = 'home' | 'explore' | 'tasks' | 'student' | 'teacher' | 'data'
+export type Route = 'home' | 'explore' | 'tasks' | 'field-scan' | 'student' | 'teacher' | 'data'
 
-const ROUTES: readonly Route[] = ['home', 'explore', 'tasks', 'student', 'teacher', 'data']
+const ROUTES: readonly Route[] = ['home', 'explore', 'tasks', 'field-scan', 'student', 'teacher', 'data']
 
 /**
  * Turns a location hash into a route. The root (`#/`, empty or unknown) is the landing page (V2 spec §5.3);
@@ -37,7 +37,7 @@ export function readStudentProfileParam(hash: string): string | null {
 }
 
 /** The class profile on a shell route (`#/student` or `#/tasks`), if it has the expected namespaced id. */
-function readProfileParam(hash: string, route: 'student' | 'tasks'): string | null {
+function readProfileParam(hash: string, route: 'student' | 'tasks' | 'field-scan'): string | null {
   const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '').toLowerCase()
   if (path !== route) return null
   const profileId = hashQuery(hash).get('profile')
@@ -59,7 +59,25 @@ export function tasksHref(profileId = 'explore'): string {
  * 'explore' learner everywhere else (the town is the explore learner's).
  */
 export function parseShellScope(hash: string): string {
-  return readProfileParam(hash, 'tasks') ?? readProfileParam(hash, 'student') ?? 'explore'
+  return readProfileParam(hash, 'tasks') ?? readProfileParam(hash, 'student') ?? readProfileParam(hash, 'field-scan') ?? 'explore'
+}
+
+/** The learner scope Field Scan saves into (A15): a valid class profile, or 'explore'. */
+export function parseFieldScanProfileId(hash: string): string {
+  return readProfileParam(hash, 'field-scan') ?? 'explore'
+}
+
+/** The field task Field Scan opens with, if the link names one (validated by the caller). */
+export function readFieldScanTaskParam(hash: string): string | null {
+  return hashQuery(hash).get('task')
+}
+
+export function fieldScanHref(profileId = 'explore', taskId?: string): string {
+  const q = new URLSearchParams()
+  if (profileId !== 'explore') q.set('profile', profileId)
+  if (taskId) q.set('task', taskId)
+  const query = q.toString()
+  return query ? `#/field-scan?${query}` : '#/field-scan'
 }
 
 /** Old '#/mission/shipyard' link → 'shipyard' (retired route; App redirects it). Null otherwise. */

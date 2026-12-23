@@ -2872,3 +2872,54 @@ student-hub spec, including axe on Notebook at desktop and phone sizes,
 passes (13/13). Desktop and phone screenshots were checked.
 
 Next: A15 (Field Scan).
+
+## V3.1 A15: Field Scan, manual-first (23 Dec 2026)
+
+Field Scan is now a real shell place (`#/field-scan`, lazy chunk). It is
+Stage A of the Field Scan playbook: manual, with no model and no
+automatic finding.
+
+The flow:
+1. Pick an optional field task (or "just a field note"). A Tasks link
+   opens Field Scan on that task, in the same learner scope.
+2. A safety note is always visible.
+3. Choose how to look: describe it, add a photo, or (if you can't go out)
+   use a curated example.
+4. Tick what you saw yourself, describe it in your own words, and save to
+   the notebook.
+5. After saving: what it counts for, a link to the related official lab
+   (it returns to Field Scan), start a new note, see tasks.
+
+A saved note is one confirmed `FieldObservationRecord` (the C16 contract),
+stored in `meta` under `fieldObservation:<scope>:<id>`, so no schema
+change. Saving again replaces it (no duplicate progress). Learners are kept
+apart, and a class profile must exist on this device. Notes can be deleted
+(asks first; Escape keeps the note). Task evidence now reads these
+records: a confirmed note can complete an optional field task, never the
+six. Tasks rows show where the evidence came from ("Your description",
+"Your observation, with a photo", "Curated example").
+
+Privacy: a photo stays on screen only (object URL, released when it goes).
+Nothing about it is stored: records always carry `photoId: null`, and an
+e2e test reads IndexedDB to check. Nothing is inferred from a photo.
+
+Works in both builds: the standalone `file://` test saves a note and
+reloads it, and the PWA offline test opens the cached chunk and saves.
+The first-screen JS is 223.7 KB gzip (Field Scan is not in it).
+
+Needs educator review:
+- The three curated examples (src/content/fieldExamples.ts) are text-only
+  everyday descriptions written for this step, with no images, so no
+  asset licence applies. Wording and fit to each task need review.
+
+Left for C08 (by the playbook):
+- Field notes are not yet in .rustcoast backups or teacher result files,
+  so restoring a backup does not bring them back. The Notebook page
+  doesn't list field notes yet. The photo-retention opt-in is not built;
+  A15 doesn't require it.
+
+Evidence: Vitest 815/815; build ok; field-scan spec 4/4 (axe at desktop
+and phone sizes), single-file 10/10, offline Field Scan 1/1; town and
+student-hub specs updated for the fourth tab. Full local Playwright suite: 141/141.
+
+Next: A16 (Ama).

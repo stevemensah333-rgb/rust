@@ -47,6 +47,19 @@ test('the optional shipyard challenge opens offline, from the cached lazy chunk'
   await expect(fresh.getByText(/simplified classroom model of galvanic protection/)).toBeVisible()
 })
 
+test('Field Scan opens offline from its cached lazy chunk and saves a field note (A15)', async ({ page, context }) => {
+  await page.goto('/#/explore')
+  await waitForServiceWorker(page)
+  await context.setOffline(true)
+
+  const fresh = await context.newPage()
+  await fresh.goto('/#/field-scan?task=field%3Aprotective-coating')
+  await expect(fresh.getByRole('heading', { level: 1, name: 'Field Scan' })).toBeVisible()
+  await fresh.getByLabel('I cannot go out: use a curated example').check()
+  await fresh.getByRole('button', { name: 'Save to notebook' }).click()
+  await expect(fresh.getByText(/It counts for “Find a protective coating”/)).toBeVisible()
+})
+
 test('data saves and survives a reload', async ({ page }) => {
   await page.goto('/#/explore')
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')

@@ -1,7 +1,7 @@
 // Typed props for the Tasks view and hub objective (V3.1 C16 → Arena A19,
 // wired in C05/C08). Built only from the real projection: no fixture state,
-// no fake controls. A task with no route yet (field tasks, until Field
-// Scan exists) has `href: null` and says so — never a dead button.
+// no fake controls. A task with no route (an application decision outside
+// the explore town) has `href: null` and says so — never a dead button.
 // Official links come from the one route resolver, so a task opens the same
 // saved attempt as the town, catalogue and hub.
 import { experiments } from '../content/experiments'
@@ -9,7 +9,7 @@ import { investigationFor, locationFor, type InvestigationLocationId } from '../
 import { strings } from '../content/strings'
 import { taskDefFor, type TaskCategory, type TaskId } from '../content/tasks'
 import { investigationHref } from '../app/investigationRoute'
-import { challengeHref } from '../app/router'
+import { challengeHref, fieldScanHref } from '../app/router'
 import type { ProjectedTask, TaskProjection, TaskStatus } from './projection'
 
 const t = strings.tasks
@@ -110,9 +110,9 @@ export function taskCardProps(task: ProjectedTask, projection: TaskProjection): 
       contextTitle: null,
       detail: def.brief,
       statusLabel: task.skipped ? t.skipped : t.status[task.status],
-      actionLabel: t.action.fieldNotReady,
-      // Field Scan (C08) does not exist yet: no route, no dead control.
-      href: null,
+      actionLabel: task.status === 'done' ? t.action.fieldReview : t.action.fieldStart,
+      // Field Scan (A15) opens on this task, in this learner's scope.
+      href: fieldScanHref(projection.scope, task.id),
       note: t.fieldNote,
       safety: def.safety,
       official: null,

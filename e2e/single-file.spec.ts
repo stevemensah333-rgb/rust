@@ -10,6 +10,7 @@ test('opens from file:// and every route renders', async ({ page }) => {
     ['', 'The harbour is rusting. Find out why.'],
     ['#/explore', 'Explore the town'],
     ['#/tasks', 'Tasks'],
+    ['#/field-scan', 'Field Scan'],
     ['#/student', 'Notebook'],
     ['#/teacher', 'Teacher'],
     ['#/data', 'Your data'],
@@ -113,4 +114,20 @@ test('the fruit-juice lab runs from file:// (Exp3 trial evidence without a serve
   await page.getByRole('button', { name: 'Run trial' }).click()
   await expect(page.getByRole('cell', { name: '1.8' }).first()).toBeVisible()
   await expect(page.locator('.labframe-feedback')).toContainText('Meter reading: +1.8 volts.')
+})
+
+test('manual Field Scan saves a field note from file:// (A15), or the warning shows', async ({ page }) => {
+  await page.goto(url + '#/field-scan?task=field%3Avisible-corrosion')
+  const root = page.locator('[data-storage]')
+  await expect(root).not.toHaveAttribute('data-storage', 'pending')
+  if ((await root.getAttribute('data-storage')) === 'unavailable') {
+    await expect(page.getByRole('alert').first()).toBeVisible()
+    return
+  }
+  await page.getByLabel('I can see rust or other corrosion').check()
+  await page.getByLabel('Describe it in your own words').fill('Rust on the bottom of a drain cover.')
+  await page.getByRole('button', { name: 'Save to notebook' }).click()
+  await expect(page.getByText(/It counts for “Spot visible corrosion”/)).toBeVisible()
+  await page.reload()
+  await expect(page.locator('.fs-note-row')).toContainText('Rust on the bottom of a drain cover.')
 })

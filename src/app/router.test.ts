@@ -25,7 +25,7 @@ describe('parseRoute', () => {
   })
 
   it('routeHref round-trips through parseRoute', () => {
-    for (const r of ['home', 'explore', 'tasks', 'student', 'teacher', 'data'] as const) {
+    for (const r of ['home', 'explore', 'tasks', 'field-scan', 'student', 'teacher', 'data'] as const) {
       expect(parseRoute(routeHref(r))).toBe(r)
     }
   })
@@ -154,5 +154,18 @@ describe('experiment routes', () => {
     expect(parseExperimentProfileId('#/experiment/quick-silver')).toBe('explore')
     expect(parseExperimentProfileId('#/explore?profile=student:abc')).toBe('explore')
     expect(parseExperimentProfileId('#/experiment/quick-silver?profile=student:' + 'x'.repeat(200))).toBe('explore')
+  })
+})
+
+describe('Field Scan route (A15)', () => {
+  it('carries the learner scope and the field task', async () => {
+    const { fieldScanHref, parseFieldScanProfileId, parseRoute, parseShellScope, readFieldScanTaskParam } = await import('./router')
+    const href = fieldScanHref('student:c1:ama', 'field:visible-corrosion')
+    expect(parseRoute(href)).toBe('field-scan')
+    expect(parseFieldScanProfileId(href)).toBe('student:c1:ama')
+    expect(parseShellScope(href)).toBe('student:c1:ama')
+    expect(readFieldScanTaskParam(href)).toBe('field:visible-corrosion')
+    expect(fieldScanHref()).toBe('#/field-scan')
+    expect(parseFieldScanProfileId('#/field-scan?profile=nope')).toBe('explore')
   })
 })
