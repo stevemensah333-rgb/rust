@@ -3401,3 +3401,20 @@ docs/fieldscan-model-v1.md §6–7.
 **CI before this change.** Run 51346592893 (`9469a7f`, A18) passed: 447
 passed and 22 skipped. The skips are the 19 known ones plus the 3
 Chromium-only C13 tests on Firefox and Edge.
+
+## V3.1 C15 — final regression and handoff (23 Dec 2026)
+
+- CI passed on every commit this session. 9469a7f (A18): 447 passed and 22
+  skipped by design.
+- The full local suites were rerun after the Field Scan demo:
+  - Vitest 898/898;
+  - Playwright 157 passed and 2 skipped (the real-pack tests, which need
+    the private pack);
+  - with the pack, 4/4.
+- The six canonical routes, task idempotence, field alternatives, the
+  canonical 6/6 count, the teacher distinction and the legacy round trip
+  are covered by the suites above (C13 journey, canonical-routes, data,
+  classroom, teacher-core-gate).
+- The owner checklist is in docs/release-handoff.md.
+- Model status is stated separately: not released, with an opt-in demo
+  only.
