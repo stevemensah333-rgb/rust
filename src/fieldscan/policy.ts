@@ -82,6 +82,15 @@ export function decideSuggestion(
   gates: FieldScanReleaseGates = FIELD_SCAN_RELEASE_GATES,
 ): Suggestion {
   if (!inferenceReleased(gates) || policy.releaseEnabled !== true) return { kind: 'unavailable', reason: 'not-released' }
+  return decideFromRun(policy, metal, run)
+}
+
+/**
+ * The score rule shared by the (closed) release path and the experimental
+ * demo: allowlisted policy, confirmed metal, one finite score in [0, 1] from
+ * the exact model, positive only at or above the cutoff, otherwise abstain.
+ */
+function decideFromRun(policy: FieldScanPolicy, metal: MetalAnswer, run: ModelRun | null): Suggestion {
   if (policyProblems(policy).length > 0) return { kind: 'unavailable', reason: 'invalid-policy' }
   if (metal !== 'yes') return { kind: 'abstain', reason: 'metal-not-confirmed' }
   if (!run) return { kind: 'abstain', reason: 'invalid-output' }
@@ -92,4 +101,31 @@ export function decideSuggestion(
   const score = run.values[0]
   if (typeof score !== 'number' || !Number.isFinite(score) || score < 0 || score > 1) return { kind: 'abstain', reason: 'invalid-output' }
   return score >= policy.positiveCutoff ? { kind: 'possible-corrosion' } : { kind: 'abstain', reason: 'below-cutoff' }
+}
+
+// ---------------------------------------------------------------------------
+// Experimental demo (owner decision, 23 Dec 2026, after C11 failed: 2/32
+// corrosion photos suggested at 0.98). A private, explicitly opted-in
+// hackathon demonstration with locally imported, hash-verified files. It is
+// NOT a release: FIELD_SCAN_RELEASE_GATES stay false and releaseEnabled stays
+// false. Same model, same 0.98 positive-only rule, same wording; nothing is
+// saved and nothing changes a task or official progress.
+
+export interface DemoState {
+  /** The person on this device turned the experimental demo on. */
+  optedIn: boolean
+  /** All pack files are stored here and matched the allowlisted hashes. */
+  packVerified: boolean
+}
+
+export const V1_DEMO_POLICY: FieldScanPolicy = Object.freeze({ ...V1_POSITIVE_ONLY_POLICY, id: 'fieldscan-v1-positive-only-demo' })
+
+/** Whether the demo may run the model for this learner answer (never for no/unsure). */
+export function mayRunDemo(policy: FieldScanPolicy, metal: MetalAnswer, demo: DemoState): boolean {
+  return demo.optedIn && demo.packVerified && policyProblems(policy).length === 0 && metal === 'yes'
+}
+
+export function decideDemoSuggestion(policy: FieldScanPolicy, metal: MetalAnswer, run: ModelRun | null, demo: DemoState): Suggestion {
+  if (!demo.optedIn || !demo.packVerified) return { kind: 'unavailable', reason: 'not-released' }
+  return decideFromRun(policy, metal, run)
 }

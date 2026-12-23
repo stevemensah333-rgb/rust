@@ -114,9 +114,20 @@ describe('what a learner would read (not shown until release)', () => {
       'The suggestion only works for things you know are metal. Your own notes still count.',
       'Suggestions are not available. Your own notes still count.',
     ])
-    const all = Object.values(strings.fieldScanModel).map((v) => (typeof v === 'function' ? v('') : v))
-    for (const line of all) {
+    // Lines about the object itself (everything except the demo's own setup
+    // and warning text, which is checked below).
+    const flat = (v: unknown): string[] =>
+      typeof v === 'function' ? [String(v(''))] : typeof v === 'string' ? [v] : typeof v === 'object' && v ? Object.values(v).flatMap(flat) : []
+    const objectLines = Object.entries(strings.fieldScanModel).filter(([k]) => !k.startsWith('demo')).flatMap(([, v]) => flat(v))
+    for (const line of objectLines) {
       expect(line).not.toMatch(/%|\d|\bsafe\b|\bclean\b|no corrosion|rust-free|probab|confiden/i)
+    }
+    // The demo's warnings may quote the failed C11 count, and may say only
+    // that it never calls something clean or safe. No scores or confidence.
+    const demoLines = Object.entries(strings.fieldScanModel).filter(([k]) => k.startsWith('demo')).flatMap(([, v]) => flat(v))
+    for (const line of demoLines) {
+      expect(line).not.toMatch(/%|no corrosion|rust-free|probab|confiden/i)
+      expect(line.replace(/never says something is clean or safe/gi, '')).not.toMatch(/\bsafe\b|\bclean\b/i)
     }
   })
 })

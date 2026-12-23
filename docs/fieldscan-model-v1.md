@@ -1,7 +1,10 @@
 # Field Scan v1 model — contract, evidence and release status
 
-**Status (23 Dec 2026): experimental. Inference is switched off for learners.**
-Every release gate in `src/fieldscan/contract.ts` is `false`. The weights and
+**Status (23 Dec 2026): experimental. Not released.** The C11 independent
+evaluation **failed** (§6). Every release gate in `src/fieldscan/contract.ts`
+is `false`. An **opt-in experimental demo** (§7) can run the exact v1 model
+from files the person imports on their own device; it is a hackathon
+demonstration, not validated recognition. The weights and
 the runtime are not in this repository and are not shipped. Field Scan
 works fully without a model: the learner's own description, an optional
 on-screen-only photo, or a curated example complete a field task.
@@ -134,10 +137,9 @@ node scripts/fieldscan/parity-check.mjs --model <fieldscan_v1_weight_fp16.onnx> 
 
 ## 5. Release blockers (all open)
 
-1. **Independent locked evaluation.** At least 300 untouched,
-   independently reviewed images, at least 30 per class, grouped against
-   leakage, with thresholds declared before scoring. The current evidence
-   is reused.
+1. **Independent locked evaluation — run and failed (C11, §6).** At 0.98 it
+   suggested corrosion for only 2 of 32 corrosion photos. A new evaluation
+   would need a new untouched set; the C11 holdout is now revealed.
 2. **Agreed criteria for a positive-only feature.** This is a different
    product claim from the general targets. Educator and owner must agree
    the criteria before evaluation, not after.
@@ -154,11 +156,12 @@ node scripts/fieldscan/parity-check.mjs --model <fieldscan_v1_weight_fp16.onnx> 
    Still needed: real JPEG/PNG photos, near-cutoff cases (scores around
    0.97–0.99), and model runs in Firefox, Edge and Safari.
 7. **Physical low-end Android.** Memory, and cold and warm latency.
-8. **Offline install path not built.** Install, remove, status,
-   eviction, partial or corrupt packs, app update. No Cache Storage is
-   written today.
-9. **Worker hosting and UI wiring not built.** Both wait for the gates.
-   The adapter is ready to run inside a worker.
+8. **Offline install path: built for the demo only (§7).** It uses a local
+   import, a separate IndexedDB database, re-verification on every start,
+   removal, and refusal of damaged packs. Browser eviction and app-update
+   behaviour on real devices are untested.
+9. **Worker hosting not built.** The demo runs inference on the main thread
+   (about 0.1 s per photo after start). The adapter is ready for a worker.
 10. **Saved-classification schema.** C08's `confidence` field suits a
     calibrated probability, not this score. A future version needs
     explicit score semantics (or null), allowlisted labels and model
@@ -170,3 +173,108 @@ node scripts/fieldscan/parity-check.mjs --model <fieldscan_v1_weight_fp16.onnx> 
     task safety.
 13. **CI green on team main** with no regression to evidence, progress or
     backups, then **explicit owner approval**.
+
+## 6. C11 independent evaluation (recovered summary, 23 Dec 2026)
+
+Source: `C11_recovered_report.md` and `C11_recovered_metrics.json`. These
+were transcribed from the saved Colab notebook outputs, cells 68–69. The
+original per-image files are lost, so this is not a full reproducibility
+package. The model and the 0.98 cut were frozen before scoring.
+
+| Stratum | N | Possible corrosion at 0.98 | At 0.50 |
+|---|---:|---:|---:|
+| Rios corrosion photos | 32 | 2 (6.25%, 95% Wilson 1.7–20.1%) | 24 |
+| Rios grouped representatives (subset) | 17 | 2 (11.8%, 3.3–34.3%) | 10 |
+| Concrete400 non-metal | 99 | 0 (0–3.7%) | 54 |
+| CR7-DET manufacturing defects (diagnostic) | 109 | 0 | 0 |
+| Commons visually clean metal | 7 | 0 (0–35.4%) | 3 |
+
+All six original release criteria fail, and so does the proposed 50%
+positive-only sensitivity. Zero false suggestions on small sets does not
+prove zero false positives. Independence is provisional (historical
+source IDs are incomplete), and there was one AI-assisted reviewer; an
+educator or second reviewer is outstanding.
+
+**Owner decision after C11:** no retraining, no new threshold and no
+substitute model. Instead, a private, explicitly opted-in experimental
+demonstration for the hackathon (§7). The release gates stay false.
+
+## 7. Experimental demo mode (opt-in, local files only)
+
+**What it is.** A demonstration of on-device inference with the exact v1
+FP16 model. Same contract, same preprocessing and the same 0.98
+positive-only rule (`V1_DEMO_POLICY`, `decideDemoSuggestion` in
+`policy.ts`). It shares the score rule with the closed release path. It
+does **not** open the release gates; `releaseEnabled` stays `false`.
+
+**How a person sets it up** (Your data → This device → Experimental AI demo):
+1. Tick "Turn on the experimental AI demo on this device". This stores
+   only the choice.
+2. Choose the four pack files, plus `manifest.json` if you have it. They
+   are made with
+   `node scripts/fieldscan/make-demo-pack.mjs --model … --ort <onnxruntime-web 1.22.0 dist> --out <folder outside the repo>`.
+3. Each file is identified by its **bytes**, not its name: size first,
+   then SHA-256 against the allowlist in `contract.ts`. Anything else
+   (wrong, changed, missing, extra or a wrong manifest) is refused with a
+   plain message, and **nothing is stored**. A good pack already on the
+   device is kept.
+4. The pack is written in one transaction to its own IndexedDB database,
+   `rust-coast-fieldscan-demo`. It is never part of the app database, so
+   it is never in `.rustcoast` backups, class packs or results files.
+
+**How it is used** (Field Scan → "I will add a photo too"):
+- The demo block shows only when the demo is turned on and a pack is
+  stored.
+- The learner answers "Do you know this object is made of metal?". The
+  model never runs for "No" or "I am not sure".
+- They press "Ask for a suggestion". Only then is the engine module
+  loaded (a 7 KB lazy chunk). The pack is hashed again (a damaged pack
+  is refused), and ORT 1.22.0 starts on WASM with one thread, from
+  verified blob URLs.
+- The answer is one of two lines: "Possible corrosion — look for
+  surface changes." or "I can't tell reliably from this image. Use your
+  own observation." It never shows a score or percentage, and never says
+  clean or safe. A warning quotes the C11 result (2 of 32).
+- Changing the photo, task, learner scope or metal answer cancels a
+  running check and drops the answer. Leaving the page frees the engine.
+- The suggestion is **never saved**. Notes still store `photo: null,
+  classification: null`. Nothing changes a task or the six
+  investigations.
+
+**Remove.** "Remove the demo files" deletes the pack. "Clear local data"
+also deletes it and turns the demo off.
+
+**Measured** (23 Dec 2026, this Mac, headless Chromium, `scene-480x360.png`
+fixture; scores of procedural images mean nothing about corrosion):
+- Pack: 13,185,249 bytes, about 13.19 MB. This is **over the 10 MB
+  target** for a production pack, which remains a recorded limitation.
+- Core budgets are unchanged in kind. The pack is outside them:
+  `dist/` 3401.7 KB, portable file 1694.7 KB, first-screen JS 231.8 KB
+  gzip.
+- The build guard checks three things: no `.onnx`, `.wasm` or `.ort`
+  files in the outputs; no engine code in first-screen JS; and the
+  engine chunk under 30 KB, so no runtime can be bundled.
+- Portable file from `file://`: import ok. The first ask took 349 ms,
+  including re-hashing the pack and starting the engine; the second took
+  98 ms. There were 0 network requests and 0 errors.
+- PWA: works offline after the first visit (the engine chunk is
+  precached, and the pack is in IndexedDB).
+
+**Tests.**
+- `src/fieldscan/demo.test.ts`: demo decisions; import by content;
+  refusals; atomic failure; damaged, partial and other-version packs;
+  removal.
+- `e2e/fieldscan-demo.spec.ts`: off by default and refusals (always run).
+  The real-pack journey covers import, the metal check, a real local
+  suggestion, nothing saved, no pack in the backup, offline reuse,
+  refusing a damaged pack with manual notes still working, removal, and
+  clear-all.
+- The real-pack tests run only with `FIELDSCAN_DEMO_PACK=<pack folder>`.
+  CI has no weights, so they are **skipped there**.
+
+**Not done for the demo.**
+- Physical low-end Android, Firefox, Edge and Safari with the real pack
+  (only Chromium was run).
+- Educator review of the wording.
+- Rights clearance for the weights. The pack must not be published or
+  committed.

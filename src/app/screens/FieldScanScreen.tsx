@@ -4,9 +4,11 @@
 // real object (describing it, optionally with a photo that stays on this
 // screen only) or, if they cannot go out, uses a clearly labelled curated
 // example. They tick what they saw themselves and save one confirmed note to
-// their notebook. Nothing is inferred from a photo: there is no model here,
-// no automatic finding and no score. A saved note can complete an optional
-// field task; it never changes the six official investigations.
+// their notebook. Nothing is inferred from a photo by default. The only model
+// path is the experimental AI demo (DemoSuggestion): opted in on this device,
+// asked for explicitly, never saved and never part of the note. A saved note
+// can complete an optional field task; it never changes the six official
+// investigations.
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { strings } from '../../content/strings'
 import { fieldTasks, type FieldObservationTag, type FieldTaskDef, type FieldTaskId } from '../../content/tasks'
@@ -22,6 +24,7 @@ import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
 import { AmaPanel } from '../../ui/ama/AmaPanel'
 import { amaForFieldScan } from '../ama/amaRules'
+import { DemoSuggestion } from '../fieldscan/DemoSuggestion'
 import './field-scan.css'
 
 const t = strings.fieldScan
@@ -45,6 +48,8 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
   })
   const [source, setSource] = useState<Source>('manual')
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  // In memory only, for the optional demo; never saved.
+  const [photo, setPhoto] = useState<{ file: File; id: string } | null>(null)
   const [zoom, setZoom] = useState(false)
   const [tags, setTags] = useState<FieldObservationTag[]>([])
   const [words, setWords] = useState('')
@@ -103,6 +108,7 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
     e.target.value = ''
     if (!file || !file.type.startsWith('image/')) return
     setPhotoUrl(URL.createObjectURL(file))
+    setPhoto({ file, id: newId() })
     setZoom(false)
   }
 
@@ -116,6 +122,7 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
     setSavedRecord(null)
     setSource('manual')
     setPhotoUrl(null)
+    setPhoto(null)
     setTags([])
     setWords('')
     setProblem('')
@@ -255,10 +262,18 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
                           <button type="button" className="rc-btn rc-btn--sm" aria-pressed={zoom} onClick={() => setZoom((z) => !z)}>
                             {zoom ? t.photoZoomOut : t.photoZoomIn}
                           </button>
-                          <button type="button" className="rc-btn rc-btn--sm" onClick={() => setPhotoUrl(null)}>
+                          <button
+                            type="button"
+                            className="rc-btn rc-btn--sm"
+                            onClick={() => {
+                              setPhotoUrl(null)
+                              setPhoto(null)
+                            }}
+                          >
                             {t.photoRemove}
                           </button>
                         </p>
+                        {photo && <DemoSuggestion photo={photo.file} photoId={photo.id} scope={scope} taskId={taskId} />}
                       </>
                     )}
                   </div>

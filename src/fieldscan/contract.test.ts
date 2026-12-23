@@ -63,11 +63,15 @@ describe('the optional model never reaches the core app', () => {
   function walk(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(join(dir, d.name)) : [join(dir, d.name)]))
   }
-  it('no app code imports src/fieldscan (it is loaded only after the gates, later)', () => {
-    const offenders = walk('src')
-      .filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes(`${join('src', 'fieldscan')}`))
-      .filter((f) => /from ['"][./]*(?:\.\.\/)*fieldscan\//.test(readFileSync(f, 'utf8')))
-    expect(offenders).toEqual([])
+  it('only the Field Scan demo UI and Your data use src/fieldscan, and the engine is never imported statically', () => {
+    const app = walk('src').filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes(`${join('src', 'fieldscan')}`))
+    const users = app.filter((f) => /from ['"][./]*(?:\.\.\/)*fieldscan\//.test(readFileSync(f, 'utf8')))
+    expect(users.sort()).toEqual(
+      [join('src', 'app', 'fieldscan', 'DemoPackPanel.tsx'), join('src', 'app', 'fieldscan', 'DemoSuggestion.tsx'), join('src', 'app', 'screens', 'DataScreen.tsx'), join('src', 'app', 'screens', 'FieldScanScreen.tsx')].sort(),
+    )
+    // The runtime adapter and engine only ever arrive by a dynamic import(), after opt-in and Ask.
+    const staticEngine = app.filter((f) => /^import (?!type)[^\n]*from ['"][^'"]*fieldscan\/(ortEngine|demoEngine|pipeline)['"]/m.test(readFileSync(f, 'utf8')))
+    expect(staticEngine).toEqual([])
   })
   it('no model weights, runtime WASM or archives are in the repository tree', () => {
     const tracked = [...walk('src'), ...walk('public'), ...walk('e2e'), ...walk('scripts')]

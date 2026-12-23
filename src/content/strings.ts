@@ -901,6 +901,41 @@ export const strings = {
     cannotTell: 'I can\u2019t tell reliably from this image. Use your own observation.',
     unavailable: 'Suggestions are not available. Your own notes still count.',
     yourView: 'What do you see? You can disagree with the suggestion.',
+    // Experimental demo (owner decision, 23 Dec 2026). Not a release: the
+    // C11 independent test found corrosion in only 2 of 32 corrosion photos
+    // at the 0.98 cut. Wording needs educator review before any wider use.
+    demoTitle: 'Experimental AI demo',
+    demoWarning:
+      'This photo helper is a test, not a finished tool. In its last check it spotted corrosion in only 2 of 32 photos that showed corrosion. It can only say “possible corrosion” or that it can’t tell. It never says something is clean or safe. Your own observation is what counts.',
+    demoRunning: 'Checking the photo on this device…',
+    demoDamaged: 'The demo files did not pass their check, so the demo did not run. Remove them in Your data and add them again. Your own notes still count.',
+    demoNotInstalled: 'The demo files are not on this device any more. Your own notes still count.',
+    demoFailed: 'The demo could not run in this browser. Your own notes still count.',
+    demoSetupTitle: 'Experimental AI demo',
+    demoSetupBody:
+      'A test photo helper for demonstrations, ideally with a teacher. It has not passed its accuracy checks: in its last check it spotted corrosion in only 2 of 32 photos that showed corrosion. It never says something is clean or safe, and it never changes notes, tasks or the six investigations.',
+    demoOptIn: 'Turn on the experimental AI demo on this device',
+    demoAdd: 'Add the demo files',
+    demoAddHelp:
+      'Choose the four demo pack files together (13.2 MB in total; a manifest.json may come with them). Each file is checked against its expected fingerprint, then kept on this device only, separate from your backups. Nothing is downloaded. 13.2 MB is more than the 10 MB planned for a finished photo helper.',
+    demoChecking: 'Checking the files…',
+    demoAdded: 'Demo files added and checked. They work offline.',
+    demoRemove: 'Remove the demo files',
+    demoRemoved: 'Demo files removed.',
+    demoStatusOff: 'Off. Field Scan works fully without it.',
+    demoStatusNoFiles: 'On, but no demo files are on this device yet.',
+    demoStatusReady: 'On. The demo files are stored on this device and are checked again each time.',
+    demoStatusIncomplete: 'Some demo files are missing or do not match. Remove them and add them again.',
+    demoErrors: {
+      'no-files': 'No files were chosen.',
+      'too-many-files': 'Choose only the demo pack files. Nothing was added.',
+      'unknown-file': (name: string) => `“${name}” is not one of the demo files, or it has been changed. Nothing was added.`,
+      'manifest-invalid': 'The manifest.json does not match this version of the demo. Nothing was added.',
+      'missing-files': (names: string) => `Some demo files are missing: ${names}. Choose all of them together. Nothing was added.`,
+      'crypto-unavailable': 'This browser cannot check the files here. Nothing was added.',
+      'storage-full': 'There is not enough space on this device. Nothing was added.',
+      'storage-failed': 'The files could not be saved on this device. Nothing was added.',
+    },
   },
   // Field Scan (V3.1 A15): manual-first field notes. No model, no automatic finding.
   fieldScan: {
@@ -1211,7 +1246,7 @@ export const strings = {
     autosaveReady: 'Progress autosaves on this device as you work.',
     clearData: 'Clear local data',
     clearConfirm:
-      'This deletes all profiles, progress, classes and results stored on this device. This cannot be undone — back up first if you might need the data.',
+      'This deletes all profiles, progress, classes and results stored on this device, and any experimental AI demo files. This cannot be undone — back up first if you might need the data.',
     clearYes: 'Clear all data',
     cleared: 'Local data cleared. A fresh explorer profile has been created.',
     clearFailed: "Local data couldn't be cleared. Nothing was removed.",

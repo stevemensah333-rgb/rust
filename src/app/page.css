@@ -548,3 +548,6 @@
   .data-files dt { margin-top: 0; }
 }
 .data-quality { margin-top: 1rem; }
+.data-demo { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.data-demo h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+.data-demo-optin { display: inline-flex; gap: 0.5rem; align-items: center; min-height: 44px; font-weight: 700; }

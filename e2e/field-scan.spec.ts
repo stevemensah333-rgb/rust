@@ -174,7 +174,7 @@ test('C08: field notes appear in the notebook and survive a backup round trip wi
   await expect(fresh.getByRole('main').getByText('0 of 6 investigations complete')).toBeVisible()
 })
 
-test('Field Scan v1 model stays switched off: no model download, no suggestion, manual notes work', async ({ page }) => {
+test('Field Scan v1 model is off unless the experimental demo is turned on: no download, no suggestion, manual notes work', async ({ page }) => {
   const requests: string[] = []
   page.on('request', (r) => requests.push(r.url()))
   await page.goto('/#/field-scan')
@@ -182,7 +182,8 @@ test('Field Scan v1 model stays switched off: no model download, no suggestion, 
   await page.getByLabel('I will add a photo too').check()
   await page.locator('.fs-photo input[type=file]').setInputFiles({ name: 'scene.jpg', mimeType: 'image/jpeg', buffer: readFileSync('e2e/fixtures/fieldscan/scene-480x360.jpg') })
   await expect(page.locator('.fs-photo-frame img')).toBeVisible()
-  // Gated off: no metal question, no ask button, no suggestion text.
+  // Off by default: no demo block, metal question, ask button or suggestion text.
+  await expect(page.locator('[data-demo-suggestion]')).toHaveCount(0)
   await expect(page.getByText('Ask for a suggestion')).toHaveCount(0)
   await expect(page.getByText(/Possible corrosion|can’t tell reliably|made of metal/)).toHaveCount(0)
   await page.getByLabel('Describe it in your own words').fill('Brown patches on a gate hinge.')

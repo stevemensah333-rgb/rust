@@ -199,3 +199,22 @@
 .fs-ama {
   margin: 0.75rem 0 0;
 }
+
+/* Experimental AI demo (opt-in only): clearly set apart from the learner's own note. */
+.fs-demo {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border: 2px dashed var(--line-strong, var(--line));
+  border-radius: 8px;
+}
+.fs-demo h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+.fs-demo legend {
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+.fs-demo-result {
+  font-weight: 700;
+}

@@ -3,7 +3,7 @@
 
 import { decodeUprightRgba } from './imageInput'
 import type { FieldScanEngine } from './ortEngine'
-import { type FieldScanPolicy, type MetalAnswer, type Suggestion, decideSuggestion, mayRunModel } from './policy'
+import { type DemoState, type FieldScanPolicy, type MetalAnswer, type Suggestion, decideDemoSuggestion, decideSuggestion, mayRunDemo, mayRunModel } from './policy'
 import { chwToModelInput, preprocessRgbaToChw } from './preprocess'
 import { FIELD_SCAN_RELEASE_GATES, type FieldScanReleaseGates } from './contract'
 
@@ -38,6 +38,32 @@ export async function suggestForImage(
   try {
     const run = await engine.run(chwToModelInput(input.chw), signal)
     return decideSuggestion(policy, metal, run, gates)
+  } catch {
+    return { kind: 'abstain', reason: 'invalid-output' }
+  }
+}
+
+/**
+ * The experimental demo path (owner decision, 23 Dec 2026): the same decode,
+ * preprocessing and 0.98 positive-only rule, gated on the person's opt-in and
+ * a verified local pack instead of the (still closed) release gates. Never
+ * runs the model unless the learner said the object is metal.
+ */
+export async function suggestForImageDemo(
+  bytes: Uint8Array,
+  metal: MetalAnswer,
+  engine: FieldScanEngine | null,
+  policy: FieldScanPolicy,
+  demo: DemoState,
+  signal?: AbortSignal,
+): Promise<Suggestion> {
+  if (!mayRunDemo(policy, metal, demo)) return decideDemoSuggestion(policy, metal, null, demo)
+  if (!engine) return { kind: 'unavailable', reason: 'not-released' }
+  const input = await imageBytesToChw(bytes, signal)
+  if (!input.ok) return { kind: 'abstain', reason: 'image-unreadable' }
+  try {
+    const run = await engine.run(chwToModelInput(input.chw), signal)
+    return decideDemoSuggestion(policy, metal, run, demo)
   } catch {
     return { kind: 'abstain', reason: 'invalid-output' }
   }

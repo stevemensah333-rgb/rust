@@ -27,6 +27,6 @@ See docs/fieldscan-model-v1.md.
 | Item | Source | Licence / status |
 |---|---|---|
 | Field Scan test fixtures (`e2e/fixtures/fieldscan/`) | Procedural images drawn by `scripts/fieldscan/make_fixtures.py`; no photographs | MIT (project) |
-| onnxruntime-web 1.22.0 (future optional pack only; not a dependency) | Microsoft, https://github.com/microsoft/onnxruntime | MIT |
-| Field Scan v1 FP16 model weights | Team-trained; VDOT bridge corrosion dataset (Bianchi and Hebdon, 2021, DOI 10.7294/16624663.v2, CC0) and other sources | **Not cleared for redistribution**: legacy source original-image provenance unresolved. Not in this repository. |
+| onnxruntime-web 1.22.0 (part of the private experimental demo pack a person imports locally; not a dependency, not in any build output) | Microsoft, https://github.com/microsoft/onnxruntime | MIT |
+| Field Scan v1 FP16 model weights (private experimental demo pack only) | Team-trained; VDOT bridge corrosion dataset (Bianchi and Hebdon, 2021, DOI 10.7294/16624663.v2, CC0) and other sources | **Not cleared for redistribution**: legacy source original-image provenance unresolved. Not in this repository. |
 | External evaluation sets used by the team (not redistributed) | RealCDW subset (Ilangakoon, Sirimewan and Arashpour, DOI 10.5281/zenodo.24356219); Corrosion in Industrial Complexes in Ostrava (Frič, DOI 10.5281/zenodo.11235637) | CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ |

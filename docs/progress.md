@@ -3355,3 +3355,49 @@ fixed with small CSS changes. No behaviour changed.
 **Verification (local).** `tsc -b` clean. Vitest 885/885. Build within
 budget: dist 3355.3 KB, single 1671.5 KB, first-screen JS 228.0 KB.
 Playwright 157/157 passed.
+
+## Field Scan v1 — experimental demo mode (23 Dec 2026)
+
+The owner asked for a working, explicitly opted-in AI demonstration for the
+hackathon after the C11 independent evaluation failed (2/32 corrosion photos
+suggested at 0.98). The model and threshold are unchanged, and there was no
+retraining. **The release gates stay false.** Full detail is in
+docs/fieldscan-model-v1.md §6–7.
+
+**Built.**
+- `V1_DEMO_POLICY` and `decideDemoSuggestion`: the same 0.98 positive-only
+  rule, gated on opt-in plus a verified pack instead of the release gates.
+- `packStore.ts`: local import, verified by size and SHA-256 against the
+  allowlist by content; atomic; its own IndexedDB database, so it is never
+  in backups. It re-verifies on every engine start and supports status,
+  removal and refusal of damaged packs.
+- `demoEngine.ts`: a 7 KB lazy chunk that is imported only on "Ask".
+- Your data: an Experimental AI demo panel with opt-in, add files, status
+  and remove. "Clear local data" also removes the pack.
+- Field Scan: a demo block under a photo with the metal question, Ask, one
+  of two lines and "you can disagree". It is never saved and never
+  changes a task or the six investigations.
+- `scripts/fieldscan/make-demo-pack.mjs` builds the pack folder outside the
+  repo. The owner's copy is in Downloads, as `rust_coast_fieldscan_v1_demo_pack`.
+- The build guard was redefined: no pack files in the outputs, no engine
+  in first-screen JS, and the engine chunk is limited to 30 KB.
+
+**Verification (local).**
+- `tsc -b` clean. Vitest 898/898 in 80 files.
+- Build within budget: dist 3401.7 KB, single 1694.7 KB, first-screen JS
+  231.8 KB gzip.
+- Playwright without the pack: 157 passed and 2 skipped (real-pack tests).
+- With `FIELDSCAN_DEMO_PACK`: `fieldscan-demo.spec.ts` 4/4, run twice.
+- `file://` portable file with the real pack: import ok, first ask 349 ms,
+  next 98 ms, 0 requests, 0 errors.
+
+**Limits.**
+- The pack is 13.19 MB, over the 10 MB production target.
+- The real model was run only in Chromium.
+- No physical device testing and no educator review of the wording.
+- The weights' rights are unresolved, so the pack must not be published
+  or committed.
+
+**CI before this change.** Run 51346592893 (`9469a7f`, A18) passed: 447
+passed and 22 skipped. The skips are the 19 known ones plus the 3
+Chromium-only C13 tests on Firefox and Edge.
