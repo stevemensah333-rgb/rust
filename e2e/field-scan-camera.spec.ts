@@ -129,17 +129,9 @@ test('rapid photo changes keep only the last one, and old photo URLs are release
   await input.setInputFiles('e2e/fixtures/fieldscan/scene-exif6.jpg')
   await expect.poll(() => page.locator('.fs-photo-frame img').getAttribute('src')).not.toBe(first)
   await expect(page.locator('.fs-photo-frame img')).toHaveCount(1)
-  // The first object URL was revoked: it no longer loads.
-  const loads = await page.evaluate(
-    (u) =>
-      new Promise<boolean>((resolve) => {
-        const img = new Image()
-        img.onload = () => resolve(true)
-        img.onerror = () => resolve(false)
-        img.src = u!
-      }),
-    first,
-  )
+  // The first object URL was revoked: fetching it fails. (An <img> test is
+  // unreliable: Firefox may still draw a revoked URL from its image cache.)
+  const loads = await page.evaluate((u) => fetch(u!).then(() => true, () => false), first)
   expect(loads).toBe(false)
 })
 
