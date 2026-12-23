@@ -3019,11 +3019,18 @@ and e2e tests).
 - Correct-answer feedback was authored for every item but never shown.
   It now appears above the next question ("Your last answer: …"), which
   is how the reference order reaches the learner.
-  Needs educator review: the new hint and feedback wording, and whether
-  accepting Sn/Pb either way is the right policy for teacher reports.
+  Still needs educator review: the new hint and feedback wording.
 
-Not in this step: teacher result files still carry no field notes (they
-report the six); photo attachments and model results stay switched off.
+**Owner decisions (23 Dec 2026, after C08).**
+- Sn/Pb either order is the right policy for an observation-based
+  question, because the guide itself says they are hard to tell apart in
+  the experiment. Learners still see the cKit reference order after they
+  answer.
+- Teacher reports stay focused on the six official experiments. Field
+  discoveries may later get their own, separate reporting section. Not
+  planned yet.
+- .rustcoast backups keep field observations and leave out photos and
+  unvalidated AI predictions. Confirmed.
 
 Evidence: see the C08 verification entry below.
 
