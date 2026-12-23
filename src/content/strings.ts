@@ -219,6 +219,9 @@ export const strings = {
       optionalTitle: 'Optional',
       optionalIntro: 'Extra challenges. They never change your investigation count.',
       scopeClass: (name: string) => `Showing ${name}’s work`,
+      // The six-investigation catalogue (A06).
+      onMap: 'See it on the town map',
+      noClassAssignments: "Your teacher hasn't assigned investigations in this class pack. All six are open to you.",
     },
   },
   lab: {

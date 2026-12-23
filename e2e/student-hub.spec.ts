@@ -103,3 +103,70 @@ test('no axe violations on Notebook and Tasks at desktop and phone sizes', async
     }
   }
 })
+
+// ---- The six-investigation catalogue in Tasks (V3.1 A06) ----
+
+const CATALOGUE = [
+  [1, 'Experiment 1: Corrosion Exposure', 'The Rusting Pier, harbour waterfront', 'What conditions affect the corrosion of iron or steel?', 'harbour'],
+  [2, 'Experiment 2: Mr. Copper and Miss Sulfate', 'Materials workshop', 'Why do different metals react differently with copper ions?', 'materials-workshop'],
+  [3, 'Experiment 3: Fruit Juice Objective', 'Shipyard', 'How can two different metals and a liquid form a cell with a potential difference?', 'shipyard'],
+  [4, 'Experiment 4: Poly Coat', 'Market', 'Why can a protective layer change how aluminium behaves, and why does the environment matter?', 'market'],
+  [5, 'Experiment 5: Quick Silver', 'Restoration studio', 'Can an electrochemical reaction reverse the dark tarnish on silver?', 'restoration-studio'],
+  [6, 'Experiment 6: Silver Pennies', 'Plating facility', 'How can an external electrical source deposit a metal coating onto another metal?', 'plating-facility'],
+] as const
+
+test('the catalogue shows each investigation with its number, place, question and picture, in kit order', async ({ page }) => {
+  await page.goto('/#/tasks')
+  const rows = page.locator('.task-catalogue .task-row--official')
+  await expect(rows).toHaveCount(6)
+  for (const [i, [number, title, place, question]] of CATALOGUE.entries()) {
+    const row = rows.nth(i)
+    await expect(row).toHaveAttribute('data-experiment-number', String(number))
+    await expect(row.getByRole('heading', { level: 3 })).toHaveText(title)
+    await expect(row.locator('.task-place')).toHaveText(place)
+    await expect(row.locator('.task-question')).toHaveText(question)
+    await expect(row.locator('.task-status')).toHaveText('Not started')
+    // The picture is decoration; the text carries the meaning.
+    await expect(row.locator('svg.place-thumb')).toHaveAttribute('aria-hidden', 'true')
+  }
+  // Optional tasks stay out of the official list.
+  await expect(page.locator('.task-catalogue')).not.toContainText('Protect Kojo')
+  await expect(page.getByRole('region', { name: 'Optional' })).toContainText('Protect Kojo')
+  // No teacher-assignment note in the independent explore profile.
+  await expect(page.locator('.tasks-assign')).toHaveCount(0)
+})
+
+test('"See it on the town map" opens the town hub with that place selected', async ({ page }) => {
+  await page.goto('/#/tasks')
+  const row = page.locator('.task-row--official').filter({ hasText: 'Silver Pennies' })
+  await row.getByRole('link', { name: /See it on the town map/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+  await expect(page.locator('main .th-pin[data-location="plating-facility"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.th-selected')).toHaveAttribute('data-location', 'plating-facility')
+})
+
+test('a real recorded trial shows in progress, with the question kept and the next step, in Tasks and the town alike', async ({ page }) => {
+  await page.goto('/#/tasks')
+  await page.locator('.task-row--official').filter({ hasText: 'Quick Silver' }).locator('a.task-go').click()
+  const bench = page.getByTestId('quick-silver-bench')
+  await expect(bench).toBeVisible()
+  await page.getByLabel('Contact — aluminium touching the silver, both in electrolyte', { exact: true }).check()
+  await page.getByRole('button', { name: /Standard virtual soak/ }).click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('Yes — with aluminium touching it in the electrolyte, the tarnish should fade and the silver brighten', { exact: true }).check()
+  await page.getByRole('button', { name: 'Run trial' }).click()
+  await expect(bench).toHaveAttribute('data-appearance', 'quick-silver-lifted-bright')
+  await page.locator('.mission-exit a').click()
+
+  const row = page.locator('.task-row--official').filter({ hasText: 'Quick Silver' })
+  await expect(row).toHaveAttribute('data-status', 'in-progress', { timeout: 15_000 })
+  await expect(row.locator('.task-status')).toHaveText('In progress')
+  await expect(row.locator('.task-question')).toHaveText('Can an electrochemical reaction reverse the dark tarnish on silver?')
+  await expect(row.locator('.task-next')).toContainText('Next:')
+  await expect(row.locator('a.task-go')).toHaveText(/Resume investigation/)
+  await expect(page.getByRole('main').getByText('0 of 6 investigations complete')).toBeVisible()
+
+  // The town hub reads the same evidence.
+  await page.goto('/#/explore')
+  await expect(page.locator('main .th-pin[data-location="restoration-studio"]')).toHaveAttribute('data-status', 'in-progress')
+})

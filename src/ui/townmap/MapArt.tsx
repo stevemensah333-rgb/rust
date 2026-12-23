@@ -27,6 +27,7 @@ import {
   vegetationSpots,
 } from '../world/geo'
 import { COLORS as C, RUST } from '../world/palette'
+import type { InvestigationLocationId } from '../../content/investigations'
 
 /** The drawn area (world units); the visible window is always inside it. */
 export const ART = { x0: -180, x1: 480, z0: -110, z1: 420 } as const
@@ -315,18 +316,28 @@ function Scenery() {
   )
 }
 
-/** The whole drawing, built once. */
-export const MapArt = memo(function MapArt() {
+/** The six places' drawings, by location: the same art on the map, the 3D pins' map and the catalogue thumbnails. */
+export const PLACE_ART: Record<InvestigationLocationId, () => React.JSX.Element> = {
+  harbour: Harbour,
+  'materials-workshop': Workshop,
+  shipyard: Shipyard,
+  market: Market,
+  'restoration-studio': Studio,
+  'plating-facility': Plating,
+}
+
+/** Sea, shore, grass, hills, lagoon, surf and roads: the ground every view shares. */
+export function Ground({ gradientId }: { gradientId: string }) {
   return (
     <g>
       <defs>
-        <linearGradient id="townmap-sea" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0.35" stopColor={C.seabedShallow} />
           <stop offset="0.55" stopColor={C.water} />
           <stop offset="1" stopColor={C.seabedDeep} />
         </linearGradient>
       </defs>
-      <rect x={ART.x0} y={ART.z0} width={ART.x1 - ART.x0} height={ART.z1 - ART.z0} fill="url(#townmap-sea)" />
+      <rect x={ART.x0} y={ART.z0} width={ART.x1 - ART.x0} height={ART.z1 - ART.z0} fill={`url(#${gradientId})`} />
       {/* Shallows and the wet-sand edge. */}
       <polygon points={landPolygon(22)} fill={C.water} opacity={0.55} />
       <polygon points={landPolygon(10)} fill={C.seabedShallow} opacity={0.85} />
@@ -345,6 +356,15 @@ export const MapArt = memo(function MapArt() {
       {/* Surf along the shore. */}
       <polyline points={pts(Array.from({ length: Math.ceil((ART.x1 - ART.x0) / 4) + 1 }, (_, i) => [ART.x0 + i * 4, shoreZ(ART.x0 + i * 4) + 2.4] as [number, number]))} fill="none" stroke={C.foam} strokeWidth={1.4} opacity={0.8} />
       <Roads />
+    </g>
+  )
+}
+
+/** The whole drawing, built once. */
+export const MapArt = memo(function MapArt() {
+  return (
+    <g>
+      <Ground gradientId="townmap-sea" />
       <Plants />
       <Houses />
       <Scenery />

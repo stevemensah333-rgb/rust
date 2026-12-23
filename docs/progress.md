@@ -2361,3 +2361,50 @@ Open questions for review:
 - The illustrated map's hills are plain bands. Is more detail wanted?
 
 Next: owner visual review of A05, then A06.
+
+## A05 CI fix (23 Dec 2026)
+
+A05 CI run 51203360716 passed 544 of 546; two Firefox-only checks failed
+and the tests were corrected (the app behaved correctly): a 44 px pin
+measures 43.99998 px under its transform, and after a 3D scene fails to
+start, Firefox headless has no WebGL on reload, so only the map is offered.
+
+## V3.1 A06 — six-investigation catalogue in Tasks (23 Dec 2026)
+
+Done:
+- Tasks shows the six official investigations as a catalogue, in kit order.
+  Each card has the official title (the experiment number is the only
+  numbering), the place (with The Rusting Pier for Exp1) and the inquiry
+  question, kept visible even in progress. It also shows the real status
+  with the next step when in progress, one start, resume or review link to
+  the canonical attempt, and "See it on the town map", which opens the hub
+  on that place.
+- Each card has a small inline SVG picture of its place, cut from the
+  illustrated town map's own drawing (`PlaceThumb`, reusing `MapArt`'s ground
+  and place art). No image files; about 8 KB added to the bundle.
+- Optional tasks (the shipyard decision) stay in their own Optional section
+  and never change the 0–6 count.
+- In a class scope a plain note says the class pack assigns no
+  investigations, and all six are open. Class packs can only assign legacy
+  missions until C09.
+- Card facts come from `TaskCardProps.official` (`src/tasks/view.ts`), built
+  from the registry, the experiment data and the C16 projection. Nothing new
+  is stored.
+- Mobile: picture beside the facts, then status and actions in a row
+  beneath.
+
+Evidence:
+- `tsc -b` clean; Vitest 1056/1056 (new `src/tasks/view.test.ts`: order,
+  places, questions, canonical hrefs in both scopes, in-progress keeps the
+  question and adds the next step, done only by the canonical rule).
+- Playwright 192/192 locally. New student-hub tests: catalogue facts and
+  pictures, "See it on the town map" selects the place, and a real recorded
+  Quick Silver trial shows in progress in Tasks and the town. Existing axe
+  checks for Tasks at 1366 and 390 px pass.
+- Budgets: dist 3955.5 KB; single file 1976.1 KB; first-screen JS 233.9 KB
+  gzip.
+
+Open question: the class-scope note is not covered by its own e2e test
+(the teacher gate journey renders it); is its wording right until C09?
+
+Next: owner review of A06, then A19 (task interface).

@@ -13,6 +13,9 @@ import { strings } from '../../content/strings'
 import { db } from '../../data/db'
 import type { TaskCardProps, TaskListProps } from '../../tasks/view'
 import type { TaskStatus } from '../../tasks/projection'
+import { PlaceThumb } from '../../ui/townmap/PlaceThumb'
+import { writeSelected } from '../town/townSelection'
+import { routeHref } from '../router'
 import { FIELD_SCAN_AVAILABLE } from '../AppShell'
 import { PageLayout } from '../PageLayout'
 import { parseTasksProfileId } from '../router'
@@ -50,6 +53,48 @@ function TaskRow({ task }: { task: TaskCardProps }) {
           <span className="rc-visually-hidden">: {task.title}</span>
         </a>
       )}
+    </li>
+  )
+}
+
+/**
+ * One official investigation in the catalogue (A06): the official number and title, its place
+ * (with the same picture as the town map), the question, the real state and the one action.
+ */
+function OfficialRow({ task, scope }: { task: TaskCardProps; scope: string }) {
+  const o = task.official!
+  return (
+    <li className="task-row task-row--official" data-status={task.status} data-active={task.isActive ? '' : undefined} data-experiment-number={o.number}>
+      <span className="task-thumb">
+        <PlaceThumb locationId={o.locationId} />
+        <span className="task-thumb-mark">
+          <StatusMark status={task.status} />
+        </span>
+      </span>
+      <div className="task-main">
+        {task.isActive && <p className="task-current">{t.current}</p>}
+        <h3>{task.title}</h3>
+        <p className="task-place">
+          {task.contextTitle ? `${task.contextTitle}, ${o.place.toLowerCase()}` : o.place}
+        </p>
+        <p className="task-question">{o.question}</p>
+        {o.next && <p className="task-next">{o.next}</p>}
+      </div>
+      <div className="task-side">
+        <p className="task-status">{task.statusLabel}</p>
+        {task.href !== null && (
+          <a className={task.isActive ? 'task-go task-go-primary' : 'task-go'} href={task.href}>
+            {task.actionLabel}
+            <span className="rc-visually-hidden">: {task.title}</span>
+          </a>
+        )}
+        {scope === 'explore' && (
+          <a className="task-map" href={routeHref('explore')} onClick={() => writeSelected(o.locationId)}>
+            {t.onMap}
+            <span className="rc-visually-hidden">: {o.place}</span>
+          </a>
+        )}
+      </div>
     </li>
   )
 }
@@ -121,10 +166,11 @@ export function TasksScreen({ storage }: { storage: StorageStatus }) {
               <h2 id="tasks-official-title">{strings.tasks.categories.official}</h2>
               <p className="tasks-count">{tasks.officialProgressLabel}</p>
             </div>
-            <ol className="task-list">
-              {official.map((task) => (
-                <TaskRow key={task.id} task={task} />
-              ))}
+            {scope !== 'explore' && <p className="tasks-assign">{t.noClassAssignments}</p>}
+            <ol className="task-list task-catalogue">
+              {official.map((task) =>
+                task.official ? <OfficialRow key={task.id} task={task} scope={scope} /> : <TaskRow key={task.id} task={task} />,
+              )}
             </ol>
           </section>
           {optional.length > 0 && (

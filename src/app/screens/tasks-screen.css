@@ -167,3 +167,118 @@
     justify-self: start;
   }
 }
+
+/* ---- The six-investigation catalogue (A06) ----
+   A place picture (the town map's own drawing of that place) with the
+   status mark on its corner, then the facts, then status and the action.
+   Only the official experiment number counts the rows. */
+
+.tasks-intro,
+.tasks-assign {
+  margin: 0.75rem 0 0;
+  color: var(--ink-soft);
+}
+
+.tasks-assign {
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid var(--ocean);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.task-row--official {
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.task-thumb {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 72px;
+}
+
+.task-thumb .place-thumb {
+  display: block;
+  border-radius: 10px;
+  border: 1.5px solid var(--ink);
+  background: var(--spray);
+}
+
+.task-thumb-mark {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  display: inline-flex;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink-soft);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+
+.task-row[data-status='done'] .task-thumb-mark,
+.task-row[data-status='in-progress'] .task-thumb-mark {
+  color: var(--ocean);
+}
+
+.task-place {
+  margin: 0.15rem 0 0;
+  font-weight: 700;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.task-question {
+  margin: 0.35rem 0 0;
+  line-height: var(--leading-body, 1.45);
+}
+
+.task-next {
+  margin: 0.3rem 0 0;
+  color: var(--ocean);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.task-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.tasks-page a.task-map:link,
+.tasks-page a.task-map:visited {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--link, var(--ocean));
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.tasks-page a.task-map:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 47.99rem) {
+  .task-row--official {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .task-thumb,
+  .task-thumb .place-thumb {
+    width: 56px;
+    height: 56px;
+  }
+
+  .task-row--official .task-side {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+  }
+}

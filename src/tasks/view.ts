@@ -5,7 +5,7 @@
 // Official links come from the one route resolver, so a task opens the same
 // saved attempt as the town, catalogue and hub.
 import { experiments } from '../content/experiments'
-import { investigationFor } from '../content/investigations'
+import { investigationFor, locationFor, type InvestigationLocationId } from '../content/investigations'
 import { strings } from '../content/strings'
 import { taskDefFor, type TaskCategory, type TaskId } from '../content/tasks'
 import { investigationHref } from '../app/investigationRoute'
@@ -36,6 +36,21 @@ export interface TaskCardProps {
   /** Optional tasks: why this does not change the investigation count. */
   note: string | null
   safety: string | null
+  /** Official investigations only: the catalogue facts (A06); null for optional tasks. */
+  official: OfficialFacts | null
+}
+
+/** What the catalogue shows for one official investigation, all from the registry and the projection. */
+export interface OfficialFacts {
+  /** Official cKit experiment number (1–6). */
+  number: number
+  locationId: InvestigationLocationId
+  /** The town place, e.g. "Harbour waterfront". */
+  place: string
+  /** The inquiry question, always shown (even while in progress). */
+  question: string
+  /** In progress: what is still needed next; otherwise null. */
+  next: string | null
 }
 
 export interface TaskListProps {
@@ -46,7 +61,7 @@ export interface TaskListProps {
   groups: { category: TaskCategory; label: string; tasks: TaskCardProps[] }[]
 }
 
-function officialCard(task: ProjectedTask, scope: string): Pick<TaskCardProps, 'title' | 'contextTitle' | 'detail' | 'actionLabel' | 'href' | 'statusLabel' | 'note' | 'safety'> {
+function officialCard(task: ProjectedTask, scope: string): Pick<TaskCardProps, 'title' | 'contextTitle' | 'detail' | 'actionLabel' | 'href' | 'statusLabel' | 'note' | 'safety' | 'official'> {
   const exp = experiments.find((e) => e.id === task.experimentId)
   const inv = investigationFor(task.experimentId ?? '')
   const detail =
@@ -64,6 +79,15 @@ function officialCard(task: ProjectedTask, scope: string): Pick<TaskCardProps, '
     statusLabel: task.investigationStatus === 'mastered' ? t.mastered : t.status[task.status],
     note: null,
     safety: null,
+    official: inv
+      ? {
+          number: inv.number,
+          locationId: inv.locationId,
+          place: locationFor(inv.locationId).name,
+          question: exp?.question ?? '',
+          next: task.status === 'in-progress' ? detail : null,
+        }
+      : null,
   }
 }
 
@@ -91,6 +115,7 @@ export function taskCardProps(task: ProjectedTask, projection: TaskProjection): 
       href: null,
       note: t.fieldNote,
       safety: def.safety,
+      official: null,
     }
   }
   // Application decisions live in the explore town (see src/data/tasks.ts).
@@ -104,6 +129,7 @@ export function taskCardProps(task: ProjectedTask, projection: TaskProjection): 
     href: projection.scope === 'explore' ? challengeHref(def.challengeId) : null,
     note: t.applicationNote,
     safety: null,
+    official: null,
   }
 }
 

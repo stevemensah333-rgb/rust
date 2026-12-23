@@ -19,7 +19,8 @@ import { strings } from '../../content/strings'
 import type { InvestigationLocationId } from '../../content/investigations'
 import { sound } from '../../audio/sound'
 import { afterMeasure, decideRender, type TownRender } from '../../town/renderMode'
-import { hubModel, initialSelection, isLocationId, type HubLocation, type HubModel } from '../../town/hub'
+import { hubModel, initialSelection, type HubLocation, type HubModel } from '../../town/hub'
+import { readSelected, writeSelected } from '../town/townSelection'
 import { viewportKind, type ViewportKind } from '../../town/viewport'
 import { IllustratedMap } from '../../ui/townmap/IllustratedMap'
 import { readDeviceSignals, readMarkedSlow, readTownPreference, writeMarkedSlow, writeTownPreference } from '../town/deviceSignals'
@@ -134,24 +135,6 @@ function useHubModel(storage: ReturnType<typeof useStorageState>): HubState {
     }
   }, [storage])
   return state
-}
-
-/** The place selected last in this tab, so coming back from a lab keeps it. */
-const SELECTED_KEY = 'rust-coast:town-selected'
-function readSelected(): InvestigationLocationId | null {
-  try {
-    const id = sessionStorage.getItem(SELECTED_KEY)
-    return isLocationId(id) ? id : null
-  } catch {
-    return null
-  }
-}
-function writeSelected(id: InvestigationLocationId): void {
-  try {
-    sessionStorage.setItem(SELECTED_KEY, id)
-  } catch {
-    // Selection still works for this visit.
-  }
 }
 
 export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageState> }) {
