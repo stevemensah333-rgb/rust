@@ -236,6 +236,10 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   await page.goto('#/experiment/corrosion-exposure')
   await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Notebook', exact: true })).toBeVisible()
+  // A09: the Rusting Pier briefing comes first, and there is no look switch
+  // until a later look is recorded (nothing to compare yet).
+  await expect(page.locator('.labframe-briefing')).toContainText('harbour pier')
+  await expect(page.getByRole('group', { name: /look/i }).getByRole('button', { name: 'Later look (24 h)' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Notebook', exact: true }).click()
   await expect(page.getByText('Nothing here yet. After your first trial')).toBeVisible()

@@ -153,6 +153,9 @@ export function SteelWoolBench({
       <p role="note" className="labframe-exp1-caption">
         {t.steelWoolCaption}
       </p>
+      {/* Only one look can be on the vessels until a later look is recorded,
+          so the switch appears once there is something to compare (A09). */}
+      {anyLate && (
       <div className="labframe-exp1-looks" role="group" aria-label={t.steelLooksLabel}>
         <button
           type="button"
@@ -171,6 +174,7 @@ export function SteelWoolBench({
           {t.steelLookLate}
         </button>
       </div>
+      )}
       <p className="labframe-exp1-note">{t.steelRecordedNote}</p>
       <fieldset className="labframe-var labframe-exp1-var">
         <legend>{mediumVar?.label}</legend>

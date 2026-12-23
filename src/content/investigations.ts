@@ -76,7 +76,14 @@ export const investigationLocations: readonly InvestigationLocation[] = [
 
 // Proposal §3.3 location table and §6 town links (V3.1, 22 December 2026).
 export const investigations: readonly Investigation[] = [
-  { experimentId: 'corrosion-exposure', number: 1, locationId: 'harbour', contextTitle: 'The Rusting Pier' },
+  {
+    experimentId: 'corrosion-exposure',
+    number: 1,
+    locationId: 'harbour',
+    contextTitle: 'The Rusting Pier',
+    briefing:
+      'The steel fittings on the harbour pier are turning orange, but not all at the same speed. Does the liquid around steel change how it corrodes? Set up four containers of steel wool and look closely.',
+  },
   { experimentId: 'mr-copper-miss-sulfate', number: 2, locationId: 'materials-workshop' },
   {
     experimentId: 'fruit-juice-objective',

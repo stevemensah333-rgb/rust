@@ -2615,3 +2615,35 @@ update); budgets dist 3267.1 KB, single 1627.6 KB, first-screen JS
 
 Next: A09 (Exp1 Corrosion Exposure).
 
+
+## V3.1 A09: Experiment 1, Corrosion Exposure (23 Dec 2026)
+
+Audit: the lab already matched most of the brief. The four official
+containers are central and selectable on the bench. Observations follow
+the audited cKit checkpoints (initial, 5-minute, 15–20-minute; 24 hours is
+optional). The vessels show recorded evidence only. Completion comes only
+from the C04 validator. The ACME corrosion cell diagram is a reviewed,
+static and accessible explanation offered after the evidence.
+
+Changed:
+- A Rusting Pier briefing (registry data) shows once before the first
+  trial. It has no numbers and does not name the liquids' outcomes.
+- The vessels' early/later look switch appears only once a later look
+  has been recorded. Before that only one look exists, so it switched
+  nothing.
+
+Open items (not built, on purpose):
+- The optional short pier protection decision needs new reviewed content
+  (scenario, choices, sources). I did not invent it. It is optional and
+  is the first thing to cut under the deadline rule.
+- An animated Atomic Zoom is deferred, as C06 allows. The reviewed static
+  diagram stays.
+- The official prediction asks about "the most change by 24 hours", while
+  the 24-hour look is optional. The wording comes from the guide and is
+  kept as it is. A reviewer should confirm.
+
+Evidence: tsc clean; Vitest content/ui suites pass; Playwright labframe,
+Exp1 journey and teacher core gate pass (28/28); budgets unchanged (first
+screen 220.4 KB gzip).
+
+Next: A10 (Exp4 Poly Coat).
