@@ -14,7 +14,6 @@
 // domain (trial evidence + explanations), never from clicking through.
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import { missions } from '../../content/missions'
 import { FruitCellDiagram } from './FruitCellDiagram'
 import { CorrosionCellDiagram } from './CorrosionCellDiagram'
 import { strings } from '../../content/strings'
@@ -33,13 +32,13 @@ import {
   type ObservationCertainty,
 } from '../../sim/experiment'
 import { evaluateCompletion, lookAt, type RequirementResult } from '../../sim/completion'
-import { missionHref } from '../../app/router'
+import { challengeHref } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
 import { BENCH_RENDERERS } from './benchRegistry'
 import { setupPanelOffers } from './benchContract'
 import { careerForExperiment } from '../../content/careers'
 import { characters } from '../../content/characters'
-import { CareerCard } from '../../app/mission/CareerCard'
+import { CareerCard } from './CareerCard'
 import { dismissCareer, isCareerDismissed } from '../careerDismiss'
 import {
   QUALITY_SETTINGS,
@@ -1128,7 +1127,6 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
     setCareerDismissed(true)
     requestAnimationFrame(() => retryRef.current?.focus())
   }
-  const challengeTitle = link ? missions.find((m) => m.id === link.challengeId)?.title ?? link.challengeId : null
   return (
     <section className="labframe-panel" aria-labelledby={`${uid}-complete`}>
       <h2 id={`${uid}-complete`}>{t.completeTitle}</h2>
@@ -1143,13 +1141,13 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
           <li>{t.summarySimTime(formatSimulatedMinutes(summary.simulatedMinutes))}</li>
         </ul>
       )}
-      {link && challengeTitle && (
+      {link && (
         <div className="labframe-challenge">
           <h3>{t.challengeLinkNote}</h3>
           <p>{link.relationship}</p>
           <p>{t.challengeLinkBody}</p>
           <p>
-            <a href={missionHref(link.challengeId)}>{t.openChallenge(challengeTitle)}</a>
+            <a href={challengeHref(link.challengeId)}>{t.openChallenge}</a>
           </p>
         </div>
       )}

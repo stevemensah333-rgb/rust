@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type BenchState, benchPair, benchReducer, circuitClosed, lockedBench } from './bench'
+import { type BenchState, benchPair, benchReducer, circuitClosed, lockedBench } from './benchState'
 
 const empty: BenchState = { slots: [null, null], clips: [false, false], held: null }
 

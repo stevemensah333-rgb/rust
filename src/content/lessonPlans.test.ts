@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { experimentDefFor } from './experimentDefs'
 import { lessonPlans } from './lessonPlans'
-import { missions } from './missions'
-import { quiz } from './quiz'
 
 const CORE = ['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'quick-silver', 'silver-pennies'] as const
 
@@ -25,11 +23,9 @@ const expectedAssessmentWord: Record<(typeof CORE)[number], string> = {
 }
 
 describe('implemented lesson plans', () => {
-  it('covers exactly the implemented labs, each linked to its definition (mission only where one exists)', () => {
+  it('covers exactly the implemented labs, each linked to its definition', () => {
     expect(lessonPlans.map((plan) => plan.experimentId)).toEqual([...CORE])
     for (const plan of lessonPlans) {
-      // Exp2 is a workshop bench with no linked mission: missionId is omitted, never faked.
-      if (plan.missionId !== undefined) expect(missions.some((m) => m.id === plan.missionId)).toBe(true)
       expect(experimentDefFor(plan.experimentId!)).toBeTruthy()
     }
   })
@@ -66,13 +62,6 @@ describe('implemented lesson plans', () => {
       expect(plan.sourceTrace.join(' ')).toContain(expectedTrace[id])
       expect(plan.assessment.join(' ').toLocaleLowerCase()).toContain(expectedAssessmentWord[id])
       expect(def.explanation.length).toBeGreaterThan(0)
-      // Where a mission is linked, its quiz questions really travel with that mission.
-      if (plan.missionId !== undefined) {
-        const mission = missions.find((m) => m.id === plan.missionId)!
-        for (const qid of mission.explainQuestionIds) {
-          expect(quiz.some((q) => q.id === qid && q.missionId === mission.id)).toBe(true)
-        }
-      }
     }
   })
 

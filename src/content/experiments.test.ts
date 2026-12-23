@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { experiments } from './experiments'
-import { missions } from './missions'
 
 describe('the six official experiments (V2 proposal §6)', () => {
   it('lists all six, numbered 1 to 6 with unique ids', () => {
@@ -14,13 +13,6 @@ describe('the six official experiments (V2 proposal §6)', () => {
       expect(e.question.trim(), `experiment ${e.number} question`).not.toBe('')
       expect(e.townLink.trim(), `experiment ${e.number} town link`).not.toBe('')
       expect(e.benchSummary.trim(), `experiment ${e.number} bench summary`).not.toBe('')
-    }
-  })
-
-  it('never offers a legacy town mission as an official investigation (V3.1 C02)', () => {
-    for (const e of experiments) {
-      // The Experiment type has no mission-bench field any more; ids never collide with missions.
-      expect(missions.some((m) => m.id === e.id), `experiment ${e.number} id is not a mission id`).toBe(false)
     }
   })
 

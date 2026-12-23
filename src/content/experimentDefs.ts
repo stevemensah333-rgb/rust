@@ -810,7 +810,7 @@ export const experimentDefs: ExperimentDefinition[] = [
       {
         id: 'fruit-juice-transfer-shipyard',
         kind: 'single',
-        prompt: 'Transfer: Kojo bolts a zinc block to his steel hull in seawater (the shipyard challenge uses its own sea values). Which metal corrodes, and what must you not do?',
+        prompt: 'Transfer: Kojo bolts a zinc block to his steel hull in seawater (the shipyard challenge is its own model). Which metal corrodes, and what must you not do?',
         choices: [
           {
             id: 'zinc-sacrifices',
@@ -836,7 +836,7 @@ export const experimentDefs: ExperimentDefinition[] = [
         hint: 'Link back to the pattern: the more reactive metal in the pair becomes the anode. And check where the numbers came from before using them.',
         feedbackCorrect: 'Right — zinc sacrifices itself for the steel, and the boat is designed with sea values, not fruit-juice examples.',
         feedbackIncorrect: 'Not quite — the more reactive metal corrodes sacrificially; and fruit-cell example values are not ship design values.',
-        source: `${GUIDE_EXP3}; shipyard challenge keeps its own sea values (see challengeLink)`,
+        source: `${GUIDE_EXP3}; the shipyard challenge is its own decision model (see challengeLink)`,
       },
     ],
     completion: {
@@ -862,12 +862,12 @@ export const experimentDefs: ExperimentDefinition[] = [
       'The fruit juice is a fixed condition of this def (the orange electrolyte in the cell), not a variable.',
     ],
     challengeLink: {
-      challengeId: 'shipyard',
+      challengeId: 'shipyard-anode',
       relationship:
-        'The shipyard mission’s bench builds on this experiment’s cell: the same kind of potential difference and anode/cathode roles are then used to choose a sacrificial-anode fix for Kojo’s boat. The mission’s numbers are its own game values (see below), not these guide readings.',
+        'The shipyard challenge in the town uses this cell’s idea: when two metals touch in a liquid, the more reactive one corrodes first. You choose how to protect Kojo’s steel boat in seawater. It uses no numbers from this lab.',
       separateAssumptions: [
-        'The mission’s design life (20 years), budget, anode sizes/prices and steel allowance are story and game values that belong to the mission alone; DNV-RP-B401 sets no design-life length.',
-        'Mission outcomes fast-forward years of steel loss with simulateSteel; experiment sessions only ever report the guide potentials and roles.',
+        'The challenge is a simplified classroom decision model of galvanic protection in seawater (docs/science-sources.md Topics 1 and 4). It shows no real corrosion rates, anode sizes or costs.',
+        'The challenge’s result is recorded on its own and never changes this lab’s readings or completion.',
       ],
     },
   },

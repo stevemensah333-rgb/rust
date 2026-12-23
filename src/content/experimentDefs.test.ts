@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { experimentDefs } from './experimentDefs'
 import { experiments } from './experiments'
-import { missions } from './missions'
+import { SHIPYARD_ANODE_CHALLENGE_ID } from '../town/challenge'
 import { simulation } from './simulation'
 import { strings } from './strings'
 import { deriveAllObservations } from '../sim/experiment'
@@ -113,10 +113,10 @@ describe('the six official experiments have session definitions', () => {
 })
 
 describe('application challenges stay separate linked content', () => {
-  it('the fruit-juice experiment links the shipyard mission with its own assumptions', () => {
+  it('the fruit-juice experiment links the optional shipyard town challenge with its own assumptions', () => {
     const link = defOf('fruit-juice-objective').challengeLink
     if (!link) throw new Error('expected a challenge link')
-    expect(missions.some((m) => m.id === link.challengeId)).toBe(true)
+    expect(link.challengeId).toBe(SHIPYARD_ANODE_CHALLENGE_ID)
     expect(link.relationship.trim()).not.toBe('')
     expect(link.separateAssumptions.length).toBeGreaterThan(0)
   })

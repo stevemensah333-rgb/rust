@@ -9,8 +9,8 @@ describe('legacyRedirectFor', () => {
     expect(legacyRedirectFor('pipeline')).toEqual({ href: '#/explore', select: null })
   })
 
-  it('keeps the playable legacy shipyard mission and ignores unknown ids', () => {
-    expect(legacyRedirectFor('shipyard')).toBeNull()
-    expect(legacyRedirectFor('nope')).toBeNull()
+  it('sends the retired shipyard mission to the shipyard place, and unknown ids to the hub', () => {
+    expect(legacyRedirectFor('shipyard')).toEqual({ href: '#/explore', select: 'shipyard' })
+    expect(legacyRedirectFor('nope')).toEqual({ href: '#/explore', select: null })
   })
 })

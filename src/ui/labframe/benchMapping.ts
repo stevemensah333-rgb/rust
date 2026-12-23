@@ -8,7 +8,7 @@
 // - Exp 3's fruit cell: a sample-strip option (guide metal, copper, or the
 //   glass control) against the fixed copper strip, one shared electrolyte,
 //   a clips-attached boolean, and a lead-arrangement option.
-import type { BenchState } from '../../mission/bench'
+import type { BenchState } from '../labbench/benchState'
 import type { ExperimentDefinition, MetalId } from '../../content/types'
 import type { ExperimentSessionState } from '../../sim/experiment'
 

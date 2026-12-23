@@ -28,25 +28,13 @@ afterEach(() => {
 })
 
 const student = { id: 's1', nickname: 'Ama', classId: 'c1', createdAt: 1 }
-const aClass = { id: 'c1', name: '9B', nicknames: ['Ama'], missionIds: ['shipyard'], hintsEnabled: true, createdAt: 1 }
-const progress = (status: 'not-started' | 'in-progress' | 'solved') => ({
-  id: 's1:m1',
-  profileId: 's1',
-  missionId: 'm1',
-  status,
-  stars: 0 as const,
-  checkpoint: null,
-  predictions: [],
-  updatedAt: 1,
-})
+const aClass = { id: 'c1', name: '9B', nicknames: ['Ama'], experimentIds: ['corrosion-exposure'], hintsEnabled: true, createdAt: 1 }
 
 describe('isMeaningfulSave', () => {
   it.each([
     ['the explore profile', 'profiles', { ...student, id: 'explore' }, false],
     ['a student profile', 'profiles', student, true],
     ['a class', 'classes', aClass, true],
-    ['a completed mission', 'progress', progress('solved'), true],
-    ['a mission in progress', 'progress', progress('in-progress'), false],
     ['an imported result', 'results', { id: 'r1', classId: 'c1', nickname: 'Ama', importedAt: 1, payload: {} }, false],
   ] as const)('%s → %s', (_, table, record, expected) => {
     expect(isMeaningfulSave(table, record)).toBe(expected)
@@ -74,7 +62,6 @@ describe('persistent storage request', () => {
     stubPersist(async () => true)
     await putRecord('profiles', student)
     await putRecord('classes', aClass)
-    await putRecord('progress', progress('solved'))
     await vi.waitFor(async () => expect((await readPersistence())?.status).toBe('granted'))
     expect(persistCalls).toBe(1)
   })

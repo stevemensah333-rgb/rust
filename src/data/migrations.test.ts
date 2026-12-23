@@ -2,14 +2,15 @@ import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { RustCoastDb, db } from './db'
 import { SCHEMA_VERSION } from './schema'
+import { OFFICIAL_EXPERIMENT_IDS } from '../content/investigations'
 
 beforeEach(async () => {
   db.close()
   await db.delete()
 })
 
-describe('schema migration 1 to 2', () => {
-  it('preserves saved rows and gives old classes safe defaults', async () => {
+describe('schema migration 1 to current', () => {
+  it('keeps profiles, drops retired mission progress and old results, and gives classes all six labs', async () => {
     const legacy = new Dexie('rust-coast')
     legacy.version(1).stores({
       profiles: 'id, classId',
@@ -31,15 +32,16 @@ describe('schema migration 1 to 2', () => {
     const upgraded = new RustCoastDb()
     await upgraded.open()
     expect((await upgraded.profiles.get('explore'))?.schemaVersion).toBe(SCHEMA_VERSION)
-    expect((await upgraded.progress.get('explore:shipyard'))?.predictions).toEqual([{ questionId: 'shipyard-anode', correct: false }])
-    expect((await upgraded.progress.get('explore:shipyard'))?.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(await upgraded.classes.get('class-legacy-123')).toMatchObject({ schemaVersion: SCHEMA_VERSION, missionIds: [], hintsEnabled: true })
-    expect((await upgraded.results.get('result-legacy'))?.schemaVersion).toBe(SCHEMA_VERSION)
+    expect(upgraded.tables.map((t) => t.name)).not.toContain('progress')
+    const cls = await upgraded.classes.get('class-legacy-123')
+    expect(cls).toMatchObject({ schemaVersion: SCHEMA_VERSION, experimentIds: [...OFFICIAL_EXPERIMENT_IDS], hintsEnabled: true })
+    expect(cls).not.toHaveProperty('missionIds')
+    expect(await upgraded.results.count()).toBe(0)
     upgraded.close()
   })
 
-describe('schema migration 2 to 3', () => {
-  it('restamps rows to v3 and preserves every field', async () => {
+describe('schema migration 2 to current', () => {
+  it('restamps profiles and keeps class settings while replacing mission assignments', async () => {
     const stores = {
       profiles: 'id, classId',
       progress: 'id, profileId, missionId',
@@ -61,9 +63,8 @@ describe('schema migration 2 to 3', () => {
 
     const upgraded = new RustCoastDb()
     await upgraded.open()
-    expect(await upgraded.profiles.get('p1')).toMatchObject({ nickname: 'Ama', schemaVersion: 3 })
-    expect(await upgraded.progress.get('p1:shipyard')).toMatchObject({ status: 'solved', stars: 3, checkpoint: { step: 'observe' }, schemaVersion: 3 })
-    expect(await upgraded.classes.get('c1')).toMatchObject({ missionIds: ['shipyard'], hintsEnabled: false, schemaVersion: 3 })
+    expect(await upgraded.profiles.get('p1')).toMatchObject({ nickname: 'Ama', schemaVersion: SCHEMA_VERSION })
+    expect(await upgraded.classes.get('c1')).toMatchObject({ experimentIds: [...OFFICIAL_EXPERIMENT_IDS], hintsEnabled: false, nicknames: ['Ama'], schemaVersion: SCHEMA_VERSION })
     upgraded.close()
   })
 })

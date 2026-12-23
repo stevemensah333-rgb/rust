@@ -25,7 +25,7 @@ beforeEach(async () => {
 async function seedLearners() {
   await putRecord('profiles', { id: 'explore', nickname: 'Explorer', classId: null, createdAt: 1 })
   await putRecord('profiles', { id: CLASS, nickname: 'Ama', classId: 'c1', createdAt: 2 })
-  await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], missionIds: ['shipyard'], hintsEnabled: true, createdAt: 3 })
+  await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], experimentIds: ['corrosion-exposure', 'fruit-juice-objective'], hintsEnabled: true, createdAt: 3 })
 }
 
 const status = async (scope: string, id: string) => (await loadTaskProjection(scope)).tasks.find((t) => t.id === id)!.status

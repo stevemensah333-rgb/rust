@@ -3,7 +3,6 @@ import type { LessonPlan } from './types'
 export const lessonPlans: LessonPlan[] = [
   {
     id: 'corrosion-exposure-acme-lesson',
-    missionId: 'shipyard',
     experimentId: 'corrosion-exposure',
     title: 'Corrosion Exposure: ACME and the steel-wool comparison',
     audience: 'Learners aged 13–18, including low-connectivity classrooms; no prior electrochemistry assumed. Pair or single-device work is fine.',
@@ -44,7 +43,6 @@ export const lessonPlans: LessonPlan[] = [
       'First prediction: which container changes most by 24 hours (peroxide + salt in the guide example).',
       'Eight explanation items cover ACME labels and roles, observation versus interpretation, condition comparison, ions, bubbles, protection and limits.',
       'Teacher import records prediction grade and choice, explanation attempts, first-try status and missed item ids as formative evidence, not a school grade.',
-      'When the shipyard mission is assigned, its prediction and two explain/quiz questions travel with that mission pack.',
     ],
     sourceTrace: [
       'cKit teacher guide pp. 3–8 (qualitative steel-wool checkpoints); see GUIDE_EXP1 in src/content/experimentDefs.ts.',
@@ -166,7 +164,6 @@ export const lessonPlans: LessonPlan[] = [
   },
   {
     id: 'fruit-juice-shipyard-lesson',
-    missionId: 'shipyard',
     experimentId: 'fruit-juice-objective',
     title: 'Fruit Juice Objective: a potential difference in a fruit cell — then Kojo’s sacrificial anode',
     audience: 'Learners aged 13–18, including low-connectivity classrooms; no prior electrochemistry assumed, with circuit vocabulary scaffolded in the lesson. Pair or single-device work is fine.',
@@ -207,12 +204,11 @@ export const lessonPlans: LessonPlan[] = [
     assessment: [
       'First prediction: the sample strip is the anode for the guide metals; copper/glass controls are interpreted separately.',
       'Eight explanation items cover dissimilar potentials, pathways, electron direction/order, lead reversal, glass, open-circuit voltage and shipyard transfer.',
-      'Teacher import records prediction grade and choice, explanation attempts, first-try status and missed item ids as formative evidence, not a school grade.',
-      'When the shipyard mission is assigned, its prediction and two explain/quiz questions travel with that mission pack.'
+      'Teacher import records prediction grade and choice, explanation attempts, first-try status and missed item ids as formative evidence, not a school grade.'
     ],
     sourceTrace: [
       'cKit teacher guide pp. 17–22 (illustrative fruit-juice potentials against copper); see GUIDE_EXP3 in src/content/experimentDefs.ts.',
-      'docs/science-sources.md §1 (adopted classroom-cell values and the separate seawater series used by the shipyard mission).',
+      'docs/science-sources.md §1 (adopted classroom-cell values and the separate seawater ordering behind the optional shipyard challenge).',
       'Reversed-lead sign behaviour follows the guide setup recorded in the experiment definition.'
     ],
     supervisedLabSafetyNote: 'Supervised-lab note: use the virtual bench by default. Any physical fruit-cell analogue requires the school’s risk assessment, a no-tasting rule and handwashing, smoothed strip edges, an allergy-aware alternative, and correct meter terminals; never reuse fruit-cell values for real anode sizing.',
@@ -230,7 +226,7 @@ export const lessonPlans: LessonPlan[] = [
       'Reverse the meter leads on one pair and observe the sign change; agree that the anode is unchanged.',
       'Discuss the evidence recap and circuit diagram: dissimilar potentials, electron/ion pathways, open-circuit voltage vs current.',
       'Complete the explanation/assessment items (retry allowed; misconception feedback names each wrong idea).',
-      'Optional application: open the shipyard challenge. Use its own seawater values and design assumptions — the fruit-cell guide values are classroom examples and must not size a real anode.',
+      'Optional application: try the shipyard challenge in the town. It is a qualitative decision model; the fruit-cell guide values are classroom examples and must not size a real anode.',
       'Plenary: what is universal here (the principle and the order of reactivity) and what is example-specific (the exact fruit-juice voltages).',
     ],
     safetyNotes: [
@@ -246,12 +242,11 @@ export const lessonPlans: LessonPlan[] = [
     modelLeavesOut: [
       'The fruit-cell voltages are the cKit guide’s illustrative examples for strips in fruit juice (proposal §6), not standard potentials and not measurements from a real device; real readings vary with juice acidity, strip surface and oxide (especially aluminium), temperature and meter resistance.',
       'Half-equations and ion identities are treated qualitatively; no quantitative current or power model is offered.',
-      'The shipyard challenge uses its own seawater galvanic values and design rules (DNV-RP-B401 context in docs/science-sources.md). Fruit-cell numbers must never be reused as ship values.',
+      'The shipyard challenge is a qualitative decision model with no corrosion rates, anode sizes or costs. Fruit-cell numbers must never be reused as ship values.',
     ],
   },
   {
     id: 'poly-coat-can-lesson',
-    missionId: 'shipyard',
     experimentId: 'poly-coat',
     title: 'Poly Coat: aluminium, oxide passivation and the polymer liner',
     audience: 'Learners aged 13–18, including low-connectivity classrooms; no prior electrochemistry assumed, with acid/base and passivation vocabulary scaffolded in the lesson. Pair or single-device work is fine.',
@@ -292,8 +287,7 @@ export const lessonPlans: LessonPlan[] = [
     assessment: [
       'First prediction: strong acid or strong base is correct for the most vigorous bare-aluminium reaction in the guide pattern.',
       'Ten explanation items cover passivation, polymer difference, observation versus interpretation, weak-acid disturbance, amphoteric attack, hydrogen, liner-remains, deposited copper, pH limits and panel choice.',
-      'Teacher import records prediction grade and choice, explanation attempts, first-try status, missed item ids and any reflection as formative evidence, not a school grade.',
-      'When the shipyard mission is assigned, its prediction and two explain/quiz questions travel with that mission pack.'
+      'Teacher import records prediction grade and choice, explanation attempts, first-try status, missed item ids and any reflection as formative evidence, not a school grade.'
     ],
     sourceTrace: [
       'cKit teacher guide pp. 23–28 (representative soda-can aluminium outcomes); see GUIDE_EXP4 in src/content/experimentDefs.ts.',

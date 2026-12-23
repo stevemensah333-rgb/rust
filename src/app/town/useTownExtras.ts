@@ -51,7 +51,7 @@ export async function loadTownExtras(database: RustCoastDb = db): Promise<TownEx
 /**
  * The extras while they load are empty sets, so lab and challenge links
  * render immediately and only their completion marks arrive late — the
- * same tolerance the town already shows mission progress.
+ * same tolerance the town shows lab progress.
  */
 export function useTownExtras(refreshKey?: unknown): TownExtras {
   const [extras, setExtras] = useState<TownExtras>(EMPTY_EXTRAS)

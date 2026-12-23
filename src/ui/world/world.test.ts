@@ -4,20 +4,21 @@
 // structure's level (the sim/graphics boundary).
 import { describe, expect, it } from 'vitest'
 import { investigations } from '../../content/investigations'
-import { town } from '../../content/town'
-import { structureViews } from '../../town/townState'
+import { retiredTownRoutes } from '../../content/investigations'
+import type { TownStructureId } from '../../content/types'
 import { buildCoastWorld } from './world'
 import { heightAt, SEA_LEVEL } from './terrain'
 import { SITES } from './places'
 import { LOCATION_ANCHORS } from './geo'
 
-const levelsFrom = (views: ReturnType<typeof structureViews>) => Object.fromEntries(views.map((v) => [v.structure.id, v.level]))
+const STRUCTURES = Object.keys(retiredTownRoutes) as TownStructureId[]
+const allAt = (level: number) => Object.fromEntries(STRUCTURES.map((id) => [id, level])) as Record<TownStructureId, number>
 
 describe('buildCoastWorld', () => {
   it('anchors all six official locations and every legacy town structure', () => {
     const world = buildCoastWorld()
     expect([...world.locations.keys()].sort()).toEqual(investigations.map((i) => i.locationId).sort())
-    expect([...world.structures.keys()].sort()).toEqual(town.structures.map((s) => s.id).sort())
+    expect([...world.structures.keys()].sort()).toEqual([...STRUCTURES].sort())
     world.dispose()
   })
 
@@ -51,9 +52,8 @@ describe('buildCoastWorld', () => {
   })
 
   it('draws rust on the unsolved places and none on a restored one', () => {
-    const views = structureViews(town, [])
-    const worn = buildCoastWorld({ levels: levelsFrom(views) })
-    const restored = buildCoastWorld({ levels: { ...levelsFrom(views), shipyard: 0 } })
+    const worn = buildCoastWorld({ levels: allAt(0.85) })
+    const restored = buildCoastWorld({ levels: { ...allAt(0.85), shipyard: 0 } })
     expect(worn.stats.rustByStructure.shipyard).toBeGreaterThan(0)
     expect(restored.stats.rustByStructure.shipyard ?? 0).toBe(0)
     expect(restored.stats.rustByStructure.bridge).toBe(worn.stats.rustByStructure.bridge)
@@ -62,9 +62,8 @@ describe('buildCoastWorld', () => {
   })
 
   it('shrinks rust as a place’s level falls', () => {
-    const views = structureViews(town, [])
-    const worn = buildCoastWorld({ levels: levelsFrom(views) })
-    const eased = buildCoastWorld({ levels: Object.fromEntries(views.map((v) => [v.structure.id, 0.3])) })
+    const worn = buildCoastWorld({ levels: allAt(0.85) })
+    const eased = buildCoastWorld({ levels: allAt(0.3) })
     expect(eased.stats.rustArea).toBeLessThan(worn.stats.rustArea)
     worn.dispose()
     eased.dispose()

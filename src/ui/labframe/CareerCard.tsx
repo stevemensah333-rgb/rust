@@ -1,14 +1,14 @@
 // The career card the character hands over (design §7): what they do, what they studied, one real fact, and where it comes from.
 import { strings } from '../../content/strings'
 import type { CareerCard as Career, Character } from '../../content/types'
-import { Bust } from '../../ui/characters/Bust'
+import { Bust } from '../characters/Bust'
 import './career.css'
 
 /** A readable text label for a source link: the site and the path, without the scheme. */
 const label = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '')
 
 export function CareerCard({ career, character }: { career: Career; character: Character }) {
-  const t = strings.payoff
+  const t = strings.career
   return (
     <section className="career" aria-label={t.cardLabel(career.role)}>
       <div className="career-head">

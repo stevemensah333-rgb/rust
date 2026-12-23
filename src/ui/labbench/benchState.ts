@@ -1,5 +1,5 @@
 // The lab bench: two slots, two clips and the metal in your hand. Pure TypeScript, no React or DOM.
-import type { MetalId } from '../content/types'
+import type { MetalId } from '../../content/types'
 
 type Slot = 0 | 1
 

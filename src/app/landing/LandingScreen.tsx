@@ -33,9 +33,8 @@ import { useReducedMotion } from '../../ui/sky/SkyLayer'
 import type { StorageStatus } from '../useStorageState'
 import { exploreHref, parseRestored, routeHref } from '../router'
 import { investigationHref } from '../investigationRoute'
-import { useTownProgress } from '../town/useTownProgress'
 import { CoastDiorama } from './CoastDiorama'
-import { backupCounts, continueHref, hasSavedProgress } from './landingProgress'
+import { backupCounts, continueHref } from './landingProgress'
 import { Wordmark } from './Wordmark'
 import './landing.css'
 
@@ -74,9 +73,8 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
   const t = strings.landing
   const reducedMotion = useReducedMotion()
   const [refreshKey, setRefreshKey] = useState(0)
-  const progress = useTownProgress(refreshKey)
-  const investigationStarted = useInvestigationStarted(refreshKey)
-  const saved = hasSavedProgress(progress, investigationStarted)
+  // Real progress means evidence in an official investigation (C16 projection); opening a lab is not progress.
+  const saved = useInvestigationStarted(refreshKey)
   const usable = storage === 'ok'
 
   const [message, setMessage] = useState('')
@@ -92,8 +90,8 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
   const focusAfterClose = useRef<'status' | 'load' | null>(null)
   const headingRefs = useRef<Record<string, HTMLHeadingElement | null>>({})
 
-  // A mission payoff sends learners to `#/explore?restored=…`; the same
-  // hand-off on the root (old links, bookmarks) forwards to the town.
+  // The retired shipyard mission's payoff linked to `?restored=…`; old
+  // links and bookmarks with it on the root still forward to the town.
   useEffect(() => {
     const restored = parseRestored(window.location.hash)
     if (restored !== null) window.location.hash = exploreHref(restored)
@@ -300,9 +298,6 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
                     <>
                       <p>{previewNamesLabel(preview)}</p>
                       <p>{strings.backup.previewExported(previewDateLabel(preview.exportedAt))}</p>
-                      {preview.lastProgressAt !== null && (
-                        <p>{strings.backup.previewLastProgress(previewDateLabel(preview.lastProgressAt))}</p>
-                      )}
                       <p>
                         {preview.labSessions === null
                           ? strings.backup.previewLabSessionsKept

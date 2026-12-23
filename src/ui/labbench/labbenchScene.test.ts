@@ -4,7 +4,7 @@
 // contact) drives positions, visibility and lead materials deterministically.
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { emptyBench, type BenchState } from '../../mission/bench'
+import { emptyBench, type BenchState } from './benchState'
 import { BENCH_METALS } from './benchModel'
 import { buildLabBench } from './labbenchScene'
 

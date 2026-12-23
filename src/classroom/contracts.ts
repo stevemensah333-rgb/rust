@@ -1,21 +1,26 @@
 import { experimentDefs } from '../content/experimentDefs'
-import { missions } from '../content/missions'
-import type { MetalId } from '../content/types'
-import type { ClassRecord, MissionProgress } from '../data/schema'
+import { OFFICIAL_EXPERIMENT_IDS, isOfficialExperimentId } from '../content/investigations'
+import type { ClassRecord } from '../data/schema'
 
 export const CLASS_PACK_FORMAT = 'rust-coast-class-pack'
 export const RESULT_FORMAT = 'rust-coast-student-results'
-export const CLASSROOM_FILE_VERSION = 1
+/**
+ * v2 (V3.1): class packs assign official investigations and results carry
+ * lab evidence only. v1 files assigned the retired shipyard mission; they are
+ * reported as made by an older version rather than half-imported.
+ */
+export const CLASSROOM_FILE_VERSION = 2
 export const MAX_CLASSROOM_FILE_CHARS = 100_000
 
-export type ClassroomFileError = 'wrongType' | 'newer' | 'damaged'
+export type ClassroomFileError = 'wrongType' | 'newer' | 'older' | 'damaged'
 export type ClassroomParse<T> = { ok: true; value: T } | { ok: false; error: ClassroomFileError }
 
 export interface ClassPackData {
   id: string
   name: string
   nicknames: string[]
-  missionIds: string[]
+  /** Official investigation ids, unique, in catalogue order. */
+  experimentIds: string[]
   hintsEnabled: boolean
   createdAt: number
 }
@@ -28,33 +33,9 @@ export interface ClassPackFile {
   checksum: string
 }
 
-export interface ResultPrediction {
-  questionId: string
-  correct: boolean
-  /** Present in results made by this app version; older saved progress may not include it. */
-  answer?: MetalId
-}
-
-export interface MissionQuizEvidence {
-  /** True when every explain/quiz question for the mission has been answered correctly. */
-  quizCompleted?: boolean
-  /** Present only with quizCompleted: true when every quiz question was right first try. */
-  quizFirstTryAll?: boolean
-  /** Quiz question ids missed on the first try; omitted when none were missed or not recorded. */
-  quizFirstTryMisses?: string[]
-}
-
-export interface MissionResult extends MissionQuizEvidence {
-  missionId: string
-  status: MissionProgress['status']
-  stars: MissionProgress['stars']
-  predictions: ResultPrediction[]
-}
-
 /**
- * One experiment's formative-assessment record for the teacher. Additive in
- * result-schema v1: older files without `experiments` still import, and
- * lab completion is reported as lab completion — never as a school grade.
+ * One experiment's formative-assessment record for the teacher. Lab
+ * completion is reported as lab completion — never as a school grade.
  */
 export interface ExperimentResult {
   experimentId: string
@@ -88,9 +69,8 @@ export interface ResultData {
   classId: string
   nickname: string
   exportedAt: number
-  missions: MissionResult[]
-  /** Present when the learner has lab evidence to share; absent in older files. */
-  experiments?: ExperimentResult[]
+  /** Assigned labs with any evidence; empty when nothing has been started yet. */
+  experiments: ExperimentResult[]
 }
 
 export interface ResultFile {
@@ -105,8 +85,6 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const isString = (value: unknown): value is string => typeof value === 'string'
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
-const metalIds: readonly MetalId[] = ['Mg', 'Al', 'Zn', 'Sn', 'Pb', 'Cu', 'Fe']
-const playableMissionIds = new Set(missions.map((mission) => mission.id))
 
 export function validNickname(value: unknown): value is string {
   return isString(value) && value.trim() === value && value.length > 0 && value.length <= 32 && !value.includes('@')
@@ -116,10 +94,23 @@ export function validClassId(value: unknown): value is string {
   return isString(value) && /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,79}$/.test(value)
 }
 
+/** One to six official investigation ids, no repeats, in catalogue order. */
+export function validExperimentIds(value: unknown): value is string[] {
+  if (!Array.isArray(value) || value.length < 1 || value.length > OFFICIAL_EXPERIMENT_IDS.length) return false
+  if (!value.every((id) => isString(id) && isOfficialExperimentId(id))) return false
+  const order = value.map((id) => OFFICIAL_EXPERIMENT_IDS.indexOf(id as (typeof OFFICIAL_EXPERIMENT_IDS)[number]))
+  return order.every((n, i) => i === 0 || n > order[i - 1]!)
+}
+
+/** Puts chosen ids into catalogue order and drops anything unofficial or repeated. */
+export function inCatalogueOrder(ids: readonly string[]): string[] {
+  return OFFICIAL_EXPERIMENT_IDS.filter((id) => ids.includes(id))
+}
+
 function isClassPackData(value: unknown): value is ClassPackData {
   if (!isObject(value)) return false
   const keys = Object.keys(value).sort().join(',')
-  if (keys !== 'createdAt,hintsEnabled,id,missionIds,name,nicknames') return false
+  if (keys !== 'createdAt,experimentIds,hintsEnabled,id,name,nicknames') return false
   if (
     !validClassId(value.id) ||
     !isString(value.name) ||
@@ -130,11 +121,7 @@ function isClassPackData(value: unknown): value is ClassPackData {
     value.nicknames.length < 1 ||
     value.nicknames.length > 60 ||
     !value.nicknames.every(validNickname) ||
-    !Array.isArray(value.missionIds) ||
-    value.missionIds.length < 1 ||
-    value.missionIds.length > missions.length ||
-    !value.missionIds.every((id) => isString(id) && playableMissionIds.has(id)) ||
-    new Set(value.missionIds).size !== value.missionIds.length ||
+    !validExperimentIds(value.experimentIds) ||
     typeof value.hintsEnabled !== 'boolean' ||
     !isFiniteNumber(value.createdAt) ||
     value.createdAt < 0
@@ -180,7 +167,7 @@ export function classPackFromRecord(record: Omit<ClassRecord, 'schemaVersion'> |
     id: record.id,
     name: record.name,
     nicknames: [...record.nicknames],
-    missionIds: [...record.missionIds],
+    experimentIds: [...record.experimentIds],
     hintsEnabled: record.hintsEnabled,
     createdAt: record.createdAt,
   }
@@ -203,21 +190,10 @@ export function parseClassPack(text: string): ClassroomParse<ClassPackData> {
   const raw = parsed.value
   if (!isObject(raw) || raw.format !== CLASS_PACK_FORMAT) return { ok: false, error: 'wrongType' }
   if (typeof raw.version === 'number' && raw.version > CLASSROOM_FILE_VERSION) return { ok: false, error: 'newer' }
+  if (typeof raw.version === 'number' && raw.version >= 1 && raw.version < CLASSROOM_FILE_VERSION) return { ok: false, error: 'older' }
   if (raw.version !== CLASSROOM_FILE_VERSION || !isClassPackData(raw.data)) return { ok: false, error: 'damaged' }
   if (raw.checksum !== classroomChecksum(raw.data)) return { ok: false, error: 'damaged' }
   return { ok: true, value: raw.data }
-}
-
-function isResultPrediction(value: unknown, allowedQuestionIds: Set<string>): value is ResultPrediction {
-  if (!isObject(value)) return false
-  const keys = Object.keys(value).sort().join(',')
-  if (keys !== 'correct,questionId' && keys !== 'answer,correct,questionId') return false
-  return (
-    isString(value.questionId) &&
-    allowedQuestionIds.has(value.questionId) &&
-    typeof value.correct === 'boolean' &&
-    (value.answer === undefined || (typeof value.answer === 'string' && metalIds.includes(value.answer as MetalId)))
-  )
 }
 
 export const knownExperimentIds = new Set(experimentDefs.map((def) => def.experimentId))
@@ -282,7 +258,7 @@ function isExperimentResult(value: unknown): value is ExperimentResult {
 export function isResultData(value: unknown): value is ResultData {
   if (!isObject(value)) return false
   const keys = Object.keys(value).sort().join(',')
-  if (keys !== 'classId,exportedAt,missions,nickname,resultId' && keys !== 'classId,experiments,exportedAt,missions,nickname,resultId') return false
+  if (keys !== 'classId,experiments,exportedAt,nickname,resultId') return false
   if (
     !isString(value.resultId) ||
     value.resultId.length < 4 ||
@@ -291,65 +267,13 @@ export function isResultData(value: unknown): value is ResultData {
     !validNickname(value.nickname) ||
     !isFiniteNumber(value.exportedAt) ||
     value.exportedAt < 0 ||
-    !Array.isArray(value.missions) ||
-    value.missions.length < 1 ||
-    value.missions.length > missions.length
+    !Array.isArray(value.experiments) ||
+    value.experiments.length > experimentDefs.length ||
+    !value.experiments.every(isExperimentResult)
   ) {
     return false
   }
-  if (value.experiments !== undefined) {
-    if (!Array.isArray(value.experiments) || value.experiments.length > experimentDefs.length) return false
-    if (!value.experiments.every(isExperimentResult)) return false
-    if (new Set(value.experiments.map((e) => e.experimentId)).size !== value.experiments.length) return false
-  }
-  const seenMissions = new Set<string>()
-  for (const candidate of value.missions) {
-    if (!isObject(candidate)) return false
-    const mission = missions.find((item) => item.id === candidate.missionId)
-    const candidateKeys = Object.keys(candidate)
-    const allowedMissionKeys = new Set([
-      'missionId',
-      'predictions',
-      'quizCompleted',
-      'quizFirstTryAll',
-      'quizFirstTryMisses',
-      'stars',
-      'status',
-    ])
-    if (
-      !mission ||
-      !candidateKeys.every((key) => allowedMissionKeys.has(key)) ||
-      !('missionId' in candidate && 'predictions' in candidate && 'stars' in candidate && 'status' in candidate) ||
-      seenMissions.has(mission.id) ||
-      !['not-started', 'in-progress', 'solved'].includes(candidate.status as string) ||
-      !Number.isInteger(candidate.stars) ||
-      ![0, 1, 2, 3].includes(candidate.stars as number) ||
-      (candidate.status !== 'solved' && candidate.stars !== 0) ||
-      !Array.isArray(candidate.predictions) ||
-      !candidate.predictions.every((prediction) => isResultPrediction(prediction, new Set([mission.prediction.id])))
-    ) {
-      return false
-    }
-    if (candidate.quizCompleted !== undefined && typeof candidate.quizCompleted !== 'boolean') return false
-    if (candidate.quizFirstTryAll !== undefined && (typeof candidate.quizFirstTryAll !== 'boolean' || candidate.quizCompleted !== true)) return false
-    if (candidate.quizCompleted === true && typeof candidate.quizFirstTryAll !== 'boolean') return false
-    if (candidate.quizFirstTryMisses !== undefined) {
-      const allowedQuizIds = new Set(mission.explainQuestionIds)
-      if (
-        !Array.isArray(candidate.quizFirstTryMisses) ||
-        candidate.quizFirstTryMisses.length > mission.explainQuestionIds.length ||
-        !candidate.quizFirstTryMisses.every((id) => isString(id) && allowedQuizIds.has(id)) ||
-        new Set(candidate.quizFirstTryMisses).size !== candidate.quizFirstTryMisses.length ||
-        (candidate.quizFirstTryAll === true && candidate.quizFirstTryMisses.length > 0)
-      ) {
-        return false
-      }
-    }
-    if (candidate.quizFirstTryAll === false && !(Array.isArray(candidate.quizFirstTryMisses) && candidate.quizFirstTryMisses.length > 0)) return false
-    if (new Set(candidate.predictions.map((prediction) => (prediction as ResultPrediction).questionId)).size !== candidate.predictions.length) return false
-    seenMissions.add(mission.id)
-  }
-  return true
+  return new Set(value.experiments.map((e) => e.experimentId)).size === value.experiments.length
 }
 
 export function createResultText(data: ResultData): string {
@@ -368,49 +292,27 @@ export function parseResultFile(text: string): ClassroomParse<ResultData> {
   const raw = parsed.value
   if (!isObject(raw) || raw.format !== RESULT_FORMAT) return { ok: false, error: 'wrongType' }
   if (typeof raw.version === 'number' && raw.version > CLASSROOM_FILE_VERSION) return { ok: false, error: 'newer' }
+  if (typeof raw.version === 'number' && raw.version >= 1 && raw.version < CLASSROOM_FILE_VERSION) return { ok: false, error: 'older' }
   if (raw.version !== CLASSROOM_FILE_VERSION || !isResultData(raw.data)) return { ok: false, error: 'damaged' }
   if (raw.checksum !== classroomChecksum(raw.data)) return { ok: false, error: 'damaged' }
   return { ok: true, value: raw.data }
 }
 
-/** Build a compact result file payload from actual profile progress, including empty assignments. */
-export function resultDataFromProgress(args: {
+/** A result file payload: the learner's lab records for the class's assigned investigations only. */
+export function resultDataFrom(args: {
   resultId: string
   classId: string
   nickname: string
   exportedAt: number
-  missionIds: readonly string[]
-  progress: readonly MissionProgress[]
-  /** Optional experiment records, already shaped by the caller (see service). */
-  experiments?: readonly ExperimentResult[]
-  /** Optional mission quiz evidence by mission id, derived by the caller from saved checkpoints. */
-  quizByMission?: Readonly<Record<string, MissionQuizEvidence>>
+  experimentIds: readonly string[]
+  experiments: readonly ExperimentResult[]
 }): ResultData {
-  const byMission = new Map(args.progress.map((record) => [record.missionId, record]))
+  const assigned = new Set(args.experimentIds)
   return {
     resultId: args.resultId,
     classId: args.classId,
     nickname: args.nickname,
     exportedAt: args.exportedAt,
-    missions: args.missionIds.map((missionId) => {
-      const record = byMission.get(missionId)
-      const quiz = args.quizByMission?.[missionId]
-      return {
-        missionId,
-        status: record?.status ?? 'not-started',
-        stars: record?.stars ?? 0,
-        predictions: (record?.predictions ?? []).map((p) => ({
-          questionId: p.questionId,
-          correct: p.correct,
-          ...(p.answer ? { answer: p.answer } : {}),
-        })),
-        ...(quiz?.quizCompleted !== undefined ? { quizCompleted: quiz.quizCompleted } : {}),
-        ...(quiz?.quizFirstTryAll !== undefined ? { quizFirstTryAll: quiz.quizFirstTryAll } : {}),
-        ...(quiz?.quizFirstTryMisses && quiz.quizFirstTryMisses.length > 0
-          ? { quizFirstTryMisses: [...quiz.quizFirstTryMisses] }
-          : {}),
-      }
-    }),
-    ...(args.experiments && args.experiments.length > 0 ? { experiments: args.experiments.map((e) => ({ ...e })) } : {}),
+    experiments: args.experiments.filter((e) => assigned.has(e.experimentId)).map((e) => ({ ...e })),
   }
 }

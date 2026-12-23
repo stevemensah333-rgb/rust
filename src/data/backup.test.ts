@@ -18,6 +18,7 @@ import {
 import { db } from './db'
 import { putRecord } from './records'
 import { SCHEMA_VERSION } from './schema'
+import { OFFICIAL_EXPERIMENT_IDS } from '../content/investigations'
 
 beforeEach(async () => {
   await db.delete()
@@ -26,17 +27,7 @@ beforeEach(async () => {
 
 async function seed() {
   await putRecord('profiles', { id: 'p1', nickname: 'Ama', classId: 'c1', createdAt: 1 })
-  await putRecord('progress', {
-    id: 'p1:m1',
-    profileId: 'p1',
-    missionId: 'm1',
-    status: 'solved',
-    stars: 3,
-    checkpoint: { step: 2 },
-    predictions: [{ questionId: 'q1', correct: false }],
-    updatedAt: 2,
-  })
-  await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], missionIds: ['shipyard'], hintsEnabled: true, createdAt: 3 })
+  await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], experimentIds: ['corrosion-exposure'], hintsEnabled: true, createdAt: 3 })
   await putRecord('results', { id: 'r1', classId: 'c1', nickname: 'Ama', importedAt: 4, payload: { a: 1 } })
   await db.meta.put({ key: 'note', value: 'x', schemaVersion: SCHEMA_VERSION })
 }
@@ -44,7 +35,6 @@ async function seed() {
 async function snapshot() {
   return {
     profiles: await db.profiles.toArray(),
-    progress: await db.progress.toArray(),
     classes: await db.classes.toArray(),
     results: await db.results.toArray(),
   }
@@ -61,17 +51,17 @@ describe('backup', () => {
     await seed()
     const before = await snapshot()
     const text = await exportBackup()
-    await Promise.all([db.profiles.clear(), db.progress.clear(), db.classes.clear(), db.results.clear()])
+    await Promise.all([db.profiles.clear(), db.classes.clear(), db.results.clear()])
     await restoreBackup(parsed(text))
     expect(await snapshot()).toEqual(before)
   })
 
-  it('leaves device meta out of the backup (official lab sessions are carried separately, v4)', async () => {
+  it('leaves device meta and retired mission progress out of the backup (lab sessions are carried separately)', async () => {
     await seed()
     const file = JSON.parse(await exportBackup())
     expect(file.format).toBe(BACKUP_FORMAT)
     expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)
-    expect(Object.keys(file.data).sort()).toEqual(['classes', 'experimentSessions', 'profiles', 'progress', 'results'])
+    expect(Object.keys(file.data).sort()).toEqual(['classes', 'experimentSessions', 'profiles', 'results'])
     expect(file.data.experimentSessions).toEqual([])
     expect(JSON.stringify(file)).not.toContain('"note"')
   })
@@ -109,9 +99,8 @@ describe('backup', () => {
   it.each([
     ['profiles', (r: Record<string, unknown>): void => { delete r.nickname }],
     ['profiles', (r: Record<string, unknown>): void => { r.classId = 5 }],
-    ['progress', (r: Record<string, unknown>): void => { r.stars = 'lots' }],
-    ['progress', (r: Record<string, unknown>): void => { r.status = 'done' }],
-    ['progress', (r: Record<string, unknown>): void => { r.predictions = [{ questionId: 'q1' }] }],
+    ['classes', (r: Record<string, unknown>): void => { r.experimentIds = ['shipyard'] }],
+    ['classes', (r: Record<string, unknown>): void => { delete r.experimentIds }],
     ['classes', (r: Record<string, unknown>): void => { delete r.nicknames }],
     ['classes', (r: Record<string, unknown>): void => { r.nicknames = [1, 2] }],
     ['results', (r: Record<string, unknown>): void => { r.importedAt = 'yesterday' }],
@@ -123,18 +112,8 @@ describe('backup', () => {
     expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.damaged })
   })
 
-  it('accepts its own export when checkpoint and payload are undefined', async () => {
+  it('accepts its own export when a result payload is undefined', async () => {
     // JSON drops keys whose value is undefined, so these fields vanish on export.
-    await putRecord('progress', {
-      id: 'p1:m2',
-      profileId: 'p1',
-      missionId: 'm2',
-      status: 'not-started',
-      stars: 0,
-      checkpoint: undefined,
-      predictions: [],
-      updatedAt: 1,
-    })
     await putRecord('results', { id: 'r2', classId: 'c1', nickname: 'Ama', importedAt: 1, payload: undefined })
     expect(parseBackup(await exportBackup()).ok).toBe(true)
   })
@@ -160,13 +139,13 @@ describe('backup', () => {
     const before = await snapshot()
     const bad = parsed(await exportBackup())
     bad.data.profiles = [{ ...bad.data.profiles[0]!, id: 'new' }]
-    // A progress row without an id makes the write fail part-way through.
-    bad.data.progress = [{ ...bad.data.progress[0]!, id: undefined as unknown as string }]
+    // A class row without an id makes the write fail part-way through.
+    bad.data.classes = [{ ...bad.data.classes[0]!, id: undefined as unknown as string }]
     await expect(restoreBackup(bad)).rejects.toThrow()
     expect(await snapshot()).toEqual(before)
   })
 
-  it('migrates a valid version 1 backup without inventing class assignments', () => {
+  it('migrates a valid version 1 backup, giving its class all six official labs', () => {
     const legacy = {
       format: BACKUP_FORMAT,
       schemaVersion: 1,
@@ -183,11 +162,12 @@ describe('backup', () => {
     if (migrated.ok) {
       expect(migrated.backup.schemaVersion).toBe(BACKUP_FILE_VERSION)
       expect(migrated.backup.data.profiles[0]?.schemaVersion).toBe(SCHEMA_VERSION)
-      expect(migrated.backup.data.classes[0]).toMatchObject({ schemaVersion: SCHEMA_VERSION, missionIds: [], hintsEnabled: true })
+      expect(migrated.backup.data.classes[0]).toMatchObject({ schemaVersion: SCHEMA_VERSION, experimentIds: [...OFFICIAL_EXPERIMENT_IDS], hintsEnabled: true })
+      expect(migrated.backup.data.classes[0]).not.toHaveProperty('missionIds')
     }
   })
 
-  it('exports a v4 file with a verifiable checksum and the render setting', async () => {
+  it('exports a current-version file with a verifiable checksum and the render setting', async () => {
     await seed()
     const file = JSON.parse(await exportBackup()) as BackupFile
     expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)
@@ -229,7 +209,7 @@ describe('backup', () => {
     expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.damaged })
   })
 
-  it('migrates a version 2 backup (the previous export shape) to v3', async () => {
+  it('migrates a version 2 backup to the current version, dropping retired mission progress and results', async () => {
     // Shaped exactly as the v2 exporter wrote: records stamped 2, classes
     // with missionIds/hintsEnabled, no checksum, no settings.
     const v2 = {
@@ -256,25 +236,24 @@ describe('backup', () => {
       expect(migrated.backup.checksum).toBe(backupChecksum(migrated.backup))
       // A pre-v4 file carries no lab sessions: the field stays absent, so restore keeps this device's.
       expect(migrated.backup.data.experimentSessions).toBeUndefined()
-      expect(migrated.backup.data.progress[0]).toMatchObject({ schemaVersion: 3, stars: 2, checkpoint: { step: 'run' } })
-      expect(migrated.backup.data.classes[0]).toMatchObject({ missionIds: ['shipyard'], hintsEnabled: false })
+      expect(migrated.backup.data).not.toHaveProperty('progress')
+      expect(migrated.backup.data.results).toEqual([])
+      expect(migrated.backup.data.classes[0]).toMatchObject({ experimentIds: [...OFFICIAL_EXPERIMENT_IDS], hintsEnabled: false })
       await restoreBackup(migrated.backup)
-      expect(await db.profiles.get('p1')).toMatchObject({ nickname: 'Ama', schemaVersion: 3 })
+      expect(await db.profiles.get('p1')).toMatchObject({ nickname: 'Ama', schemaVersion: SCHEMA_VERSION })
     }
   })
 
-  it('previews safe metadata: names, counts, exported date, latest progress', async () => {
+  it('previews safe metadata: names, counts, exported date', async () => {
     await seed()
     const file = parsed(await exportBackup())
     const preview = backupPreview(file)
     expect(preview).toMatchObject({
       profiles: 1,
-      progress: 1,
       classes: 1,
       results: 1,
       profileNames: ['Ama'],
       exportedAt: file.exportedAt,
-      lastProgressAt: 2,
       schemaVersion: BACKUP_FILE_VERSION,
       labSessions: 0,
     })
@@ -289,7 +268,6 @@ describe('backup', () => {
     expect(await db.profiles.count()).toBe(1)
     expect(await db.profiles.get('explore')).toMatchObject({ nickname: 'Explorer', classId: null })
     expect(await db.profiles.get('p1')).toBeUndefined()
-    expect(await db.progress.count()).toBe(0)
     expect(await db.classes.count()).toBe(0)
     expect(await db.results.count()).toBe(0)
     expect(await db.meta.count()).toBe(0)

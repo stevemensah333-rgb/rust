@@ -1,9 +1,8 @@
-import { missions } from '../content/missions'
 import { strings } from '../content/strings'
 import { classroomChecksum } from '../classroom/contracts'
 import { loadTier, parseTier, type QualityTier } from '../ui/render/quality'
 import { experimentDefFor } from '../content/experimentDefs'
-import { isOfficialExperimentId } from '../content/investigations'
+import { OFFICIAL_EXPERIMENT_IDS, isOfficialExperimentId } from '../content/investigations'
 import { fromSessionCheckpoint, toSessionCheckpoint, type ExperimentSessionCheckpoint } from '../sim/experiment'
 import { experimentSessionKey } from './sessionKey'
 import { db, type RustCoastDb } from './db'
@@ -12,7 +11,6 @@ import {
   SCHEMA_VERSION,
   type ClassRecord,
   type DataTableName,
-  type MissionProgress,
   type Profile,
   type ResultRecord,
 } from './schema'
@@ -22,9 +20,11 @@ export const BACKUP_FORMAT = 'rust-coast-backup'
 /**
  * The backup file's own version. Files up to v3 used the database
  * SCHEMA_VERSION; v4 (V3.1 C03) adds official lab sessions without any
- * database change, so the file version moves on its own from here.
+ * database change, so the file version moves on its own from here. v5 (V3.1)
+ * retires the pre-cKit shipyard mission: no mission progress, and classes
+ * assign official investigations. v1–v4 files still restore (see MIGRATIONS).
  */
-export const BACKUP_FILE_VERSION = 4
+export const BACKUP_FILE_VERSION = 5
 
 const SESSION_KEY_PREFIX = 'experimentSession:'
 
@@ -52,7 +52,8 @@ export interface BackupFile {
   checksum?: string
   data: {
     profiles: Profile[]
-    progress: MissionProgress[]
+    /** Retired mission progress: only in v1–v4 files, dropped on migration. */
+    progress?: unknown[]
     classes: ClassRecord[]
     results: ResultRecord[]
     /**
@@ -90,7 +91,10 @@ export function backupChecksum(b: {
 
 export type ParseResult = { ok: true; backup: BackupFile } | { ok: false; error: string }
 
-const TABLES: readonly DataTableName[] = ['profiles', 'progress', 'classes', 'results']
+const TABLES: readonly DataTableName[] = ['profiles', 'classes', 'results']
+/** Tables a file of this version must carry (mission progress only before v5). */
+const tablesFor = (version: number): readonly string[] => (version < 5 ? [...TABLES, 'progress'] : TABLES)
+type LegacyClass = ClassRecord & { missionIds?: string[] }
 
 /** Version 1 stored classes without assignments or a hint policy. Keep old backups importable. */
 const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
@@ -99,13 +103,11 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
     schemaVersion: 2,
     data: {
       profiles: b.data.profiles.map((r) => ({ ...r, schemaVersion: 2 })),
-      progress: b.data.progress.map((r) => ({ ...r, schemaVersion: 2 })),
+      progress: b.data.progress,
       classes: b.data.classes.map((r) => ({
         ...r,
         schemaVersion: 2,
-        missionIds: Array.isArray((r as ClassRecord & { missionIds?: string[] }).missionIds)
-          ? (r as ClassRecord).missionIds
-          : [],
+        missionIds: Array.isArray((r as LegacyClass).missionIds) ? (r as LegacyClass).missionIds : [],
         hintsEnabled: typeof (r as ClassRecord & { hintsEnabled?: unknown }).hintsEnabled === 'boolean'
           ? (r as ClassRecord).hintsEnabled
           : true,
@@ -122,7 +124,7 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
       schemaVersion: 3,
       data: {
         profiles: b.data.profiles.map((r) => ({ ...r, schemaVersion: 3 })),
-        progress: b.data.progress.map((r) => ({ ...r, schemaVersion: 3 })),
+        progress: b.data.progress,
         classes: b.data.classes.map((r) => ({ ...r, schemaVersion: 3 })),
         results: b.data.results.map((r) => ({ ...r, schemaVersion: 3 })),
       },
@@ -133,6 +135,28 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
     // v4 adds optional official lab sessions. A v3 file has none, and the
     // field stays absent so restore leaves this device's sessions alone.
     const stamped: BackupFile = { ...b, schemaVersion: 4 }
+    return { ...stamped, checksum: backupChecksum(stamped) }
+  },
+  4: (b) => {
+    // v5 retires the shipyard mission: its progress rows and old result files
+    // (mission-shaped) are dropped, and each class assigns all six official
+    // investigations, since no mission maps to an official lab.
+    const { progress: _retired, ...rest } = b.data
+    void _retired
+    const stamped: BackupFile = {
+      ...b,
+      schemaVersion: 5,
+      data: {
+        ...rest,
+        profiles: rest.profiles.map((r) => ({ ...r, schemaVersion: 4 })),
+        classes: rest.classes.map((r) => {
+          const { missionIds: _old, ...cls } = r as LegacyClass
+          void _old
+          return { ...cls, experimentIds: [...OFFICIAL_EXPERIMENT_IDS], schemaVersion: 4 }
+        }),
+        results: [],
+      },
+    }
     return { ...stamped, checksum: backupChecksum(stamped) }
   },
 }
@@ -178,7 +202,6 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
     settings: { renderTier: loadTier() },
     data: {
       profiles: await database.profiles.toArray(),
-      progress: await database.progress.toArray(),
       classes: await database.classes.toArray(),
       results: await database.results.toArray(),
       experimentSessions: await exportSessions(database),
@@ -195,13 +218,13 @@ const isString = (v: unknown): v is string => typeof v === 'string'
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isStringArray = (v: unknown) => Array.isArray(v) && v.every(isString)
 const METALS = ['Mg', 'Al', 'Zn', 'Sn', 'Pb', 'Cu', 'Fe']
-const PLAYABLE_MISSIONS = new Set(missions.map((mission) => mission.id))
+const RETIRED_MISSIONS = new Set(['shipyard'])
 
 /**
  * Field-by-field checks for each table, so a damaged record is never restored.
  * `checkpoint` and `payload` are `unknown` and may be absent: JSON drops undefined values.
  */
-const ROW_CHECKS: Record<DataTableName, (r: Row) => boolean> = {
+const ROW_CHECKS: Record<DataTableName | 'progress', (r: Row) => boolean> = {
   profiles: (r) =>
     isString(r.nickname) && (r.classId === null || isString(r.classId)) && isNumber(r.createdAt),
   progress: (r) =>
@@ -225,7 +248,11 @@ const ROW_CHECKS: Record<DataTableName, (r: Row) => boolean> = {
     (r.missionIds === undefined ||
       (isStringArray(r.missionIds) &&
         new Set(r.missionIds).size === r.missionIds.length &&
-        r.missionIds.every((id) => PLAYABLE_MISSIONS.has(id)))) &&
+        r.missionIds.every((id) => RETIRED_MISSIONS.has(id)))) &&
+    (r.experimentIds === undefined ||
+      (isStringArray(r.experimentIds) &&
+        new Set(r.experimentIds).size === r.experimentIds.length &&
+        r.experimentIds.every((id) => isOfficialExperimentId(id)))) &&
     (r.hintsEnabled === undefined || typeof r.hintsEnabled === 'boolean'),
   results: (r) => isString(r.classId) && isString(r.nickname) && isNumber(r.importedAt),
 }
@@ -277,7 +304,7 @@ export function parseBackup(text: string): ParseResult {
 
   const data = raw.data
   if (!isObject(data)) return { ok: false, error: strings.backup.damaged }
-  for (const table of TABLES) {
+  for (const table of tablesFor(raw.schemaVersion as number)) {
     const rows = data[table]
     if (!Array.isArray(rows)) return { ok: false, error: strings.backup.damaged }
     for (const row of rows) {
@@ -287,10 +314,11 @@ export function parseBackup(text: string): ParseResult {
         !Number.isInteger(row.schemaVersion) ||
         (row.schemaVersion as number) < 1 ||
         (row.schemaVersion as number) > (raw.schemaVersion as number) ||
-        !ROW_CHECKS[table](row) ||
+        !ROW_CHECKS[table as DataTableName | 'progress'](row) ||
         (table === 'classes' &&
           row.schemaVersion === 2 &&
-          (!isStringArray(row.missionIds) || typeof row.hintsEnabled !== 'boolean'))
+          (!isStringArray(row.missionIds) || typeof row.hintsEnabled !== 'boolean')) ||
+        (table === 'classes' && (raw.schemaVersion as number) >= 5 && !isStringArray(row.experimentIds))
       ) {
         return { ok: false, error: strings.backup.damaged }
       }
@@ -325,7 +353,7 @@ export function parseBackup(text: string): ParseResult {
 }
 
 /**
- * Replaces all four data tables with the backup, in one transaction: all or
+ * Replaces all three data tables with the backup, in one transaction: all or
  * nothing. A v4+ backup also replaces this device's official lab sessions; an
  * older backup (no sessions field) leaves them exactly as they are.
  */
@@ -336,11 +364,10 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
     throw new Error('backup checksum mismatch')
   }
   const sessions = backup.data.experimentSessions
-  const { profiles, progress, classes, results, meta } = database
-  await database.transaction('rw', [profiles, progress, classes, results, meta], async () => {
-    await Promise.all([profiles.clear(), progress.clear(), classes.clear(), results.clear()])
+  const { profiles, classes, results, meta } = database
+  await database.transaction('rw', [profiles, classes, results, meta], async () => {
+    await Promise.all([profiles.clear(), classes.clear(), results.clear()])
     await profiles.bulkPut(backup.data.profiles)
-    await progress.bulkPut(backup.data.progress)
     await classes.bulkPut(backup.data.classes)
     await results.bulkPut(backup.data.results)
     if (sessions !== undefined) {
@@ -354,12 +381,10 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
 
 export interface BackupPreview {
   profiles: number
-  progress: number
   classes: number
   results: number
   profileNames: string[]
   exportedAt: string
-  lastProgressAt: number | null
   schemaVersion: number
   /** Official lab sessions in the file; null when the file predates them (device sessions are then kept). */
   labSessions: number | null
@@ -367,15 +392,13 @@ export interface BackupPreview {
 
 /** Safe metadata shown before a restore replaces anything: who, when, how much — never row contents. */
 export function backupPreview(backup: BackupFile): BackupPreview {
-  const { profiles, progress, classes, results } = backup.data
+  const { profiles, classes, results } = backup.data
   return {
     profiles: profiles.length,
-    progress: progress.length,
     classes: classes.length,
     results: results.length,
     profileNames: profiles.map((r) => r.nickname),
     exportedAt: backup.exportedAt,
-    lastProgressAt: progress.length ? Math.max(...progress.map((r) => r.updatedAt)) : null,
     schemaVersion: backup.schemaVersion,
     labSessions: backup.data.experimentSessions?.length ?? null,
   }
@@ -397,9 +420,9 @@ export function previewDateLabel(value: number | string): string {
 
 /** Deletes every local record (including device meta), then recreates the explore profile. */
 export async function clearAllData(database: RustCoastDb = db): Promise<void> {
-  const { profiles, progress, classes, results, meta } = database
-  await database.transaction('rw', [profiles, progress, classes, results, meta], async () => {
-    await Promise.all([profiles.clear(), progress.clear(), classes.clear(), results.clear(), meta.clear()])
+  const { profiles, classes, results, meta } = database
+  await database.transaction('rw', [profiles, classes, results, meta], async () => {
+    await Promise.all([profiles.clear(), classes.clear(), results.clear(), meta.clear()])
   })
   await ensureExploreProfile(database)
 }

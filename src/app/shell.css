@@ -468,7 +468,7 @@ a.shell-objective-go:hover {
   padding: 1rem 16px;
 }
 
-/* Inside a lab or mission: one quiet link out, where the shell would be. */
+/* Inside a lab or challenge: one quiet link out, where the shell would be. */
 .mission-exit {
   max-width: 76rem;
   margin: 0 auto;

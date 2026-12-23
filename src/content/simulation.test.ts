@@ -2,10 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { careers } from './careers'
 import { characters } from './characters'
-import { dialogue } from './dialogue'
 import { lessonPlans } from './lessonPlans'
-import { missions } from './missions'
-import { quiz } from './quiz'
 import { simulation } from './simulation'
 import { validateContent } from './validate'
 
@@ -58,7 +55,7 @@ describe('simulation data file', () => {
   })
 
   it('passes validateContent', () => {
-    expect(validateContent({ missions, dialogue, quiz, lessonPlans, simulation, characters, careers })).toEqual([])
+    expect(validateContent({ lessonPlans, simulation, characters, careers })).toEqual([])
   })
 
   it('lists Sn–Pb, Sn–Cu and Pb–Cu as unconfirmed, and nothing else', () => {

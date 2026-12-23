@@ -1,4 +1,4 @@
-import type { ClassRecord, Profile, MissionProgress } from '../data/schema'
+import type { ClassRecord, Profile } from '../data/schema'
 import { db, type RustCoastDb } from '../data/db'
 import { putRecord } from '../data/records'
 import { SCHEMA_VERSION } from '../data/schema'
@@ -6,16 +6,13 @@ import {
   classPackFromRecord,
   createResultText,
   isResultData,
-  resultDataFromProgress,
+  resultDataFrom,
   type ClassPackData,
-  type MissionQuizEvidence,
   type ResultData,
 } from './contracts'
-import { missions } from '../content/missions'
-import { fromCheckpoint } from '../mission/progress'
 
 export type ClassPackImportResult = 'added' | 'alreadyPresent' | 'conflict'
-export type ResultImportResult = 'added' | 'duplicate' | 'unknownClass' | 'nicknameMismatch' | 'unassignedMission'
+export type ResultImportResult = 'added' | 'duplicate' | 'unknownClass' | 'nicknameMismatch' | 'unassignedExperiment'
 
 function samePack(a: ClassRecord, b: ClassPackData): boolean {
   return (
@@ -25,8 +22,8 @@ function samePack(a: ClassRecord, b: ClassPackData): boolean {
     a.createdAt === b.createdAt &&
     a.nicknames.length === b.nicknames.length &&
     a.nicknames.every((name, i) => name === b.nicknames[i]) &&
-    a.missionIds.length === b.missionIds.length &&
-    a.missionIds.every((id, i) => id === b.missionIds[i])
+    a.experimentIds.length === b.experimentIds.length &&
+    a.experimentIds.every((id, i) => id === b.experimentIds[i])
   )
 }
 
@@ -38,14 +35,12 @@ export async function importClassPack(data: ClassPackData, database: RustCoastDb
 }
 
 export async function importResultData(data: ResultData, database: RustCoastDb = db): Promise<ResultImportResult> {
-  if (!isResultData(data)) return 'unassignedMission'
+  if (!isResultData(data)) return 'unassignedExperiment'
   return database.transaction('rw', [database.classes, database.results], async () => {
     const classroom = await database.classes.get(data.classId)
     if (!classroom) return 'unknownClass'
     if (!classroom.nicknames.includes(data.nickname)) return 'nicknameMismatch'
-    if (data.missions.length !== classroom.missionIds.length || data.missions.some((m) => !classroom.missionIds.includes(m.missionId))) {
-      return 'unassignedMission'
-    }
+    if (data.experiments.some((e) => !classroom.experimentIds.includes(e.experimentId))) return 'unassignedExperiment'
     if (await database.results.get(data.resultId)) return 'duplicate'
     await putRecord(
       'results',
@@ -83,24 +78,17 @@ export async function createClassProfile(args: {
     classId: args.classroom.id,
     createdAt: Date.now(),
   }
-  const exploreRows = args.copyExploreProgress
-    ? await database.progress.where('profileId').equals('explore').toArray()
-    : []
-  const assigned = new Set(args.classroom.missionIds)
   await putRecord('profiles', profile, database)
-  for (const row of exploreRows) {
-    if (!assigned.has(row.missionId)) continue
-    const copy: Omit<MissionProgress, 'schemaVersion'> = {
-      id: `${id}:${row.missionId}`,
-      profileId: id,
-      missionId: row.missionId,
-      status: row.status,
-      stars: row.stars,
-      checkpoint: row.checkpoint,
-      predictions: row.predictions,
-      updatedAt: Date.now(),
+  if (args.copyExploreProgress) {
+    // Carries the learner's own Explore lab sessions for assigned labs into
+    // the class profile, re-validated by the same reader the lab uses.
+    for (const experimentId of args.classroom.experimentIds) {
+      const def = experimentDefs.find((d) => d.experimentId === experimentId)
+      if (!def) continue
+      const row = await database.meta.get(experimentSessionKey(EXPLORE_PROFILE_ID, experimentId))
+      if (!row || fromSessionCheckpoint(row.value, def) === null) continue
+      await database.meta.put({ key: experimentSessionKey(id, experimentId), value: row.value, schemaVersion: SCHEMA_VERSION })
     }
-    await putRecord('progress', copy, database)
   }
   return (await database.profiles.get(id))!
 }
@@ -108,7 +96,9 @@ export async function createClassProfile(args: {
 import { experimentDefs } from '../content/experimentDefs'
 import { loadExperimentSession } from '../data/experimentSessions'
 import { evaluateCompletion } from '../sim/completion'
-import { completionSummary } from '../sim/experiment'
+import { completionSummary, fromSessionCheckpoint } from '../sim/experiment'
+import { experimentSessionKey } from '../data/sessionKey'
+import { EXPLORE_PROFILE_ID } from '../data/records'
 import type { ExperimentResult } from './contracts'
 
 /** Builds the teacher-facing experiment records from the learner's saved lab
@@ -145,38 +135,17 @@ async function experimentResultsForProfile(profileId: string, database: RustCoas
   return results
 }
 
-function missionQuizEvidence(progress: readonly MissionProgress[]): Record<string, MissionQuizEvidence> {
-  const out: Record<string, MissionQuizEvidence> = {}
-  for (const record of progress) {
-    const mission = missions.find((m) => m.id === record.missionId)
-    if (!mission || mission.explainQuestionIds.length === 0) continue
-    const state = fromCheckpoint(record.checkpoint, mission)
-    if (!state) continue
-    const misses = mission.explainQuestionIds.filter((_id, i) => state.explainFirstTry[i] === false)
-    const evidence: MissionQuizEvidence = {
-      ...(state.explainDone ? { quizCompleted: true, quizFirstTryAll: misses.length === 0 } : {}),
-      ...(misses.length > 0 ? { quizFirstTryMisses: misses } : {}),
-    }
-    if (Object.keys(evidence).length > 0) out[mission.id] = evidence
-  }
-  return out
-}
-
 export async function buildStudentResultText(profileId: string, database: RustCoastDb = db, now = Date.now()): Promise<string> {
   const profile = await database.profiles.get(profileId)
   if (!profile?.classId) throw new Error('studentProfileMissing')
   const classroom = await database.classes.get(profile.classId)
   if (!classroom || !classroom.nicknames.includes(profile.nickname)) throw new Error('studentClassMissing')
-  const progress = await database.progress.where('profileId').equals(profileId).toArray()
-  const resultId = createResultId(now)
-  const data = resultDataFromProgress({
-    resultId,
+  const data = resultDataFrom({
+    resultId: createResultId(now),
     classId: classroom.id,
     nickname: profile.nickname,
     exportedAt: now,
-    missionIds: classroom.missionIds,
-    progress,
-    quizByMission: missionQuizEvidence(progress),
+    experimentIds: classroom.experimentIds,
     experiments: await experimentResultsForProfile(profileId, database),
   })
   return createResultText(data)

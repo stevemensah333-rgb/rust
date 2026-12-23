@@ -11,24 +11,13 @@ beforeEach(async () => {
 describe('putRecord', () => {
   it('stamps schemaVersion on every table', async () => {
     await putRecord('profiles', { id: 'p1', nickname: 'Ama', classId: null, createdAt: 1 })
-    await putRecord('progress', {
-      id: 'p1:m1',
-      profileId: 'p1',
-      missionId: 'm1',
-      status: 'in-progress',
-      stars: 0,
-      checkpoint: null,
-      predictions: [],
-      updatedAt: 1,
-    })
-    await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], missionIds: ['shipyard'], hintsEnabled: true, createdAt: 1 })
+    await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], experimentIds: ['corrosion-exposure'], hintsEnabled: true, createdAt: 1 })
     await putRecord('results', { id: 'r1', classId: 'c1', nickname: 'Ama', importedAt: 1, payload: {} })
 
     expect((await db.profiles.get('p1'))?.schemaVersion).toBe(SCHEMA_VERSION)
-    expect((await db.progress.get('p1:m1'))?.schemaVersion).toBe(SCHEMA_VERSION)
     expect((await db.classes.get('c1'))?.schemaVersion).toBe(SCHEMA_VERSION)
     expect((await db.results.get('r1'))?.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(SCHEMA_VERSION).toBe(3)
+    expect(SCHEMA_VERSION).toBe(4)
   })
 
   it('overwrites a caller-supplied schemaVersion', async () => {

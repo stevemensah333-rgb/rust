@@ -4,7 +4,7 @@
 // science. Context-loss/WebGL-absent decisions are pure (quality.ts) and
 // are checked here against the same states both adapters would receive.
 import { describe, expect, it } from 'vitest'
-import { emptyBench, lockedBench, type BenchState } from '../../mission/bench'
+import { emptyBench, lockedBench, type BenchState } from './benchState'
 import {
   QUALITY_SETTINGS,
   QUALITY_TIERS,

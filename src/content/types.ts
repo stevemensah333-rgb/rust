@@ -1,10 +1,8 @@
-// Content types. All mission, dialogue, quiz, lesson-plan and simulation data
+// Content types. All experiment, lesson-plan, character and simulation data
 // lives in typed files in this folder, never in components.
 
 /** The six cKit metals plus iron/steel, which the town's structures are made of (spec §6). */
 export type MetalId = 'Mg' | 'Al' | 'Zn' | 'Sn' | 'Pb' | 'Cu' | 'Fe'
-
-export type StructureId = 'shipyard' | 'bridge' | 'pipeline' | 'pier' | 'market'
 
 /** Character expressions (spec §7). */
 export type Expression = 'neutral' | 'happy' | 'worried' | 'surprised' | 'thinking'
@@ -18,33 +16,6 @@ export interface SourcedValue {
   unit: string
   source: string
   placeholder: boolean
-}
-
-export interface Mission {
-  id: string
-  structure: StructureId
-  title: string
-  priority: 'core' | 'stretch'
-  ckitTopic: string
-  briefSceneId: string
-  successSceneId: string
-  failureSceneId: string
-  prediction: PredictionQuestion
-  /** Quiz questions asked after the mission, in order. */
-  explainQuestionIds: string[]
-  /** Game values for the bench step. */
-  bench: { stripAllowanceUm: number }
-  fix: FixSpec
-  careerCardId: string
-  mentorId: string
-  crewId: string
-}
-
-/** The answer is computed by the engine from the pair. */
-export interface PredictionQuestion {
-  id: string
-  prompt: string
-  galvanicPair: [MetalId, MetalId]
 }
 
 export interface Character {
@@ -66,65 +37,9 @@ export interface CareerCard {
   sources: string[]
 }
 
-export type FixOption =
-  | {
-      id: string
-      kind: 'anodes'
-      metal: AnodeMetal
-      massKg: number
-      costEach: number
-      maxCount: number
-      /** One line shown when this anode is picked, with where the claim comes from. */
-      note?: { text: string; source: string }
-    }
-  | { id: string; kind: 'paint'; cost: number; scratch: { widthMm: number; areaFraction: number } }
-
-export interface FixSpec {
-  budget: number
-  /**
-   * Story parameter: the design life the mission chooses for the structure. No standard sets it
-   * (DNV-RP-B401 only says anodes must last the structure's design life, whatever it is).
-   */
-  designLifeYears: number
-  environment: { kind: EnvironmentKind; temperatureC: SourcedValue }
-  /** Steel area used by the scenario, in m²; mission-specific game values are documented in content. */
-  steelAreaM2: number
-  /** Optional galvanic partner; pair-based scenarios include one, other mission scenarios may not. */
-  galvanicPartner?: { metal: MetalId; areaM2: number }
-  allowanceUm: SourcedValue
-  options: FixOption[]
-}
-
-export interface DialogueLine {
-  text: string
-  expression: Expression
-}
-
-export interface DialogueScene {
-  id: string
-  characterId: string
-  lines: DialogueLine[]
-}
-
-export interface QuizQuestion {
-  id: string
-  missionId: string | null
-  prompt: string
-  choices: { id: string; text: string }[]
-  correctChoiceId: string
-  hint: string | null
-  /**
-   * The two metals a "which one corrodes?" prediction is about, or null.
-   * validateContent rejects pairs the data file marks as unconfirmed.
-   */
-  galvanicPair: [MetalId, MetalId] | null
-}
-
 export interface LessonPlan {
   id: string
-  /** Linked mission where one exists (the three shipyard-linked core labs). Exp2 has none: it is a workshop bench, so the field is omitted rather than faked. */
-  missionId?: string
-  /** Optional linked experiment (fruit-cell lesson leading into the mission). */
+  /** The official experiment this lesson plan supports. */
   experimentId?: string
   title: string
   /** Intended learners and access assumptions (Rust Coast target is ages 13–18). */
@@ -221,35 +136,6 @@ export interface SimulationValues {
 export type ClimaticRegion = 'tropical' | 'subTropical' | 'temperate' | 'arctic'
 
 export type TownStructureId = 'shipyard' | 'bridge' | 'pipeline' | 'pier' | 'market'
-
-export interface TownStructure {
-  id: TownStructureId
-  /** Route id: the structure opens '#/mission/<missionId>'. */
-  missionId: string
-  availability: 'playable' | 'coming-soon'
-  /** Story value: rust level while the mission isn't solved (the town starts run-down, §4). 0..1 */
-  unsolvedLevel: number
-  /** Near corner of the footprint, in town tiles. */
-  tile: { x: number; y: number }
-  /** What the scene shows around it (§5: environment is a variable). */
-  setting: 'salt-spray' | 'harbour' | 'river-mouth' | 'shore' | 'street'
-}
-
-export interface TownSpec {
-  /** Game value: world size in px; the viewport pans over it. */
-  world: { w: number; h: number }
-  structures: TownStructure[]
-  /** Game values: kept sparse so structures read clearly (§5). */
-  ambient: { canoes: number; walkers: number; gulls: number }
-  /** Game values: where ambient life rests, in town tiles. One spot per canoe, walker and gull; waves are scenery. */
-  ambientTiles: {
-    /** A beached canoe rests on the sand; one afloat bobs at sea. */
-    canoes: { x: number; y: number; beached?: boolean }[]
-    walkers: { x: number; y: number }[]
-    gulls: { x: number; y: number }[]
-    waves: { x: number; y: number }[]
-  }
-}
 
 // -- Official experiments: the pure session domain's typed content ----------
 // The six official experiments (experiments.ts) carry the catalogue entry;
@@ -444,12 +330,12 @@ export type ExplanationItemDef =
   | (ExplanationItemBase & { kind: 'sequence'; correctOrder: string[] })
 
 /**
- * A link to an application challenge (a mission). The challenge is separate
- * content with its own scientific assumptions: the experiment session never
- * reads mission state, and the challenge never changes experiment readings.
+ * A link to an optional town challenge (src/town/challenge.ts). The challenge
+ * is separate content with its own assumptions: the experiment session never
+ * reads challenge state, and the challenge never changes experiment readings.
  */
 export interface ApplicationChallengeLink {
-  /** Mission id in missions.ts. */
+  /** Town challenge id (route #/challenge/<id>). */
   challengeId: string
   relationship: string
   /** Assumptions that belong to the challenge alone (story values, budgets, design life). */

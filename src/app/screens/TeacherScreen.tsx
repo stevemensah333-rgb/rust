@@ -2,12 +2,10 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { createPortal } from 'react-dom'
 import { strings } from '../../content/strings'
 import { confirmKeyDown } from '../../ui/confirmTrap'
-import { missions } from '../../content/missions'
 import { lessonPlans } from '../../content/lessonPlans'
 import { experiments } from '../../content/experiments'
 import { experimentDefs } from '../../content/experimentDefs'
 import type { LessonPlan } from '../../content/types'
-import { quiz } from '../../content/quiz'
 import { classroomDemo } from '../../content/classroomDemo'
 import { db } from '../../data/db'
 import { putRecord } from '../../data/records'
@@ -18,11 +16,14 @@ import {
   MAX_CLASSROOM_FILE_CHARS,
   parseClassPack,
   parseResultFile,
+  inCatalogueOrder,
   type ClassPackData,
+  type ClassroomFileError,
   type ExperimentResult,
   type ResultData,
 } from '../../classroom/contracts'
-import { experimentEvidenceSummaries, missionQuizPatterns, missionQuizSummaries } from '../../classroom/evidence'
+import { OFFICIAL_EXPERIMENT_IDS } from '../../content/investigations'
+import { experimentEvidenceSummaries } from '../../classroom/evidence'
 import { investigationHref } from '../investigationRoute'
 import { createLocalClassId, importClassPack, importResultData } from '../../classroom/service'
 import { isTeacherUnlocked, lockTeacher, markTeacherUnlocked, saveTeacherPin, teacherPinIsSet, validTeacherPin, verifyTeacherPin } from '../../classroom/pin'
@@ -33,12 +34,6 @@ const t = strings.teacher
 
 type PinMode = 'checking' | 'setup' | 'locked' | 'ready' | 'storage'
 
-interface PatternRow {
-  questionId: string
-  answer: string
-  count: number
-}
-
 function download(text: string, name: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
   const anchor = document.createElement('a')
@@ -48,7 +43,17 @@ function download(text: string, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function parseErrorMessage(error: 'wrongType' | 'newer' | 'damaged', kind: 'pack' | 'result'): string {
+const titleOf = (id: string) => experiments.find((e) => e.id === id)?.title ?? id
+
+/** A student's status in one lab, from their latest result file. */
+function labStatusOf(record: ExperimentResult | undefined): string {
+  if (!record) return t.noResult
+  if (record.mastered) return t.labStatus.mastered
+  return record.completed ? t.labStatus.completed : t.labStatus.attempted
+}
+
+function parseErrorMessage(error: ClassroomFileError, kind: 'pack' | 'result'): string {
+  if (error === 'older') return t.packOlder
   if (kind === 'pack') {
     if (error === 'wrongType') return t.packBadType
     if (error === 'newer') return t.packNewer
@@ -68,33 +73,6 @@ function latestSubmissions(records: readonly ResultRecord[], classId: string): R
     if (!previous || record.payload.exportedAt > previous.exportedAt) byStudent.set(key, record.payload)
   }
   return [...byStudent.values()]
-}
-
-function predictionPatterns(submissions: readonly ResultData[]): PatternRow[] {
-  const counts = new Map<string, PatternRow>()
-  for (const submission of submissions) {
-    for (const missionResult of submission.missions) {
-      for (const prediction of missionResult.predictions) {
-        if (prediction.correct) continue
-        const mission = missions.find((m) => m.id === missionResult.missionId)
-        if (!mission) continue
-        const answer = prediction.answer ? strings.bench.metals[prediction.answer] : t.answerNotRecorded
-        const key = `${prediction.questionId}:${prediction.answer ?? 'unknown'}`
-        const existing = counts.get(key)
-        if (existing) existing.count++
-        else counts.set(key, { questionId: prediction.questionId, answer, count: 1 })
-      }
-    }
-  }
-  return [...counts.values()].sort((a, b) => b.count - a.count || a.answer.localeCompare(b.answer))
-}
-
-function quizPromptsForMission(missionId: string): string[] {
-  const mission = missions.find((m) => m.id === missionId)
-  if (!mission) return []
-  return mission.explainQuestionIds
-    .map((qid) => quiz.find((q) => q.id === qid)?.prompt)
-    .filter((prompt): prompt is string => Boolean(prompt))
 }
 
 function predictionOutcomeLabel(grade: ExperimentResult['predictionGrade']): string {
@@ -117,12 +95,13 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
   const [results, setResults] = useState<ResultRecord[]>([])
   const [selectedClassId, setSelectedClassId] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [editedMissionIds, setEditedMissionIds] = useState<string[]>([])
+  const [editedExperimentIds, setEditedExperimentIds] = useState<string[]>([])
   const [editedHintsEnabled, setEditedHintsEnabled] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
   const [className, setClassName] = useState('')
   const [rosterText, setRosterText] = useState('')
-  const [missionIds, setMissionIds] = useState<string[]>(missions.length ? [missions[0]!.id] : [])
+  // New classes assign all six by default; learners can open every lab either way.
+  const [experimentIds, setExperimentIds] = useState<string[]>([...OFFICIAL_EXPERIMENT_IDS])
   const [hintsEnabled, setHintsEnabled] = useState(true)
   const [formError, setFormError] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
@@ -191,13 +170,10 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
     [results, selectedClassId],
   )
   const submissions = useMemo(() => latestSubmissions(classResults, selectedClassId), [classResults, selectedClassId])
-  const patterns = useMemo(() => predictionPatterns(submissions), [submissions])
-  const quizPatterns = useMemo(() => missionQuizPatterns(submissions), [submissions])
-  const quizSummaries = useMemo(() => missionQuizSummaries(submissions), [submissions])
   const experimentRows = useMemo(() => {
     const rows: { key: string; nickname: string; experimentTitle: string; completed: boolean; attempts: number; reflection?: string; firstTryAll?: boolean; predictionText: string; misses: number }[] = []
     for (const submission of submissions) {
-      for (const exp of submission.experiments ?? []) {
+      for (const exp of submission.experiments) {
         const catalogue = experiments.find((d) => d.id === exp.experimentId)
         const def = experimentDefs.find((d) => d.experimentId === exp.experimentId)
         if (!catalogue || !def) continue
@@ -221,10 +197,10 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
     return rows
   }, [submissions])
   const evidenceSummaries = useMemo(() => experimentEvidenceSummaries(submissions), [submissions])
-  const latestByStudentMission = useMemo(() => {
-    const map = new Map<string, ResultData['missions'][number]>()
+  const latestByStudentLab = useMemo(() => {
+    const map = new Map<string, ExperimentResult>()
     for (const submission of submissions) {
-      for (const mission of submission.missions) map.set(`${submission.nickname.toLocaleLowerCase()}:${mission.missionId}`, mission)
+      for (const exp of submission.experiments) map.set(`${submission.nickname.toLocaleLowerCase()}:${exp.experimentId}`, exp)
     }
     return map
   }, [submissions])
@@ -285,7 +261,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
       setFormError(t.rosterInvalid)
       return
     }
-    if (missionIds.length < 1) {
+    if (experimentIds.length < 1) {
       setFormError(t.assignmentRequired)
       return
     }
@@ -293,7 +269,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
       id: createLocalClassId(),
       name,
       nicknames,
-      missionIds: missions.filter((mission) => missionIds.includes(mission.id)).map((mission) => mission.id),
+      experimentIds: inCatalogueOrder(experimentIds),
       hintsEnabled,
       createdAt: Date.now(),
     }
@@ -315,7 +291,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
 
   async function saveClassSettings() {
     if (!selectedClass) return
-    if (editedMissionIds.length === 0) {
+    if (editedExperimentIds.length === 0) {
       setWorkspaceError(t.assignmentRequired)
       return
     }
@@ -324,7 +300,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
     try {
       await putRecord('classes', {
         ...selectedClass,
-        missionIds: missions.filter((mission) => editedMissionIds.includes(mission.id)).map((mission) => mission.id),
+        experimentIds: inCatalogueOrder(editedExperimentIds),
         hintsEnabled: editedHintsEnabled,
       })
       setSettingsOpen(false)
@@ -415,7 +391,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
           duplicate: t.resultDuplicate,
           unknownClass: t.resultUnknownClass,
           nicknameMismatch: t.resultNicknameMismatch,
-          unassignedMission: t.resultUnassigned,
+          unassignedExperiment: t.resultUnassigned,
         }
         if (result === 'added' || result === 'duplicate') setStatusMessage(messages[result])
         else setWorkspaceError(messages[result])
@@ -517,30 +493,21 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                 <hr className="coast-divider" />
                 <h3>{t.classDetailsTitle}: {selectedClass.name}</h3>
                 <p>{t.rosterCount(selectedClass.nicknames.length)} · {selectedClass.hintsEnabled ? t.hintsOn : t.hintsOff}</p>
-                <h3>{t.assignedMissions}</h3>
+                <h3>{t.assignedInvestigations}</h3>
                 <ul className="coast-list">
-                  {selectedClass.missionIds.map((id) => {
-                    const mission = missions.find((item) => item.id === id)
-                    if (!mission) return null
-                    const prompts = quizPromptsForMission(id)
-                    return <li key={id}>{mission.title}{prompts.length > 0 && <span className="coast-help"> ({t.quizLabel}: {prompts.join('; ')})</span>}</li>
-                  })}
+                  {selectedClass.experimentIds.map((id) => <li key={id}>{titleOf(id)}</li>)}
                 </ul>
                 <h3>{t.rosterTitle}</h3>
                 <ul className="coast-list">{rosterLines}</ul>
-                {selectedClass.missionIds.length === 0 && <p className="coast-notice">{t.classAssignmentsNeeded}</p>}
                 <LabPreviews />
-                <button type="button" className="coast-btn" disabled={selectedClass.missionIds.length === 0} onClick={() => exportPack(selectedClass)}>{t.exportPack}</button>
-                <button type="button" className="coast-btn coast-btn--quiet" onClick={() => { setEditedMissionIds([...selectedClass.missionIds]); setEditedHintsEnabled(selectedClass.hintsEnabled); setSettingsOpen(true) }}>{t.changeAssignments}</button>
+                <button type="button" className="coast-btn" onClick={() => exportPack(selectedClass)}>{t.exportPack}</button>
+                <button type="button" className="coast-btn coast-btn--quiet" onClick={() => { setEditedExperimentIds([...selectedClass.experimentIds]); setEditedHintsEnabled(selectedClass.hintsEnabled); setSettingsOpen(true) }}>{t.changeAssignments}</button>
                 {settingsOpen && (
                   <div className="coast-notice" role="group" aria-labelledby="class-settings-title">
                     <h3 id="class-settings-title">{t.changeAssignments}</h3>
                     <fieldset className="coast-choice-list">
                       <legend className="coast-label">{t.assignmentsLabel}</legend>
-                      {missions.map((mission) => {
-                        const prompts = quizPromptsForMission(mission.id)
-                        return <label className="coast-choice" key={mission.id}><input type="checkbox" checked={editedMissionIds.includes(mission.id)} onChange={(e) => setEditedMissionIds((ids) => e.target.checked ? [...ids, mission.id] : ids.filter((id) => id !== mission.id))} /><span>{mission.title}{prompts.length > 0 && <><br /><span className="coast-help">{t.quizLabel}: {prompts.join(' ')}</span></>}</span></label>
-                      })}
+                      <ExperimentChoices selected={editedExperimentIds} onChange={setEditedExperimentIds} />
                     </fieldset>
                     <label className="coast-choice"><input type="checkbox" checked={editedHintsEnabled} onChange={(e) => setEditedHintsEnabled(e.target.checked)} /><span>{t.hintsLabel}</span></label>
                     <div className="coast-actions"><button type="button" className="coast-btn" disabled={busy} onClick={() => void saveClassSettings()}>{t.saveAssignments}</button><button type="button" className="coast-btn coast-btn--quiet" onClick={() => setSettingsOpen(false)}>{t.cancel}</button></div>
@@ -565,15 +532,11 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                   <div className="coast-table-wrap" role="region" aria-label={t.tableCaption} tabIndex={0}>
                     <table className="coast-table">
                       <caption className="sr-only">{t.tableCaption}</caption>
-                      <thead><tr><th scope="col">{t.studentColumn}</th><th scope="col">{t.missionColumn}</th><th scope="col">{t.statusColumn}</th><th scope="col">{t.starsColumn}</th><th scope="col">{t.predictionsColumn}</th></tr></thead>
+                      <thead><tr><th scope="col">{t.studentColumn}</th><th scope="col">{t.investigationColumn}</th><th scope="col">{t.statusColumn}</th><th scope="col">{t.firstPredictionColumn}</th></tr></thead>
                       <tbody>
-                        {selectedClass.nicknames.flatMap((nickname) => selectedClass.missionIds.map((id) => {
-                          const mission = missions.find((item) => item.id === id)
-                          const record = latestByStudentMission.get(`${nickname.toLocaleLowerCase()}:${id}`)
-                          if (!mission) return null
-                          const right = record?.predictions.filter((prediction) => prediction.correct).length ?? 0
-                          const total = record?.predictions.length ?? 0
-                          return <tr key={`${nickname}:${id}`}><th scope="row">{nickname}</th><td>{mission.title}</td><td>{record ? strings.mission.status[record.status] : t.noResult}</td><td>{record ? strings.student.stars(record.stars) : '—'}</td><td>{record && total ? strings.teacher.predictionCount(right, total) : '—'}</td></tr>
+                        {selectedClass.nicknames.flatMap((nickname) => selectedClass.experimentIds.map((id) => {
+                          const record = latestByStudentLab.get(`${nickname.toLocaleLowerCase()}:${id}`)
+                          return <tr key={`${nickname}:${id}`}><th scope="row">{nickname}</th><td>{titleOf(id)}</td><td>{labStatusOf(record)}</td><td>{record ? predictionOutcomeLabel(record.predictionGrade) : '—'}</td></tr>
                         }))}
                       </tbody>
                     </table>
@@ -581,40 +544,6 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                 </>
               ) : <p>{strings.classroom.noClassSelected}</p>}
             </section>
-
-            {selectedClass && (
-              <section className="coast-card coast-card--sand" aria-labelledby="teacher-patterns-title">
-                <h2 id="teacher-patterns-title">{t.patternsTitle}</h2>
-                <p>{t.patternsIntro}</p>
-                {patterns.length > 0 ? (
-                  <ul className="coast-list">
-                    {patterns.map((pattern) => {
-                      const question = missions.flatMap((mission) => [mission.prediction]).find((q) => q.id === pattern.questionId)
-                      return <li key={`${pattern.questionId}:${pattern.answer}`}>{t.wrongPattern(question?.prompt ?? pattern.questionId, pattern.answer, pattern.count)}</li>
-                    })}
-                  </ul>
-                ) : <p>{t.noPatterns}</p>}
-                <h3>{t.quizPatternsTitle}</h3>
-                <p>{t.quizPatternsIntro}</p>
-                {quizSummaries.some((summary) => summary.completed > 0) ? (
-                  <ul className="coast-list">
-                    {quizSummaries.filter((summary) => summary.completed > 0).map((summary) => (
-                      <li key={summary.missionId}>
-                        <strong>{missions.find((m) => m.id === summary.missionId)?.title ?? summary.missionId}</strong> — {t.quizSummary(summary.completed, summary.firstTryAll, summary.hadMiss)}
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p>{t.noCompletedQuizzes}</p>}
-                {quizPatterns.length > 0 ? (
-                  <ul className="coast-list">
-                    {quizPatterns.map((pattern) => (
-                      <li key={`${pattern.missionId}:${pattern.questionId}`}>{t.quizPattern(quiz.find((q) => q.id === pattern.questionId)?.prompt ?? pattern.questionId, pattern.count)}</li>
-                    ))}
-                  </ul>
-                ) : <p>{t.noQuizPatterns}</p>}
-                {classResults.some((record) => isResultData(record.payload) && record.payload.missions.some((m) => m.predictions.some((p) => !p.correct && !p.answer))) && <p className="coast-help">{t.oldResultNote}</p>}
-              </section>
-            )}
 
             {selectedClass && (
               <section className="coast-card coast-card--sand" aria-labelledby="teacher-experiments-title">
@@ -726,14 +655,12 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                 <h2 id="teacher-lessons-title">{t.lessonsTitle}</h2>
                 <p>{t.lessonsIntro}</p>
                 {lessonPlans.map((plan) => {
-                  const mission = missions.find((m) => m.id === plan.missionId)
                   const experiment = plan.experimentId ? experiments.find((e) => e.id === plan.experimentId) : undefined
                   return (
                     <details key={plan.id} className="coast-details">
                       <summary>
                         <strong>{plan.title}</strong>
                         {experiment ? <> · {experiment.title}</> : null}
-                        {mission ? <> · {mission.title}</> : null}
                       </summary>
                       <LessonPlanSections plan={plan} headingLevel={3} />
                       <p>
@@ -764,16 +691,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
             <fieldset className="coast-choice-list">
               <legend className="coast-label">{t.assignmentsLabel}</legend>
               <p className="coast-help">{t.assignmentHelp}</p>
-              {missions.map((mission) => {
-                const prompts = quizPromptsForMission(mission.id)
-                return (
-                  <label className="coast-choice" key={mission.id}>
-                    <input type="checkbox" checked={missionIds.includes(mission.id)} onChange={(e) => setMissionIds((selected) => e.target.checked ? [...selected, mission.id] : selected.filter((id) => id !== mission.id))} />
-                    <span><strong>{mission.title}</strong><br />{mission.ckitTopic} · {mission.explainQuestionIds.length} explain questions{prompts.length > 0 && <><br /><span className="coast-help">{t.quizLabel}: {prompts.join(' ')}</span></>}</span>
-                  </label>
-                )
-              })}
-              {missions.length === 0 && <p>{strings.classroom.noAvailableMissions}</p>}
+              <ExperimentChoices selected={experimentIds} onChange={setExperimentIds} />
             </fieldset>
             <label className="coast-choice">
               <input type="checkbox" checked={hintsEnabled} onChange={(e) => setHintsEnabled(e.target.checked)} />
@@ -792,9 +710,8 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
       {pendingImportKind && (
         <section className="coast-card coast-card--sand" aria-labelledby="teacher-import-review-title" onKeyDown={(e) => confirmKeyDown(e, cancelPendingImport)}>
           <h2 id="teacher-import-review-title">{pendingImportKind === 'result' ? t.resultReviewTitle : t.classPackReviewTitle}</h2>
-          {pendingPack && <p>{pendingPack.name} · {t.rosterCount(pendingPack.nicknames.length)} · {pendingPack.missionIds.map((id) => missions.find((m) => m.id === id)?.title ?? id).join(', ')}</p>}
-          {pendingResult && <p>{t.resultPreview(pendingResult.nickname, pendingResult.missions.length)}</p>}
-          {pendingResult?.experiments && pendingResult.experiments.length > 0 && <p>{t.resultPreviewExperiments(pendingResult.experiments.length)}</p>}
+          {pendingPack && <p>{pendingPack.name} · {t.rosterCount(pendingPack.nicknames.length)} · {pendingPack.experimentIds.map(titleOf).join(', ')}</p>}
+          {pendingResult && <p>{t.resultPreview(pendingResult.nickname, pendingResult.experiments.length)}</p>}
           <div className="coast-actions">
             <button type="button" className="coast-btn" disabled={busy} onClick={() => void confirmPendingImport()}>{pendingResult ? t.confirmImportResults : t.importClassPack}</button>
             <button type="button" className="coast-btn coast-btn--quiet" disabled={busy} onClick={cancelPendingImport}>{t.cancelImport}</button>
@@ -811,7 +728,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
       {printPlan && createPortal(
         <section className="lesson-handout" aria-hidden="true">
           <h1>{printPlan.title}</h1>
-          <p>{[experiments.find((e) => e.id === printPlan.experimentId)?.title, missions.find((m) => m.id === printPlan.missionId)?.title].filter(Boolean).join(' · ')}</p>
+          <p>{experiments.find((e) => e.id === printPlan.experimentId)?.title}</p>
           <LessonPlanSections plan={printPlan} headingLevel={2} />
           <p className="lesson-handout-footer">{t.lessonPrintFooter}</p>
         </section>,
@@ -913,11 +830,7 @@ function LabPreviews() {
 }
 
 function DemoDashboard({ onBack }: { onBack: () => void }) {
-  const sampleMission = missions.find((mission) => mission.id === classroomDemo.missionId)
-  const prompt = sampleMission?.prediction.prompt ?? ''
-  const wrongCount = classroomDemo.students.filter((student) => student.wrongMetal !== null).length
-  const answer = classroomDemo.students.find((student) => student.wrongMetal !== null)?.wrongMetal ?? ''
-  const answerName = answer ? strings.bench.metals[answer as keyof typeof strings.bench.metals] : ''
+  const title = titleOf(classroomDemo.experimentId)
   return (
     <PageLayout title={strings.teacher.demoLabel} intro={strings.teacher.demoIntro(classroomDemo.className)} className="teacher-page teacher-page--demo">
       <section className="coast-card coast-card--sand" aria-labelledby="demo-note-title">
@@ -926,14 +839,34 @@ function DemoDashboard({ onBack }: { onBack: () => void }) {
         <div className="coast-table-wrap" role="region" aria-label={strings.teacher.tableCaption} tabIndex={0}>
           <table className="coast-table">
             <caption className="sr-only">{strings.teacher.tableCaption}</caption>
-            <thead><tr><th scope="col">{strings.teacher.studentColumn}</th><th scope="col">{strings.teacher.missionColumn}</th><th scope="col">{strings.teacher.statusColumn}</th><th scope="col">{strings.teacher.starsColumn}</th><th scope="col">{strings.teacher.predictionsColumn}</th></tr></thead>
-            <tbody>{classroomDemo.students.map((student) => <tr key={student.nickname}><th scope="row">{student.nickname}</th><td>{sampleMission?.title}</td><td>{strings.student.missionStatus[student.status]}</td><td>{strings.student.stars(student.stars)}</td><td>{strings.teacher.predictionCount(student.correct, student.total)}</td></tr>)}</tbody>
+            <thead><tr><th scope="col">{t.studentColumn}</th><th scope="col">{t.investigationColumn}</th><th scope="col">{t.statusColumn}</th><th scope="col">{t.firstPredictionColumn}</th></tr></thead>
+            <tbody>{classroomDemo.students.map((student) => <tr key={student.nickname}><th scope="row">{student.nickname}</th><td>{title}</td><td>{t.labStatus[student.status]}</td><td>{predictionOutcomeLabel(student.prediction)}</td></tr>)}</tbody>
           </table>
         </div>
-        <h3>{strings.teacher.patternsTitle}</h3>
-        {wrongCount > 0 && <p>{strings.teacher.wrongPattern(prompt, answerName, wrongCount)}</p>}
         <button type="button" className="coast-btn coast-btn--quiet" onClick={onBack}>{strings.teacher.demoBack}</button>
       </section>
     </PageLayout>
+  )
+}
+
+/** Checkboxes for the six official investigations, in catalogue order. */
+function ExperimentChoices({ selected, onChange }: { selected: readonly string[]; onChange: (ids: string[]) => void }) {
+  return (
+    <>
+      {experiments.map((exp) => (
+        <label className="coast-choice" key={exp.id}>
+          <input
+            type="checkbox"
+            checked={selected.includes(exp.id)}
+            onChange={(e) => onChange(e.target.checked ? inCatalogueOrder([...selected, exp.id]) : selected.filter((id) => id !== exp.id))}
+          />
+          <span>
+            <strong>{t.experimentChoice(exp.number, exp.title)}</strong>
+            <br />
+            {exp.question}
+          </span>
+        </label>
+      ))}
+    </>
   )
 }

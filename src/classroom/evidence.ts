@@ -112,62 +112,6 @@ function addRecord(evidence: ExperimentEvidence, nickname: string, record: Exper
   if (reflection) evidence.reflections.push({ nickname, text: reflection })
 }
 
-export interface MissionQuizPattern {
-  missionId: string
-  questionId: string
-  count: number
-}
-
-export interface MissionQuizSummary {
-  missionId: string
-  /** Latest submissions that include this mission result. */
-  submitted: number
-  completed: number
-  firstTryAll: number
-  hadMiss: number
-  /** Completed quizzes whose first-try flag a file did not record. */
-  notRecorded: number
-}
-
-export function missionQuizSummaries(submissions: readonly ResultData[]): MissionQuizSummary[] {
-  const byMission = new Map<string, MissionQuizSummary>()
-  for (const submission of submissions) {
-    for (const mission of submission.missions) {
-      let summary = byMission.get(mission.missionId)
-      if (!summary) {
-        summary = { missionId: mission.missionId, submitted: 0, completed: 0, firstTryAll: 0, hadMiss: 0, notRecorded: 0 }
-        byMission.set(mission.missionId, summary)
-      }
-      summary.submitted += 1
-      if (mission.quizCompleted) {
-        summary.completed += 1
-        if (mission.quizFirstTryAll === true) summary.firstTryAll += 1
-        else if (mission.quizFirstTryAll === false) summary.hadMiss += 1
-        else summary.notRecorded += 1
-      }
-    }
-  }
-  return [...byMission.values()]
-}
-
-/** First-try quiz misses by question, most frequent first. */
-export function missionQuizPatterns(submissions: readonly ResultData[]): MissionQuizPattern[] {
-  const counts = new Map<string, MissionQuizPattern>()
-  for (const submission of submissions) {
-    for (const mission of submission.missions) {
-      for (const questionId of mission.quizFirstTryMisses ?? []) {
-        const key = `${mission.missionId}:${questionId}`
-        const existing = counts.get(key)
-        if (existing) existing.count += 1
-        else counts.set(key, { missionId: mission.missionId, questionId, count: 1 })
-      }
-    }
-  }
-  return [...counts.values()].sort(
-    (a, b) => b.count - a.count || a.missionId.localeCompare(b.missionId) || a.questionId.localeCompare(b.questionId),
-  )
-}
-
 const byCountDesc = <T extends { count: number }>(a: T, b: T): number => b.count - a.count
 
 /**
@@ -178,7 +122,7 @@ const byCountDesc = <T extends { count: number }>(a: T, b: T): number => b.count
 export function experimentEvidenceSummaries(submissions: readonly ResultData[]): ExperimentEvidence[] {
   const byId = new Map<string, ExperimentEvidence>()
   for (const submission of submissions) {
-    for (const record of submission.experiments ?? []) {
+    for (const record of submission.experiments) {
       let evidence = byId.get(record.experimentId)
       if (!evidence) {
         evidence = emptyEvidence(record.experimentId)

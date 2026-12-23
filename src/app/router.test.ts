@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { experimentHref, exploreHref, missionHref, notebookHref, parseExperimentId, parseExperimentProfileId, parseMissionId, parseMissionProfileId, parseNotebookId, parseNotebookProfileId, parseRestored, parseRoute, parseShellScope, parseTasksProfileId, tasksHref, parseStudentSection, readStudentProfileParam, routeHref, studentHref, studentSectionHref } from './router'
+import { experimentHref, exploreHref, parseExperimentId, parseExperimentProfileId, parseMissionId, parseNotebookId, parseRestored, parseRoute, parseShellScope, parseTasksProfileId, tasksHref, parseStudentSection, readStudentProfileParam, routeHref, studentHref, studentSectionHref } from './router'
 
 describe('parseRoute', () => {
   // V2 §5.3: the root is the landing page; the town moved to `#/explore`.
@@ -34,11 +34,9 @@ describe('parseRoute', () => {
 describe('class route hand-off', () => {
   const profileId = 'student:class-abc-123:ama'
 
-  it('builds and reads class student and mission links', () => {
+  it('builds and reads class student links', () => {
     expect(studentHref(profileId)).toBe('#/student?profile=student%3Aclass-abc-123%3Aama')
     expect(readStudentProfileParam(studentHref(profileId))).toBe(profileId)
-    expect(missionHref('shipyard', profileId)).toBe('#/mission/shipyard?profile=student%3Aclass-abc-123%3Aama')
-    expect(parseMissionProfileId(missionHref('shipyard', profileId))).toBe(profileId)
   })
 
   it('carries the learner scope on Tasks and through the shell (A03)', () => {
@@ -55,10 +53,8 @@ describe('class route hand-off', () => {
     expect(parseShellScope('#/data')).toBe('explore')
   })
 
-  it('keeps invalid and Explore mission parameters on the Explore profile', () => {
+  it('keeps an Explore student parameter on the Explore profile', () => {
     expect(readStudentProfileParam('#/student?profile=explore')).toBeNull()
-    expect(parseMissionProfileId('#/mission/shipyard?profile=explore')).toBe('explore')
-    expect(parseMissionProfileId('#/mission/shipyard?profile=other')).toBe('explore')
   })
 })
 
@@ -128,21 +124,6 @@ describe('notebook route', () => {
     ['#/', null],
   ])('parseNotebookId(%s)', (hash, id) => {
     expect(parseNotebookId(hash)).toBe(id)
-  })
-
-  it('builds notebook links, carrying a class profile like mission links do', () => {
-    expect(notebookHref('shipyard')).toBe('#/notebook/shipyard')
-    expect(notebookHref('shipyard', 'explore')).toBe('#/notebook/shipyard')
-    expect(notebookHref('shipyard', 'student:abc')).toBe('#/notebook/shipyard?profile=student%3Aabc')
-    expect(parseNotebookId(notebookHref('shipyard', 'student:abc'))).toBe('shipyard')
-  })
-
-  it('reads only namespaced class profiles, and only on notebook routes', () => {
-    expect(parseNotebookProfileId('#/notebook/shipyard?profile=student:abc')).toBe('student:abc')
-    expect(parseNotebookProfileId('#/notebook/shipyard?profile=explore')).toBe('explore')
-    expect(parseNotebookProfileId('#/notebook/shipyard')).toBe('explore')
-    expect(parseNotebookProfileId('#/student?profile=student:abc')).toBe('explore')
-    expect(parseNotebookProfileId('#/notebook/shipyard?profile=student:' + 'x'.repeat(200))).toBe('explore')
   })
 })
 

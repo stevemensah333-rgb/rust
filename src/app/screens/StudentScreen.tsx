@@ -2,16 +2,20 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle'
 import { strings } from '../../content/strings'
 import { confirmKeyDown } from '../../ui/confirmTrap'
-import { missions } from '../../content/missions'
+import { experiments } from '../../content/experiments'
+import { experimentDefFor } from '../../content/experimentDefs'
 import { db } from '../../data/db'
 import { EXPLORE_PROFILE_ID } from '../../data/records'
-import { type ClassRecord, type MissionProgress, type Profile } from '../../data/schema'
-import { MAX_CLASSROOM_FILE_CHARS, parseClassPack, type ClassPackData } from '../../classroom/contracts'
+import { loadExperimentSession } from '../../data/experimentSessions'
+import { experimentSessionKey } from '../../data/sessionKey'
+import { type ClassRecord, type Profile } from '../../data/schema'
+import { MAX_CLASSROOM_FILE_CHARS, parseClassPack, type ClassPackData, type ClassroomFileError } from '../../classroom/contracts'
 import { buildStudentResultText, classProfileId, createClassProfile } from '../../classroom/service'
 import { importClassPack } from '../../classroom/service'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
-import { missionHref, notebookHref, parseStudentSection, routeHref, readStudentProfileParam, studentHref, tasksHref, type StudentSection } from '../router'
-import { notebookEvidence, recentInvestigations, type EvidenceEntry } from '../student/hubProgress'
+import { parseStudentSection, routeHref, readStudentProfileParam, studentHref, tasksHref, type StudentSection } from '../router'
+import { investigationHref } from '../investigationRoute'
+import { labNotebookEntry, type LabNotebookEntry } from '../student/labNotebook'
 import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
 import './student-hub.css'
@@ -28,9 +32,12 @@ function download(text: string, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function importErrorMessage(error: 'wrongType' | 'newer' | 'damaged'): string {
+const titleOf = (id: string) => experiments.find((e) => e.id === id)?.title ?? id
+
+function importErrorMessage(error: ClassroomFileError): string {
   if (error === 'wrongType') return strings.teacher.packBadType
   if (error === 'newer') return strings.teacher.packNewer
+  if (error === 'older') return strings.teacher.packOlder
   return strings.teacher.packDamaged
 }
 
@@ -39,7 +46,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
   const [loading, setLoading] = useState(true)
   const [classes, setClasses] = useState<ClassRecord[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
-  const [progress, setProgress] = useState<MissionProgress[]>([])
+  const [labs, setLabs] = useState<LabNotebookEntry[]>([])
   const [progressReady, setProgressReady] = useState(false)
   const [selectedClassId, setSelectedClassId] = useState('')
   const [selectedNickname, setSelectedNickname] = useState('')
@@ -92,23 +99,28 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
   // The hub follows the class profile once one is chosen; before that it shows
   // the free Explore notebook on this device. Both are real saved state.
   const hubProfileId = selectedProfileId ?? EXPLORE_PROFILE_ID
-  const assignedMissionIds = useMemo(
-    () => (selectedProfile && selectedClass ? new Set(selectedClass.missionIds) : null),
+  const assignedIds = useMemo(
+    () => (selectedProfile && selectedClass ? selectedClass.experimentIds : null),
     [selectedProfile, selectedClass],
   )
 
+  // The notebook reads each official lab's canonical saved session for this learner.
   useEffect(() => {
-    setProgress([])
+    setLabs([])
     setProgressReady(false)
     if (storage !== 'ok') return
     let live = true
-    db.progress
-      .where('profileId')
-      .equals(hubProfileId)
-      .toArray()
+    Promise.all(
+      experiments.map(async (exp) => {
+        const def = experimentDefFor(exp.id)
+        if (!def) return null
+        const { state } = await loadExperimentSession(hubProfileId, def)
+        return labNotebookEntry(exp, def, state)
+      }),
+    )
       .then((rows) => {
         if (!live) return
-        setProgress(rows)
+        setLabs(rows.filter((r): r is LabNotebookEntry => r !== null))
         setProgressReady(true)
       })
       .catch(() => {
@@ -218,10 +230,12 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
 
   async function startProfile() {
     if (!selectedClass || !selectedNickname) return
-    const available = new Set(selectedClass.missionIds)
     try {
-      const exploreProgress = await db.progress.where('profileId').equals('explore').toArray()
-      if (exploreProgress.some((row) => available.has(row.missionId))) {
+      // Offer to carry Explore lab work only when some assigned lab has any.
+      const explore = await Promise.all(
+        selectedClass.experimentIds.map((id) => db.meta.get(experimentSessionKey(EXPLORE_PROFILE_ID, id))),
+      )
+      if (explore.some((row) => row !== undefined)) {
         setCarryPrompt(true)
       } else {
         await beginProfile(false)
@@ -248,25 +262,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
     }
   }
 
-  const missionTitleFor = (missionId: string) => missions.find((m) => m.id === missionId)?.title ?? missionId
-
-  const recent = recentInvestigations(progress).filter((r) => r.record.status !== 'not-started')
-  const evidence = notebookEvidence(progress)
-  // Notebook groups: one per investigation with a run started (or saved evidence), newest first.
-  const notebookGroups = useMemo(() => {
-    const groups = new Map<string, { missionId: string; updatedAt: number; lines: EvidenceEntry[] }>()
-    for (const r of progress) {
-      if (r.status !== 'not-started') groups.set(r.missionId, { missionId: r.missionId, updatedAt: r.updatedAt, lines: [] })
-    }
-    for (const e of evidence) {
-      const g = groups.get(e.missionId) ?? { missionId: e.missionId, updatedAt: e.updatedAt, lines: [] }
-      g.lines.push(e)
-      groups.set(e.missionId, g)
-    }
-    return [...groups.values()]
-      .filter((g) => missions.some((m) => m.id === g.missionId))
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-  }, [progress, evidence])
+  const statusOf = (id: string) => labs.find((l) => l.experimentId === id)?.status ?? 'not-started'
   const profileLabel = selectedProfile ? h.profileNotebook(selectedProfile.nickname) : h.profileExplore
   const ready = !loading && storage === 'ok'
 
@@ -284,106 +280,58 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
               id="hub-notebook-title"
               tabIndex={-1}
               ref={(el) => {
+                // Old "recent" links land on the notebook too: it now lists the labs you worked on.
                 sectionRefs.current.notebook = el
+                sectionRefs.current.recent = el
               }}
             >
               {h.notebookTitle}
             </h2>
             <p className="hub-intro">{h.notebookIntro}</p>
+            <p className="hub-profile-line">{profileLabel}</p>
             {!progressReady ? (
               <p className="coast-notice">{t.loading}</p>
-            ) : notebookGroups.length === 0 ? (
+            ) : labs.length === 0 ? (
               <p className="hub-empty-line">{h.notebookEmpty}</p>
             ) : (
-              notebookGroups.map((group) => (
-                <div key={group.missionId} className="hub-notebook-group">
+              labs.map((lab) => (
+                <div key={lab.experimentId} className="hub-notebook-group" data-experiment={lab.experimentId}>
                   <div className="hub-notebook-head">
-                    <h3>{missionTitleFor(group.missionId)}</h3>
-                    <a className="coast-link" href={notebookHref(group.missionId, hubProfileId)}>{h.openNotebook}</a>
+                    <h3>{h.labHeading(lab.number, lab.title)}</h3>
+                    <a className="coast-link" href={investigationHref(lab.experimentId, hubProfileId, 'student-hub')}>
+                      {h.openLab}
+                      <span className="sr-only"> {lab.title}</span>
+                    </a>
                   </div>
-                  {group.lines.length === 0 ? (
-                    <p className="hub-empty-line">{h.notebookNoEvidence}</p>
-                  ) : (
-                    <ul className="hub-evidence">
-                      {group.lines.map((entry, i) => {
-                        const mission = missions.find((m) => m.id === entry.missionId)
-                        const prompt =
-                          mission?.prediction.id === entry.questionId ? mission.prediction.prompt : h.evidenceQuestion
-                        const metal = entry.answer ? (strings.bench.metals[entry.answer as keyof typeof strings.bench.metals] ?? entry.answer) : null
-                        return (
-                          <li key={`${entry.missionId}-${entry.questionId}-${i}`} className="hub-evidence-row">
-                            “{prompt}”
-                            {metal && <> · {h.evidenceAnswered(metal)}</>} ·{' '}
-                            <span className={entry.correct ? 'hub-ev-ok' : 'hub-ev-not'}>
-                              {entry.correct ? '✓' : '✗'} {entry.correct ? h.evidenceCorrect : h.evidenceNotYet}
-                            </span>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
+                  <p className="hub-row-status">
+                    {lab.status !== 'attempted' && <CheckCircleIcon aria-hidden="true" size={16} weight="bold" />} {h.labStatus[lab.status]}
+                  </p>
+                  <ul className="hub-evidence">
+                    <li className="hub-evidence-row">{lab.prediction ? h.labPrediction(lab.prediction) : h.labNoPrediction}</li>
+                    <li className="hub-evidence-row">{h.labTrials(lab.trials, lab.ownNotes)}</li>
+                    {lab.reflection && <li className="hub-evidence-row">{h.labReflection(lab.reflection)}</li>}
+                  </ul>
                 </div>
               ))
             )}
           </section>
 
-          <section className="hub-section" aria-labelledby="hub-recent-title">
-            <h2
-              id="hub-recent-title"
-              tabIndex={-1}
-              ref={(el) => {
-                sectionRefs.current.recent = el
-              }}
-            >
-              {h.recentTitle}
-            </h2>
-            <p className="hub-profile-line">{profileLabel}</p>
-            {!progressReady ? (
-              <p className="coast-notice">{t.loading}</p>
-            ) : recent.length === 0 ? (
-              <div className="coast-card coast-card--sand hub-empty">
-                <h3>{h.recentEmptyTitle}</h3>
-                <p>{h.recentEmptyBody}</p>
-              </div>
-            ) : (
-              <ul className="hub-rows">
-                {recent.map((row) => {
-                  const verb = t.missionAction[row.record.status]
-                  return (
-                    <li key={row.record.id} className="hub-row">
-                      <div className="hub-row-main">
-                        <h3>{missionTitleFor(row.missionId)}</h3>
-                        <p className="hub-row-status">
-                          {row.record.status === 'solved' && <CheckCircleIcon aria-hidden="true" size={16} weight="bold" />}{' '}
-                          {t.missionStatus[row.record.status]}
-                          {row.record.status === 'solved' && <> · {t.stars(row.record.stars)}</>}
-                        </p>
-                      </div>
-                      <a className="rc-btn rc-btn--primary rc-btn--sm" href={missionHref(row.missionId, hubProfileId)}>
-                        {verb} {missionTitleFor(row.missionId)}
-                      </a>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
-
-          {assignedMissionIds !== null && assignedMissionIds.size > 0 && (
+          {assignedIds !== null && assignedIds.length > 0 && (
             <section className="hub-section" aria-labelledby="hub-assigned-title">
               <h2 id="hub-assigned-title">{h.assignedTitle}</h2>
               <p className="hub-intro">{h.assignedNote}</p>
               <ul className="hub-rows">
-                {[...assignedMissionIds].map((missionId) => {
-                  const status = progress.find((r) => r.missionId === missionId)?.status ?? 'not-started'
+                {assignedIds.map((id) => {
+                  const status = statusOf(id)
                   return (
-                    <li key={missionId} className="hub-row">
+                    <li key={id} className="hub-row" data-experiment={id}>
                       <div className="hub-row-main">
-                        <h3>{missionTitleFor(missionId)}</h3>
-                        <p className="hub-row-status">{t.missionStatus[status]}</p>
+                        <h3>{titleOf(id)}</h3>
+                        <p className="hub-row-status">{h.labStatus[status]}</p>
                       </div>
-                      <a className="rc-btn rc-btn--primary rc-btn--sm" href={missionHref(missionId, hubProfileId)}>
-                        {t.missionAction[status]} {missionTitleFor(missionId)}
+                      <a className="rc-btn rc-btn--primary rc-btn--sm" href={investigationHref(id, hubProfileId, 'student-hub')}>
+                        {status === 'not-started' ? h.startLab : h.openLab}
+                        <span className="sr-only"> {titleOf(id)}</span>
                       </a>
                     </li>
                   )
@@ -391,8 +339,6 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
               </ul>
             </section>
           )}
-
-
 
           <section className="hub-section" aria-labelledby="student-class-title">
             <h2 id="student-class-title">{h.classTitle}</h2>
@@ -425,8 +371,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
                   </div>
                 )}
                 {selectedClass && <p className="coast-help">{selectedClass.hintsEnabled ? t.hintsOn : t.hintsOff}</p>}
-                {selectedClass && selectedClass.missionIds.length === 0 && <p className="coast-notice">{t.noAssignments}</p>}
-                {selectedClass && selectedClass.missionIds.length > 0 && selectedNickname && !selectedProfile && !carryPrompt && (
+                {selectedClass && selectedNickname && !selectedProfile && !carryPrompt && (
                   <button type="button" className="coast-btn coast-btn--primary" disabled={busy} onClick={() => void startProfile()}>{t.startProfile}</button>
                 )}
                 {carryPrompt && (
@@ -454,7 +399,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
                 <section className="coast-notice" aria-labelledby="student-submit-title">
                   <h4 id="student-submit-title">{t.submitTitle}</h4>
                   <p>{t.submitBody}</p>
-                  <button type="button" className="coast-btn coast-btn--quiet" disabled={busy || (assignedMissionIds?.size ?? 0) === 0} onClick={() => void saveResults()}>{t.submitResults}</button>
+                  <button type="button" className="coast-btn coast-btn--quiet" disabled={busy} onClick={() => void saveResults()}>{t.submitResults}</button>
                 </section>
               </div>
             )}
@@ -466,7 +411,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
         <section className="coast-card coast-card--sand" aria-labelledby="student-import-title" onKeyDown={(e) => confirmKeyDown(e, () => setPendingPack(null))}>
           <h2 id="student-import-title">{pendingPack.name}</h2>
           <p>{t.importReady(pendingPack.name, pendingPack.nicknames.length)}</p>
-          <p>{pendingPack.missionIds.map((id) => missions.find((m) => m.id === id)?.title ?? id).join(', ')}</p>
+          <p>{pendingPack.experimentIds.map(titleOf).join(', ')}</p>
           <div className="coast-actions">
             <button type="button" className="coast-btn" disabled={busy} onClick={() => void loadClassPack()}>{t.importButton}</button>
             <button type="button" className="coast-btn coast-btn--quiet" disabled={busy} onClick={() => setPendingPack(null)}>{strings.backup.cancel}</button>

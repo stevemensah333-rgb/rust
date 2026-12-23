@@ -27,7 +27,6 @@ interface DataSummary {
   progress: number
   classes: number
   results: number
-  lastSavedAt: number | null
 }
 
 function suggestInstall(): boolean {
@@ -66,16 +65,15 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
     }
     let live = true
     setSummaryLoading(true)
-    Promise.all([db.profiles.count(), db.classes.count(), db.results.count(), db.progress.toArray()])
-      .then(([profiles, classes, results, progressRows]) => {
+    Promise.all([
+      db.profiles.count(),
+      db.classes.count(),
+      db.results.count(),
+      db.meta.where('key').startsWith('experimentSession:').count(),
+    ])
+      .then(([profiles, classes, results, labSessions]) => {
         if (live) {
-          setSummary({
-            profiles,
-            progress: progressRows.length,
-            classes,
-            results,
-            lastSavedAt: progressRows.length ? Math.max(...progressRows.map((r) => r.updatedAt)) : null,
-          })
+          setSummary({ profiles, progress: labSessions, classes, results })
           setSummaryLoading(false)
         }
       })
@@ -226,7 +224,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
         )}
         {usable && summary && (
           <p className="coast-help">
-            {summary.lastSavedAt !== null ? t.autosaved(previewDateLabel(summary.lastSavedAt)) : t.autosaveReady}
+            {t.autosaveReady}
           </p>
         )}
       </section>
@@ -269,9 +267,6 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
               <div className="backup-preview">
                 <p>{previewNamesLabel(preview)}</p>
                 <p>{t.previewExported(previewDateLabel(preview.exportedAt))}</p>
-                {preview.lastProgressAt !== null && (
-                  <p>{t.previewLastProgress(previewDateLabel(preview.lastProgressAt))}</p>
-                )}
                 <p>{preview.labSessions === null ? t.previewLabSessionsKept : t.previewLabSessions(preview.labSessions)}</p>
                 <p>{t.previewCompatible}</p>
               </div>

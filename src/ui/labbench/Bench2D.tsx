@@ -7,7 +7,7 @@
 // cell for Exp 3's fruit cell, a drawn glass control strip, strip labels, and
 // reversed lead colours. The reading always arrives as a prop from the domain —
 // no number is ever computed or hardcoded here.
-import { circuitClosed } from '../../mission/bench'
+import { circuitClosed } from './benchState'
 import { strings } from '../../content/strings'
 import { BENCH_METALS, METAL_HEX, contactFor, type BenchPresentationProps } from './benchModel'
 

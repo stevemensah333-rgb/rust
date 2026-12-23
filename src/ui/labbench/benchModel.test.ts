@@ -2,11 +2,10 @@
 // sim (never invented), are null while the circuit is open, and are stable for a
 // pair. Visual/contact states are pure derivations of the one BenchState.
 import { describe, expect, it } from 'vitest'
-import { emptyBench, type BenchState } from '../../mission/bench'
-import { KIT } from '../../app/mission/metalTones'
+import { emptyBench, type BenchState } from './benchState'
 import { galvanicCouple, voltmeterReading } from '../../sim/potentials'
 import {
-  BENCH_METALS, benchReading, contactFor, itemVisualState, seededRngForPair, slotOfMetal,
+  benchReading, contactFor, itemVisualState, seededRngForPair, slotOfMetal,
 } from './benchModel'
 
 const bench = (patch: Partial<BenchState>): BenchState => ({ ...emptyBench, ...patch })
@@ -41,10 +40,6 @@ describe('benchReading', () => {
 })
 
 describe('bench state derivations', () => {
-  it('keeps the tray order in step with the mission kit', () => {
-    expect([...BENCH_METALS]).toEqual(KIT)
-  })
-
   it('maps contact none → clipped → valid', () => {
     expect(contactFor(bench({ slots: ['Fe', 'Cu'], clips: [false, true] }), 0)).toBe('none')
     expect(contactFor(bench({ slots: ['Fe', null], clips: [true, false] }), 0)).toBe('clipped')

@@ -27,11 +27,6 @@ export function studentHref(profileId?: string): string {
   return profileId ? `#/student?profile=${encodeURIComponent(profileId)}` : routeHref('student')
 }
 
-export function missionHref(missionId: string, profileId = 'explore'): string {
-  const href = `#/mission/${encodeURIComponent(missionId)}`
-  return profileId === 'explore' ? href : `${href}?profile=${encodeURIComponent(profileId)}`
-}
-
 function hashQuery(hash: string): URLSearchParams {
   return new URLSearchParams(hash.split('?')[1] ?? '')
 }
@@ -67,14 +62,7 @@ export function parseShellScope(hash: string): string {
   return readProfileParam(hash, 'tasks') ?? readProfileParam(hash, 'student') ?? 'explore'
 }
 
-/** A mission profile comes from the student route; every other or invalid value stays in Explore. */
-export function parseMissionProfileId(hash: string): string {
-  if (parseMissionId(hash) === null) return 'explore'
-  const profileId = hashQuery(hash).get('profile')
-  return profileId !== null && profileId.startsWith('student:') && profileId.length <= 180 ? profileId : 'explore'
-}
-
-/** '#/mission/shipyard' → 'shipyard'. Null when the hash is not a mission route or the id is empty. */
+/** Old '#/mission/shipyard' link → 'shipyard' (retired route; App redirects it). Null otherwise. */
 export function parseMissionId(hash: string): string | null {
   const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '')
   const m = /^mission\/([^/]+)$/i.exec(path)
@@ -131,23 +119,11 @@ export function challengeHref(challengeId: string): string {
   return `#/challenge/${encodeURIComponent(challengeId)}`
 }
 
-/** '#/notebook/shipyard' → 'shipyard'. Null when the hash is not a notebook route or the id is empty. */
+/** Old '#/notebook/shipyard' link → 'shipyard' (retired route; App redirects it). Null otherwise. */
 export function parseNotebookId(hash: string): string | null {
   const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '')
   const m = /^notebook\/([^/]+)$/i.exec(path)
   return m ? m[1]!.toLowerCase() : null
-}
-
-export function notebookHref(missionId: string, profileId = 'explore'): string {
-  const href = `#/notebook/${encodeURIComponent(missionId)}`
-  return profileId === 'explore' ? href : `${href}?profile=${encodeURIComponent(profileId)}`
-}
-
-/** A notebook profile comes from the student route; every other or invalid value stays in Explore. */
-export function parseNotebookProfileId(hash: string): string {
-  if (parseNotebookId(hash) === null) return 'explore'
-  const profileId = hashQuery(hash).get('profile')
-  return profileId !== null && profileId.startsWith('student:') && profileId.length <= 180 ? profileId : 'explore'
 }
 
 /** '#/explore?restored=shipyard' → 'shipyard'. Null when absent, empty, or not lowercase letters only. */

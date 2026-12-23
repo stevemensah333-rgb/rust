@@ -15,7 +15,7 @@ export interface PersistenceRecord {
   answeredAt: number | null
 }
 
-/** A first mission completed, a student profile created, or a class created. */
+/** A student profile created or a class created. */
 export function isMeaningfulSave<T extends DataTableName>(
   table: T,
   record: Omit<RecordOf<T>, 'schemaVersion'>,
@@ -23,7 +23,6 @@ export function isMeaningfulSave<T extends DataTableName>(
   const r = record as Record<string, unknown>
   if (table === 'classes') return true
   if (table === 'profiles') return r.id !== 'explore'
-  if (table === 'progress') return r.status === 'solved'
   return false
 }
 

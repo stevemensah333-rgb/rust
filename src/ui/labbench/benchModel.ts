@@ -1,5 +1,5 @@
 // The reusable bench's functional core: the mission bench's own state machine
-// (src/mission/bench — pick, drop, clip), the wider inventory (kit metals plus a
+// (src/ui/labbench/benchState — pick, drop, clip), the wider inventory (kit metals plus a
 // battery and a coated sample to inspect), and the voltmeter reading. Both
 // presentations (3D and flat) drive this one model through the same controls, so
 // behaviour and readings can never drift apart.
@@ -7,10 +7,10 @@
 // Readings are never invented: once the circuit is closed, the value comes from
 // the sim's voltmeterReading (jittered, clamped to the published source range)
 // with an RNG seeded by the metal pair — stable for a pair across re-renders,
-// and exactly the model the missions use. Open circuit reads null ("no reading").
+// and exactly the model the labs use. Open circuit reads null ("no reading").
 import { strings } from '../../content/strings'
 import type { MetalId } from '../../content/types'
-import { benchPair, circuitClosed, type BenchState } from '../../mission/bench'
+import { benchPair, circuitClosed, type BenchState } from './benchState'
 import { voltmeterReading } from '../../sim/potentials'
 
 export type BenchItemId = MetalId | 'battery' | 'coated'
@@ -21,7 +21,7 @@ export type BenchItemDef =
   | { id: 'battery'; kind: 'battery' }
   | { id: 'coated'; kind: 'coated' }
 
-/** The kit metals, in tray order (mirrors KIT in src/app/mission/metalTones). */
+/** The kit metals, in tray order. */
 export const BENCH_METALS: readonly MetalId[] = ['Mg', 'Al', 'Zn', 'Sn', 'Pb', 'Cu', 'Fe']
 
 /** Mid/top tones per metal (METAL_TONES' left/top as hex; copper/steel var()s resolved). */

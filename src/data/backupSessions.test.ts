@@ -36,7 +36,7 @@ const exp4Setup = () => run(exp4, [])
 async function seedLearners() {
   await putRecord('profiles', { id: 'explore', nickname: 'Explorer', classId: null, createdAt: 1 })
   await putRecord('profiles', { id: CLASS_PROFILE, nickname: 'Ama', classId: 'c1', createdAt: 2 })
-  await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], missionIds: ['shipyard'], hintsEnabled: true, createdAt: 3 })
+  await putRecord('classes', { id: 'c1', name: '9B', nicknames: ['Ama'], experimentIds: ['corrosion-exposure', 'fruit-juice-objective'], hintsEnabled: true, createdAt: 3 })
 }
 
 function parsed(text: string): BackupFile {
@@ -129,16 +129,24 @@ describe('.rustcoast v4 carries official lab sessions (C03)', () => {
     expect((await loadExperimentSession('explore', exp1)).state.phase).toBe('run')
   })
 
-  it('legacy mission progress never becomes an official lab session or completion', async () => {
-    await seedLearners()
-    await putRecord('progress', {
-      id: 'explore:shipyard', profileId: 'explore', missionId: 'shipyard', status: 'solved', stars: 3,
-      checkpoint: null, predictions: [], updatedAt: 9,
-    })
-    const file = JSON.parse(await exportBackup()) as BackupFile
-    expect(file.data.experimentSessions).toEqual([])
-    await wipeDevice()
-    await restoreBackup(parsed(JSON.stringify(file)))
+  it('retired mission progress in an older v4 file is dropped and never becomes a lab session or completion', async () => {
+    const v4: Record<string, unknown> = {
+      format: 'rust-coast-backup',
+      schemaVersion: 4,
+      exportedAt: '2026-12-21T10:00:00.000Z',
+      data: {
+        profiles: [{ id: 'explore', nickname: 'Explorer', classId: null, createdAt: 1, schemaVersion: 3 }],
+        progress: [{ id: 'explore:shipyard', profileId: 'explore', missionId: 'shipyard', status: 'solved', stars: 3, checkpoint: null, predictions: [], updatedAt: 9, schemaVersion: 3 }],
+        classes: [],
+        results: [],
+        experimentSessions: [],
+      },
+    }
+    v4.checksum = backupChecksum(v4 as unknown as BackupFile)
+    const backup = parsed(JSON.stringify(v4))
+    expect(backup.schemaVersion).toBe(5)
+    expect(backup.data).not.toHaveProperty('progress')
+    await restoreBackup(backup)
     expect((await loadExperimentSession('explore', experimentDefFor('fruit-juice-objective')!)).state.phase).toBe('setup')
   })
 

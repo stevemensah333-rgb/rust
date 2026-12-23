@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../data/db'
 import { putRecord } from '../data/records'
-import type { ClassRecord, MissionProgress } from '../data/schema'
+import type { ClassRecord } from '../data/schema'
+import { OFFICIAL_EXPERIMENT_IDS } from '../content/investigations'
+import { experimentDefFor } from '../content/experimentDefs'
+import { loadExperimentSession, saveExperimentSession } from '../data/experimentSessions'
+import { completeOfficially } from '../test/completionKit'
 import { createClassPackText, parseResultFile } from './contracts'
 import { buildStudentResultText, classProfileId, createClassProfile, importClassPack, importResultData } from './service'
 
 const classRecord: Omit<ClassRecord, 'schemaVersion'> = {
-  id: 'class-abc-123', name: 'Year 9', nicknames: ['Ama', 'Kofi'], missionIds: ['shipyard'], hintsEnabled: true, createdAt: 1,
+  id: 'class-abc-123', name: 'Year 9', nicknames: ['Ama', 'Kofi'], experimentIds: [...OFFICIAL_EXPERIMENT_IDS], hintsEnabled: true, createdAt: 1,
 }
 
 beforeEach(async () => {
@@ -28,32 +32,37 @@ describe('class pack storage', () => {
 describe('student class profiles', () => {
   it('keeps profiles stable by class and nickname, separate from Explore', async () => {
     await putRecord('classes', classRecord)
-    const first = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
-    const second = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+    const first = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 4 }, nickname: 'Ama', copyExploreProgress: false })
+    const second = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 4 }, nickname: 'Ama', copyExploreProgress: false })
     expect(first.id).toBe(classProfileId(classRecord.id, 'Ama'))
     expect(second.id).toBe(first.id)
     expect(first.id).not.toBe('explore')
     expect(await db.profiles.count()).toBe(1)
   })
 
-  it('copies only assigned Explore progress when the student chooses to carry it over', async () => {
-    await putRecord('classes', classRecord)
-    const row: Omit<MissionProgress, 'schemaVersion'> = {
-      id: 'explore:shipyard', profileId: 'explore', missionId: 'shipyard', status: 'in-progress', stars: 0,
-      checkpoint: { version: 2 }, predictions: [{ questionId: 'shipyard-anode', correct: false, answer: 'Cu' }], updatedAt: 2,
-    }
-    await putRecord('progress', row)
-    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: true })
-    expect(await db.progress.get(`${profile.id}:shipyard`)).toMatchObject({ profileId: profile.id, missionId: 'shipyard', predictions: row.predictions })
-    expect(await db.progress.get('explore:shipyard')).toMatchObject({ profileId: 'explore' })
+  it('copies only assigned Explore lab sessions when the student chooses to carry them over', async () => {
+    const onlyTwo = { ...classRecord, experimentIds: ['corrosion-exposure', 'fruit-juice-objective'] }
+    await putRecord('classes', onlyTwo)
+    const fruit = experimentDefFor('fruit-juice-objective')!
+    const poly = experimentDefFor('poly-coat')!
+    await saveExperimentSession('explore', completeOfficially(fruit), db)
+    await saveExperimentSession('explore', completeOfficially(poly), db)
+    const profile = await createClassProfile({ classroom: { ...onlyTwo, schemaVersion: 4 }, nickname: 'Ama', copyExploreProgress: true })
+    expect((await loadExperimentSession(profile.id, fruit, db)).state.phase).toBe('complete')
+    // Poly Coat is not assigned to this class, so it stays Explore's only.
+    expect((await loadExperimentSession(profile.id, poly, db)).state.phase).toBe('setup')
+    expect((await loadExperimentSession('explore', fruit, db)).state.phase).toBe('complete')
+    // Choosing not to carry work starts the class profile fresh.
+    const kofi = await createClassProfile({ classroom: { ...onlyTwo, schemaVersion: 4 }, nickname: 'Kofi', copyExploreProgress: false })
+    expect((await loadExperimentSession(kofi.id, fruit, db)).state.phase).toBe('setup')
   })
 
   it('exports only the selected class profile and validates roster membership', async () => {
     await putRecord('classes', classRecord)
-    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 4 }, nickname: 'Ama', copyExploreProgress: false })
     const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 77))
     expect(parsed.ok).toBe(true)
-    if (parsed.ok) expect(parsed.value).toMatchObject({ classId: classRecord.id, nickname: 'Ama', exportedAt: 77, missions: [{ missionId: 'shipyard', status: 'not-started' }] })
+    if (parsed.ok) expect(parsed.value).toEqual({ resultId: parsed.value.resultId, classId: classRecord.id, nickname: 'Ama', exportedAt: 77, experiments: [] })
     await expect(buildStudentResultText('explore')).rejects.toThrow('studentProfileMissing')
   })
 })
@@ -71,11 +80,11 @@ describe('experiment result output', () => {
     ])
     const def = experimentDefFor(experimentId)!
     await putRecord('classes', classRecord)
-    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname: 'Ama', copyExploreProgress: false })
+    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 4 }, nickname: 'Ama', copyExploreProgress: false })
     await saveExperimentSession(profile.id, build(def), db)
     const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 99))
     expect(parsed.ok).toBe(true)
-    return parsed.ok ? parsed.value.experiments?.find((e) => e.experimentId === experimentId) : undefined
+    return parsed.ok ? parsed.value.experiments.find((e) => e.experimentId === experimentId) : undefined
   }
   const withReflection = async (
     s: import('../sim/experiment').ExperimentSessionState,
@@ -162,68 +171,15 @@ describe('teacher result import', () => {
     await putRecord('classes', classRecord)
     const result = {
       resultId: 'result-0001', classId: classRecord.id, nickname: 'Ama', exportedAt: 10,
-      missions: [{ missionId: 'shipyard', status: 'solved' as const, stars: 2 as const, predictions: [{ questionId: 'shipyard-anode', correct: false, answer: 'Cu' as const }] }],
+      experiments: [{ experimentId: 'poly-coat', completed: false, predictionGrade: 'correct' as const, explanationAttempts: 1 }],
     }
     expect(await importResultData(result)).toBe('added')
     expect(await importResultData(result)).toBe('duplicate')
     expect(await db.results.count()).toBe(1)
     expect(await importResultData({ ...result, resultId: 'result-0002', classId: 'class-other-123' })).toBe('unknownClass')
     expect(await importResultData({ ...result, resultId: 'result-0003', nickname: 'Noor' })).toBe('nicknameMismatch')
-    expect(await importResultData({ ...result, resultId: 'result-0004', missions: [{ ...result.missions[0]!, missionId: 'pipeline' }] })).toBe('unassignedMission')
+    await putRecord('classes', { ...classRecord, id: 'class-two-123', experimentIds: ['corrosion-exposure'] })
+    expect(await importResultData({ ...result, resultId: 'result-0004', classId: 'class-two-123' })).toBe('unassignedExperiment')
     expect(await db.results.count()).toBe(1)
-  })
-})
-
-describe('mission quiz result output', () => {
-  it('exports first-try mission quiz misses from current and legacy v1 checkpoints', async () => {
-    const [{ missionReducer, initialState }, { missions }, { toCheckpoint }] = await Promise.all([
-      import('../mission/flow'),
-      import('../content/missions'),
-      import('../mission/progress'),
-    ])
-    const mission = missions.find((m) => m.id === 'shipyard')!
-    let state = initialState(mission, true)
-    state = missionReducer(state, { type: 'next' }, mission)
-    state = missionReducer(state, { type: 'setPair', pair: ['Fe', 'Cu'] }, mission)
-    state = missionReducer(state, { type: 'next' }, mission)
-    state = missionReducer(state, { type: 'predict', metal: 'Fe' }, mission)
-    state = missionReducer(state, { type: 'next' }, mission)
-    state = missionReducer(state, { type: 'next' }, mission)
-    expect(state.step).toBe('observe')
-    state = missionReducer(state, { type: 'next' }, mission)
-    expect(state.step).toBe('explain')
-    state = missionReducer(state, { type: 'answer', choiceId: 'strong' }, mission)
-    state = missionReducer(state, { type: 'answer', choiceId: 'active' }, mission)
-    state = missionReducer(state, { type: 'answer', choiceId: 'wire' }, mission)
-    expect(state).toMatchObject({ step: 'fix', explainDone: true, explainFirstTry: [false, true] })
-
-    await putRecord('classes', classRecord)
-    const cases = [
-      { nickname: 'Ama', checkpoint: toCheckpoint(state) },
-      // Legacy v1 checkpoints carry no question-id list; the shipyard ids are frozen in progress.ts.
-      { nickname: 'Kofi', checkpoint: { version: 1, state: { ...state, step: 'fix' } } },
-    ]
-    for (const { nickname, checkpoint } of cases) {
-      const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 2 }, nickname, copyExploreProgress: false })
-      await putRecord('progress', {
-        id: `${profile.id}:shipyard`,
-        profileId: profile.id,
-        missionId: 'shipyard',
-        status: 'in-progress' as const,
-        stars: 0 as const,
-        checkpoint,
-        predictions: state.predictions,
-        updatedAt: 5,
-      })
-      const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 120))
-      expect(parsed.ok).toBe(true)
-      const missionResult = parsed.ok ? parsed.value.missions[0] : undefined
-      expect(missionResult).toMatchObject({
-        quizCompleted: true,
-        quizFirstTryAll: false,
-        quizFirstTryMisses: ['shipyard-why-steel'],
-        predictions: [{ questionId: 'shipyard-anode', correct: true, answer: 'Fe' }],
-      })
-    }
   })
 })

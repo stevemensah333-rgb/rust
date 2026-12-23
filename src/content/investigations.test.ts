@@ -7,13 +7,11 @@ import {
   investigationLocations,
   investigations,
   isOfficialExperimentId,
-  legacyTownStructures,
+  retiredTownRoutes,
   locationFor,
   OFFICIAL_EXPERIMENT_IDS,
 } from './investigations'
 import { lessonPlans } from './lessonPlans'
-import { missions } from './missions'
-import { town } from './town'
 
 describe('canonical investigation registry (C02)', () => {
   it('has exactly the six existing official IDs, in official number order', () => {
@@ -59,12 +57,12 @@ describe('canonical investigation registry (C02)', () => {
     expect(investigations.filter((i) => i.contextTitle !== undefined)).toHaveLength(1)
   })
 
-  it('classifies every legacy town structure, and none is an official investigation', () => {
-    expect(Object.keys(legacyTownStructures).sort()).toEqual(town.structures.map((s) => s.id).sort())
-    for (const s of town.structures) expect(isOfficialExperimentId(s.missionId)).toBe(false)
-    // Legacy missions are exactly the built pre-V3 missions.
-    const legacyMissions = Object.entries(legacyTownStructures).filter(([, v]) => v.role === 'legacy-mission').map(([k]) => k)
-    expect(legacyMissions).toEqual(missions.map((m) => m.id))
+  it('lists the old town routes, none of which is an official investigation', () => {
+    expect(Object.keys(retiredTownRoutes).sort()).toEqual(['bridge', 'market', 'pier', 'pipeline', 'shipyard'])
+    for (const id of Object.keys(retiredTownRoutes)) expect(isOfficialExperimentId(id)).toBe(false)
+    for (const entry of Object.values(retiredTownRoutes)) {
+      if (entry.contextFor) expect(isOfficialExperimentId(entry.contextFor)).toBe(true)
+    }
   })
 
   it('rejects unknown and legacy IDs as official', () => {

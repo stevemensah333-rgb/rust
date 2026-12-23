@@ -8,14 +8,11 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-rust-masks.mjs --check && tsc -b && vite build && vite build --mode single && node scripts/finish-single.mjs && node scripts/copy-portable.mjs && node scripts/check-budgets.mjs",
+    "build": "tsc -b && vite build && vite build --mode single && node scripts/finish-single.mjs && node scripts/copy-portable.mjs && node scripts/check-budgets.mjs",
     "preview": "vite preview --port 4173 --strictPort",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "typecheck": "tsc -b",
-    "gen:rust-masks": "node scripts/generate-rust-masks.mjs",
-    "perf:shipyard": "playwright test --config scripts/perf/playwright.config.ts shipyard",
-    "perf:town": "playwright test --config scripts/perf/playwright.config.ts town"
+    "typecheck": "tsc -b"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",

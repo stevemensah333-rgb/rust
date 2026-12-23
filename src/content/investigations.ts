@@ -13,9 +13,9 @@
 // saved attempt for the active learner scope. Location is context, never a
 // separate mission, score or completion.
 //
-// Legacy town structures (the pre-V3 shipyard mission and its neighbours) are
-// listed separately so their history stays reachable; they are not official
-// investigations and their progress never counts as official completion.
+// Old town routes (the retired pre-cKit shipyard mission and its neighbours)
+// are listed separately only so old links land somewhere sensible; they hold
+// no records and are never official investigations.
 
 export const OFFICIAL_EXPERIMENT_IDS = [
   'corrosion-exposure',
@@ -92,21 +92,18 @@ export function locationFor(locationId: InvestigationLocationId): InvestigationL
 }
 
 /**
- * What each pre-V3 town structure is under V3.1. `legacy-mission` keeps an
- * old mission's records and route reachable as history; `scenery` is context
- * only. `contextFor` names the official investigation a structure can
- * illustrate; it never transfers progress in either direction.
+ * Old town routes (#/mission/<id>, #/notebook/<id>) from before the cKit
+ * labs. The shipyard mission was retired in the dev phase (V3.1); the others
+ * were never built. Each goes to the town hub, selecting the official
+ * investigation the structure illustrated, if any. Nothing transfers.
  */
-export type LegacyStructureRole = 'legacy-mission' | 'scenery'
-
-export const legacyTownStructures: Readonly<
-  Record<'shipyard' | 'bridge' | 'pipeline' | 'pier' | 'market', { role: LegacyStructureRole; contextFor?: OfficialExperimentId }>
+export const retiredTownRoutes: Readonly<
+  Record<'shipyard' | 'bridge' | 'pipeline' | 'pier' | 'market', { contextFor?: OfficialExperimentId }>
 > = {
-  // The pre-V3 galvanic mission: history only, never Exp3 completion (C03).
-  shipyard: { role: 'legacy-mission', contextFor: 'fruit-juice-objective' },
-  bridge: { role: 'scenery' },
-  pipeline: { role: 'scenery' },
-  // The Rusting Pier is Exp1's contextual landmark, not a mission.
-  pier: { role: 'scenery', contextFor: 'corrosion-exposure' },
-  market: { role: 'scenery', contextFor: 'poly-coat' },
+  shipyard: { contextFor: 'fruit-juice-objective' },
+  bridge: {},
+  pipeline: {},
+  // The Rusting Pier is Exp1's contextual landmark.
+  pier: { contextFor: 'corrosion-exposure' },
+  market: { contextFor: 'poly-coat' },
 }

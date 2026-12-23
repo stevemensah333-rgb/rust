@@ -11,22 +11,12 @@ export function useRoute(): Route {
   return route
 }
 
-/** The mission id when the hash is a mission route, otherwise null. */
-export function useMissionId(): string | null {
-  const [id, setId] = useState(() => parseMissionId(window.location.hash))
+/** The structure id of an old #/mission/<id> or #/notebook/<id> link, otherwise null. */
+export function useRetiredRouteId(): string | null {
+  const read = () => parseMissionId(window.location.hash) ?? parseNotebookId(window.location.hash)
+  const [id, setId] = useState(read)
   useEffect(() => {
-    const onChange = () => setId(parseMissionId(window.location.hash))
-    window.addEventListener('hashchange', onChange)
-    return () => window.removeEventListener('hashchange', onChange)
-  }, [])
-  return id
-}
-
-/** The mission id when the hash is a notebook route, otherwise null. */
-export function useNotebookId(): string | null {
-  const [id, setId] = useState(() => parseNotebookId(window.location.hash))
-  useEffect(() => {
-    const onChange = () => setId(parseNotebookId(window.location.hash))
+    const onChange = () => setId(read())
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])

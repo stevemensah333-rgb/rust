@@ -10,7 +10,7 @@
 // geometries scaled per mesh, with materials cached by key.
 import * as THREE from 'three'
 import type { MetalId } from '../../content/types'
-import { circuitClosed, type BenchState } from '../../mission/bench'
+import { circuitClosed, type BenchState } from './benchState'
 import { BENCH_METALS, METAL_HEX, contactFor, slotOfMetal, type BenchItemId } from './benchModel'
 
 /** Shared dimensions (bench units ≈ centimetres). The single source for part sizes. */

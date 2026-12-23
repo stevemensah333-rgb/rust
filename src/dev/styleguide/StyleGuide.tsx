@@ -1,33 +1,11 @@
 // The Rust Coast style guide (design §9). A developer tool, so its words live
 // here rather than in src/content/strings.ts, which is for student-facing text.
 import { useRef, useState, type KeyboardEvent } from 'react'
-import masks from '../../assets/rust/masks.json'
 import { contrastRatio, wcag } from '../../styles/contrast'
 import { PAINT_MIN_DE, PAINT_MIN_HUE, PAINT_MUST_DIFFER, PAINT_TONES, PALETTE, TEXT_PAIRS } from '../../styles/palette'
 import { VISIONS, cvdDistance, hueGap } from '../../styles/cvd'
 import { Bust, type Expression } from '../../ui/characters/Bust'
-import { Dive } from '../../ui/dive/Dive'
-import { Drop } from '../../ui/drop/Drop'
-import { IsoBlock } from '../../ui/iso/IsoBlock'
-import { RustPlate } from '../../ui/rust/RustPlate'
-import { Decor } from '../../ui/town/Decor'
-import { Terrain } from '../../ui/town/Terrain'
-import { tileToWorld } from '../../ui/town/project'
-import { StructureHotspot } from '../../ui/town/StructureHotspot'
-import { Bridge } from '../../ui/town/structures/Bridge'
-import { Market } from '../../ui/town/structures/Market'
-import { Pier } from '../../ui/town/structures/Pier'
-import { Pipeline } from '../../ui/town/structures/Pipeline'
-import { Shipyard } from '../../ui/town/structures/Shipyard'
-import { structureViews } from '../../town/townState'
-import { LabBench } from '../../ui/labbench/LabBench'
-import { DropletDiagramPanel } from '../../ui/dropdetail/DropletMoment'
-import { MaterialsShowcase } from '../../ui/materials/MaterialsShowcase'
-import { town } from '../../content/town'
-import type { RustMask } from '../../ui/rust/rustStage'
 
-const MASK = masks.masks[0] as RustMask
-const STAGES = [0, 0.2, 0.4, 0.6, 0.8, 1]
 const EXPRESSIONS: Expression[] = ['neutral', 'happy', 'worried', 'surprised', 'thinking']
 const MENTOR_SKIN = '#6a4532'
 
@@ -45,11 +23,6 @@ function Verdict({ ok }: { ok: boolean }) {
 }
 
 export function StyleGuide() {
-  const [level, setLevel] = useState(0.5)
-  const [layers, setLayers] = useState({ rim: true, highlight: true, softEdge: true })
-  const [dive, setDive] = useState<{ open: boolean; from: DOMRect | null }>({ open: false, from: null })
-  const [openCircuit, setOpenCircuit] = useState(false)
-  const [showTiles, setShowTiles] = useState(false)
   const [pressed, setPressed] = useState(false)
   const [tab, setTab] = useState(0)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -67,12 +40,6 @@ export function StyleGuide() {
     setTab(next)
     e.currentTarget.querySelectorAll<HTMLElement>('.rc-tab')[next]?.focus()
   }
-  const [showStructures, setShowStructures] = useState(true)
-  const diveDrop = useRef<HTMLButtonElement>(null)
-  const closeDive = () => {
-    setDive((d) => ({ ...d, open: false }))
-    diveDrop.current?.focus()
-  }
   const passCount = PAIRS.filter((p) => wcag(p.ratio).normalText).length
 
   return (
@@ -86,7 +53,6 @@ export function StyleGuide() {
           </p>
           <p className="sg-note">Developer page. The app never ships it.</p>
         </div>
-        <Drop size={300} label="A drop of salt water with the atom view inside: iron atoms, an iron ion leaving, electrons moving." />
       </header>
 
       <main>
@@ -237,26 +203,6 @@ export function StyleGuide() {
           </div>
         </section>
 
-        <section aria-labelledby="shapes">
-          <h2 id="shapes">Shapes and light</h2>
-          <p>One sun from the upper left. Every block has a lit top, a mid left face and a dark right face. No real-time lighting.</p>
-          <div className="blocks">
-            <figure>
-              <IsoBlock w={120} d={90} h={46} tones={{ top: 'var(--sand-top)', left: 'var(--sand-left)', right: 'var(--sand-right)' }} title="A sand block, lit from the upper left" />
-              <figcaption>Scenery: no outline</figcaption>
-            </figure>
-            <figure>
-              <IsoBlock w={70} d={70} h={110} tones={{ top: 'var(--harbour-top)', left: 'var(--harbour-left)', right: 'var(--harbour-right)' }} title="A harbour-blue block, lit from the upper left" />
-              <figcaption>Scenery, tall</figcaption>
-            </figure>
-            <figure>
-              <button type="button" className="block-button" aria-label="Steel sample, can be picked up">
-                <IsoBlock w={90} d={60} h={34} outlined tones={{ top: 'var(--steel-top)', left: 'var(--steel-left)', right: 'var(--steel-right)' }} title="" />
-              </button>
-              <figcaption>Something you can touch: thick outline</figcaption>
-            </figure>
-          </div>
-        </section>
 
         <section aria-labelledby="touch">
           <h2 id="touch">Things you can touch</h2>
@@ -324,26 +270,6 @@ export function StyleGuide() {
           </div>
         </section>
 
-        <section aria-labelledby="rust">
-          <h2 id="rust">Rust stages</h2>
-          <p>
-            One steel plate from clean (0) to failed (1). Patches come from masks made once at build time. They spread and darken
-            through the ramp, then pits, flakes and holes appear.
-          </p>
-          <div className="plates">
-            {STAGES.map((l) => (
-              <figure key={l}>
-                <RustPlate mask={MASK} level={l} width={160} title={`Steel plate at corrosion level ${l}`} />
-                <figcaption>{l.toFixed(1)}</figcaption>
-              </figure>
-            ))}
-          </div>
-          <div className="scrub">
-            <label htmlFor="rust-level">Corrosion level: {level.toFixed(2)}</label>
-            <input id="rust-level" type="range" min="0" max="1" step="0.01" value={level} onChange={(e) => setLevel(Number(e.target.value))} />
-            <RustPlate mask={MASK} level={level} width={320} title={`Steel plate at corrosion level ${level.toFixed(2)}`} />
-          </div>
-        </section>
 
         <section aria-labelledby="characters">
           <h2 id="characters">Characters</h2>
@@ -358,95 +284,6 @@ export function StyleGuide() {
           </div>
         </section>
 
-        <section aria-labelledby="drop">
-          <h2 id="drop">The salt-water drop</h2>
-          <p>
-            The atom view runs inside a circular mask, under a glossy rim, a curved highlight and a soft edge. With reduced motion
-            on, it holds still. Turn the layers off to see how it's built.
-          </p>
-          <div className="drop-lab">
-            <Drop size={220} layers={layers} label="The salt-water drop, built from its layers." />
-            <fieldset>
-              <legend>Layers</legend>
-              {(['rim', 'highlight', 'softEdge'] as const).map((k) => (
-                <label key={k} className="check">
-                  <input type="checkbox" checked={layers[k]} onChange={(e) => setLayers({ ...layers, [k]: e.target.checked })} />
-                  {k === 'softEdge' ? 'Soft edge' : k === 'rim' ? 'Glossy rim' : 'Highlight'}
-                </label>
-              ))}
-            </fieldset>
-          </div>
-        </section>
-        <section aria-labelledby="dive-demo">
-          <h2 id="dive-demo">Inside the drop diagram and dive</h2>
-          <p>Tap the drop to dive in. The demo shows the labelled cell inside the drop: steel corroding next to copper, electrons through the wire, ions through the water. Escape or the back button returns here.</p>
-          <button
-            type="button"
-            ref={diveDrop}
-            className="drop-button"
-            aria-label="Look inside the drop of salt water"
-            onClick={(e) => {
-              setOpenCircuit(false)
-              setDive({ open: true, from: e.currentTarget.getBoundingClientRect() })
-            }}
-          >
-            <Drop size={160} label="A drop of salt water on the metal." />
-          </button>
-          <p>
-            <button
-              type="button"
-              className="drop-link"
-              onClick={(e) => {
-                setOpenCircuit(true)
-                setDive({ open: true, from: e.currentTarget.getBoundingClientRect() })
-              }}
-            >
-              Show an open circuit
-            </button>
-          </p>
-          <Dive from={dive.from} open={dive.open} onClose={closeDive}>
-            <DropletDiagramPanel key={String(openCircuit)} slots={['Fe', 'Cu']} closed={!openCircuit} />
-          </Dive>
-        </section>
-        <section aria-labelledby="town">
-          <h2 id="town">Town</h2>
-          <p>The coastline at half size: sea along the bottom, the harbour basin, the beach with surf by the pier, the river mouth, the hill and its water tower. Nothing here has an outline, because none of it can be touched.</p>
-          <label>
-            <input type="checkbox" checked={showTiles} onChange={(e) => setShowTiles(e.target.checked)} /> Show where the five structures go
-          </label>
-          <svg className="sg-town" viewBox={`0 0 ${town.world.w} ${town.world.h}`} width={town.world.w / 2} height={town.world.h / 2} role="img" aria-label="The town's coastline, without its five structures">
-            <Terrain />
-            <Decor />
-            {showStructures &&
-              structureViews(town, []).map((v) => <StructureHotspot key={v.structure.id} view={v} onComingSoon={() => {}} onFocusPlace={() => {}} />)}
-            {showTiles &&
-              town.structures.map((s) => {
-                const p = tileToWorld(s.tile.x, s.tile.y)
-                return (
-                  <g key={s.id}>
-                    <circle cx={p.x} cy={p.y} r={10} fill="var(--ink)" />
-                    <text x={p.x + 16} y={p.y + 10} fontSize={32} fill="var(--ink)">
-                      {s.id}
-                    </text>
-                  </g>
-                )
-              })}
-          </svg>
-          <label>
-            <input type="checkbox" checked={showStructures} onChange={(e) => setShowStructures(e.target.checked)} /> Show the five structures (unsolved)
-          </label>
-          <p>The five structures at rust level 0 (top) and 0.8 (bottom). Only the steel rusts: the hull, the bridge's girder and trusses, the pipe, the pier's railings and the market roof.</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {[0, 0.8].map((lvl) =>
-              [Shipyard, Bridge, Pipeline, Pier, Market].map((Art, i) => (
-                <svg key={`${lvl}-${i}`} viewBox="-150 -170 300 300" width={240} height={240} role="img" aria-label={`Structure ${i + 1} at rust level ${lvl}`}>
-                  <rect x={-150} y={-170} width={300} height={300} fill="var(--sand-top)" />
-                  <Art level={lvl} />
-                </svg>
-              )),
-            )}
-          </div>
-        </section>
 
         <section>
           <h2>Components — shared .rc-* set</h2>
@@ -552,38 +389,8 @@ export function StyleGuide() {
           </div>
         </section>
 
-        <section aria-labelledby="lab-bench">
-          <h2 id="lab-bench">Laboratory bench (prototype)</h2>
-          <p>
-            The reusable bench: one set of controls drives the 3D close-up and the flat drawing, and the
-            voltmeter reading is worked out live by the mission electrochemistry model.
-          </p>
-          <LabBench prototype />
-        </section>
 
-        <section aria-labelledby="materials-lib">
-          <h2 id="materials-lib">Surface materials (prototype)</h2>
-          <p>
-            The material/effects library: named coverage states for steel, coatings, aluminium, silver
-            and copper deposits — each in its own colours — at Lite and Standard quality, with a static
-            option. The legend under the samples is the same in the 3D and flat views.
-          </p>
-          <MaterialsShowcase prototype />
-        </section>
 
-        <section aria-labelledby="inside-the-drop">
-          <h2 id="inside-the-drop">Inside the drop (teaching moment)</h2>
-          <p>
-            The diagram panel as it appears inside the dive dialog, shown here with steel and
-            copper already in the water and both wires clipped: anode, cathode, metallic pathway
-            and electrolyte, with pause, skip and reduced-motion stillness. In the lab it follows
-            whatever pair is actually standing in the beakers. (The expanding drop itself is on
-            the laboratory bench above.)
-          </p>
-          <div className="droplet-panel is-skipped">
-            <DropletDiagramPanel slots={['Fe', 'Cu']} closed />
-          </div>
-        </section>
       </main>
     </div>
   )
