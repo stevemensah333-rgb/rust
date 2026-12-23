@@ -57,6 +57,12 @@ export interface Investigation {
    * proposal names one; the official title stays the identity.
    */
   contextTitle?: string
+  /**
+   * A short contextual question shown once, before the first trial (V3.1
+   * game-first briefing). It sets the scene only: no expected result, no
+   * correct combination and no real-world measurement.
+   */
+  briefing?: string
 }
 
 export const investigationLocations: readonly InvestigationLocation[] = [
@@ -72,7 +78,13 @@ export const investigationLocations: readonly InvestigationLocation[] = [
 export const investigations: readonly Investigation[] = [
   { experimentId: 'corrosion-exposure', number: 1, locationId: 'harbour', contextTitle: 'The Rusting Pier' },
   { experimentId: 'mr-copper-miss-sulfate', number: 2, locationId: 'materials-workshop' },
-  { experimentId: 'fruit-juice-objective', number: 3, locationId: 'shipyard' },
+  {
+    experimentId: 'fruit-juice-objective',
+    number: 3,
+    locationId: 'shipyard',
+    briefing:
+      'Boat builders at the shipyard bolt blocks of a different metal onto steel hulls. Why would two metals matter? Start small: two metal strips in fruit juice, joined by a meter. What happens when two different metals share one liquid?',
+  },
   { experimentId: 'poly-coat', number: 4, locationId: 'market' },
   { experimentId: 'quick-silver', number: 5, locationId: 'restoration-studio' },
   { experimentId: 'silver-pennies', number: 6, locationId: 'plating-facility' },

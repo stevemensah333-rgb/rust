@@ -44,6 +44,16 @@ describe('canonical investigation registry (C02)', () => {
     }
   })
 
+  it('keeps briefings short and free of numbers, so they never pre-display a reading', () => {
+    const withBriefing = investigations.filter((i) => i.briefing)
+    expect(withBriefing.map((i) => i.experimentId)).toContain('fruit-juice-objective')
+    for (const inv of withBriefing) {
+      expect(inv.briefing!.length, inv.experimentId).toBeLessThanOrEqual(260)
+      expect(inv.briefing!, inv.experimentId).not.toMatch(/\d/)
+      expect(inv.briefing!.toLowerCase(), inv.experimentId).not.toMatch(/anode|cathode|volt/)
+    }
+  })
+
   it('keeps the catalogue town line in step with the registry location', () => {
     for (const inv of investigations) {
       const exp = experiments.find((e) => e.id === inv.experimentId)!

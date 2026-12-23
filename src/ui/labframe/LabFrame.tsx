@@ -34,8 +34,9 @@ import {
 import { evaluateCompletion, lookAt, type RequirementResult } from '../../sim/completion'
 import { challengeHref } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
-import { BENCH_RENDERERS } from './benchRegistry'
-import { setupPanelOffers } from './benchContract'
+import { BENCH_RENDERERS, SETUP_CONTROLS } from './benchRegistry'
+import { TIME_FREE_EXPERIMENTS, setupOffersSimulatedTime, setupPanelOffers } from './benchContract'
+import { investigationFor } from '../../content/investigations'
 import { careerForExperiment } from '../../content/careers'
 import { characters } from '../../content/characters'
 import { CareerCard } from './CareerCard'
@@ -133,6 +134,7 @@ export function LabFrame({
   const [confirmKind, setConfirmKind] = useState<'reset' | 'retry' | null>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
   const frameId = useId().replace(/:/g, '')
+  const briefing = investigationFor(def.experimentId)?.briefing
   const sayFrame = useRef<number | null>(null)
 
   // A status line only speaks when its text changes, so clear then set next frame.
@@ -258,6 +260,12 @@ export function LabFrame({
 
         <StageNav api={api} />
       </div>
+      {briefing && state.phase === 'setup' && state.checkpoints.length === 0 && (
+        <aside className="labframe-briefing" aria-labelledby={`${frameId}-briefing`}>
+          <h2 id={`${frameId}-briefing`}>{t.briefingTitle}</h2>
+          <p>{briefing}</p>
+        </aside>
+      )}
       {/* Objective strip: what to do now, then the latest response to the learner's action. */}
       <div className="labframe-objective-strip">
         <p className="labframe-stage-hint">{t.stageHint[state.phase]}</p>
@@ -427,9 +435,9 @@ function SetupPanel({ api }: { api: FrameApi }) {
           </fieldset>
         )
       })}
-      {/* Exp6 sets powered duration from bench presets instead of the generic steppers. */}
-      {/* Exp1 moves its clock through the guide's checkpoints after the trial starts (see LookStepper). */}
-      {def.experimentId !== 'silver-pennies' && def.experimentId !== 'quick-silver' && !def.looks && <SimulatedTimeControls api={api} />}
+      {/* Exp5/6 set time on their bench, Exp1 through its look checkpoints, and
+          Exp3 readings never depend on time (benchContract.setupOffersSimulatedTime). */}
+      {setupOffersSimulatedTime(def) && <SimulatedTimeControls api={api} />}
       <p>
         <button type="button" className="labframe-primary" onClick={() => advance(api)}>
           {t.nextSetup}
@@ -1138,7 +1146,7 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
             {t.summaryPrediction(t.grades[summary.predictionFirstTry?.grade ?? 'ungraded'])}
           </li>
           <li>{summary.explanationFirstTryAll ? t.summaryExplainAll : t.summaryExplainNotAll}</li>
-          <li>{t.summarySimTime(formatSimulatedMinutes(summary.simulatedMinutes))}</li>
+          {!TIME_FREE_EXPERIMENTS.has(def.experimentId) && <li>{t.summarySimTime(formatSimulatedMinutes(summary.simulatedMinutes))}</li>}
         </ul>
       )}
       {link && (
@@ -1194,6 +1202,12 @@ function BenchStage({ api }: { api: FrameApi }) {
   const [webglOk] = useState(probeWebGL2)
   const presentation = presentationFor(tier, { webglAvailable: webglOk, contextLost: false }).presentation
   const Renderer = BENCH_RENDERERS[def.experimentId]
+  const Controls = state.phase === 'setup' ? SETUP_CONTROLS[def.experimentId] : undefined
+  const timeFree = TIME_FREE_EXPERIMENTS.has(def.experimentId)
+  const optionLabel = (varId: string, value: ApparatusValue) => {
+    const v = def.variables.find((x) => x.id === varId)
+    return v ? valueLabel(v, value) : String(value)
+  }
   return (
     <section className="labframe-bench" aria-label={t.onTheBench}>
       {Renderer ? (
@@ -1203,7 +1217,8 @@ function BenchStage({ api }: { api: FrameApi }) {
       ) : (
         <SchematicBench def={def} state={state} />
       )}
-      <p className="labframe-bench-clock">{t.simulatedClockChip(formatSimulatedMinutes(state.simulatedMinutes))}</p>
+      {!timeFree && <p className="labframe-bench-clock">{t.simulatedClockChip(formatSimulatedMinutes(state.simulatedMinutes))}</p>}
+      {Controls && <Controls def={def} state={state} dispatch={api.dispatch} optionLabel={optionLabel} />}
       {empty && (
         <p className="labframe-bench-empty">
           <strong>{t.benchEmpty}</strong> {t.benchEmptyHint}
@@ -1306,7 +1321,8 @@ function NotebookPanel({ def, state }: { def: ExperimentDefinition; state: Exper
           {state.checkpoints.map((c) => (
             <li key={c.seq} className="labframe-checkpoint">
               <strong>
-                {t.checkpointNames[c.kind]} · {t.attemptLabel(c.attempt)} · {t.simTimeInCheckpoint(formatSimulatedMinutes(c.simulatedMinutes))}
+                {t.checkpointNames[c.kind]} · {t.attemptLabel(c.attempt)}
+                {!TIME_FREE_EXPERIMENTS.has(def.experimentId) && <> · {t.simTimeInCheckpoint(formatSimulatedMinutes(c.simulatedMinutes))}</>}
               </strong>
               {c.observations.length > 0 && (
                 <ul>

@@ -31,6 +31,8 @@ export interface BenchRendererProps {
 export const BENCH_OWNED_VARIABLES: Readonly<Record<string, readonly string[]>> = {
   'corrosion-exposure': ['medium'],
   'mr-copper-miss-sulfate': ['specimenMetal'],
+  // A08: the strip rack, clip control and lead swap sit with the fruit cell.
+  'fruit-juice-objective': ['sampleStrip', 'clipsAttached', 'leadOrientation'],
   'poly-coat': ['sample', 'environment'],
   'silver-pennies': ['circuitMode'],
   'quick-silver': ['arrangement'],
@@ -39,4 +41,24 @@ export const BENCH_OWNED_VARIABLES: Readonly<Record<string, readonly string[]>> 
 /** True when the set-up panel should offer this variable as a form control. */
 export function setupPanelOffers(experimentId: string, varId: string): boolean {
   return !(BENCH_OWNED_VARIABLES[experimentId] ?? []).includes(varId)
+}
+
+/**
+ * Labs whose readings never depend on simulated time. Their set-up offers no
+ * time steppers and the frame shows no simulated clock, so a learner is not
+ * asked to set something that changes nothing. Exp3: the guide's fruit-cell
+ * readings are the same however long the meter is attached.
+ */
+export const TIME_FREE_EXPERIMENTS: ReadonlySet<string> = new Set(['fruit-juice-objective'])
+
+/**
+ * Labs that set simulated time on their own bench (Exp5 soak presets, Exp6
+ * powered-run presets) or through look checkpoints (Exp1), so the generic
+ * set-up steppers are not offered.
+ */
+const BENCH_OWNED_TIME: ReadonlySet<string> = new Set(['quick-silver', 'silver-pennies'])
+
+/** True when the set-up panel should show the generic simulated-time steppers. */
+export function setupOffersSimulatedTime(def: Pick<ExperimentDefinition, 'experimentId' | 'looks'>): boolean {
+  return !def.looks && !BENCH_OWNED_TIME.has(def.experimentId) && !TIME_FREE_EXPERIMENTS.has(def.experimentId)
 }

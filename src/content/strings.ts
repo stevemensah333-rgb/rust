@@ -559,6 +559,15 @@ export const strings = {
       'Virtual bench only — this page is not a cleaning recipe. No electrolyte preparation, quantities or smell test are given, and valuable or mixed-material objects need professional assessment, not generic cleaning advice.',
     quickPreviewNote:
       'Arrangement preview before a trial: the item starts tarnished either way; any brightening is drawn only after a trial records it.',
+    // Exp3 fruit-cell controls beside the bench (A08).
+    fruitRackNote: 'Pick the strip that goes in the juice next to the copper strip.',
+    fruitMeterTitle: 'Meter clips',
+    fruitClipsOn: 'Clips on: the meter is connected and will read when you run the trial.',
+    fruitClipsOff: 'Clips off: the meter shows no reading. That is not the same as 0 volts.',
+    fruitLeadsNote: 'Which clip goes on which strip decides the sign of the reading.',
+    fruitClipOnSample: 'sample',
+    fruitClipOnCopper: 'copper',
+    briefingTitle: 'Before you start',
     quickArrangementTitle: 'Bench arrangement (virtual)',
     quickArrangementContact: 'Contact — aluminium touching the silver, both in electrolyte',
     quickArrangementNoncontact: 'Noncontact control — aluminium in the same electrolyte, not touching',

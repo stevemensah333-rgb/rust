@@ -73,9 +73,13 @@ test('empty state: empty bench, still-needed list, and Continue explains why it 
 test('valid flow: apparatus, prediction, trial readings, explanation, completion — and resume after reload', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto(EXP3)
+  // A08: a short shipyard briefing comes first; it names no result.
+  await expect(page.getByRole('heading', { name: 'Before you start' })).toBeVisible()
+  await expect(page.locator('.labframe-briefing')).toContainText('What happens when two different metals share one liquid?')
   await setUpExp3(page)
-  await page.getByRole('button', { name: 'Add 1 hour' }).click()
-  await expect(page.getByText('Simulated time: 1 hour')).toBeVisible()
+  // Fruit-cell readings never depend on time, so no clock or time steppers are offered.
+  await expect(page.getByRole('button', { name: 'Add 1 hour' })).toHaveCount(0)
+  await expect(page.locator('.labframe-bench-clock')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await expect(page.getByRole('heading', { name: 'Your prediction' })).toBeVisible()
@@ -96,7 +100,10 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   await page.getByLabel(/Your reflection/).fill('The steel side surprised me — it gave up electrons.')
   // Evidence notebook (drawer on wide screens, opened on demand) froze the trial.
   await page.getByRole('button', { name: 'Show evidence (1)' }).click()
-  await expect(page.getByText(/Trial evidence · Attempt 1 · Simulated time: 1 hour/)).toBeVisible()
+  await expect(page.getByText(/Trial evidence · Attempt 1/)).toBeVisible()
+  await expect(page.getByText(/Trial evidence · Attempt 1 · Simulated time/)).toHaveCount(0)
+  // The briefing is for a first-time start only.
+  await expect(page.locator('.labframe-briefing')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await page.getByRole('button', { name: 'Explain your results' }).click()
@@ -180,6 +187,34 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
 
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+})
+
+test('A08: the fruit-cell controls sit with the bench, are offered once, and say clips-off is no reading', async ({ page }) => {
+  for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    await page.goto(EXP3)
+    const controls = page.locator('.labframe-bench').getByTestId('fruit-cell-controls')
+    await expect(controls).toBeVisible()
+    // Each choice appears once on the page: the set-up panel does not repeat it.
+    await expect(page.locator('fieldset.labframe-var').filter({ has: page.locator('legend', { hasText: /^Sample strip$/ }) })).toHaveCount(1)
+    await expect(page.getByLabel(/both meter clips attached/i)).toHaveCount(1)
+    await expect(controls.locator('[data-strip]')).toHaveCount(8)
+    // The second size resumes the same saved attempt: release the clips first.
+    const clipsBox = page.getByLabel(/both meter clips attached/i)
+    if (await clipsBox.isChecked()) await clipsBox.uncheck()
+    // Clips off reads as no reading, never as zero; clips on as connected.
+    await expect(controls).toContainText('Clips off: the meter shows no reading. That is not the same as 0 volts.')
+    await page.getByLabel(/both meter clips attached/i).check()
+    await expect(controls).toContainText('Clips on: the meter is connected')
+    // No reading or expected value is shown before a trial runs.
+    await expect(page.getByText(/Meter reading:/)).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  }
+  // The controls leave with the set-up stage.
+  await page.goto(EXP3)
+  await setUpExp3(page)
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await expect(page.getByTestId('fruit-cell-controls')).toHaveCount(0)
 })
 
 test('keyboard: radios and buttons work with focus + Space/Enter, no pointer needed', async ({ page }) => {

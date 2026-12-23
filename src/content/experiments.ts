@@ -56,7 +56,7 @@ export const experiments: Experiment[] = [
     id: 'fruit-juice-objective',
     title: 'Fruit Juice Objective',
     question: 'How can two different metals and a liquid form a cell with a potential difference?',
-    townLink: 'The shipyard · from a voltage reading to a sacrificial anode',
+    townLink: 'The shipyard · two metals, one juice and a meter',
     benchSummary: 'Pair each metal with copper, clip the leads to the meter and read the potential difference.',
     // V3.1 C02: the pre-V3 shipyard mission is no longer offered as this
     // investigation's bench. It stays reachable from the town as history and

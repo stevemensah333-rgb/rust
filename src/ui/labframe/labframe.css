@@ -1963,3 +1963,168 @@ button.labframe-exp1-vessel:focus-visible {
 .labframe-status {
   font-weight: 700;
 }
+
+/* ---- A08: short briefing before the first trial ---- */
+.labframe-briefing {
+  margin: 0 0 0.75rem;
+  padding: 0.8rem 1rem;
+  border-left: 6px solid var(--harbour);
+  border-radius: var(--radius);
+  background: var(--paper);
+  max-width: 72ch;
+}
+
+.labframe-briefing h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.labframe-briefing p {
+  margin: 0;
+}
+
+/* ---- A08: Exp3 apparatus controls beside the fruit cell ---- */
+.labframe-fruit-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0.75rem 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.labframe-fruit-rack {
+  grid-column: 1 / -1;
+}
+
+.labframe-fruit-strips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.labframe-fruit-strip,
+.labframe-fruit-lead,
+.labframe-fruit-clips {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 48px;
+  padding: 0.45rem 0.6rem;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  cursor: pointer;
+}
+
+/* The native control stays focusable and announced; the tile is the target. */
+.labframe-fruit-strip input,
+.labframe-fruit-lead input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.labframe-fruit-clips input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+.labframe-fruit-strip:has(input:checked),
+.labframe-fruit-lead:has(input:checked),
+.labframe-fruit-clips:has(input:checked) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 5px var(--ink);
+}
+
+.labframe-fruit-strip:focus-within,
+.labframe-fruit-lead:focus-within,
+.labframe-fruit-clips:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+/* A strip seen end-on: a neutral metal tab with its element symbol. */
+.labframe-fruit-symbol {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.1rem;
+  height: 2.6rem;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(180deg, var(--steel-top), var(--steel-left));
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.labframe-fruit-symbol[data-glass] {
+  background: linear-gradient(180deg, #f4fbfd, var(--spray));
+  border: 2px solid var(--galvanized);
+}
+
+.labframe-fruit-strip[data-strip='Cu'] .labframe-fruit-symbol {
+  background: linear-gradient(180deg, var(--copper-top), var(--copper-left));
+}
+
+.labframe-fruit-name {
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.labframe-fruit-clips {
+  width: fit-content;
+  max-width: 100%;
+  padding-right: 1rem;
+}
+
+.labframe-fruit-lead-options {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.labframe-fruit-lead {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.labframe-fruit-lead-clips {
+  display: inline-grid;
+  grid-template-columns: auto auto auto auto;
+  align-items: center;
+  gap: 0.3rem 0.4rem;
+  font-size: 0.85rem;
+}
+
+.labframe-fruit-clip {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+}
+
+/* Lead colours are the meter's real clip colours, not status colours. */
+.labframe-fruit-clip--black {
+  background: var(--ink);
+}
+
+.labframe-fruit-clip--red {
+  background: var(--crimson);
+}
+
+.labframe-fruit-clips[data-on] {
+  background: var(--warm-sunk);
+}
+
+@media (max-width: 44rem) {
+  .labframe-fruit-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .labframe-fruit-strips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
