@@ -3525,3 +3525,11 @@ Chromium-only C13 tests on Firefox and Edge.
 - `HubLocation` gains `routeState`, `isNext`, `lockedBy`; `hubModel` takes optional
   route options. No UI change yet (Task 3 renders it).
 - Verified: typecheck, Vitest 915/915, build within budget.
+
+## V3.2 Task 4: pure achievements, ranks and marks (23 Dec 2026)
+
+- Added `src/tasks/progression.ts` (`marksFor`, `achievementsFor`, `rankFor`) with text in
+  `src/content/achievements.ts` and `src/content/ranks.ts`. All derived from existing
+  evidence on each call; nothing stored, no first-try `mastered`, no effect on 6/6.
+- Harbour protector is never earned until Exp1 gets an application (Task 7).
+- No UI yet. Verified: typecheck, Vitest 965/965, build within budget.
