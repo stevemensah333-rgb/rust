@@ -2674,3 +2674,32 @@ first-screen JS 220.5 KB gzip. Screenshots reviewed at 1366×768 and
 390×844.
 
 Next: C06 (integrate core labs and acceptance).
+
+## V3.1 C06: integrate core labs and acceptance (23 Dec 2026)
+
+A08–A10 are integrated against the existing domain. Procedure, evidence
+and assessment are unchanged, and each lab's source references remain in
+"About this investigation". The C06 checklist and where each item is
+proved:
+
+| Check | Evidence |
+| --- | --- |
+| C04 required checkpoints; older incomplete Exp1 sessions reload as attempted | `src/sim/completion.test.ts` (incl. "a pre-C04 session saved complete…"), `src/sim/exp1CompletionAudit.test.ts` |
+| Multi-trial journeys for Exp3/1/4 | `e2e/exp3-journey`, `exp1-journey`, `exp4-journey` |
+| Render-mode parity | Exp3 journey in the 2D and 3D tiers; Exp1/4 benches are one renderer for both |
+| Resume across routes | `e2e/canonical-routes.spec.ts` |
+| Teacher assignments and results | `e2e/teacher-core-gate.spec.ts` (class pack v2, offline) |
+| Backup round trip with real lab evidence | new `e2e/core-labs-acceptance.spec.ts`: restore in a fresh browser, resume, Tasks and town pin in progress, 0 of 6 still |
+| First start: briefing, one main action, no spoilers | new acceptance spec, all three core labs |
+| Touch | new acceptance spec: each core lab set up by tapping only |
+| Reduced motion | new acceptance spec: nothing animating after a vigorous Exp4 trial |
+| Keyboard, axe | `e2e/labframe.spec.ts`, `e2e/accessibility.spec.ts` |
+| PWA and portable offline | `e2e/offline.spec.ts`, `e2e/single-file.spec.ts` |
+
+Not done (deferred, as C06 allows): Atomic Zoom animation (the reviewed
+static diagram stays); the optional pier decision (see A09 open items).
+
+Evidence: acceptance spec 6/6 in Chromium (18/18 over three repeats).
+Firefox won't start locally, so CI covers it.
+
+Next: A11 (Exp2 Mr. Copper and Miss Sulfate).
