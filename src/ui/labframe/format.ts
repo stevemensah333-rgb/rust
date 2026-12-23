@@ -54,3 +54,13 @@ export function observationValueText(value: string | number | null): string {
 export function formatReadingValue(value: number): string {
   return String(Math.round(value * 1000) / 1000)
 }
+
+/** A saved bench observation as plain text (A14 notebook): no reading is named, never shown as zero. */
+export function summaryValueText(o: { status: 'reading' | 'unavailable'; value: number | string | null; unit: string; reason: string | null }): string {
+  if (o.status !== 'reading') {
+    return (strings.lab.unavailable as Record<string, string>)[o.reason ?? 'invalid'] ?? strings.lab.unavailable.invalid
+  }
+  if (o.value === null) return strings.lab.qualitativeNote
+  const unit = o.unit && o.unit !== '—' ? ` ${o.unit}` : ''
+  return `${observationValueText(o.value)}${unit}`
+}

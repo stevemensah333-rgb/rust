@@ -138,3 +138,11 @@ export function explanationOpen(def: ExperimentDefinition, state: ExperimentSess
   if (!def.explainAfterAllConditions) return true
   return evaluateCompletion(def, state).missing.length === 0
 }
+
+/**
+ * The trial checkpoints that count for one official condition, oldest first
+ * (A14 notebook). Pre-C04 checkpoints without apparatus never match.
+ */
+export function trialsForCondition(state: ExperimentSessionState, condition: CompletionConditionDef): EvidenceCheckpoint[] {
+  return trialCheckpoints(state).filter((c) => matches(c.apparatus, condition.match))
+}

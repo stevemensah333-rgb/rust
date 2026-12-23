@@ -2837,3 +2837,38 @@ for the Exp2/5/6 journeys, labframe, offline, teacher gate and acceptance
 pass (47/47). Full local Playwright suite: 135/135.
 
 Next: A14 (notebook).
+
+## V3.1 A14: Notebook shows real discoveries (23 Dec 2026)
+
+Each lab in the notebook is now a short record of what the learner
+actually did. It is built only from the saved lab session
+(`labNotebookEntry`, pure, unit-tested):
+
+- the learner's first prediction, in the words they chose;
+- **What you found**: one line per condition they ran (official condition
+  label, time on the clock when there is one), what the bench showed,
+  and their own notes with how sure they were;
+- **Still to do**: the official conditions still missing evidence, plus
+  "explain your results" when that step is left. The list uses the
+  definition's order, so Exp2 never shows the reference order;
+- their reflection; "Continue the lab" (or "Open the lab" once complete).
+
+A note links to Your data for Save progress. "How this was recorded"
+(closed by default) says bench results are virtual model output, the
+words are the learner's own, and where the sources are.
+
+Bench lines show only what the learner would see or read: meter reading,
+appearance or outcome. Model expectations ("Tarnish change expected",
+"Coating expected on the penny") and the anode/cathode roles are left
+out. A unit test checks every lab. Pre-C04 trials without apparatus are
+never attributed to a condition. There are no scores and no prefilled text.
+
+Not built: Field Scan photos (Field Scan doesn't exist yet; A15) and
+field records. Print gets a simple style (no paper background, no breaks
+inside an entry).
+
+Evidence: Vitest 808/808; build ok (first screen 222.1 KB gzip); the
+student-hub spec, including axe on Notebook at desktop and phone sizes,
+passes (13/13). Desktop and phone screenshots were checked.
+
+Next: A15 (Field Scan).

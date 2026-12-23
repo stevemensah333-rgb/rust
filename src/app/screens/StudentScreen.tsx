@@ -16,6 +16,7 @@ import { useReducedMotion } from '../../ui/sky/SkyLayer'
 import { parseStudentSection, routeHref, readStudentProfileParam, studentHref, tasksHref, type StudentSection } from '../router'
 import { investigationHref } from '../investigationRoute'
 import { labNotebookEntry, type LabNotebookEntry } from '../student/labNotebook'
+import { formatSimulatedMinutes, summaryValueText } from '../../ui/labframe/format'
 import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
 import './student-hub.css'
@@ -289,30 +290,23 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
             </h2>
             <p className="hub-intro">{h.notebookIntro}</p>
             <p className="hub-profile-line">{profileLabel}</p>
+            <p className="hub-save-line">
+              {h.saveNote} <a className="coast-link" href={routeHref('data')}>{h.saveLink}</a>
+            </p>
             {!progressReady ? (
               <p className="coast-notice">{t.loading}</p>
             ) : labs.length === 0 ? (
               <p className="hub-empty-line">{h.notebookEmpty}</p>
             ) : (
-              labs.map((lab) => (
-                <div key={lab.experimentId} className="hub-notebook-group" data-experiment={lab.experimentId}>
-                  <div className="hub-notebook-head">
-                    <h3>{h.labHeading(lab.number, lab.title)}</h3>
-                    <a className="coast-link" href={investigationHref(lab.experimentId, hubProfileId, 'student-hub')}>
-                      {h.openLab}
-                      <span className="sr-only"> {lab.title}</span>
-                    </a>
-                  </div>
-                  <p className="hub-row-status">
-                    {lab.status !== 'attempted' && <CheckCircleIcon aria-hidden="true" size={16} weight="bold" />} {h.labStatus[lab.status]}
-                  </p>
-                  <ul className="hub-evidence">
-                    <li className="hub-evidence-row">{lab.prediction ? h.labPrediction(lab.prediction) : h.labNoPrediction}</li>
-                    <li className="hub-evidence-row">{h.labTrials(lab.trials, lab.ownNotes)}</li>
-                    {lab.reflection && <li className="hub-evidence-row">{h.labReflection(lab.reflection)}</li>}
-                  </ul>
-                </div>
-              ))
+              <>
+                {labs.map((lab) => (
+                  <NotebookEntry key={lab.experimentId} lab={lab} href={investigationHref(lab.experimentId, hubProfileId, 'student-hub')} />
+                ))}
+                <details className="hub-notebook-how">
+                  <summary>{h.recordedHowTitle}</summary>
+                  <p>{h.recordedHowText}</p>
+                </details>
+              </>
             )}
           </section>
 
@@ -421,5 +415,59 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
       {errorMessage && <p role="alert" className="coast-notice coast-notice--error">{errorMessage}</p>}
       <p role="status" className="coast-status">{statusMessage}</p>
     </PageLayout>
+  )
+}
+
+/**
+ * One lab's page in the notebook (A14): the learner's real prediction, what
+ * each condition showed on the bench and what they wrote, then what is still
+ * to do. Built from the saved session only; nothing here is a score.
+ */
+function NotebookEntry({ lab, href }: { lab: LabNotebookEntry; href: string }) {
+  const todo = [...lab.stillNeeded.map((l) => l.toLowerCase()), ...(lab.explanation === 'to-do' ? [h.labExplainToDo] : [])]
+  const done = lab.status !== 'attempted'
+  return (
+    <article className="hub-notebook-group" data-experiment={lab.experimentId} aria-labelledby={`nb-${lab.experimentId}`}>
+      <div className="hub-notebook-head">
+        <h3 id={`nb-${lab.experimentId}`}>{h.labHeading(lab.number, lab.title)}</h3>
+        <a className="coast-link" href={href}>
+          {done ? h.openLab : h.labContinue}
+          <span className="sr-only"> {lab.title}</span>
+        </a>
+      </div>
+      <p className="hub-row-status">
+        {done && <CheckCircleIcon aria-hidden="true" size={16} weight="bold" />} {h.labStatus[lab.status]}
+      </p>
+      <p className="hub-notebook-prediction">{lab.prediction ? h.labPrediction(lab.prediction) : h.labNoPrediction}</p>
+      {lab.conditions.length > 0 && (
+        <>
+          <h4 className="hub-notebook-sub">{h.labFoundTitle}</h4>
+          <ul className="hub-evidence">
+            {lab.conditions.map((c) => (
+              <li key={c.conditionId} className="hub-evidence-row" data-condition={c.conditionId}>
+                <strong>{c.label}</strong>
+                {c.simulatedMinutes > 0 && <span className="hub-notebook-time"> · {h.labAfter(formatSimulatedMinutes(c.simulatedMinutes))}</span>}
+                {c.bench.map((o) => (
+                  <span key={o.channelId} className="hub-notebook-line">
+                    {h.labBench(c.bench.length > 1 ? `${o.label}: ${summaryValueText(o)}` : summaryValueText(o))}
+                  </span>
+                ))}
+                {c.notes.length === 0 ? (
+                  <span className="hub-notebook-line hub-notebook-quiet">{h.labNoNote}</span>
+                ) : (
+                  c.notes.map((n, i) => (
+                    <span key={i} className="hub-notebook-line hub-notebook-own">
+                      {h.labYourNote(n.text, n.certainty ? strings.lab.certaintyShort[n.certainty] : '')}
+                    </span>
+                  ))
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {todo.length > 0 && <p className="hub-notebook-todo">{h.labStillToDo(todo.join(', '))}</p>}
+      {lab.reflection && <p className="hub-notebook-reflection">{h.labReflection(lab.reflection)}</p>}
+    </article>
   )
 }

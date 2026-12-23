@@ -868,6 +868,20 @@ export const strings = {
     labTrials: (trials: number, notes: number) =>
       `${trials} ${trials === 1 ? 'trial' : 'trials'} recorded · ${notes} ${notes === 1 ? 'note' : 'notes'} of your own`,
     labReflection: (text: string) => `Your reflection: “${text}”`,
+    // A14: what was recorded per condition, from the saved lab session.
+    labFoundTitle: 'What you found',
+    labBench: (text: string) => `Bench: ${text}`,
+    labAfter: (time: string) => `after ${time}`,
+    labYourNote: (text: string, sure: string) => `Your note: “${text}”${sure ? ` (${sure})` : ''}`,
+    labNoNote: 'No note of your own yet.',
+    labStillToDo: (items: string) => `Still to do: ${items}.`,
+    labExplainToDo: 'explain your results',
+    labContinue: 'Continue the lab',
+    recordedHowTitle: 'How this was recorded',
+    recordedHowText:
+      'Bench results come from the virtual bench model, not a real measurement. Predictions, notes and reflections are your own words. Each lab lists its sources under “About this investigation”.',
+    saveNote: 'Your notebook is saved on this device. To keep a copy, use Save progress in',
+    saveLink: 'Your data',
     openLab: 'Open the lab',
     startLab: 'Start',
     classTitle: 'Profiles and class packs',

@@ -142,3 +142,61 @@
   padding-inline: 0;
   border-bottom-color: rgb(36 92 122 / 0.22);
 }
+
+/* A14: a lab's notebook page — prediction, what each condition showed,
+   the learner's own words, then what is still to do. */
+.hub-save-line {
+  margin: 0 0 var(--space-4);
+  color: var(--ink-soft);
+}
+.hub-notebook-prediction {
+  margin: var(--space-3) 0 0;
+  font-weight: 700;
+  line-height: var(--leading-body);
+}
+.hub-notebook-sub {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: 1rem;
+  font-weight: 800;
+}
+.hub-notebook-line {
+  display: block;
+  margin-top: var(--space-1);
+}
+.hub-notebook-time {
+  color: var(--ink-soft);
+}
+/* The learner's own words read as handwriting-adjacent: same face, italic, ink blue. */
+.hub-notebook-own {
+  font-style: italic;
+  color: rgb(36 92 122);
+}
+.hub-notebook-quiet {
+  color: var(--ink-soft);
+}
+.hub-notebook-todo {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-soft);
+  line-height: var(--leading-body);
+}
+.hub-notebook-reflection {
+  margin: var(--space-3) 0 0;
+  line-height: var(--leading-body);
+}
+.hub-notebook-how {
+  margin-top: var(--space-2);
+}
+.hub-notebook-how summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.hub-notebook-how p {
+  max-width: 65ch;
+  line-height: var(--leading-body);
+}
+@media print {
+  .hub-notebook-group {
+    break-inside: avoid;
+    background: none;
+  }
+}
