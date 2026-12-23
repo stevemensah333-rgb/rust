@@ -140,7 +140,8 @@ export function taskListProps(projection: TaskProjection): TaskListProps {
     scope: projection.scope,
     officialProgressLabel: t.officialProgress(projection.official.completed, projection.official.total),
     official: projection.official,
-    active: cards.find((c) => c.isActive) ?? null,
+    // A task with nowhere to go yet (a field task before Field Scan) is never offered as the next step.
+    active: cards.find((c) => c.isActive && c.href !== null) ?? null,
     groups: categories.map((category) => ({
       category,
       label: t.categories[category],

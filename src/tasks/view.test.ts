@@ -58,3 +58,19 @@ describe('official catalogue cards', () => {
     for (const g of list.groups.filter((g) => g.category !== 'official')) for (const c of g.tasks) expect(c.official).toBeNull()
   })
 })
+
+describe('the next step', () => {
+  it('is never a task with nowhere to go: once all six are done, a field task before Field Scan is not offered', () => {
+    const labSessions = Object.fromEntries(
+      (['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'quick-silver', 'silver-pennies'] as const).map((id) => [id, completeOfficially(def(id))]),
+    )
+    const projection = projectTasks(input({ scope: 'student:class-1:ama', labSessions }))
+    const list = taskListProps(projection)
+    expect(list.official).toEqual({ completed: 6, total: 6 })
+    // The projection may still suggest an optional task; the view only offers one with a route.
+    if (list.active) expect(list.active.href).not.toBeNull()
+    const field = list.groups.find((g) => g.category === 'field')!.tasks
+    expect(field.every((c) => c.href === null)).toBe(true)
+    expect(list.active?.category).not.toBe('field')
+  })
+})

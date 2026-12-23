@@ -50,8 +50,8 @@
 
 .task-row {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) auto auto;
-  align-items: center;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: start;
   gap: 0.25rem 1rem;
   padding: 1rem 0;
   border-bottom: 1px solid var(--line);
@@ -157,14 +157,13 @@
     grid-template-columns: 2rem minmax(0, 1fr);
   }
 
-  .task-status {
+  .task-row .task-side {
     grid-column: 2;
-  }
-
-  .tasks-page a.task-go:link,
-  .tasks-page a.task-go:visited {
-    grid-column: 2;
-    justify-self: start;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
   }
 }
 
@@ -280,5 +279,148 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.4rem 1rem;
+  }
+}
+
+/* ---- The expedition task view (A19) ---- */
+
+/* The one next step: a raised card, the page's only crimson action. */
+.tasks-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.5rem 1.25rem;
+  align-items: start;
+  margin: 0 0 clamp(1.5rem, 4vw, 2.25rem);
+  padding: 1.1rem 1.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.tasks-next-thumb,
+.tasks-next-thumb .place-thumb {
+  width: 88px;
+  height: 88px;
+}
+
+.tasks-next-main {
+  min-width: 0;
+}
+
+.tasks-next-label {
+  margin: 0;
+  color: var(--action);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.tasks-next-title {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display);
+  font-size: var(--step-2, 1.4rem);
+  line-height: 1.15;
+}
+
+.tasks-next-detail {
+  margin: 0.4rem 0 0;
+  line-height: var(--leading-body, 1.45);
+}
+
+.tasks-next-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.tasks-next--done {
+  grid-template-columns: minmax(0, 1fr);
+  border-color: var(--ocean);
+  box-shadow: 0 4px 0 var(--ocean);
+}
+
+.tasks-returns {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.tasks-returns a:link,
+.tasks-returns a:visited {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--link, var(--ocean));
+  font-weight: 700;
+}
+
+.tasks-returns a:focus-visible,
+.task-pref:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Preferences: quiet text buttons, never evidence. */
+.task-prefs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 1rem;
+}
+
+.task-pref {
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.task-pref:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.task-pref:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.task-row[data-skipped] .task-main {
+  opacity: 0.7;
+}
+
+@media (max-width: 47.99rem) {
+  .tasks-next {
+    grid-template-columns: 56px minmax(0, 1fr);
+    padding: 1rem;
+  }
+
+  .tasks-next-thumb,
+  .tasks-next-thumb .place-thumb {
+    width: 56px;
+    height: 56px;
+  }
+
+  .tasks-next-title {
+    font-size: 1.2rem;
+  }
+
+  .tasks-next-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
 }

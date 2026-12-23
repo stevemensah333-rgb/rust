@@ -2408,3 +2408,38 @@ Open question: the class-scope note is not covered by its own e2e test
 (the teacher gate journey renders it); is its wording right until C09?
 
 Next: owner review of A06, then A19 (task interface).
+
+## V3.1 A19 — expedition task interface (23 Dec 2026)
+
+Done:
+- Tasks opens with "Your next step": the projection's active task (picture,
+  title, question, next step) with the page's only crimson action, plus
+  "Back to the town map" (explore only) and "Open your notebook" (scoped).
+- "Make this my next step" on unfinished investigations and optional tasks,
+  and "Skip for now" / "Bring it back" on optional tasks only. Both save the
+  existing C16 preference (`taskPreference:<scope>`). It is never evidence,
+  never a lock, and leaves the count unchanged. The choice is announced, kept
+  after a reload, and followed by the town hub and the shell objective.
+  Official investigations cannot be skipped.
+- All six done: an "All six investigations are complete" card replaces the
+  next step. Optional tasks stay listed separately and never change 6/6.
+- Fixed: once all six were done, the shell offered "Spot visible corrosion"
+  (a field task with no route before Field Scan) as the objective. The view
+  now never offers a task with no route as the next step (unit test).
+- Hub list rows show the short status word ("Done"), not the long mastered
+  label that squeezed the row.
+- Field assignments stay hidden until Field Scan exists (C08), so no
+  dead controls are shown. Their safe task text is already in
+  `content/tasks.ts`.
+
+Evidence:
+- Vitest 1057/1057; Playwright 196/196 locally. New student-hub tests: one
+  crimson next step and return links, preference changes no evidence and is
+  shared with the hub and shell, skip and bring back, keyboard operation.
+- The complete state was checked with real canonical completions (the
+  completion kit saved through the app's session store) in Tasks, the shell
+  and the hub.
+- Budgets: dist 3967.5 KB; single file 1982.1 KB; first-screen JS 234.9 KB
+  gzip.
+
+Next: C05 (integration verification of landing, shell, town and catalogue).

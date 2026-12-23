@@ -309,7 +309,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
                       <span className="th-row-title">{loc.title}</span>
                     </span>
                     <span className="th-row-status">
-                      {loc.statusLabel}
+                      {t.status[loc.status]}
                       {loc.isObjective && <span className="th-row-next">{s.objective}</span>}
                     </span>
                   </button>

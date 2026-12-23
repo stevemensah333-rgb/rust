@@ -170,3 +170,60 @@ test('a real recorded trial shows in progress, with the question kept and the ne
   await page.goto('/#/explore')
   await expect(page.locator('main .th-pin[data-location="restoration-studio"]')).toHaveAttribute('data-status', 'in-progress')
 })
+
+// ---- The expedition task view (V3.1 A19) ----
+
+test('one next step with the only crimson action, and links back to the town and notebook', async ({ page }) => {
+  await page.goto('/#/tasks')
+  const next = page.getByRole('region', { name: 'Your next step' })
+  await expect(next).toContainText('Experiment 1: Corrosion Exposure')
+  await expect(next.getByRole('link', { name: /Start investigation/ })).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=tasks')
+  await expect(page.locator('a.task-go-primary')).toHaveCount(1)
+  await expect(next.locator('a.task-go-primary')).toHaveCount(1)
+  await expect(next.getByRole('link', { name: 'Back to the town map' })).toHaveAttribute('href', '#/explore')
+  await expect(next.getByRole('link', { name: 'Open your notebook' })).toHaveAttribute('href', '#/student')
+  // Official investigations can never be skipped.
+  await expect(page.locator('.task-catalogue').getByRole('button', { name: /Skip for now/ })).toHaveCount(0)
+})
+
+test('choosing a different next step is a remembered preference that changes no evidence', async ({ page }) => {
+  await page.goto('/#/tasks')
+  await page.getByRole('button', { name: /Make this my next step.*Poly Coat/ }).click()
+  const next = page.getByRole('region', { name: 'Your next step' })
+  await expect(next).toContainText('Experiment 4: Poly Coat')
+  await expect(page.locator('.tasks-said')).toHaveText('Experiment 4: Poly Coat is now your next step.')
+  await expect(page.locator('.task-row--official[data-active]')).toHaveAttribute('data-experiment-number', '4')
+  await expect(page.getByRole('main').getByText('0 of 6 investigations complete')).toBeVisible()
+  for (const row of await page.locator('.task-row--official').all()) await expect(row).toHaveAttribute('data-status', 'not-started')
+  // Remembered, and the town hub and shell follow the same objective.
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Your next step' })).toContainText('Experiment 4: Poly Coat')
+  await page.goto('/#/explore')
+  await expect(page.locator('main .th-pin[data-location="market"]')).toHaveAttribute('data-objective', 'true')
+  await expect(page.getByRole('region', { name: 'Current objective' })).toContainText('Experiment 4: Poly Coat')
+})
+
+test('an optional task can be skipped and brought back; it never touches the six', async ({ page }) => {
+  await page.goto('/#/tasks')
+  const optional = page.getByRole('region', { name: 'Optional' })
+  const row = optional.locator('.task-row').filter({ hasText: 'Protect Kojo' })
+  await row.getByRole('button', { name: /Skip for now/ }).click()
+  await expect(row).toHaveAttribute('data-skipped', '')
+  await expect(row.locator('.task-status')).toHaveText('Skipped for now')
+  await expect(row.getByRole('link', { name: /Open the challenge/ })).toHaveCount(0)
+  await expect(page.locator('.tasks-said')).toContainText('skipped for now')
+  await expect(page.getByRole('main').getByText('0 of 6 investigations complete')).toBeVisible()
+  await page.reload()
+  await expect(row.locator('.task-status')).toHaveText('Skipped for now')
+  await row.getByRole('button', { name: /Bring it back/ }).click()
+  await expect(row).not.toHaveAttribute('data-skipped', '')
+  await expect(row.getByRole('link', { name: /Open the challenge/ })).toBeVisible()
+})
+
+test('Tasks preferences are keyboard operable', async ({ page }) => {
+  await page.goto('/#/tasks')
+  const make = page.getByRole('button', { name: /Make this my next step.*Silver Pennies/ })
+  await make.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('region', { name: 'Your next step' })).toContainText('Experiment 6: Silver Pennies')
+})
