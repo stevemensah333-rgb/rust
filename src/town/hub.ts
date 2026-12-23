@@ -66,7 +66,7 @@ export interface HubModel {
 
 /** The six locations, in official experiment order, from the real projection. */
 export function hubModel(projection: TaskProjection, opts: RouteOptions = {}): HubModel {
-  const route = new Map(routeStates(projection, { applied: appliedExperiments(projection), ...opts }).map((r) => [r.experimentId, r]))
+  const route = new Map(routeStates(projection, { assignedIds: opts.assignedIds, applied: opts.applied ?? appliedExperiments(projection) }).map((r) => [r.experimentId, r]))
   const byExperiment = new Map(projection.tasks.filter((task) => task.category === 'official').map((task) => [task.experimentId, task]))
   const sorted = [...investigations].sort((a, b) => a.number - b.number)
   const locations = sorted.map((inv): HubLocation => {

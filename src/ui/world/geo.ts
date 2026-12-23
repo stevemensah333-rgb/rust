@@ -8,7 +8,7 @@
 // sheltered harbour bay, a lagoon mouth crossed by the coast road, a rocky
 // headland with a lighthouse, and low green hills behind the town. Design
 // values only; nothing here is a measurement.
-import type { InvestigationLocationId } from '../../content/investigations'
+import { investigations, type InvestigationLocationId } from '../../content/investigations'
 import { COLORS as C } from './palette'
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
@@ -221,6 +221,89 @@ export function roadPaths(): Path[] {
     { points: [[22, ROAD_Z], [14, 84], [8, 60]], ...dirt },
   ]
 }
+
+
+// ---- The expedition route (V3.2) ---------------------------------------------
+
+/** The six stops in official order (stop 1 → 6), from the investigation registry. */
+export const ROUTE_STOPS: readonly InvestigationLocationId[] = [...investigations].sort((a, b) => a.number - b.number).map((i) => i.locationId)
+
+/** How far (world units) the route keeps to the right of a street's centre, so a way out and back never overlap. */
+const ROUTE_LANE = 1.8
+
+/**
+ * The street points between one stop and the next, along the existing roads
+ * and side streets (roadPaths), before the lane offset. Design values only.
+ */
+function legStreets(): [number, number][][] {
+  const mw = SITES['materials-workshop']
+  const rs = SITES['restoration-studio']
+  const pf = SITES['plating-facility']
+  const yard = SITES.shipyard.x + 10
+  return [
+    // 1 → 2: off the Rusting Pier, up the harbour lane, west along the coast road, up to the workshop.
+    [[PIER.x, PIER.z0 + 1], [88, 136], [86, ROAD_Z], [mw.x + 4, ROAD_Z], [mw.x + 4, 94]],
+    // 2 → 3: down to the coast road and into the shipyard.
+    [[mw.x + 4, 94], [mw.x + 4, ROAD_Z], [yard, ROAD_Z], [yard, 132]],
+    // 3 → 4: out of the shipyard, east along the road, up the market street.
+    [[yard, 132], [yard, ROAD_Z], [SITES.market.x, ROAD_Z], [SITES.market.x, 106]],
+    // 4 → 5: back to the road, over the lagoon bridge, up to the studio.
+    [[SITES.market.x, 106], [SITES.market.x, ROAD_Z], [rs.x, ROAD_Z], [rs.x - 2, 100]],
+    // 5 → 6: down to the road, east, and up the plating facility's street.
+    [[rs.x - 2, 100], [rs.x, ROAD_Z], [230, ROAD_Z], [pf.x - 4, ROAD_Z - 5], [pf.x - 6, 92]],
+  ]
+}
+
+/** Moves a polyline's inner points `d` to the right of the direction of travel (x east, z toward the sea). */
+function keepRight(points: readonly [number, number][], d: number): [number, number][] {
+  return points.map(([x, z], i) => {
+    if (i === 0 || i === points.length - 1) return [x, z]
+    const [ax, az] = points[i - 1]!
+    const [bx, bz] = points[i + 1]!
+    const n = (dx: number, dz: number) => {
+      const l = Math.hypot(dx, dz) || 1
+      // Right of travel in this frame (z grows toward the viewer's bottom): (-dz, dx).
+      return [-dz / l, dx / l] as const
+    }
+    const [n1x, n1z] = n(x - ax, z - az)
+    const [n2x, n2z] = n(bx - x, bz - z)
+    let mx = n1x + n2x
+    let mz = n1z + n2z
+    const ml = Math.hypot(mx, mz)
+    if (ml < 1e-6) return [x + n1x * d, z + n1z * d]
+    mx /= ml
+    mz /= ml
+    // Mitre: keep the offset distance from both streets at a corner (capped for sharp turns).
+    const k = Math.min(2, 1 / Math.max(0.5, mx * n1x + mz * n1z))
+    return [x + mx * d * k, z + mz * d * k]
+  })
+}
+
+/** One leg of the route: from one stop's anchor to the next, along the streets. */
+export interface RouteLeg {
+  from: InvestigationLocationId
+  to: InvestigationLocationId
+  /** [x, z] points; the first is `from`'s anchor and the last is `to`'s. */
+  points: [number, number][]
+}
+
+/** The five legs between the six stops, in official order. */
+export function routeLegs(): RouteLeg[] {
+  const streets = legStreets()
+  return ROUTE_STOPS.slice(1).map((to, i) => {
+    const from = ROUTE_STOPS[i]!
+    const a = LOCATION_ANCHORS[from]
+    const b = LOCATION_ANCHORS[to]
+    return { from, to, points: keepRight([[a.x, a.z], ...streets[i]!, [b.x, b.z]], ROUTE_LANE) }
+  })
+}
+
+/**
+ * The expedition route: one ordered polyline through the six stops' anchors
+ * in official order, following the town's roads. Both the 3D town and the
+ * illustrated map draw it from here, one leg per pair of stops.
+ */
+export const EXPEDITION_ROUTE: readonly [number, number][] = routeLegs().flatMap((leg, i) => (i === 0 ? leg.points : leg.points.slice(1)))
 
 
 /** Deterministic hash in [0, 1): the same coast every time, no random seed. */

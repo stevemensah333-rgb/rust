@@ -65,3 +65,11 @@ export function routeStates(projection: TaskProjection, opts: RouteOptions = {})
   })
   return stops
 }
+
+/**
+ * Which legs of the route (stop 1→2 … 5→6) are walked: a leg is walked when
+ * the stop it leads into is Completed or Mastered. `stops` is in official order.
+ */
+export function walkedLegs(stops: readonly { state: RouteState }[]): boolean[] {
+  return stops.slice(1).map((s) => s.state === 'completed' || s.state === 'mastered')
+}

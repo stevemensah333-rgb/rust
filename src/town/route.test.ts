@@ -7,7 +7,7 @@ import { projectTasks, type TaskEvidenceInput } from '../tasks/projection'
 import type { FieldObservationRecord } from '../tasks/fieldObservation'
 import type { TownChallengeRecord } from './challenge'
 import { hubModel } from './hub'
-import { appliedExperiments, routeStates } from './route'
+import { appliedExperiments, routeStates, walkedLegs } from './route'
 
 const [E1, E2, E3, E4] = OFFICIAL_EXPERIMENT_IDS
 const done = (id: OfficialExperimentId) => completeOfficially(experimentDefFor(id)!)
@@ -118,5 +118,17 @@ describe('hubModel route fields', () => {
 
   it('accepts class-assigned labs', () => {
     expect(hubModel(projectTasks(input()), { assignedIds: [E2] }).locations[1]!.routeState).toBe('available')
+  })
+})
+
+describe('walkedLegs', () => {
+  it('walks a leg only into a completed or mastered stop', () => {
+    expect(walkedLegs(routeStates(projectTasks(input())))).toEqual([false, false, false, false, false])
+    // Completing Exp1 walks nothing yet: the next leg leads into stop 2.
+    expect(walkedLegs(routeStates(projectTasks(input({ labSessions: { [E1]: done(E1) } }))))).toEqual([false, false, false, false, false])
+    const r = routeStates(projectTasks(input({ labSessions: { [E1]: done(E1), [E2]: done(E2), [E3]: done(E3) } })), { applied: new Set([E3]) })
+    expect(walkedLegs(r)).toEqual([true, true, false, false, false])
+    // An out-of-order completion walks only the leg into it; in progress never walks.
+    expect(walkedLegs(routeStates(projectTasks(input({ labSessions: { [E4]: done(E4), [E2]: partial(E2) } }))))).toEqual([false, false, true, false, false])
   })
 })

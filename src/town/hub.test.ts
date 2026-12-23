@@ -71,6 +71,8 @@ describe('hubModel', () => {
     expect(model.locations.filter((l) => l.isObjective).length).toBeLessThanOrEqual(1)
     for (const l of model.locations) {
       expect(Object.keys(l).some((k) => /star|score|rank/i.test(k))).toBe(false)
+      // No stored unlock flag either: the only lock-like key is the derived reason.
+      expect(Object.keys(l).filter((k) => /lock/i.test(k))).toEqual(['lockedBy'])
       expect(l.href).toMatch(/^#\/experiment\//)
     }
   })
