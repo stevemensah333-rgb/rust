@@ -8,7 +8,8 @@ import { experimentDefFor } from '../../content/experimentDefs'
 import { experiments } from '../../content/experiments'
 import { OFFICIAL_EXPERIMENT_IDS } from '../../content/investigations'
 import { labNotebookEntry } from '../../app/student/labNotebook'
-import { exportBackup, parseBackup, restoreBackup } from '../../data/backup'
+import { clearAllData, exportBackup, parseBackup, restoreBackup } from '../../data/backup'
+import { unsavedCompareKey } from '../../data/unsavedWork'
 import { db } from '../../data/db'
 import { loadExperimentSession, saveExperimentSession } from '../../data/experimentSessions'
 import { putRecord } from '../../data/records'
@@ -87,5 +88,35 @@ describe('a saved four-cup comparison is ordinary evidence', () => {
 
     await saveExperimentSession(profile.id, passExplanation(def, saved()), db)
     expect(await result()).toMatchObject({ completed: true, predictionChoice: 'peroxideSalt' })
+  })
+
+  it('Load saved progress and clearing data remove an unfinished comparison, so it cannot reappear (regression)', async () => {
+    const items = new Map<string, string>()
+    const stub = {
+      get length() { return items.size },
+      key: (i: number) => [...items.keys()][i] ?? null,
+      getItem: (k: string) => items.get(k) ?? null,
+      setItem: (k: string, v: string) => void items.set(k, v),
+      removeItem: (k: string) => void items.delete(k),
+      clear: () => items.clear(),
+    }
+    const had = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage')
+    Object.defineProperty(globalThis, 'sessionStorage', { value: stub, configurable: true })
+    try {
+      await putRecord('profiles', { id: 'explore', nickname: 'Explorer', classId: null, createdAt: 1 })
+      await saveExperimentSession('explore', saved())
+      const parsed = parseBackup(await exportBackup(db))
+      items.set(unsavedCompareKey('explore'), '{"step":"watch"}')
+      items.set('other-key', 'kept')
+      if (parsed.ok) await restoreBackup(parsed.backup, db)
+      expect(items.has(unsavedCompareKey('explore'))).toBe(false)
+      expect(items.get('other-key')).toBe('kept')
+      items.set(unsavedCompareKey('student:c1:ama'), '{}')
+      await clearAllData(db)
+      expect([...items.keys()]).toEqual(['other-key'])
+    } finally {
+      if (had) Object.defineProperty(globalThis, 'sessionStorage', had)
+      else delete (globalThis as { sessionStorage?: unknown }).sessionStorage
+    }
   })
 })
