@@ -152,6 +152,10 @@ export function DisplacementBench({
   // Explain stage — no answer sits beside the bench before discovery.
   const allObserved = DISPLACEMENT_METALS.every((m) => recorded[m] !== undefined)
   const explaining = explanationShown(state)
+  // C08: the cKit reference order is the answer to the ranking question, so
+  // it appears only after the learner has tried that question. Before then,
+  // all six observations sit side by side in the neutral bench order.
+  const rankingTried = state.explainDone || state.explainAttempts.some((x) => x.itemId === 'displacement-order')
 
   const metalName = (m: MetalId): string => {
     const name = strings.bench.metals[m]
@@ -240,7 +244,23 @@ export function DisplacementBench({
         ))}
       </ul>
 
-      {allObserved && (
+      {allObserved && !rankingTried && (
+        <section className="labframe-exp2-observed" data-testid="exp2-observed">
+          <h3 className="labframe-exp2-list-title">{t.dispObservedTitle}</h3>
+          <p className="labframe-exp2-note">{t.dispObservedNote}</p>
+          <ul className="labframe-exp2-compare">
+            {DISPLACEMENT_BENCH_ORDER.map((m) => (
+              <li key={m} data-observed-metal={m} className="labframe-exp2-compare-item">
+                <strong>{metalName(m)}</strong>
+                <ChipRow code={recorded[m]} traits={displacementTraitsFor(m, recorded[m])} />
+                <span className="labframe-exp2-compare-none">{statusFor(m)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {allObserved && rankingTried && (
       <>
       <h3 className="labframe-exp2-list-title">{t.dispCompareTitle}</h3>
       <p className="labframe-exp2-note">{t.dispCompareNote}</p>

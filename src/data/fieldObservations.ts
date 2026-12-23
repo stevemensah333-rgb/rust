@@ -5,7 +5,8 @@
 // in and on the way out.
 //
 // Privacy: no photo bytes are stored. A15 keeps any photo in memory only
-// while the learner looks at it; records always carry photoId null.
+// while the learner looks at it; records always carry photo: null and
+// classification: null (see the reserved slots in the contract).
 // Observations are scoped to one learner (explore or a class profile) and
 // never read across scopes. Loads never throw: an unreadable record is no
 // evidence. Saving the same id twice replaces it (no duplicate progress).
@@ -37,7 +38,7 @@ export async function loadFieldObservations(scope: string, database: RustCoastDb
 export async function saveFieldObservation(record: FieldObservationRecord, database: RustCoastDb = db): Promise<void> {
   const valid = validFieldObservation(record)
   if (!valid) throw new Error('invalid field observation')
-  if (valid.photoId !== null) throw new Error('photos are not stored')
+  if (valid.photo !== null || valid.classification !== null) throw new Error('photos and model results are not stored yet')
   await database.meta.put({ key: keyOf(valid.profileId, valid.id), value: valid, schemaVersion: SCHEMA_VERSION })
 }
 

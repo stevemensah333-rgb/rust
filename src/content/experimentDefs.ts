@@ -538,8 +538,15 @@ export const experimentDefs: ExperimentDefinition[] = [
           { id: 'al', text: 'Aluminium' },
         ],
         correctOrder: ['mg', 'al', 'zn', 'fe', 'sn', 'pb'],
-        hint: 'Magnesium is the most reactive of these. Aluminium follows, even though its oxide film delays what you see. Tin and lead sit just above copper.',
-        feedbackCorrect: 'Right — that is the guide’s activity order: Mg, Al, Zn, Fe, Sn, Pb against copper. Aluminium sits second even though its oxide film delays the visible reaction.',
+        // C08: the guide's reference order lists tin above lead, but in the guide
+        // interval both show little visible change near the copper boundary (see
+        // 'displacement-sn-pb-boundary': a rate observation, not a position). The
+        // learner's evidence cannot separate them, so either order is accepted;
+        // the feedback still states the reference order.
+        equivalentGroups: [['sn', 'pb']],
+        hint: 'Start with the metal that reacted fastest. Then think about aluminium: did it start late because it is less active, or because of its oxide film?',
+        feedbackCorrect:
+          'Right — your order fits the evidence. The cKit guide’s reference order is Mg, Al, Zn, Fe, Sn, Pb against copper. Aluminium sits second even though its oxide film delays the visible reaction. Tin and lead changed so little here that your bench cannot separate them; the guide lists tin first.',
         feedbackIncorrect: 'Not quite — magnesium is most reactive, then aluminium (delayed by its oxide film), zinc, iron, tin, and lead last of the six.',
         source: GUIDE_EXP2,
       },

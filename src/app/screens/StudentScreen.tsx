@@ -13,9 +13,12 @@ import { MAX_CLASSROOM_FILE_CHARS, parseClassPack, type ClassPackData, type Clas
 import { buildStudentResultText, classProfileId, createClassProfile } from '../../classroom/service'
 import { importClassPack } from '../../classroom/service'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
-import { parseStudentSection, routeHref, readStudentProfileParam, studentHref, tasksHref, type StudentSection } from '../router'
+import { fieldScanHref, parseStudentSection, routeHref, readStudentProfileParam, studentHref, tasksHref, type StudentSection } from '../router'
 import { investigationHref } from '../investigationRoute'
 import { labNotebookEntry, type LabNotebookEntry } from '../student/labNotebook'
+import { loadFieldObservations } from '../../data/fieldObservations'
+import type { FieldObservationRecord } from '../../tasks/fieldObservation'
+import { fieldTasks } from '../../content/tasks'
 import { formatSimulatedMinutes, summaryValueText } from '../../ui/labframe/format'
 import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
@@ -48,6 +51,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
   const [classes, setClasses] = useState<ClassRecord[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [labs, setLabs] = useState<LabNotebookEntry[]>([])
+  const [fieldNotes, setFieldNotes] = useState<FieldObservationRecord[]>([])
   const [progressReady, setProgressReady] = useState(false)
   const [selectedClassId, setSelectedClassId] = useState('')
   const [selectedNickname, setSelectedNickname] = useState('')
@@ -108,9 +112,11 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
   // The notebook reads each official lab's canonical saved session for this learner.
   useEffect(() => {
     setLabs([])
+    setFieldNotes([])
     setProgressReady(false)
     if (storage !== 'ok') return
     let live = true
+    loadFieldObservations(hubProfileId).then((rows) => live && setFieldNotes(rows))
     Promise.all(
       experiments.map(async (exp) => {
         const def = experimentDefFor(exp.id)
@@ -310,6 +316,27 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
             )}
           </section>
 
+          {progressReady && (
+            <section className="hub-section" aria-labelledby="hub-field-title" data-testid="notebook-field-notes">
+              <h2 id="hub-field-title">{h.fieldTitle}</h2>
+              <p className="hub-intro">{h.fieldIntro}</p>
+              {fieldNotes.length === 0 ? (
+                <p className="hub-empty-line">{h.fieldEmpty}</p>
+              ) : (
+                <ul className="hub-evidence hub-field-notes">
+                  {fieldNotes.map((n) => (
+                    <FieldNoteEntry key={n.id} note={n} scope={hubProfileId} />
+                  ))}
+                </ul>
+              )}
+              <p className="hub-save-line">
+                <a className="coast-link" href={fieldScanHref(hubProfileId)}>
+                  {h.fieldAdd}
+                </a>
+              </p>
+            </section>
+          )}
+
           {assignedIds !== null && assignedIds.length > 0 && (
             <section className="hub-section" aria-labelledby="hub-assigned-title">
               <h2 id="hub-assigned-title">{h.assignedTitle}</h2>
@@ -469,5 +496,32 @@ function NotebookEntry({ lab, href }: { lab: LabNotebookEntry; href: string }) {
       {todo.length > 0 && <p className="hub-notebook-todo">{h.labStillToDo(todo.join(', '))}</p>}
       {lab.reflection && <p className="hub-notebook-reflection">{h.labReflection(lab.reflection)}</p>}
     </article>
+  )
+}
+
+/**
+ * One Field Scan note in the notebook (C08): the learner's own words and
+ * ticks, where the evidence came from (own look or curated example), and the
+ * related official lab. Field notes are optional and never change the six.
+ */
+function FieldNoteEntry({ note, scope }: { note: FieldObservationRecord; scope: string }) {
+  const task = note.taskId ? fieldTasks.find((ft) => ft.id === note.taskId) : undefined
+  const lab = note.relatedExperimentId ? experiments.find((e) => e.id === note.relatedExperimentId) : undefined
+  return (
+    <li className="hub-evidence-row" data-observation={note.id} data-provenance={note.provenance}>
+      <strong>{task ? task.title : strings.fieldScan.noteFree}</strong>{' '}
+      <span className="hub-notebook-time">· {strings.tasks.provenance[note.provenance]}</span>
+      <span className={`hub-notebook-line${note.provenance === 'curated-example' ? '' : ' hub-notebook-own'}`}>“{note.description}”</span>
+      {note.tags.length > 0 && (
+        <span className="hub-notebook-line">{h.fieldSaw(note.tags.map((tag) => strings.fieldScan.tags[tag]).join('; '))}</span>
+      )}
+      {lab && (
+        <span className="hub-notebook-line">
+          <a className="coast-link" href={investigationHref(lab.id, scope, 'student-hub')}>
+            {h.fieldLab(lab.title)}
+          </a>
+        </span>
+      )}
+    </li>
   )
 }

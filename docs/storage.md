@@ -60,16 +60,27 @@ other types.
   evidence is rejected). Damaged sessions on the device are skipped on
   export, never invented. Legacy mission progress is never converted into
   a session.
+- `data.fieldObservations[]` (v6+, optional): Field Scan notes, each a
+  version 2 `FieldObservationRecord` (words, ticks, provenance, task link;
+  `photo` and `classification` always `null`). Only `explore` or a profile
+  carried in the same backup, at most one per learner and id, and each must
+  pass the same `validFieldObservation` the store uses. Notes inside a
+  pre-v6 file are rejected. No photo bytes or model results are ever
+  carried.
 - `checksum` (v3+, required): FNV-1a (canonical key-sorted JSON, the
   classpath shared with classroom files) over
   `{schemaVersion, exportedAt, data, settings?}`. **v1/v2 files have no
   checksum** and rely on structural validation only.
-- Supported `schemaVersion`: **1–5** (`BACKUP_FILE_VERSION = 5`). Migration
-  chain 1 → 2 → 3 → 4 → 5; the 3 → 4 step only restamps, so a migrated
+- Supported `schemaVersion`: **1–6** (`BACKUP_FILE_VERSION = 6`). Migration
+  chain 1 → 2 → 3 → 4 → 5 → 6; the 3 → 4 step only restamps, so a migrated
   v1–v3 file has **no** `experimentSessions`. The 4 → 5 step drops mission
   progress, empties mission-era results and gives classes all six
-  `experimentIds`. Newer files are rejected with an "update the app"
-  message; an older app reading a v5 file rejects it the same way.
+  `experimentIds`. The 5 → 6 step only restamps, so a migrated v1–v5 file
+  has **no** `fieldObservations`. Newer files are rejected with an "update
+  the app" message; an older app reading a v6 file rejects it the same way.
+- Restoring field notes: a v6 file **replaces** every field note on the
+  device (replace, never merge, so restoring twice cannot add evidence);
+  a v1–v5 file carries none, so the device's notes are **kept**.
 - Restoring sessions: a v4+ file **replaces** every experiment session on
   the device with the file's sessions (the preview says how many). A
   v1–v3 file carries none, so the device's sessions are **kept** (the
@@ -225,12 +236,28 @@ non-file requests and zero page errors throughout. Firefox/Safari
 ## Expedition task preference (C16, 2026-12-22)
 
 Task status is never stored: `src/data/tasks.ts` projects it on demand from
-lab sessions (C04 validator), field observations (none stored until Field
-Scan, C08) and the explore town's application decision. The only new
+lab sessions (C04 validator), confirmed Field Scan notes (below) and the
+explore town's application decision. The only new
 record is a suggestion preference in `meta` under `taskPreference:<scope>`
 (`{version: 1, activeTaskId, skipped}`; unknown ids dropped, official
 tasks cannot be skipped). It is not evidence, is not carried in backups or
 result exports, and is cleared with local data. No Dexie schema change.
-Field observation records (`src/tasks/fieldObservation.ts`, version 1) are
-a typed contract only. Field Scan will own their store, their backup
-inclusion (evidence yes, photos excluded by default) and migration.
+## Field Scan notes (A15, 2026-12-23; in backups since v6, C08)
+
+Field Scan writes one confirmed `FieldObservationRecord` per note to `meta`
+under `fieldObservation:<scope>:<id>` (no Dexie schema change). Records are
+version 2 (`src/tasks/fieldObservation.ts`); A15's version 1 records upgrade
+on load (they never held a photo). A note counts only under its own key and
+scope; saving the same id again replaces it. Task status projects from
+confirmed notes in the learner's own scope; field tasks never change the six.
+
+Two typed slots are reserved and locked to `null`:
+- `photo` — a future, explicitly consented local photo attachment
+  (JPEG/WebP, ≤ 600 KB, ≤ 1600 px, metadata stripped, consent time, per-photo
+  backup choice). Off until `FIELD_PHOTO_ATTACHMENTS_ENABLED`; photo bytes
+  would live in their own store, never in the record.
+- `classification` — a future offline model result (model id and version,
+  suggested label or abstention, confidence, uncertainty, and the learner's
+  own response and label). Off until `FIELD_CLASSIFICATION_ENABLED`, which
+  needs a trained, independently validated model pack. Until then any record
+  carrying either slot is refused, on save and on import.

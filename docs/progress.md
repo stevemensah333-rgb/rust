@@ -2959,3 +2959,79 @@ lab HUD with the panel open; screenshots checked. Full local Playwright suite: 1
 Next: C08 (connect notebook, Field Scan and Ama to the shared domain:
 field notes in backups and the notebook, photo opt-in, resume and
 import checks).
+
+## V3.1 C08: Field Scan, notebook, backups and the Exp2 ranking (23 Dec 2026)
+
+**Field notes in the Notebook.** "Your field notes" lists each of this
+learner's Field Scan notes: the task, where the evidence came from (own
+description, own look with a photo, or curated example), the learner's
+words and ticks, and a link to the related official lab. It says field
+notes are optional and never change the investigation count, and links
+to Field Scan.
+
+**Backups (.rustcoast v6).** `data.fieldObservations[]` carries every
+learner's notes as words and ticks only. A note is accepted only for
+Explore or a profile in the same file, at most once per learner and id,
+and only through the same contract the store uses. Restore **replaces**
+the device's notes, so restoring the same file twice changes nothing.
+v1–v5 files still restore and keep the device's notes. The restore
+preview says how many notes will replace this device's. See
+docs/storage.md.
+
+**Record contract v2 (future-ready, nothing simulated).**
+`FieldObservationRecord` version 2 has two typed, fully validated slots,
+both locked to `null`:
+- `photo`: a future, explicitly consented local photo (consent time,
+  JPEG/WebP, ≤ 600 KB, ≤ 1600 px, metadata stripped, per-photo backup
+  choice);
+- `classification`: a future offline model result (model id and version,
+  suggested label or abstention, confidence, uncertainty, and the
+  learner's own response and label).
+Gates `FIELD_PHOTO_ATTACHMENTS_ENABLED` and `FIELD_CLASSIFICATION_ENABLED`
+are false. Until they change, any record with either slot is refused on
+save and on import, so a hand-made file cannot inject a photo or a fake
+"AI" result. A15's version 1 records upgrade on load. A15's photo
+behaviour is unchanged: on screen only, never stored. No model, no
+placeholder classification.
+
+**Isolation and no duplicate rewards.** Notes are scoped per learner.
+The task projection reads only the learner's own confirmed notes and
+dedupes by id. Re-saving a note, restoring twice, or importing a file
+cannot add evidence. Field tasks never change the six (checked in unit
+and e2e tests).
+
+**Exp2 ranking: evidence and reference kept apart.**
+- On the bench, once all six metals are observed, "What you observed"
+  shows the six results in the neutral bench order. The **cKit reference
+  order** panel (now titled as the guide's, with a note that it does not
+  come from the bench alone) appears only after the learner has tried the
+  ranking question. Before, it appeared as soon as all six were observed,
+  i.e. while the learner was answering the ranking question.
+- The ranking item still uses the guide's reference order, with a new
+  data field `equivalentGroups: [['sn','pb']]`. Tin and lead both show
+  little visible change near the copper boundary (the guide's own Sn/Pb
+  item calls this a rate observation, not a position), so either order of
+  those two is accepted. Everything else, including aluminium second
+  despite its delay, is still required. The correct-answer feedback states
+  the cKit reference order and says the guide lists tin first. The hint
+  is now a clue (fastest first; why aluminium starts late), not the order.
+  This is also Ama's step 2.
+- Correct-answer feedback was authored for every item but never shown.
+  It now appears above the next question ("Your last answer: …"), which
+  is how the reference order reaches the learner.
+  Needs educator review: the new hint and feedback wording, and whether
+  accepting Sn/Pb either way is the right policy for teacher reports.
+
+Not in this step: teacher result files still carry no field notes (they
+report the six); photo attachments and model results stay switched off.
+
+Evidence: see the C08 verification entry below.
+
+**C08 verification (local).** `tsc -b` clean. Vitest 839/839 in 73
+files. Build OK: dist 3338.4 KB, single 1663.0 KB, first-screen JS
+225.7 KB gzip. Playwright `--list` finds 145 tests in all 24 spec files
+(pwa-chromium 134, single-chromium 10, pwa-update 1). The full run had
+one failure: core-labs-acceptance still expected backup v5. After
+updating it to v6 with no field notes, pwa-chromium and pwa-update pass
+135/135. Single-file passes 10/10 from file://, including the Field Scan
+note. Firefox and Edge run in CI only.

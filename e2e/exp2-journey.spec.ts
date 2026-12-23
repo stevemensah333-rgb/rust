@@ -22,7 +22,8 @@ const EXPLAIN_LABELS: readonly RegExp[] = [
   /Both sit just above copper/,
 ]
 
-const ORDER_WANTED: readonly string[] = ['Magnesium', 'Aluminium', 'Zinc', 'Iron (steel)', 'Tin', 'Lead']
+// C08: lead before tin — the bench cannot separate them, so this order is accepted too.
+const ORDER_WANTED: readonly string[] = ['Magnesium', 'Aluminium', 'Zinc', 'Iron (steel)', 'Lead', 'Tin']
 
 /** Move sequence rows until the wanted choice sits at each position, top first. */
 async function setSequence(page: import('@playwright/test').Page, wanted: readonly string[]) {
@@ -42,8 +43,18 @@ async function answerAll(page: import('@playwright/test').Page) {
     await page.getByLabel(label).check()
     await page.getByRole('button', { name: 'Check answer' }).click()
   }
+  // Before the ranking is tried, the bench shows only what was observed — no reference order.
+  await expect(page.getByTestId('exp2-observed')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /cKit reference order/ })).toHaveCount(0)
   await setSequence(page, ORDER_WANTED)
   await page.getByRole('button', { name: 'Check answer' }).click()
+  await expect(page.locator('[data-feedback-for="displacement-order"]')).toContainText(
+    'The cKit guide’s reference order is Mg, Al, Zn, Fe, Sn, Pb against copper.',
+  )
+  await expect(page.locator('[data-feedback-for="displacement-order"]')).toContainText('the guide lists tin first')
+  // Tried: the reference order now appears, labelled as the guide's.
+  await expect(page.getByRole('heading', { name: /cKit reference order in copper sulfate/ })).toBeVisible()
+  await expect(page.getByTestId('exp2-observed')).toHaveCount(0)
   await page.getByLabel(/This order ranks metals by displacing copper/).check()
   await page.getByRole('button', { name: 'Check answer' }).click()
 }
@@ -77,7 +88,7 @@ test('Exp2 journey: magnesium rapid trial with bubbles, lead little-change trial
   await expect(page.getByText(/Copper deposit — diagonal hatch/)).toBeVisible()
   await expect(page.getByText(/Aluminium oxide film — striped band/)).toBeVisible()
   // V3.1: no reference order and no explanation figure beside the bench before discovery.
-  await expect(page.getByRole('heading', { name: /Guide activity order/ })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: /reference order/ })).toHaveCount(0)
   await expect(page.getByText(/Electrons are handed over at the metal surface/)).toHaveCount(0)
   await expect(page.locator('[data-specimen="Pb"][data-outcome="none"]')).toBeVisible()
 
@@ -104,15 +115,18 @@ test('Exp2 journey: magnesium rapid trial with bubbles, lead little-change trial
     await nextCondition(page)
     await runCondition(page, 'mr-copper-miss-sulfate', c)
   }
-  // Every metal has evidence; only the explanation is still needed.
+  // Every metal has evidence; only the explanation is still needed. The six
+  // observations sit side by side; the reference order waits for the ranking.
+  await expect(page.locator('[data-observed-metal]')).toHaveCount(6)
+  await expect(page.getByRole('heading', { name: /reference order/ })).toHaveCount(0)
   await expect(page.locator('.labframe-requirements')).toHaveText(/Answer the explanation questions/)
   await expect(page.locator('.labframe-requirements')).not.toContainText('Lead')
   await page.getByRole('button', { name: 'Explain your results' }).click()
   await answerAll(page)
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
   await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
-  // All six observed: the guide order is revealed with the recorded outcomes and the Cu reference.
-  await expect(page.getByRole('heading', { name: /Guide activity order in copper sulfate/ })).toBeVisible()
+  // After the ranking: the cKit reference order with the recorded outcomes and the Cu reference.
+  await expect(page.getByRole('heading', { name: /cKit reference order in copper sulfate/ })).toBeVisible()
   await expect(page.locator('[data-compare-metal="Mg"]')).toContainText('1. Mg — Magnesium')
   await expect(page.locator('[data-compare-metal="Cu"]')).toContainText('Copper reference — no displacement')
   // Optional redox diagram after discovery: text points, static SVG on toggle.

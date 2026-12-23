@@ -6,7 +6,7 @@ import { projectTasks, sanitisePreference } from '../tasks/projection'
 import type { FieldObservationRecord } from '../tasks/fieldObservation'
 
 const note = (over: Partial<FieldObservationRecord> = {}): FieldObservationRecord => ({
-  version: 1,
+  version: 2,
   id: 'obs-1',
   profileId: 'explore',
   taskId: 'field:visible-corrosion',
@@ -15,7 +15,8 @@ const note = (over: Partial<FieldObservationRecord> = {}): FieldObservationRecor
   description: 'Orange flakes on the bottom of the school gate.',
   confirmed: true,
   relatedExperimentId: 'corrosion-exposure',
-  photoId: null,
+  photo: null,
+  classification: null,
   createdAt: 1,
   ...over,
 })
@@ -44,7 +45,8 @@ describe('field observation store (A15)', () => {
 
   it('refuses invalid records and any photo reference (no photos are stored)', async () => {
     await expect(saveFieldObservation(note({ description: '  ' }))).rejects.toThrow()
-    await expect(saveFieldObservation(note({ provenance: 'field-photo', photoId: 'p1' }))).rejects.toThrow()
+    const photo = { version: 1, id: 'p1', consentedAt: 1, mimeType: 'image/jpeg', byteLength: 1000, width: 10, height: 10, metadataStripped: true, includeInBackup: false } as const
+    await expect(saveFieldObservation(note({ provenance: 'field-photo', photo }))).rejects.toThrow()
     expect(await loadFieldObservations('explore')).toEqual([])
   })
 

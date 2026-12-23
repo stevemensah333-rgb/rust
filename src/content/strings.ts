@@ -434,9 +434,12 @@ export const strings = {
     dispLegendDark: 'Dark copper deposit — cross-hatch',
     dispLegendFilm: 'Aluminium oxide film — striped band',
     dispLegendCloudy: 'Cloudy solution — dotted',
-    dispCompareTitle: 'Guide activity order in copper sulfate — most reactive first',
+    // C08: what the learner observed, kept apart from the cKit reference order.
+    dispObservedTitle: 'What you observed: all six metals',
+    dispObservedNote: 'Compare your six results. Which reacted fastest? Which changed least? Some may be hard to tell apart.',
+    dispCompareTitle: 'cKit reference order in copper sulfate — most reactive first',
     dispCompareNote:
-      'Position is tendency to react in this solution. The tags show what your trials recorded; observed speed can differ (aluminium waits behind its oxide film).',
+      'This order comes from the cKit guide, not from your bench alone. The tags show what you observed. Speed can differ from position (aluminium waits behind its oxide film), and tin and lead changed too little here to separate.',
     dispCopperRef: 'Copper reference — no displacement',
     dispOxideTitle: 'Optional schematic: aluminium’s oxide film',
     dispOxideShow: 'Show the oxide film schematic',
@@ -687,6 +690,7 @@ export const strings = {
     checkAnswer: 'Check answer',
     correctFeedback: 'Correct.',
     feedbackLabel: 'Feedback',
+    previousRightLabel: 'Your last answer:',
     attemptHistoryLabel: 'Your answers so far',
     attemptWrong: 'Not correct — try again.',
     attemptRight: 'Correct.',
@@ -961,6 +965,13 @@ export const strings = {
       'Bench results come from the virtual bench model, not a real measurement. Predictions, notes and reflections are your own words. Each lab lists its sources under “About this investigation”.',
     saveNote: 'Your notebook is saved on this device. To keep a copy, use Save progress in',
     saveLink: 'Your data',
+    // C08: Field Scan notes in the notebook.
+    fieldTitle: 'Your field notes',
+    fieldIntro: 'What you noticed out in the world. Field notes are optional and never change your investigation count.',
+    fieldEmpty: 'No field notes yet. Use Field Scan to look at real metal objects near you.',
+    fieldSaw: (items: string) => `You saw: ${items}`,
+    fieldLab: (title: string) => `Test the idea in the lab: ${title}`,
+    fieldAdd: 'Add a field note in Field Scan',
     openLab: 'Open the lab',
     startLab: 'Start',
     classTitle: 'Profiles and class packs',
@@ -1153,6 +1164,12 @@ export const strings = {
         ? 'Lab work: 1 saved experiment. It replaces the experiment work on this device.'
         : `Lab work: ${n} saved experiments. They replace the experiment work on this device.`,
     previewLabSessionsKept: 'This older backup has no experiment work, so the experiments saved on this device stay as they are.',
+    // Field Scan notes travel in backups from file v6 (V3.1 C08): words and ticks only, never photos.
+    previewFieldNotes: (n: number) =>
+      n === 1
+        ? 'Field notes: 1 note (words only, no photos). It replaces the field notes on this device.'
+        : `Field notes: ${n} notes (words only, no photos). They replace the field notes on this device.`,
+    previewFieldNotesKept: 'This older backup has no field notes, so the field notes on this device stay as they are.',
     previewCompatible: 'Compatible with this version of Rust Coast.',
     autosaveReady: 'Progress autosaves on this device as you work.',
     clearData: 'Clear local data',

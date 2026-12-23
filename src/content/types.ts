@@ -327,7 +327,18 @@ interface ExplanationItemBase {
 export type ExplanationItemDef =
   | (ExplanationItemBase & { kind: 'single'; correctChoiceId: string })
   | (ExplanationItemBase & { kind: 'multiple'; correctChoiceIds: string[] })
-  | (ExplanationItemBase & { kind: 'sequence'; correctOrder: string[] })
+  | (ExplanationItemBase & {
+      kind: 'sequence'
+      /** The reference order (e.g. the cKit guide's), as taught. */
+      correctOrder: string[]
+      /**
+       * Neighbours in `correctOrder` that the learner's evidence cannot
+       * separate, so either order among them is accepted (C08). Each group
+       * must sit together in `correctOrder`. Feedback still names the
+       * reference order, so the reference stays distinct from the evidence.
+       */
+      equivalentGroups?: string[][]
+    })
 
 /**
  * A link to an optional town challenge (src/town/challenge.ts). The challenge

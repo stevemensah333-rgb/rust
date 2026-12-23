@@ -268,6 +268,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
                 <p>{previewNamesLabel(preview)}</p>
                 <p>{t.previewExported(previewDateLabel(preview.exportedAt))}</p>
                 <p>{preview.labSessions === null ? t.previewLabSessionsKept : t.previewLabSessions(preview.labSessions)}</p>
+                <p>{preview.fieldNotes === null ? t.previewFieldNotesKept : t.previewFieldNotes(preview.fieldNotes)}</p>
                 <p>{t.previewCompatible}</p>
               </div>
             )}

@@ -55,6 +55,8 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
   await expect(page.getByText(/Compatible with this version of Rust Coast/)).toBeVisible()
   // v4 backups carry lab work and say it replaces this device's lab work.
   await expect(page.getByText(/^Lab work: \d+ saved experiments?\./)).toBeVisible()
+  // v6 backups carry field notes (words only) and say they replace this device's.
+  await expect(page.getByText(/^Field notes: \d+ notes? \(words only, no photos\)\./)).toBeVisible()
   await page.getByRole('button', { name: 'Replace my data' }).click()
   await expect(page.getByRole('status')).toHaveText('Your data is restored.')
   await expect(page.getByRole('status')).toBeFocused()
@@ -68,6 +70,8 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
   // Lab sessions arrived in v4; a real v2 file never has them (and a
   // pre-v4 file that does is rejected as malformed).
   delete legacy.data.experimentSessions
+  // Field notes arrived in v6 (C08); an older file carrying them is rejected.
+  delete legacy.data.fieldObservations
   // A v2 file has the retired mission progress table and mission-era class
   // assignments; both migrate away on import (backup v5).
   legacy.data.progress = []

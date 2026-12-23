@@ -21,7 +21,7 @@ function input(over: Partial<TaskEvidenceInput> = {}): TaskEvidenceInput {
 
 function obs(over: Partial<FieldObservationRecord> = {}): FieldObservationRecord {
   return {
-    version: 1,
+    version: 2,
     id: 'obs-1',
     profileId: 'explore',
     taskId: 'field:visible-corrosion',
@@ -30,7 +30,8 @@ function obs(over: Partial<FieldObservationRecord> = {}): FieldObservationRecord
     description: 'TEST: orange flakes on a gate hinge',
     confirmed: true,
     relatedExperimentId: 'corrosion-exposure',
-    photoId: null,
+    photo: null,
+    classification: null,
     createdAt: 1,
     ...over,
   }
@@ -163,9 +164,18 @@ describe('field observation record validation', () => {
     expect(validFieldObservation({ ...obs(), description: '  ' })).toBeNull()
     expect(validFieldObservation({ ...obs(), tags: ['structurally-unsafe'] })).toBeNull()
     expect(validFieldObservation({ ...obs(), taskId: 'official:poly-coat' })).toBeNull()
-    expect(validFieldObservation({ ...obs(), photoId: 'p1' })).toBeNull()
-    expect(validFieldObservation({ ...obs(), provenance: 'field-photo', photoId: 'p1', description: '' })).not.toBeNull()
-    expect(validFieldObservation({ ...obs(), version: 2 })).toBeNull()
+    expect(validFieldObservation({ ...obs(), version: 3 })).toBeNull()
+    // A photo-based note may rely on its tags alone.
+    expect(validFieldObservation({ ...obs(), provenance: 'field-photo', description: '' })).not.toBeNull()
+  })
+
+  it('upgrades an A15 version 1 record, which never held a photo', () => {
+    const { photo: _p, classification: _c, ...rest } = obs()
+    void _p
+    void _c
+    const v1 = { ...rest, version: 1, photoId: null }
+    expect(validFieldObservation(v1)).toEqual(obs())
+    expect(validFieldObservation({ ...v1, photoId: 'p1' })).toBeNull()
   })
 })
 

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 // Field Scan (V3.1 A15): the manual-first field note flow. A saved note can
 // complete an optional field task; it never changes the six investigations.
 // The photo stays on screen only: nothing about it is stored.
@@ -71,7 +72,7 @@ test('a photo stays on screen only; nothing about it is stored, and a note can b
   await expect(page.getByText('Saved to your notebook.')).toBeVisible()
   await expect(page.locator('.fs-note-row[data-provenance="field-photo"]')).toContainText('Your observation, with a photo')
 
-  // Stored: the words and tags only — no photo id, no image data.
+  // Stored: the words and tags only — no photo, no model result, no image data.
   const stored = await page.evaluate(
     () =>
       new Promise<string>((resolve, reject) => {
@@ -83,7 +84,8 @@ test('a photo stays on screen only; nothing about it is stored, and a note can b
         }
       }),
   )
-  expect(stored).toContain('"photoId":null')
+  expect(stored).toContain('"photo":null')
+  expect(stored).toContain('"classification":null')
   expect(stored).not.toMatch(/data:image|blob:/)
 
   // Delete asks first; Escape keeps it; "Delete it" removes it.
@@ -125,4 +127,49 @@ test('A16: Ama in Field Scan puts safety first and never judges the object', asy
   await expect(panel).toContainText('A photo cannot show how corrosion started')
   await panel.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('button', { name: 'Ask Ama' })).toBeFocused()
+})
+
+test('C08: field notes appear in the notebook and survive a backup round trip without extra evidence', async ({ page, browser }) => {
+  await page.goto('/#/field-scan?task=field%3Avisible-corrosion')
+  await page.getByLabel('I can see rust or other corrosion').check()
+  await page.getByLabel('Describe it in your own words').fill('TEST NOTE: rust on the bike rack.')
+  await page.getByRole('button', { name: 'Save to notebook' }).click()
+  await expect(page.getByText(/It counts for “Spot visible corrosion”/)).toBeVisible()
+
+  // The notebook lists the note with its provenance and the related lab; the six are untouched.
+  await page.goto('/#/student')
+  const section = page.getByTestId('notebook-field-notes')
+  await expect(section.getByRole('heading', { name: 'Your field notes' })).toBeVisible()
+  await expect(section).toContainText('Spot visible corrosion')
+  await expect(section).toContainText('Your description')
+  await expect(section).toContainText('“TEST NOTE: rust on the bike rack.”')
+  await expect(section).toContainText('You saw: I can see rust or other corrosion')
+  await expect(section.getByRole('link', { name: /Test the idea in the lab: Corrosion Exposure/ })).toHaveAttribute('href', /#\/experiment\/corrosion-exposure/)
+  await expect(page.locator('.shell-progress')).toContainText('0 of 6')
+
+  // Save progress, then restore into a fresh browser twice.
+  await page.goto('/#/data')
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Back up my data' }).click()])
+  const text = readFileSync(await download.path(), 'utf8')
+  const file = JSON.parse(text)
+  expect(file.schemaVersion).toBe(6)
+  expect(file.data.fieldObservations).toHaveLength(1)
+  expect(text).not.toMatch(/data:image|blob:/)
+
+  const fresh = await (await browser.newContext()).newPage()
+  await fresh.goto(page.url().replace(/#.*$/, '#/data'))
+  await expect(fresh.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
+  for (let i = 0; i < 2; i++) {
+    await fresh.getByLabel('Restore from a file').setInputFiles({ name: 'b.rustcoast', mimeType: 'application/json', buffer: Buffer.from(text) })
+    await expect(fresh.getByText('Field notes: 1 note (words only, no photos). It replaces the field notes on this device.')).toBeVisible()
+    await fresh.getByRole('button', { name: 'Replace my data' }).click()
+    await expect(fresh.getByRole('status')).toHaveText('Your data is restored.')
+  }
+  await fresh.goto(fresh.url().replace(/#.*$/, '#/field-scan'))
+  await expect(fresh.locator('.fs-note-row')).toHaveCount(1)
+  await fresh.goto(fresh.url().replace(/#.*$/, '#/tasks'))
+  const row = fresh.locator('.task-row').filter({ hasText: 'Spot visible corrosion' })
+  await expect(row).toContainText('Done')
+  await expect(row).toContainText('Evidence: Your description')
+  await expect(fresh.getByRole('main').getByText('0 of 6 investigations complete')).toBeVisible()
 })

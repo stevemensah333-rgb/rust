@@ -1001,6 +1001,12 @@ function ExplainPanel({ api }: { api: FrameApi }) {
     dispatch({ type: 'answerExplain', answer })
   }
   const feedback = state.lastFeedback && state.lastFeedback.itemId === item.id && !state.lastFeedback.correct ? state.lastFeedback : null
+  // C08: the reviewed feedback for the question just answered correctly (it
+  // can name a reference, e.g. Exp2's cKit order) shows above the next one.
+  const previousRight =
+    state.lastFeedback && state.lastFeedback.correct && state.lastFeedback.itemId !== item.id && state.lastFeedback.text !== ''
+      ? state.lastFeedback
+      : null
   const attempts = state.explainAttempts.filter((a) => a.itemId === item.id)
   const isFruitCell = def.channels.some((c) => c.derivation === 'guide-cell-potential')
   const fruitSample = (() => {
@@ -1049,6 +1055,13 @@ function ExplainPanel({ api }: { api: FrameApi }) {
           copperCaption={fruitSample.copperCaption}
           reversed={fruitSample.reversed}
         />
+      )}
+      {previousRight && (
+        <div className="labframe-feedback labframe-feedback-right" aria-live="polite" data-feedback-for={previousRight.itemId}>
+          <p>
+            <strong>{t.previousRightLabel}</strong> {previousRight.text}
+          </p>
+        </div>
       )}
       <form onSubmit={check}>
         <fieldset className="labframe-var">

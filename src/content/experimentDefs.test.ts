@@ -49,6 +49,12 @@ describe('the six official experiments have session definitions', () => {
           for (const id of item.correctChoiceIds) expect(choiceIds.includes(id), `${d.experimentId}/${item.id} correct ${id}`).toBe(true)
         } else {
           expect([...item.correctOrder].sort(), `${d.experimentId}/${item.id} order is a permutation`).toEqual([...choiceIds].sort())
+          // C08: an equivalent group names real ids that sit together in the reference order.
+          for (const group of item.equivalentGroups ?? []) {
+            const at = group.map((id) => item.correctOrder.indexOf(id)).sort((x, y) => x - y)
+            expect(at.every((i) => i >= 0), `${d.experimentId}/${item.id} group ids exist`).toBe(true)
+            expect(at.at(-1)! - at[0]! + 1, `${d.experimentId}/${item.id} group is contiguous`).toBe(group.length)
+          }
         }
         expect(item.hint.trim()).not.toBe('')
       }

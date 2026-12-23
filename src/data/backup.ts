@@ -5,6 +5,7 @@ import { experimentDefFor } from '../content/experimentDefs'
 import { OFFICIAL_EXPERIMENT_IDS, isOfficialExperimentId } from '../content/investigations'
 import { fromSessionCheckpoint, toSessionCheckpoint, type ExperimentSessionCheckpoint } from '../sim/experiment'
 import { experimentSessionKey } from './sessionKey'
+import { validFieldObservation, type FieldObservationRecord } from '../tasks/fieldObservation'
 import { db, type RustCoastDb } from './db'
 import { ensureExploreProfile } from './records'
 import {
@@ -22,11 +23,14 @@ export const BACKUP_FORMAT = 'rust-coast-backup'
  * SCHEMA_VERSION; v4 (V3.1 C03) adds official lab sessions without any
  * database change, so the file version moves on its own from here. v5 (V3.1)
  * retires the pre-cKit shipyard mission: no mission progress, and classes
- * assign official investigations. v1–v4 files still restore (see MIGRATIONS).
+ * assign official investigations. v6 (V3.1 C08) adds Field Scan notes, with
+ * no database change. v1–v5 files still restore (see MIGRATIONS).
  */
-export const BACKUP_FILE_VERSION = 5
+export const BACKUP_FILE_VERSION = 6
 
 const SESSION_KEY_PREFIX = 'experimentSession:'
+const FIELD_KEY_PREFIX = 'fieldObservation:'
+const fieldKey = (r: FieldObservationRecord) => `${FIELD_KEY_PREFIX}${r.profileId}:${r.id}`
 
 /** One learner's saved attempt at one official lab, as carried in a v4+ backup. */
 export interface ExperimentSessionBackup {
@@ -61,6 +65,12 @@ export interface BackupFile {
      * keeps the lab sessions already on this device instead of erasing them.
      */
     experimentSessions?: ExperimentSessionBackup[]
+    /**
+     * Field Scan notes (v6+), every learner's, words and tags only: no photo
+     * and no model result is ever carried (both slots are null today). Absent
+     * in older files: restoring one keeps this device's field notes.
+     */
+    fieldObservations?: FieldObservationRecord[]
   }
 }
 
@@ -159,6 +169,12 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
     }
     return { ...stamped, checksum: backupChecksum(stamped) }
   },
+  5: (b) => {
+    // v6 adds Field Scan notes. A v5 file has none: the field stays absent so
+    // restore leaves this device's field notes alone (as v1–v3 do for labs).
+    const stamped: BackupFile = { ...b, schemaVersion: 6 }
+    return { ...stamped, checksum: backupChecksum(stamped) }
+  },
 }
 
 function migrateBackup(b: BackupFile): BackupFile {
@@ -193,7 +209,18 @@ async function exportSessions(database: RustCoastDb): Promise<ExperimentSessionB
   return out.sort((a, b) => (a.profileId + a.experimentId).localeCompare(b.profileId + b.experimentId))
 }
 
-/** Every data table plus official lab sessions, as pretty-printed JSON. Other device meta stays out. */
+/** Field Scan notes from the meta table, each re-validated; a record the store would not load is left out. */
+async function exportFieldObservations(database: RustCoastDb): Promise<FieldObservationRecord[]> {
+  const rows = await database.meta.where('key').startsWith(FIELD_KEY_PREFIX).toArray()
+  const out: FieldObservationRecord[] = []
+  for (const row of rows) {
+    const r = validFieldObservation(row.value)
+    if (r && row.key === fieldKey(r)) out.push(r)
+  }
+  return out.sort((a, b) => (a.profileId + ':' + a.id).localeCompare(b.profileId + ':' + b.id))
+}
+
+/** Every data table plus official lab sessions and field notes, as pretty-printed JSON. Other device meta stays out. */
 export async function exportBackup(database: RustCoastDb = db, now: Date = new Date()): Promise<string> {
   const file: BackupFile = {
     format: BACKUP_FORMAT,
@@ -205,6 +232,7 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
       classes: await database.classes.toArray(),
       results: await database.results.toArray(),
       experimentSessions: await exportSessions(database),
+      fieldObservations: await exportFieldObservations(database),
     },
   }
   file.checksum = backupChecksum(file)
@@ -283,6 +311,27 @@ function validSessions(value: unknown, fileVersion: number, profiles: Row[]): bo
   return true
 }
 
+/**
+ * Field notes are accepted only in v6+ files, only for a profile the backup
+ * carries (or Explore), each through the same contract the store uses (so no
+ * photo or model result can arrive), and at most once per learner and id —
+ * a repeated record would otherwise look like extra evidence.
+ */
+function validFieldNotes(value: unknown, fileVersion: number, profiles: Row[]): boolean {
+  if (fileVersion < 6 || !Array.isArray(value)) return false
+  const profileIds = new Set(profiles.map((p) => p.id))
+  const seen = new Set<string>()
+  for (const row of value) {
+    const r = validFieldObservation(row)
+    if (!r || (row as Row).version !== 2) return false
+    if (r.profileId !== 'explore' && !(CLASS_PROFILE_RE.test(r.profileId) && profileIds.has(r.profileId))) return false
+    const key = fieldKey(r)
+    if (seen.has(key)) return false
+    seen.add(key)
+  }
+  return true
+}
+
 /** Reads a backup file's text. Never touches the database. */
 export function parseBackup(text: string): ParseResult {
   if (text.length > MAX_BACKUP_CHARS) return { ok: false, error: strings.backup.tooLarge }
@@ -327,6 +376,9 @@ export function parseBackup(text: string): ParseResult {
   if (data.experimentSessions !== undefined && !validSessions(data.experimentSessions, raw.schemaVersion as number, data.profiles as Row[])) {
     return { ok: false, error: strings.backup.damaged }
   }
+  if (data.fieldObservations !== undefined && !validFieldNotes(data.fieldObservations, raw.schemaVersion as number, data.profiles as Row[])) {
+    return { ok: false, error: strings.backup.damaged }
+  }
   if (raw.settings !== undefined) {
     const settings = raw.settings
     if (
@@ -354,8 +406,9 @@ export function parseBackup(text: string): ParseResult {
 
 /**
  * Replaces all three data tables with the backup, in one transaction: all or
- * nothing. A v4+ backup also replaces this device's official lab sessions; an
- * older backup (no sessions field) leaves them exactly as they are.
+ * nothing. A v4+ backup also replaces this device's official lab sessions, and
+ * a v6+ backup its field notes; an older backup leaves what it lacks exactly
+ * as it is.
  */
 export async function restoreBackup(backup: BackupFile, database: RustCoastDb = db): Promise<void> {
   // Defense in depth: re-verify integrity before touching any table, so a
@@ -364,6 +417,7 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
     throw new Error('backup checksum mismatch')
   }
   const sessions = backup.data.experimentSessions
+  const fieldNotes = backup.data.fieldObservations
   const { profiles, classes, results, meta } = database
   await database.transaction('rw', [profiles, classes, results, meta], async () => {
     await Promise.all([profiles.clear(), classes.clear(), results.clear()])
@@ -375,6 +429,11 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
       await meta.bulkPut(
         sessions.map((s) => ({ key: experimentSessionKey(s.profileId, s.experimentId), value: s.checkpoint, schemaVersion: SCHEMA_VERSION })),
       )
+    }
+    if (fieldNotes !== undefined) {
+      // Replace, never merge: restoring the same file twice gives the same notes (no duplicate evidence).
+      await meta.where('key').startsWith(FIELD_KEY_PREFIX).delete()
+      await meta.bulkPut(fieldNotes.map((r) => ({ key: fieldKey(r), value: r, schemaVersion: SCHEMA_VERSION })))
     }
   })
 }
@@ -388,6 +447,8 @@ export interface BackupPreview {
   schemaVersion: number
   /** Official lab sessions in the file; null when the file predates them (device sessions are then kept). */
   labSessions: number | null
+  /** Field Scan notes in the file; null when the file predates them (device notes are then kept). */
+  fieldNotes: number | null
 }
 
 /** Safe metadata shown before a restore replaces anything: who, when, how much — never row contents. */
@@ -401,6 +462,7 @@ export function backupPreview(backup: BackupFile): BackupPreview {
     exportedAt: backup.exportedAt,
     schemaVersion: backup.schemaVersion,
     labSessions: backup.data.experimentSessions?.length ?? null,
+    fieldNotes: backup.data.fieldObservations?.length ?? null,
   }
 }
 

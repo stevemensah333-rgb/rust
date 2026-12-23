@@ -1022,11 +1022,15 @@ function gradeExplanation(item: ExplanationItemDef, answer: string[]): boolean {
       const correct = new Set(item.correctChoiceIds)
       return answer.length === correct.size && answer.every((id) => correct.has(id))
     }
-    case 'sequence':
+    case 'sequence': {
+      // Ids in one equivalent group compare as the same position-holder (C08).
+      const groupOf = (id: string) => item.equivalentGroups?.find((g) => g.includes(id))?.[0] ?? id
       return (
         answer.length === item.correctOrder.length &&
-        answer.every((id, i) => id === item.correctOrder[i])
+        new Set(answer).size === answer.length &&
+        answer.every((id, i) => groupOf(id) === groupOf(item.correctOrder[i]!))
       )
+    }
   }
 }
 

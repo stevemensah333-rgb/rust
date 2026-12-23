@@ -344,7 +344,7 @@ test('A11: Exp2 opens as a mystery blue solution with no reference order, explan
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/mr-copper-miss-sulfate')
   await expect(page.locator('.labframe-briefing')).toContainText('mystery blue solution')
-  await expect(page.getByText(/Guide activity order/)).toHaveCount(0)
+  await expect(page.getByText(/reference order/)).toHaveCount(0)
   await expect(page.locator('[data-compare-metal]')).toHaveCount(0)
   await expect(page.getByText(/Electrons are handed over|starts late \(passivation\)/)).toHaveCount(0)
   // Beakers sit alphabetically by name, never in activity order.

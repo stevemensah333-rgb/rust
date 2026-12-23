@@ -130,7 +130,7 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
     if (!usingCurated && description === '') return setProblem(t.needsWords)
     if (chosen.length === 0) return setProblem(t.needsTag)
     const record: FieldObservationRecord = {
-      version: 1,
+      version: 2,
       id: draftId,
       profileId: scope,
       taskId,
@@ -139,7 +139,9 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
       description,
       confirmed: true,
       relatedExperimentId: task ? (task.relatedExperimentIds[0] ?? null) : null,
-      photoId: null,
+      // A15 privacy: the photo is never stored, and no model result exists.
+      photo: null,
+      classification: null,
       createdAt: savedRecord?.createdAt ?? Date.now(),
     }
     try {

@@ -4,7 +4,7 @@
 // experiment, its learner notes in tests are invented text, and nothing here
 // claims a measurement was taken.
 import { describe, expect, it } from 'vitest'
-import { completeOfficially, runCondition } from '../test/completionKit'
+import { completeOfficially, correctAnswer, runCondition } from '../test/completionKit'
 import { experimentDefs } from '../content/experimentDefs'
 import { simulation } from '../content/simulation'
 import type { ExperimentDefinition, MetalId } from '../content/types'
@@ -1465,5 +1465,43 @@ describe('checkpoint repair across content drift (sessions survive def updates)'
     }
     checkpoint.state.phase = 'complete' // explainDone is false: cross-field violation
     expect(fromSessionCheckpoint(checkpoint, fixtureDef)).toBeNull()
+  })
+})
+
+describe('C08: Exp2 ranking separates the evidence from the cKit reference order', () => {
+  const exp2 = experimentDefs.find((d) => d.experimentId === 'mr-copper-miss-sulfate')!
+  const item = exp2.explanation.find((i) => i.id === 'displacement-order')!
+  if (item.kind !== 'sequence') throw new Error('expected a sequence item')
+  // At the ranking question: every earlier item answered correctly.
+  const atRanking = () => {
+    let s = completeOfficially(exp2, { skipExplanation: true })
+    s = experimentReducer(s, { type: 'next' }, exp2)
+    for (const earlier of exp2.explanation.slice(0, exp2.explanation.indexOf(item))) {
+      s = experimentReducer(s, { type: 'answerExplain', answer: correctAnswer(earlier) }, exp2)
+    }
+    expect(s.explainIndex).toBe(exp2.explanation.indexOf(item))
+    return s
+  }
+  const graded = (order: string[]) => experimentReducer(atRanking(), { type: 'answerExplain', answer: order }, exp2).explainAttempts.at(-1)!
+
+  it('accepts the reference order, and tin/lead either way (the bench cannot separate them)', () => {
+    expect(graded(['mg', 'al', 'zn', 'fe', 'sn', 'pb']).correct).toBe(true)
+    expect(graded(['mg', 'al', 'zn', 'fe', 'pb', 'sn']).correct).toBe(true)
+  })
+
+  it('still requires everything the evidence and the oxide-film idea do separate', () => {
+    expect(graded(['mg', 'zn', 'fe', 'al', 'sn', 'pb']).correct).toBe(false) // aluminium ranked by its delay
+    expect(graded(['al', 'mg', 'zn', 'fe', 'sn', 'pb']).correct).toBe(false)
+    expect(graded(['mg', 'al', 'zn', 'sn', 'fe', 'pb']).correct).toBe(false)
+    // A repeated metal is not an answer at all: nothing is recorded.
+    const s = atRanking()
+    expect(experimentReducer(s, { type: 'answerExplain', answer: ['mg', 'al', 'zn', 'fe', 'sn', 'sn'] }, exp2)).toEqual(s)
+  })
+
+  it('feedback names the reference order as the guide’s, separate from the evidence', () => {
+    expect(item.feedbackCorrect).toMatch(/cKit guide’s reference order is Mg, Al, Zn, Fe, Sn, Pb/)
+    expect(item.feedbackCorrect).toMatch(/cannot separate them/)
+    // The hint is a clue, not the order.
+    expect(item.hint).not.toMatch(/Mg, Al|Aluminium follows|Tin and lead sit/)
   })
 })
