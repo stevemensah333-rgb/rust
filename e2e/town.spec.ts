@@ -226,10 +226,11 @@ test.describe('the town hub at 1366×768', () => {
 
   test('the view choice is remembered across reloads', async ({ page }) => {
     await openHub(page)
-    await expect(page.getByRole('button', { name: 'Flat map' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('main')).toHaveAttribute('data-town-view', 'map')
+    // With no WebGL at all the hub offers no switch, only the map.
     const offered = await page.getByRole('button', { name: '3D model' }).count()
     test.skip(offered === 0, 'No WebGL in this browser: only the map is offered')
+    await expect(page.getByRole('button', { name: 'Flat map' })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: '3D model' }).click()
     expect(await page.evaluate(() => localStorage.getItem('rust-coast:town-view'))).toBe('3d')
     await page.reload()
