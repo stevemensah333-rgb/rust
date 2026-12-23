@@ -78,6 +78,21 @@ only, to a minute inside a look's range); the free simulated clock
 (`setSimulatedMinutes`) is refused for definitions with looks. Notes on a
 look channel are accepted only at that look.
 
+Exp1's four-cup comparison (`src/ui/labframe/compareModel.ts`) adds no
+state or rule to the domain. `saveComparison` turns a finished comparison
+into ordinary actions, one trial (attempt) per cup, each frozen at every
+look reached, and applies them as one undo step. It records nothing unless
+the session is at set up, the four guide liquids differ, the prediction is
+one the definition offers, every cup has a note at each look without a
+guide example (`missingNotes`), and the clock reached the 15–20-minute
+look. A saved comparison leaves set up, so the same comparison cannot be
+saved twice. The one prediction is copied into each of the four trials;
+the notebook and teacher results read the first, as before. An unfinished
+comparison lives only in the tab's sessionStorage and is never evidence,
+backed up or exported. Break the ACME keeps its state in memory only.
+Tests: `compareModel.test.ts`, `compareEvidence.test.ts` (notebook entry,
+`.rustcoast` round trip, teacher results).
+
 ## Observations: sourced, deterministic, and honest about gaps
 
 `deriveChannel` returns either a `reading` (value, unit, optional source

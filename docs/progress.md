@@ -3502,3 +3502,41 @@ failed the same way on that machine, and the later full run passed.
 from `46dd3e0` and does not include `46e12f8` from `origin/main`.
 
 **Next:** owner decides whether to merge `v1`.
+
+## Experiment 1 four-cup comparison: final refinement and validation (24 Dec 2026, branch `v1`)
+
+**Done (owner brief of 24 Dec; other five labs untouched):**
+- Evidence: `saveComparison` saves a comparison whole or not at all. Before,
+  a note cleared after going back to an earlier look was saved as a gap and
+  the comparison was reset. Repeated saves are refused. New tests check the
+  notebook entry, a `.rustcoast` round trip and teacher results for a saved
+  comparison (`src/ui/labframe/compareEvidence.test.ts`).
+- Visual: the stage track no longer sits on the HUD's rounded edge (first
+  and last stages were cut; shared lab-frame CSS). The strip above the bench
+  now reads the same state as the bench (`compareDoNow`), so it cannot keep
+  "1 of 4 guide mixes ready" while the bench says 4 of 4, or say "The trial
+  has run" before anything ran. On phones the side-by-side table no longer
+  makes the page 686 px wide. Regression tests at 1280×900, 768×1024 and
+  390×844 in `e2e/exp1-journey.spec.ts`.
+- Comparison: numbered cups with contents in formula form, cup 1 marked
+  "Control", a fair-test panel with the guide's quantities (cKit p. 4), the
+  prediction shown on its own, "Guide example" and "Your note" labels on
+  cups and table columns, a key for the drawings and a "Look closer" view per
+  cup. No new values, colours or animations.
+- Break the ACME: in the salty-peroxide case, "Take out the oxygen" and
+  "Drying pack" no longer count as working (the wool stays under the liquid
+  and peroxide gives off oxygen; cKit teacher notes p. 5). The activity now
+  says its cases are made-up practice, not results or AMPP material, and
+  not yet reviewed.
+- `RC_PORT` (default 4173) sets the preview and Playwright port.
+- Science review notes: `docs/science-sources.md` §7. Evidence rules:
+  `docs/experiment-domain.md`.
+
+**Open:** educator review (#38) of Break the ACME and of the open Exp1
+questions in `docs/science-sources.md` §7 (cup 4 name, cup 4 drawing at
+15–20 minutes, 24-hour prediction wording, no learner note at 15–20
+minutes). `docs/progress.md` will conflict with `main` when merged (both
+append here).
+
+**Next:** owner review of `v1`; controller merges with `main`.
+
