@@ -16,8 +16,9 @@ run with no connection. On iPad/iPhone, use "Add to Home Screen" —
 Safari otherwise clears non-installed site storage after about a
 week without use.
 
-**Option B — one USB file.** `rust-coast.html` (≈2.0 MB, everything
-embedded, fonts included) opens from a USB stick or shared drive in
+**Option B — one USB file.** `rust-coast.html` (about 1.7 MB, with
+everything embedded, fonts included; the landing page also offers it
+as "Download the portable app file") opens from a USB stick or shared drive in
 Chrome/Edge with no server and no connection. Caveat: some browsers
 will not keep storage for `file://` pages. The app probes storage
 and warns if it is unavailable; treat the USB build as transport and
@@ -32,26 +33,37 @@ has no service worker.
    keeps students out of teacher tools on a shared device — it is
    **not** account security and does not protect data from anyone who
    can use the device. The setup screen says so too.
-2. **Create a class:** name + student nicknames/initials (no real
-   names needed — nicknames are what result files carry) + assigned
-   missions. Hints policy is yours to set.
+2. **Create a class:** a name, student nicknames or initials (no real
+   names needed; nicknames are what results files carry), the
+   investigations you assign, and hints on or off. Learners can open
+   all six labs either way.
 3. **Save class pack file** and carry it to student devices by your
    normal method (USB, LMS, shared drive). ≈300 bytes.
 
 ## 3. Student workflow
 
-1. Student opens the app → **Student** → import the class pack file
-   (the app previews class name, roster size and assignments, then
-   asks before loading).
+1. The student opens the app → **Notebook** → *Import a class pack*.
+   The app shows the class name, number of names and assignments, then
+   asks before loading anything.
 2. Choose their nickname/initials once. Their profile is separate
    from the anonymous "Explore" profile; progress autosaves on the
    device and resumes after reloads, offline included.
-3. Assigned missions appear in the hub; all six labs are also listed
-   in **Experiments** (★ = assigned). Each lab: set up → predict →
-   run → record what you saw (in their own words) → explain →
-   complete. Retries keep earlier evidence frozen for comparison.
-4. When done, **Save results file** in the hub (≈450 bytes) and hand
-   it back by the same file route.
+3. **Explore** (the town map) shows one current objective and one
+   button to start or continue it. **Tasks** lists all six official
+   investigations, the assigned ones first, plus optional field tasks.
+   Every route opens the same saved attempt. In each lab: set up →
+   predict → run → record what you saw in their own words → explain.
+   A lab is complete only when every condition and checkpoint the
+   official procedure needs has evidence. Earlier trials stay frozen
+   for comparison.
+4. **Field Scan** (optional): field tasks done by writing a
+   description, or by choosing a labelled curated example if the
+   learner cannot go out. Safety comes first: look only at safe,
+   reachable things and never touch rusty or sharp edges. A photo is
+   optional, stays on screen only and is never saved. Field notes never
+   change the investigation count and are not in results files.
+5. When done, **Save results file** in the Notebook (a few hundred
+   bytes) and hand it back by the same file route.
 
 ## 4. The six labs at a glance
 
@@ -72,20 +84,29 @@ need the app open to follow along.
 
 ## 5. Assessment — what the dashboard shows
 
-Importing a results file is previewed, validated, then merged;
-re-importing the same file is reported as a duplicate, and the
-dashboard keeps each student's **latest** submission. Per student
-you see: mission status/stars, predictions right-first-time,
-explanation attempts and first-try-all-correct, missed explanation
-items, the optional learner reflection, and class patterns ("6 of
-your students chose X — the idea to revisit is…"). This is formative
-evidence for reteaching; the app never converts it to a grade.
-Lab completion is reported as lab completion.
+Importing a results file is previewed, checked, then merged. The same
+file imported again is reported as a duplicate, and the dashboard keeps
+each student's **latest** file per investigation. Per student and
+investigation you see:
+
+- status: not started, started or complete;
+- how many evidence checks are done;
+- first-try predictions and explanations;
+- missed explanation items and the learner's optional reflection;
+- a **What to follow up** column, which separates missing evidence
+  from wrong answers.
+
+Class patterns name the idea to revisit. Each lab preview has a
+teachers-only answer key. This is formative evidence for reteaching,
+never a grade. Field notes stay on the learner's device and are not
+part of these reports.
 
 ## 6. Backups (.rustcoast)
 
 - **Progress backup:** Your data → *Back up my data* downloads one
-  `.rustcoast` file (all profiles/classes/results on the device).
+  `.rustcoast` file. It holds all profiles, classes, results, lab work
+  and field notes (words only) on the device. Photos are never in it.
+  Older `.rustcoast` files still load.
   Restore (same screen or landing "Load saved progress") previews
   counts and profile names, then asks before replacing anything.
   Files are integrity-checksummed (FNV-1a): that catches corruption
@@ -109,8 +130,10 @@ Lab completion is reported as lab completion.
 - **Import rejected:** wrong/corrupt file, outdated version (update
   the app), or a result for a different class/nickname — the message
   says which. Nothing is partially imported.
-- **Weak hardware:** benches are 2D-first; 3D tiers are optional and
-  fall back automatically. Reduced-motion is respected.
+- **Weak hardware:** benches work fully in 2D. The 3D views are
+  optional and fall back automatically. One display setting in Your
+  data (2D, Lite 3D, Standard, High) covers the labs, town and start
+  page. Reduced motion is respected.
 - **Safety:** all hazardous comparisons are virtual. The app gives
   no procedures, concentrations or quantities for any real
   demonstration; any physical analogue needs your institution's risk

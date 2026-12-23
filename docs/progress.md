@@ -3277,3 +3277,42 @@ greyed out.
 budget: dist 3354.3 KB, single 1671.0 KB, first-screen JS 228.0 KB gzip,
 Field Scan pack guards 0. Playwright: 155/155 passed in 26 files, with no
 skips.
+
+## V3.1 C14 — release candidate verification (23 Dec 2026)
+
+**Reviewed.**
+- **Secrets:** a scan of the tracked tree for AWS, GitHub, OpenAI and
+  Slack tokens and private keys found none. The owner's email is not
+  in the tree.
+- **Contest kit:** no PDF, DOCX, ZIP, model or WASM file is tracked.
+  No kit file is in git; `docs/ckit-mission-crosswalk.md` is the
+  project's own review ledger.
+- **Licences:** CREDITS.md versions match package-lock for all nine
+  production dependencies (MIT, OFL-1.1, and Apache-2.0 for Dexie).
+  The PNG manifest icons were missing from CREDITS.md and are now
+  listed as raster copies of `icon.svg`.
+- **Lockfile:** `npm ci --dry-run` is consistent.
+- **npm audit:** production has 0 advisories. Dev has 4 moderate, in
+  glob and minimatch under vite-plugin-pwa → workbox-build, at build
+  time only. The offered fix is a breaking downgrade, so none is
+  applied. This is recorded as a limitation.
+- **Artifacts:**
+  - The `dist/rust-coast-portable.html` copy is byte-identical to
+    `dist-single/rust-coast.html`.
+  - Neither has runtime external loads. The http(s) strings in them are
+    source-citation links the learner can click, SVG namespaces, React's
+    error-doc URL and Dexie's "IndexedDB missing" message.
+  - The update e2e test rebuilds `dist/` without the portable copy, so
+    run `npm run build` again before inspecting or shipping artifacts.
+- **Deployment:** Vercel reports a completed deployment for `88450cd`.
+  The live portable file differs from the local build only in its
+  build timestamp (14 bytes), and the live bundle has the A17, C10 and
+  C13-era text.
+- **Submission docs** (`docs/submission/`) were refreshed to the current
+  build. They had predated V3.1 (completion "pending", town missions,
+  2.0 MB file, Field Scan "not built"). Added: a limitations report,
+  current sizes, test evidence and the model status. The kit's .docx
+  template is still applied by the owner, outside git.
+
+**Next:** A18 (final consistency pass), then C15. Submission to the
+portal needs the owner (docs/submission/00 §6–7).

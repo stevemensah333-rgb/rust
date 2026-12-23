@@ -1,103 +1,132 @@
 # Rust Coast — Digital cKit Challenge project summary
 
-*A virtual corrosion laboratory inside a West African harbour town,
-for learners aged 13–18. Submitted as a browser app that works fully
-offline — no accounts, no server, no internet after first load.*
+*A virtual corrosion laboratory in a West African harbour town, for
+learners aged 13–18. A browser app that works fully offline: no
+accounts, no server and no internet after the first load.*
 
 ## Concept
 
-One small port town is rusting away — harbour steel, a bridge, a
-shipyard, market goods. Learners restore it by investigating: every
-official cKit experiment is rebuilt as a virtual bench inside the
-town, and every bench teaches the same scientific loop — **predict →
-investigate → record → explain → protect**. Predictions are committed
-before results appear; observations freeze into an evidence notebook;
-wrong answers get mechanism feedback ("Electrons do not swim through
-the solution — the specimen hands electrons to copper ions at its
-surface"), never just "wrong". Environmental-engineer characters
-(Ama, Kojo, Kofi, Kwabena, Abena) frame each investigation and link
-to real corrosion careers.
+A small port town is rusting. Its six places (harbour, materials
+workshop, shipyard, market, restoration studio and plating facility)
+each hold one official cKit experiment. Learners pick a place on the
+town map, or from the task list, and investigate at a virtual bench.
+Every bench follows the same loop: **set up → predict → run → record
+what you saw → explain**. The learner must commit a prediction before
+any result appears. Observations go into a notebook in the learner's
+own words. Wrong answers get feedback about the mechanism, for example
+"Electrons do not swim through the solution", never just "wrong".
+Ama, a corrosion engineer, gives short hints on request, and career
+notes link each lab to real corrosion jobs.
 
-## Scale — what actually shipped
+## Scale — what ships
 
-- **All six official experiments built and playable** (requirement: three complete; per-lab completion validation pending, C04):
+- **All six official experiments, each with its own completion rule.**
   1 Corrosion Exposure · 2 Mr. Copper and Miss Sulfate ·
   3 Fruit Juice Objective · 4 Poly Coat · 5 Quick Silver ·
-  6 Silver Pennies — each with prediction, controlled trials,
-  learner-recorded observations, and a misconception-targeted
-  explanation set (5–10 items).
-- **Teacher module:** local PIN, class creation, exportable class
-  packs, student result files, dashboard showing completion,
-  first-try prediction/explanation evidence and misconception
-  patterns per student; six printable lesson plans.
-- Town missions, an optional shipyard anode challenge, careers
-  content, full offline use (PWA or one-file USB build), and
-  `.rustcoast` progress backup/restore.
+  6 Silver Pennies. An experiment counts as complete only when every
+  condition and checkpoint the official procedure requires has the
+  learner's evidence and the explanation questions are answered
+  (`src/content/experimentDefs.ts`, `src/sim/completion.ts`). One
+  trial is never enough. The kit requires three experiments.
+- **One attempt per experiment.** The town, the task list, the start
+  page catalogue and Field Scan all open the same saved attempt. There
+  are no separate town scores, stars or duplicate quizzes, and the
+  hub's "x of 6" counts only official completions.
+- **Teacher module:** a local PIN, classes with nicknames, assigned
+  investigations and a hints setting, class pack files, student
+  results files, and a dashboard. For each student it shows status,
+  evidence checks done, first-try predictions and explanations, and
+  a "what to follow up" column that separates missing evidence from
+  wrong answers. Six printable lesson plans, and an answer key per lab.
+- **Field Scan (manual):** optional field tasks such as "spot visible
+  corrosion" or "compare coated and uncoated", done by writing a short
+  description or by choosing a clearly labelled curated example. Safety
+  comes first on screen. A photo is optional and stays on screen only:
+  it is never stored, backed up or exported. Field notes never change
+  the six.
+- **Notebook** of real evidence: predictions, what each condition
+  showed, the learner's own notes, field notes, and what is left to do.
+- **Offline everywhere:** installable PWA, plus one portable HTML file
+  that runs from a USB stick. `.rustcoast` backup and restore works,
+  including files from older versions of the app.
 
 ## Learning value
 
-Mechanism before vocabulary: ACME corrosion-cell requirements,
-passivation vs activity, beaker-order vs seawater galvanic series
-(kept explicitly separate — a confusion real chart-readers make),
-observation vs interpretation, and controls that break one link at a
-time (noncontact, dry pair, glass, true-zero copper). Evidence is
-formative and specific: first prediction, first-try explanation
-status, missed-item ids and the learner's own reflection travel to
-the teacher — described everywhere as evidence for reteaching, never
-as a grade. Safety is structural: hazardous comparisons (peroxide +
-salt, strong acid/base, silver-cleaning baths) exist **only** as
-virtual observations; no concentrations, quantities or procedures
-are given.
+Mechanism comes before vocabulary. Learners meet the ACME corrosion
+cell, activity and passivation, and the beaker order of metals versus
+the seawater galvanic series (kept apart on purpose). They learn to
+tell observation from interpretation, and they meet controls that
+break one link at a time: noncontact, glass, reversed polarity. In
+Exp2 the learner ranks the metals from what they saw before the
+reference order is shown. Tin and lead may be in either order, as the
+owner decided. Evidence is formative: the teacher sees first
+predictions, first-try explanations and what is missing, never a
+grade. Hazardous comparisons (peroxide and salt, silver-cleaning baths,
+powered plating) exist only as virtual observations, with no
+concentrations or procedures for real demonstrations.
 
 ## Feasibility · Accessibility · Engagement · Creativity
 
-- **Feasibility:** any modern browser; no install, no admin rights.
-  2D-first benches keep full science parity on weak hardware (60 fps
-  in software-rendering tests); optional 3D tiers fall back
-  automatically. Teachers move two small files (≈300–450 bytes) by
-  USB/LMS/shared drive — no live sync to depend on.
-- **Accessibility:** built to WCAG 2.2 AA aims and verified by
-  automated axe sweeps (0 violations, 4 viewports + 320 px reflow),
-  full keyboard operation, focus-trapped confirmations, live-region
-  announcements, ≥24 px targets, reduced-motion rendering, and text
-  mirrors for every scene — including a complete radio-based
-  alternative to dragging on the Exp6 bench. (Verified by automation;
-  assistive-technology user testing is still outstanding.)
-- **Engagement:** the town visibly repairs as missions complete;
-  retry-safe predictions make being wrong useful evidence; hints and
-  undo remove dead ends without removing decisions.
-- **Creativity:** one coherent world where evidence carries over —
-  notebook entries from a bench reappear in town decisions and in
-  the teacher's dashboard; careers are modelled on real named roles
-  listed in `src/content/careers.ts`.
+- **Feasibility:** any modern browser, with no install and no admin
+  rights. The 2D benches keep the full science on weak hardware. The 3D
+  views are optional, fall back automatically, and one display setting
+  in Your data covers the labs, the town and the start page. Teachers
+  move two small files (class pack and results) by USB, LMS or shared
+  drive.
+- **Accessibility:** automated axe checks (WCAG 2.1 A/AA) report 0
+  violations on every route and on all six benches at desktop and
+  phone sizes, including with reduced motion. Every control works by
+  keyboard, every drag has a tap and keyboard alternative,
+  confirmations trap focus, layout reflows at 200% zoom and 320 px, and
+  touch targets are at least 24 px. Testing with assistive technology
+  and real devices is still outstanding.
+- **Engagement:** a game hub with one current objective and one
+  action, an "x of 6" progress count tied to real evidence, and
+  predictions where being wrong is useful.
+- **Creativity:** one coherent town where the same evidence shows up
+  in the bench, the notebook, the task list and the teacher's dashboard.
 
 ## Cost (measured, assumptions stated)
 
-| Item | Measured | Assumption |
+| Item | Measured (23 Dec 2026 build) | Assumption |
 |---|---|---|
-| First load per device (PWA precache) | 1,961.89 KiB ≈ 2.01 MB, once | Each device downloads once; local/school connection |
-| Class of 30 first-loading together | ≈ 60 MB aggregate one-time | 30 × 2.01 MB; at an effective 10 Mbps that's ≈ 48 s of saturated transfer — after that, zero |
-| USB standalone | One 2,043,983-byte HTML file | Copied once per device or opened from a shared drive |
-| Ongoing lessons | 0 bytes | Fully offline; updates only on redeploy |
-| Licence/hosting cost | £0 in software | Static files; any static host/free tier suffices |
+| First load per device (PWA precache) | 26 files, 1,706,310 bytes ≈ 1.7 MB, once | Each device downloads once |
+| Class of 30 loading together | ≈ 51 MB in total, once | 30 × 1.7 MB. At an effective 10 Mbps that is about 41 s of full-speed transfer, then nothing |
+| Portable file (USB) | One HTML file, 1,711,101 bytes | Copied once per device or opened from a shared drive |
+| Ongoing lessons | 0 bytes | Fully offline; updates only when a new build is hosted |
+| Licence and hosting | £0 in software | Static files; any static host works |
 
-Teacher time is the real cost: ~10 minutes first setup including the
-file transfer (estimate, not yet human-measured — see playtest
-script). No consumables, reagents, disposal or supervision burden.
+Teacher time is the real cost: about 10 minutes for first setup,
+including the file transfer. That is an estimate; no one has timed it
+yet. There are no consumables, reagents or disposal.
 
-## Bonus features claimed (truthful list; no points assumed)
+## Bonus features (truthful list; no points assumed)
 
-Experiments 2, 5 and 6 beyond the required three (all six official
-labs built; claimed only once validated); the original shipyard anode-choice challenge; careers
-exploration woven into missions. **Not claimed:** photo/AR corrosion
-identification (designed as "Field Scan", *not* in this build) and a
-demo video (not produced). Scoring is at the judges' discretion.
+- Experiments 2, 5 and 6 beyond the required three, each with its own
+  completion rule and end-to-end test.
+- An optional shipyard decision (choose an anode) tied to Exp3, which
+  never counts towards completion.
+- Career notes in every lab.
+- Manual Field Scan field tasks.
+
+**Not claimed:**
+- Photo corrosion recognition. A local model exists, but it is switched
+  off and not shipped: its rights, validation and size gates are not
+  met (`docs/fieldscan-model-v1.md`).
+- A demo video (not produced).
 
 ## Honest status
 
-V3.1 refinement in progress: completion rules are being corrected (C04) and Field Scan, unified tasks and Ama as a contextual tutor are planned, not built. Educator/AMPP review was
-requested (issue #38) and is **still outstanding** — this submission
-must not be read as educator-approved, and no classroom playtest by
-humans has taken place yet. Evidence: `docs/regression-matrix.md`,
-`docs/privacy-security-audit.md`, `docs/accessibility.md`,
-`docs/performance.md`, `docs/educational-review.md`.
+The six labs, the teacher module, offline use and backups are built
+and covered by automated tests (unit, end-to-end on Chromium, Firefox
+and Edge in CI, offline and `file://`). Still outstanding:
+
+- Educator or AMPP review. This submission must not be read as
+  educator-approved.
+- A classroom playtest with real learners.
+- Testing with a real screen reader.
+- Testing on physical low-end devices.
+
+Evidence: `docs/progress.md`, `docs/regression-matrix.md`,
+`docs/accessibility.md`, `docs/privacy-security-audit.md`,
+`docs/performance.md`.

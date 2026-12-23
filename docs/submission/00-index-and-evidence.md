@@ -28,22 +28,28 @@ template formatting is claimed here.
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| Gamified browser prototype | ✅ Shipped | Town + six labs + notebook; live deployment (below) |
-| At least three official cKit experiments | ⚠️ **Six built; completion not yet validated** (C04 per-lab validators pending; see docs/progress.md C01) | `docs/official-labs-review.md` matrix; `docs/regression-matrix.md` per-lab rows |
-| Teacher module | ✅ Shipped | Classes, packs, results dashboard, lesson plans (`src/classroom/`, Teacher workspace) |
-| Accessibility & feasibility quality gate | ✅ Automated-verified | `docs/accessibility.md` (axe-clean, keyboard, reflow, targets); real-AT testing outstanding |
+| Gamified browser prototype | ✅ Shipped | Town hub, Tasks, six labs, Field Scan, Notebook |
+| At least three official cKit experiments | ✅ **All six, each with an evidence-based completion rule** | `src/content/experimentDefs.ts`, `src/sim/completion.ts`; one end-to-end journey per lab (`e2e/exp1…exp6-journey.spec.ts`); `docs/official-labs-review.md` |
+| Teacher module | ✅ Shipped | Classes, class packs, results dashboard with follow-up column, answer keys, lesson plans (`src/classroom/`, teacher workspace) |
+| Accessibility & feasibility quality gate | ✅ Automated checks pass | 0 axe WCAG 2.1 A/AA violations on every route and bench at desktop and phone sizes (`e2e/c13-qa.spec.ts`); keyboard, reflow and target checks. Real assistive-technology testing outstanding |
 | Submission documentation (summary + teacher guide, supplied templates) | ⚠️ **Content prepared; template application outstanding (owner)** | `01` + `02` in this folder |
-| Source code / design materials via official team repo | ⚠️ Pushed to ampp-hackathon-2027/team-002 (22 Dec 2026); keep `main` building until the deadline | §6 steps; deadline 2027-01-04 23:59 UTC (confirm on portal) |
-| Demo video (bonus, ≤3 min) | ❌ Not produced | Optional; owner may record from `docs/playtest-script.md` |
+| Source code / design materials via official team repo | ✅ Pushed to ampp-hackathon-2027/team-002 `main`; keep it building until the deadline | §6 steps; deadline 2027-01-04 23:59 UTC (confirm on portal) |
+| Demo video (bonus, ≤3 min) | ❌ Not produced | Optional; `docs/demo-video.md`, `docs/playtest-script.md` |
 | Team eligibility (2–4 registered eligible AMPP student members) | ❓ **Owner to confirm** | §7 checklist — not verifiable from code |
-| Offline function | ✅ Verified | PWA precache + `file://` single file; `offline.spec.ts`, `single-file.spec.ts` |
+| Offline function | ✅ Verified | PWA precache and the `file://` single file; `offline.spec.ts`, `single-file.spec.ts` |
 
-Verified build for this submission: source tree of main merge
-`1373c5f` plus the landing-copy correction in this submission PR;
-production build measured 2026-12-22 — precache 28 entries /
-1961.89 KiB, `dist/` 3994.6 KB, single-file 2,043,983 B; live
-deployment https://rust-sepia.vercel.app/ fetched the same day
-showing all six labs as complete and the offline copy ready. Correction (C01 audit, 22 Dec 2026): that "complete" status came from a completion rule that fires after one trial plus the explanation, so it is not evidence of full official procedures; re-verify after C04.
+**Release candidate (C14, 23 Dec 2026):**
+- Source commit `88450cd`, plus the C14 documentation commit that adds
+  this text.
+- Production build:
+  - PWA precache: 26 files, 1,706,310 bytes;
+  - `dist/`: 3354.3 KB;
+  - portable file: 1,711,101 bytes;
+  - first-screen JS: 228.0 KB gzip;
+  - no Field Scan model or runtime files in either output.
+- Live deployment https://rust-sepia.vercel.app/ (Vercel status
+  "Deployment has completed" for `88450cd`): its portable file differs
+  from the local build only in the embedded build timestamp, 14 bytes.
 
 ## 3. Source & design docs (all in this repository)
 
@@ -85,30 +91,53 @@ MIT (`LICENSE`). Whether Apache-2.0 is acceptable under contest asset
 rules is an owner-confirmation item (§7), flagged in
 `docs/privacy-security-audit.md`.
 
-**Cost/bandwidth (measured; assumptions explicit):** first load per
-device 1,961.89 KiB once (PWA precache); 30-device class ≈ 60 MB
-one-time aggregate (≈48 s at an effective 10 Mbps saturated link —
-arithmetic from the measured size, not a promise about any school's
-network); USB file 2,043,983 bytes copied once, zero bandwidth after;
-ongoing lessons offline (0 bytes); £0 licence cost; static hosting
-only. Dominant real cost is teacher minutes for file transfer
-(estimate ≈10 min first setup — human-measured timing still
-outstanding via `docs/playtest-script.md`).
+**Cost/bandwidth (measured; assumptions explicit):**
+- First load per device: 1,706,310 bytes once (PWA precache).
+- A class of 30: about 51 MB in total, once. That is about 41 s at an
+  effective 10 Mbps; this is arithmetic from the measured size, not a
+  promise about any school's network.
+- USB file: 1,711,101 bytes, copied once, with no bandwidth after.
+- Lessons run offline (0 bytes), with £0 licence cost and static
+  hosting only.
+- The main real cost is teacher time for file transfer, estimated at
+  about 10 minutes for first setup (not yet timed by a person).
 
-**Limitations (also in the summary):** educator/AMPP review
-outstanding (issue #38 — not educator-approved); no human classroom
-playtest yet; assistive-technology and real-device testing
-outstanding (automation + emulation only); teacher PIN is a
-convenience lock, not security; FNV-1a checksums are integrity, not
-authentication; a few unmeasured simulation quantities are flagged
-placeholders internally and catalogued in `science-sources.md`;
-Field Scan photo-identification was designed but is **not** in this
-build and is not claimed.
+**Limitations report:**
+- **Review:** educator/AMPP review is outstanding (issue #38; not
+  educator-approved), and no classroom playtest with real learners has
+  happened.
+- **Testing gaps:**
+  - No real screen reader (NVDA, VoiceOver) or physical low-end device.
+    Testing is automated plus emulation (`docs/progress.md` C10, C13).
+  - Safari/WebKit is not tested. CI covers Chromium, Firefox and Edge.
+- **Security limits:**
+  - The teacher PIN is a convenience lock, not security.
+  - FNV-1a checksums check integrity, not authorship.
+- **Science:**
+  - Exp1's 24-hour look is optional, as the official procedure allows.
+  - Unmeasured simulation quantities are marked PLACEHOLDER in code and
+    listed in `docs/science-sources.md`.
+- **Field Scan photo recognition is not shipped.** A local v1 model
+  exists, but inference is switched off. It fails the 10 MB size
+  target (13.2 MB raw pack), the weights' redistribution rights are
+  unresolved, and independent validation is incomplete
+  (`docs/fieldscan-model-v1.md`). Manual Field Scan is complete without
+  it.
+- **Field notes** are not in teacher reports (owner decision).
+- **Build-time dependencies:** npm audit reports 4 moderate advisories
+  in glob and minimatch, under vite-plugin-pwa → workbox-build. They are
+  never shipped; production dependencies have 0. The only fix offered
+  is a breaking downgrade of vite-plugin-pwa, so it is not applied.
 
-**Test evidence (production build, 2026-12-22):** typecheck PASS;
-Vitest 922/81 PASS; Playwright pwa-chromium 198/198, single-chromium
-9/9, pwa-update PASS; axe sweep 0 violations / 0 reflow failures;
-CI 617 passed on the freeze PR. Full tables: `docs/regression-matrix.md`.
+**Test evidence (23 Dec 2026):**
+- Typecheck passed.
+- Vitest: 885 tests in 79 files passed.
+- Local Playwright: 155/155 passed (pwa-chromium, single-chromium and
+  pwa-update).
+- CI run 51337106694 (`d40fa46`, Chromium, Firefox and Edge): 435
+  passed, 19 skipped by design (Chromium-only journeys and WebGL
+  checks).
+- Full tables: `docs/regression-matrix.md` and `docs/progress.md`.
 
 ## 6. Delivery steps (owner, before 2027-01-04 23:59 UTC)
 
@@ -129,8 +158,8 @@ CI 617 passed on the freeze PR. Full tables: `docs/regression-matrix.md`.
       public-deployment (Vercel) and asset-rights terms accepted
 - [ ] AI-use/disclosure requirement checked on the portal; wording
       approved. Draft if disclosure is required: *"Rust Coast was
-      researched, designed and coded with AI assistance (Arena.ai
-      agent environment) under student direction. The full repository
+      researched, designed and coded with AI assistance (Arena.ai and
+      Claude Code) under student direction. The full repository
       history records decisions and tests (docs/progress.md). No
       confidential contest material was provided to any external
       service, and the app itself contains no AI service and makes no
@@ -150,3 +179,6 @@ CI 617 passed on the freeze PR. Full tables: `docs/regression-matrix.md`.
    (`docs/playtest-script.md`) — recommended before claiming
    readiness beyond "pilot-ready".
 5. Real-device + assistive-technology testing passes.
+6. Field Scan model: stays off unless its release gates are met
+   (`docs/fieldscan-model-v1.md`); C11/C12 were skipped on the owner's
+   instruction not to retrain or change it.
