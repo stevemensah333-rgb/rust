@@ -3316,3 +3316,42 @@ skips.
 
 **Next:** A18 (final consistency pass), then C15. Submission to the
 portal needs the owner (docs/submission/00 §6–7).
+
+## V3.1 A18 — final consistency pass (23 Dec 2026)
+
+I inspected the built app at 1366×768 and 390×844 with reduced motion
+(landing, hub, Tasks, Field Scan, Notebook, Your data, teacher and all
+six benches). The hub, labs and notebook already met the A18 list: one
+objective with one action, the bench as focal point, and no answers on
+screen before the learner predicts. Two layout problems were found and
+fixed with small CSS changes. No behaviour changed.
+
+- **Objective name cut off in the top bar.**
+  - Problem: at 1200–1440 px the inline objective showed "Experiment 1:…"
+    at 1366 px and "O… Ex…" at 1200 px.
+  - Fix, in `src/app/shell.css`: the inline layout now starts at 84rem
+    (1344 px), not 75rem. Below that, the objective uses the full-width
+    row that smaller screens already had. When inline, the text wraps
+    to two lines instead of being cut.
+- **Lab stage track clipped on phones.**
+  - Problem: on all six labs at 390 px and below, "Complete" was hidden
+    off the edge of a scroller with no visible scrollbar.
+  - Fix, in `src/ui/labframe/labframe.css`: on phones the five stages
+    share the width, and "Run & observe" wraps. At 360 px and below the
+    labels are slightly smaller, so every word stays whole down to
+    320 px.
+
+**Tests added** (e2e/c13-qa.spec.ts):
+- the stage track has no sideways overflow on all six labs at 320 and
+  390 px;
+- the objective name is not clipped at 1200, 1280, 1366 and 1440 px.
+
+**Seen but not changed** (by design, or a product decision):
+- On the hub, the top-bar objective and the selected place card both
+  offer "Start investigation". Tests lock this in as the shell's one
+  action plus the place card.
+- Tasks has a "Your next step" card above the list.
+
+**Verification (local).** `tsc -b` clean. Vitest 885/885. Build within
+budget: dist 3355.3 KB, single 1671.5 KB, first-screen JS 228.0 KB.
+Playwright 157/157 passed.

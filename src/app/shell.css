@@ -183,8 +183,9 @@ a.shell-icon-btn:visited {
 }
 
 /* The one active objective, with the one primary action. It lives in the
-   header: below 75rem it wraps to its own light row under the band (crimson
-   action); from 75rem it sits inline in the band (warm-white action, since
+   header: below 84rem it wraps to its own light row under the band (crimson
+   action); from 84rem, where there is room for the name, it sits inline in
+   the band (warm-white action, since
    crimson fails 3:1 on charcoal). Its space is kept while it loads. */
 .shell-bar:has(.shell-objective) {
   flex-wrap: wrap;
@@ -248,7 +249,7 @@ a.shell-objective-go:hover {
   box-shadow: none;
 }
 
-@media (min-width: 75rem) {
+@media (min-width: 84rem) {
   .shell-bar:has(.shell-objective) {
     flex-wrap: nowrap;
   }
@@ -270,6 +271,18 @@ a.shell-objective-go:hover {
   .shell-objective-context,
   .shell-objective-detail {
     color: var(--hud-ink-soft);
+  }
+
+  /* Inline space is narrow: wrap to two short lines rather than cut the
+     investigation's name. */
+  .shell-objective-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    white-space: normal;
   }
 
   a.shell-objective-go:link,

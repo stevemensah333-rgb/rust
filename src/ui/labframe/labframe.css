@@ -316,8 +316,26 @@
     white-space: nowrap;
   }
 
+  /* All five stages share the width, so none hides off the edge; long
+     names wrap onto two lines. */
+  .labframe-stages {
+    padding: 0 0.35rem;
+  }
+
+  .labframe-stages > li {
+    min-width: 0;
+  }
+
   .labframe-stage-btn {
-    font-size: 0.9rem;
+    height: 100%;
+    padding: 0.6rem 0.3rem 0.7rem;
+    font-size: 0.85rem;
+    line-height: 1.15;
+  }
+
+  .labframe-stage-btn::after {
+    left: 0.3rem;
+    right: 0.3rem;
   }
 
   /* Phones: a compact band so the bench appears sooner. The town line is
@@ -338,6 +356,18 @@
 
   .labframe-toolbar {
     margin-top: 0.6rem;
+  }
+}
+
+@media (max-width: 22.5rem) {
+  .labframe-stage-btn {
+    padding-inline: 0.2rem;
+    font-size: 0.78rem;
+  }
+
+  .labframe-stage-btn::after {
+    left: 0.2rem;
+    right: 0.2rem;
   }
 }
 

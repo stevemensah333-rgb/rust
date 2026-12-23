@@ -218,3 +218,33 @@ for (const [label, size] of [
     expect(errors, 'uncaught errors').toEqual([])
   })
 }
+
+// A18: no clipped controls. The lab stage track fits a phone without hiding
+// a stage off the edge, and the shell objective shows the whole name of the
+// investigation at common laptop widths.
+test('A18: every lab stage track fits at 320 and 390px with no stage off the edge', async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 760 })
+    for (const route of ROUTES.filter((r) => r.includes('/experiment/'))) {
+      await page.goto(route)
+      const track = page.locator('.labframe-stages')
+      await expect(track).toBeVisible()
+      expect(await track.evaluate((el) => el.scrollWidth - el.clientWidth), `${route} at ${width}px`).toBeLessThanOrEqual(1)
+      await expect(track.getByRole('button')).toHaveCount(5)
+    }
+  }
+})
+
+test('A18: the shell objective shows the whole investigation name at 1200–1440px', async ({ page }) => {
+  for (const width of [1200, 1280, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/#/student')
+    const name = page.locator('.shell-objective-text strong')
+    await expect(name).toHaveText('Experiment 1: Corrosion Exposure')
+    const clipped = await name.evaluate((el) => {
+      const box = el.closest('.shell-objective-text')!.getBoundingClientRect()
+      return [...el.getClientRects()].some((r) => r.right > box.right + 1 || r.bottom > box.bottom + 1)
+    })
+    expect(clipped, `objective name clipped at ${width}px`).toBe(false)
+  }
+})
