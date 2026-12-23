@@ -102,3 +102,21 @@ test('town challenge: paint over rust fails, zinc with its reason protects the s
   await page.goto('/#/challenge/nope')
   await expect(page.getByRole('heading', { name: "We couldn't find that town challenge." })).toBeVisible()
 })
+
+test('a class learner’s challenge links to their own lab attempt and back to their own hub', async ({ page, browserName }) => {
+  if (browserName !== 'chromium') test.skip(true, 'town-challenge journey is Chromium-scoped; see spec header')
+  const profile = 'student:c1:ama'
+  const q = encodeURIComponent(profile)
+  await page.goto(`/#/challenge/shipyard-anode?profile=${q}`)
+  await expect(page.getByRole('heading', { name: 'The shipyard challenge' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open the Fruit Juice Objective lab' })).toHaveAttribute(
+    'href',
+    `#/experiment/fruit-juice-objective?profile=${q}&from=challenge`,
+  )
+  await expect(page.locator('nav.mission-exit a')).toHaveAttribute('href', `#/student?profile=${q}`)
+  // Explore is unchanged.
+  await page.goto('/#/challenge/shipyard-anode')
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Open the Fruit Juice Objective lab' })).toHaveAttribute('href', '#/experiment/fruit-juice-objective?from=challenge')
+  await expect(page.locator('nav.mission-exit a')).toHaveAttribute('href', '#/explore')
+})

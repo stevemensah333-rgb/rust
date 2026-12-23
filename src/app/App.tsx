@@ -1,7 +1,7 @@
 import { Component, Suspense, lazy, useEffect, useRef, type ReactNode } from 'react'
 import { strings } from '../content/strings'
 import { unlockOnGesture } from '../audio/sound'
-import { parseExperimentOrigin, parseExperimentProfileId, routeHref, type Route } from './router'
+import { parseChallengeProfileId, parseExperimentOrigin, parseExperimentProfileId, type Route } from './router'
 import { labReturnFor } from './investigationRoute'
 import { AppShell } from './AppShell'
 import { UpdatePrompt } from './UpdatePrompt'
@@ -15,7 +15,7 @@ import { StudentScreen } from './screens/StudentScreen'
 import { TasksScreen } from './screens/TasksScreen'
 import { TeacherScreen } from './screens/TeacherScreen'
 import { TownScreen } from './screens/TownScreen'
-import { ChallengeScreen } from './screens/ChallengeScreen'
+import { ChallengeScreen, challengeLeaveHref } from './screens/ChallengeScreen'
 import { useChallengeId, useExperimentId, useRetiredRouteId, useRoute } from './useRoute'
 
 // The lab frame carries the bench adapters, so it loads only when an experiment opens.
@@ -111,7 +111,7 @@ export default function App() {
         </nav>
       ) : inChallenge ? (
         <nav className="mission-exit" aria-label={strings.challenge.leaveNav}>
-          <a href={routeHref('explore')}>{strings.challenge.leave}</a>
+          <a href={challengeLeaveHref(parseChallengeProfileId(window.location.hash))}>{strings.challenge.leave}</a>
         </nav>
       ) : onLanding ? null : (
         <AppShell

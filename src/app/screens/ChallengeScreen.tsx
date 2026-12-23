@@ -22,13 +22,16 @@ import {
 } from '../../town/challenge'
 import { Bust } from '../../ui/characters/Bust'
 import { PageLayout } from '../PageLayout'
-import { parseChallengeProfileId, routeHref } from '../router'
+import { parseChallengeProfileId, routeHref, studentHref } from '../router'
 import { investigationHref } from '../investigationRoute'
 import { loadTownExtras } from '../town/useTownExtras'
 import './challenge.css'
 
 const ama = characters.find((c) => c.id === townMentor.characterId)!
 const GALVANIC_LAB_ID = 'fruit-juice-objective'
+
+/** The way back from a challenge: the town for Explore, the learner's own hub for a class profile. */
+export const challengeLeaveHref = (scope: string) => (scope === 'explore' ? routeHref('explore') : studentHref(scope))
 
 export function ChallengeScreen({ challengeId }: { challengeId: string }) {
   const t = strings.challenge
@@ -37,7 +40,7 @@ export function ChallengeScreen({ challengeId }: { challengeId: string }) {
       <main className="challenge-screen">
         <h1>{t.notFound}</h1>
         <p>
-          <a className="back-link" href={routeHref('explore')}>{t.leave}</a>
+          <a className="back-link" href={challengeLeaveHref(parseChallengeProfileId(window.location.hash))}>{t.leave}</a>
         </p>
       </main>
     )
@@ -194,7 +197,7 @@ function ShipyardChallenge() {
               <>
                 <p>{t.townChange}</p>
                 <p>
-                  <a className="back-link" href={routeHref('explore')}>{t.leave}</a>
+                  <a className="back-link" href={challengeLeaveHref(scope)}>{t.leave}</a>
                 </p>
               </>
             ) : (
@@ -207,7 +210,7 @@ function ShipyardChallenge() {
           <h2 id="challenge-lab-title">{t.labTitle}</h2>
           <p>{labCompleted ? t.labAfter : t.labBefore}</p>
           <p>
-            <a href={investigationHref(GALVANIC_LAB_ID, 'explore', 'challenge')}>{t.labLink}</a>
+            <a href={investigationHref(GALVANIC_LAB_ID, scope, 'challenge')}>{t.labLink}</a>
           </p>
         </section>
       </main>
