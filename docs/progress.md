@@ -2495,3 +2495,37 @@ Known issues: none open. Field assignments remain hidden until Field Scan
 (C08).
 
 Next: A07 (reusable tactile lab bench).
+
+## V3.1 A07: reusable tactile lab bench (23 Dec 2026)
+
+Done:
+- The shared lab frame now draws the apparatus through a single typed bench
+  renderer contract. It lives in src/ui/labframe/benchContract.ts and
+  benchRegistry.tsx.
+  - A renderer gets the definition, the canonical session state, `dispatch`
+    and a presentation (interactive or static). It holds no scientific state.
+  - The variables a bench sets itself are data (`BENCH_OWNED_VARIABLES`), so
+    the set-up panel never offers the same choice twice. The old if-chains
+    in LabFrame were removed.
+- Evidence drawer. On wide screens the notebook is a drawer next to the
+  bench, with a Show/Hide button that reports how many checkpoints it holds.
+  - It starts closed while empty, so the bench uses the full width.
+  - A resumed attempt that already has evidence opens with the drawer open.
+  - Phones keep the Bench/Notebook switch.
+- Sources and model limits moved out of the notebook into one closed
+  "About this investigation" section under the stage panel. No reference
+  panel sits beside the apparatus by default.
+- Exp3 display quality now sits below the apparatus.
+- Phone header is more compact: the "Objective" kicker and town line are
+  hidden, and the question is smaller, so the bench appears sooner.
+- Domain state, completion and evidence are unchanged.
+
+Not changed in A07: per-lab staging, which follows each lab's source in
+A08–A13.
+
+Evidence: Vitest 1063/1063; Playwright 196/196 locally (PWA, single-file
+file:// and update projects); budgets dist 3971.6 KB, single 1984.2 KB,
+first-screen JS 235.1 KB gzip.
+
+Next: retire the pre-cKit shipyard mission (scope awaiting owner decision),
+then A08 (Exp3 Fruit Juice Objective).

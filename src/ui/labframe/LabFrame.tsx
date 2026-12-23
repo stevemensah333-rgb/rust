@@ -35,11 +35,8 @@ import {
 import { evaluateCompletion, lookAt, type RequirementResult } from '../../sim/completion'
 import { missionHref } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
-import { SteelWoolBench } from './SteelWoolBench'
-import { DisplacementBench } from './DisplacementBench'
-import { PolyCoatBench } from './PolyCoatBench'
-import { SilverPenniesBench } from './SilverPenniesBench'
-import { QuickSilverBench } from './QuickSilverBench'
+import { BENCH_RENDERERS } from './benchRegistry'
+import { setupPanelOffers } from './benchContract'
 import { careerForExperiment } from '../../content/careers'
 import { characters } from '../../content/characters'
 import { CareerCard } from '../../app/mission/CareerCard'
@@ -131,8 +128,12 @@ export function LabFrame({
   const [past, setPast] = useState<ExperimentSessionState[]>([])
   const [feedback, setFeedback] = useState('')
   const [view, setView] = useState<'bench' | 'notebook'>('bench')
+  // Wide screens: the evidence drawer starts closed while there is nothing in
+  // it, so the bench is unobstructed; a resumed attempt with evidence opens it.
+  const [drawerOpen, setDrawerOpen] = useState(() => initial.checkpoints.length > 0)
   const [confirmKind, setConfirmKind] = useState<'reset' | 'retry' | null>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
+  const frameId = useId().replace(/:/g, '')
   const sayFrame = useRef<number | null>(null)
 
   // A status line only speaks when its text changes, so clear then set next frame.
@@ -226,7 +227,10 @@ export function LabFrame({
   }
 
   return (
-    <main className={`labframe${view === 'notebook' ? ' labframe-show-notebook' : ''}`} onKeyDown={onKeyDown}>
+    <main
+      className={`labframe${view === 'notebook' ? ' labframe-show-notebook' : ''}${drawerOpen ? '' : ' labframe-drawer-closed'}`}
+      onKeyDown={onKeyDown}
+    >
       <div className="labframe-hud">
         <header className="labframe-objective">
           <p className="labframe-kicker">{t.objective}</p>
@@ -274,14 +278,28 @@ export function LabFrame({
 
       {/* Notebook before the stage in the DOM (visual order is set in CSS):
           sequential Tab order must reach the stage controls, never trap in the panel. */}
+      {/* Wide screens only: open or close the evidence drawer beside the bench. */}
+      <div className="labframe-drawer-bar">
+        <button
+          type="button"
+          className="labframe-drawer-toggle"
+          aria-expanded={drawerOpen}
+          aria-controls={`${frameId}-evidence`}
+          onClick={() => setDrawerOpen((o) => !o)}
+        >
+          {drawerOpen ? t.drawerHide : t.drawerShow(state.checkpoints.length)}
+        </button>
+      </div>
+
       <div className="labframe-body">
-        <aside className="labframe-notebook" aria-label={t.notebookTitle} tabIndex={0}>
+        <aside id={`${frameId}-evidence`} className="labframe-notebook" aria-label={t.notebookTitle} tabIndex={0}>
           <h2 className="labframe-notebook-title">{t.notebookTitle}</h2>
           <NotebookPanel def={def} state={state} />
         </aside>
         <div className="labframe-stage">
           <BenchStage api={api} />
           <StagePanel api={api} onRetry={(el) => openConfirm('retry', el)} />
+          <AboutInvestigation def={def} />
         </div>
       </div>
 
@@ -398,14 +416,7 @@ function SetupPanel({ api }: { api: FrameApi }) {
       <p className="labframe-panel-hint">{t.apparatusHint}</p>
       {problems.length > 0 && <p className="labframe-needed">{t.stillNeeded(problemLabels(def, problems))}</p>}
       {def.variables
-        .filter(
-          (v) =>
-            !(def.experimentId === 'corrosion-exposure' && v.id === 'medium') &&
-            !(def.experimentId === 'mr-copper-miss-sulfate' && v.id === 'specimenMetal') &&
-            !(def.experimentId === 'poly-coat' && (v.id === 'sample' || v.id === 'environment')) &&
-            !(def.experimentId === 'silver-pennies' && v.id === 'circuitMode') &&
-            !(def.experimentId === 'quick-silver' && v.id === 'arrangement'),
-        )
+        .filter((v) => setupPanelOffers(def.experimentId, v.id))
         .map((v) => {
         const applicable = v.requires === undefined || state.apparatus[v.requires.varId] === v.requires.equals
         const reqLabel = v.requires ? def.variables.find((x) => x.id === v.requires!.varId)?.label ?? v.requires.varId : ''
@@ -1184,18 +1195,11 @@ function BenchStage({ api }: { api: FrameApi }) {
   const [tier] = useState<QualityTier>(() => loadTier())
   const [webglOk] = useState(probeWebGL2)
   const presentation = presentationFor(tier, { webglAvailable: webglOk, contextLost: false }).presentation
+  const Renderer = BENCH_RENDERERS[def.experimentId]
   return (
     <section className="labframe-bench" aria-label={t.onTheBench}>
-      {def.experimentId === 'corrosion-exposure' ? (
-        <SteelWoolBench def={def} state={state} dispatch={api.dispatch} />
-      ) : def.experimentId === 'mr-copper-miss-sulfate' ? (
-        <DisplacementBench def={def} state={state} dispatch={api.dispatch} />
-      ) : def.experimentId === 'poly-coat' ? (
-        <PolyCoatBench def={def} state={state} dispatch={api.dispatch} />
-      ) : def.experimentId === 'silver-pennies' ? (
-        <SilverPenniesBench def={def} state={state} dispatch={api.dispatch} presentation={presentation === '3d' ? 'interactive' : 'static'} />
-      ) : def.experimentId === 'quick-silver' ? (
-        <QuickSilverBench def={def} state={state} dispatch={api.dispatch} presentation={presentation === '3d' ? 'interactive' : 'static'} />
+      {Renderer ? (
+        <Renderer def={def} state={state} dispatch={api.dispatch} presentation={presentation === '3d' ? 'interactive' : 'static'} />
       ) : mapping ? (
         <GalvanicBench mapping={mapping} reading={reading} slotLabels={slotLabels} />
       ) : (
@@ -1243,7 +1247,6 @@ function GalvanicBench({
   }
   return (
     <div className="labframe-bench-adapter">
-      <QualitySettings tier={tier} onChange={changeTier} highPermitted={tier === 'high' || highPermitted(stats)} />
       {decision.reason && (
         <p className="labframe-fallback" role="status">
           {decision.reason === 'context-lost' ? strings.render.contextLost : strings.render.webglUnavailable}
@@ -1266,6 +1269,10 @@ function GalvanicBench({
         ) : (
           <Bench2D {...props} />
         )}
+      </div>
+      {/* Display quality sits under the apparatus: the bench comes first. */}
+      <div className="labframe-quality">
+        <QualitySettings tier={tier} onChange={changeTier} highPermitted={tier === 'high' || highPermitted(stats)} />
       </div>
     </div>
   )
@@ -1345,19 +1352,32 @@ function NotebookPanel({ def, state }: { def: ExperimentDefinition; state: Exper
           </ul>
         </>
       )}
-      <h3>{t.sourcesTitle}</h3>
-      <ul>
-        {def.sources.map((s, i) => (
-          <li key={i}>{s}</li>
-        ))}
-      </ul>
-      <h3>{t.assumptionsTitle}</h3>
-      <ul>
-        {def.assumptions.map((s, i) => (
-          <li key={i}>{s}</li>
-        ))}
-      </ul>
     </div>
+  )
+}
+
+/** Sources and model limits: one section, closed until the learner opens it,
+ *  so no reference material sits beside the apparatus by default. */
+function AboutInvestigation({ def }: { def: ExperimentDefinition }) {
+  return (
+    <details className="labframe-about">
+      <summary>{t.aboutTitle}</summary>
+      <div className="labframe-about-body">
+        <p>{t.aboutIntro}</p>
+        <h3>{t.sourcesTitle}</h3>
+        <ul>
+          {def.sources.map((s, i) => (
+            <li key={i}>{s}</li>
+          ))}
+        </ul>
+        <h3>{t.assumptionsTitle}</h3>
+        <ul>
+          {def.assumptions.map((s, i) => (
+            <li key={i}>{s}</li>
+          ))}
+        </ul>
+      </div>
+    </details>
   )
 }
 

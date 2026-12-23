@@ -51,7 +51,18 @@ test('empty state: empty bench, still-needed list, and Continue explains why it 
   await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
   await expect(page.getByText('The bench is empty.')).toBeVisible()
   await expect(page.locator('.labframe-needed')).toContainText('Still needed: Sample strip, Both meter clips attached, Lead arrangement.')
+  // The evidence drawer starts closed while empty, so the bench is unobstructed; it opens on demand.
+  await expect(page.getByText('Nothing here yet. After your first trial')).toBeHidden()
+  const drawer = page.getByRole('button', { name: 'Show evidence', exact: true })
+  await expect(drawer).toHaveAttribute('aria-expanded', 'false')
+  await drawer.click()
   await expect(page.getByText('Nothing here yet. After your first trial')).toBeVisible()
+  await page.getByRole('button', { name: 'Hide evidence' }).click()
+  await expect(page.getByText('Nothing here yet. After your first trial')).toBeHidden()
+  // Sources and model limits live in one closed section, never beside the bench by default.
+  await expect(page.getByText('Where this comes from')).toBeHidden()
+  await page.getByText('About this investigation').click()
+  await expect(page.getByText('Where this comes from')).toBeVisible()
 
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await expect(page.locator('.labframe-feedback')).toContainText('Still needed:')
@@ -83,7 +94,8 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   await expect(page.getByRole('cell', { name: 'steel' })).toBeVisible()
   // Optional reflection (unscored) can be written during observation.
   await page.getByLabel(/Your reflection/).fill('The steel side surprised me — it gave up electrons.')
-  // Evidence notebook (side panel on wide screens) froze the trial.
+  // Evidence notebook (drawer on wide screens, opened on demand) froze the trial.
+  await page.getByRole('button', { name: 'Show evidence (1)' }).click()
   await expect(page.getByText(/Trial evidence · Attempt 1 · Simulated time: 1 hour/)).toBeVisible()
 
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
