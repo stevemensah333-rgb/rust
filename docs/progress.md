@@ -2703,3 +2703,41 @@ Evidence: acceptance spec 6/6 in Chromium (18/18 over three repeats).
 Firefox won't start locally, so CI covers it.
 
 Next: A11 (Exp2 Mr. Copper and Miss Sulfate).
+
+## V3.1 A11: Experiment 2, Mr. Copper and Miss Sulfate (23 Dec 2026)
+
+Removed answer spoilers. CLAUDE.md says never to disclose the reference
+activity order before the learner attempts the comparison.
+
+- The "Guide activity order in copper sulfate", with numbered metals, was
+  shown on the bench before any trial. It now appears only once all six
+  specimens have been observed.
+- The oxide-film and electron-handover explanations now wait for the
+  Explain stage.
+- The beakers and the "still needed" list were in activity order
+  (Mg, Al, Zn, Fe, Sn, Pb), which gave the answer away. They are now
+  alphabetical by name. The same applies to Exp3's strip rack and pair
+  list, which were in guide-voltage order. A unit test proves neither list
+  uses the reference order.
+- The bench caption no longer names the solution: "Six metal specimens,
+  each in the same blue solution".
+- A mystery-blue-solution briefing with Engineer Ama (registry data) shows
+  once before the first trial.
+
+The official title still names copper sulfate, so the "mystery" is only
+in the framing. The reveal of copper sulfate and copper deposition comes
+through the reviewed observation text and explanation.
+
+Open for C07: the reviewed ranking item ("put the six metals in activity
+order") sits in the explanation, which can open after the first trial. A
+learner can therefore rank after one observation, and the hint states
+the order. Gating it behind all six observations changes the flow.
+
+Not built: the optional dance analogy, and the reviewed question bank for
+teacher practice. Both are optional. Neither has reviewed content in the
+repository.
+
+Evidence: Vitest 800/800; Playwright for labframe, Exp2/Exp3 journeys,
+teacher gate and acceptance pass (37/37, plus the new A11 test).
+
+Next: A12 (Exp6 Silver Pennies).

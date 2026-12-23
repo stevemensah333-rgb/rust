@@ -21,6 +21,7 @@ import {
   displacementTraitsFor,
   displacementChips,
   activityOrderFromDef,
+  DISPLACEMENT_BENCH_ORDER,
   DISPLACEMENT_METALS,
   type DisplacementChip,
   type DisplacementTraits,
@@ -145,6 +146,11 @@ export function DisplacementBench({
   const order = useMemo(() => activityOrderFromDef(def), [def])
   const selectable = state.phase === 'setup'
   const selected = state.apparatus['specimenMetal']
+  // V3.1: the reference activity order is revealed only once the learner has
+  // observed all six specimens, and the explanation figures wait for the
+  // Explain stage — no answer sits beside the bench before discovery.
+  const allObserved = DISPLACEMENT_METALS.every((m) => recorded[m] !== undefined)
+  const explaining = state.phase === 'explain' || state.phase === 'complete'
 
   const metalName = (m: MetalId): string => {
     const name = strings.bench.metals[m]
@@ -172,7 +178,7 @@ export function DisplacementBench({
       <fieldset className="labframe-var labframe-exp2-var">
         <legend>{specimenVar?.label}</legend>
         <div className="labframe-exp2-grid">
-          {DISPLACEMENT_METALS.map((m) => {
+          {DISPLACEMENT_BENCH_ORDER.map((m) => {
             const code = recorded[m]
             const traits = displacementTraitsFor(m, code)
             const isChosen = selected === m
@@ -233,6 +239,8 @@ export function DisplacementBench({
         ))}
       </ul>
 
+      {allObserved && (
+      <>
       <h3 className="labframe-exp2-list-title">{t.dispCompareTitle}</h3>
       <p className="labframe-exp2-note">{t.dispCompareNote}</p>
       <ol className="labframe-exp2-compare">
@@ -252,13 +260,19 @@ export function DisplacementBench({
           <span>{t.dispCopperRef}</span>
         </li>
       </ol>
+      </>
+      )}
 
-      <OxideFilmSchematic />
-      <RedoxDiagram />
+      {explaining && (
+        <>
+          <OxideFilmSchematic />
+          <RedoxDiagram />
+        </>
+      )}
 
       <h3 className="labframe-exp2-list-title">{t.dispListTitle}</h3>
       <ul className="labframe-exp2-list">
-        {DISPLACEMENT_METALS.map((m) => (
+        {DISPLACEMENT_BENCH_ORDER.map((m) => (
           <li key={m}>
             <strong>{metalName(m)}</strong> — {statusFor(m)}
           </li>

@@ -84,7 +84,13 @@ export const investigations: readonly Investigation[] = [
     briefing:
       'The steel fittings on the harbour pier are turning orange, but not all at the same speed. Does the liquid around steel change how it corrodes? Set up four containers of steel wool and look closely.',
   },
-  { experimentId: 'mr-copper-miss-sulfate', number: 2, locationId: 'materials-workshop' },
+  {
+    experimentId: 'mr-copper-miss-sulfate',
+    number: 2,
+    locationId: 'materials-workshop',
+    briefing:
+      'Engineer Ama has a jar of a mystery blue solution in the materials workshop. Six metals, six samples of the same liquid. Watch each one closely: which metals change, and how can you tell?',
+  },
   {
     experimentId: 'fruit-juice-objective',
     number: 3,

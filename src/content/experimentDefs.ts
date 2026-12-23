@@ -338,7 +338,10 @@ export const experimentDefs: ExperimentDefinition[] = [
         label: 'Metal specimen',
         kind: 'metal',
         required: true,
-        options: ['Mg', 'Al', 'Zn', 'Fe', 'Sn', 'Pb'],
+        // Alphabetical by name (aluminium, iron/steel, lead, magnesium, tin,
+        // zinc), never the activity order: the order is the learner's
+        // discovery and is revealed only after all six are observed (V3.1).
+        options: ['Al', 'Fe', 'Pb', 'Mg', 'Sn', 'Zn'],
         source: GUIDE_EXP2,
       },
     ],
@@ -566,12 +569,12 @@ export const experimentDefs: ExperimentDefinition[] = [
     ],
     completion: {
       conditions: [
-        { id: 'mg', label: 'Magnesium', match: { specimenMetal: 'Mg' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
         { id: 'al', label: 'Aluminium', match: { specimenMetal: 'Al' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
-        { id: 'zn', label: 'Zinc', match: { specimenMetal: 'Zn' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
         { id: 'fe', label: 'Iron', match: { specimenMetal: 'Fe' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
-        { id: 'sn', label: 'Tin', match: { specimenMetal: 'Sn' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
         { id: 'pb', label: 'Lead', match: { specimenMetal: 'Pb' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
+        { id: 'mg', label: 'Magnesium', match: { specimenMetal: 'Mg' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
+        { id: 'sn', label: 'Tin', match: { specimenMetal: 'Sn' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
+        { id: 'zn', label: 'Zinc', match: { specimenMetal: 'Zn' }, evidence: [{ kind: 'reading', channelId: 'displacement' }, { kind: 'learner-note', channelId: 'observed-change' }] },
       ],
       explanation: 'required',
       source: 'cKit Exp. 2 procedure steps 4–6: each of the six metals in the blue solution, observations recorded (5–10 minutes), metals ranked by reactivity (the ranking is the explanation sequence item)',
@@ -593,7 +596,9 @@ export const experimentDefs: ExperimentDefinition[] = [
         label: 'Sample strip',
         kind: 'option',
         required: true,
-        options: ['Mg', 'Al', 'Zn', 'Fe', 'Sn', 'Pb', 'Cu', 'glass'],
+        // Alphabetical by name, then the copper comparison and the glass
+        // control: the rack never hints at the guide's voltage order.
+        options: ['Al', 'Fe', 'Pb', 'Mg', 'Sn', 'Zn', 'Cu', 'glass'],
         source: `${GUIDE_EXP3}; the copper sample is the identical-metal comparison (extension)`,
       },
       {
@@ -841,12 +846,12 @@ export const experimentDefs: ExperimentDefinition[] = [
     ],
     completion: {
       conditions: [
-        { id: 'mg', label: 'Copper and magnesium', match: { sampleStrip: 'Mg', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
         { id: 'al', label: 'Copper and aluminium', match: { sampleStrip: 'Al', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
-        { id: 'zn', label: 'Copper and zinc', match: { sampleStrip: 'Zn', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
         { id: 'fe', label: 'Copper and iron', match: { sampleStrip: 'Fe', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
-        { id: 'sn', label: 'Copper and tin', match: { sampleStrip: 'Sn', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
         { id: 'pb', label: 'Copper and lead', match: { sampleStrip: 'Pb', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
+        { id: 'mg', label: 'Copper and magnesium', match: { sampleStrip: 'Mg', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
+        { id: 'sn', label: 'Copper and tin', match: { sampleStrip: 'Sn', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
+        { id: 'zn', label: 'Copper and zinc', match: { sampleStrip: 'Zn', clipsAttached: true }, evidence: [{ kind: 'reading', channelId: 'potential-difference' }] },
         { id: 'glass', label: 'Copper and glass rod (control)', match: { sampleStrip: 'glass', clipsAttached: true }, evidence: [{ kind: 'no-reading', channelId: 'potential-difference', reason: 'nonconductive' }] },
       ],
       explanation: 'required',

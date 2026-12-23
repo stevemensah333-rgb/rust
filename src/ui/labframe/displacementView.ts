@@ -17,6 +17,9 @@ import type { ExperimentDefinition, MetalId } from '../../content/types'
 /** The six guide specimen metals, in bench order (the def's option order). */
 export const DISPLACEMENT_METALS: readonly MetalId[] = ['Mg', 'Al', 'Zn', 'Fe', 'Sn', 'Pb']
 
+/** Bench display order: alphabetical by name, so the beakers never hint at the activity order. */
+export const DISPLACEMENT_BENCH_ORDER: readonly MetalId[] = ['Al', 'Fe', 'Pb', 'Mg', 'Sn', 'Zn']
+
 /** The domain's displacement codes are unique per metal, so they attribute a checkpoint. */
 const METAL_BY_CODE: Record<string, MetalId> = {
   'mg-rapid-deposit-bubbles': 'Mg',

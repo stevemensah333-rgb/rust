@@ -46,8 +46,14 @@ describe('completion requirements are data, traceable to the source', () => {
   it('covers each guide condition: Exp1 four liquids, Exp2 six metals, Exp3 six pairs + glass, Exp4 six solutions, Exp5 contact + control, Exp6 correct wiring', () => {
     const required = (id: string) => defOf(id).completion.conditions.filter((c) => !c.optional).map((c) => c.id)
     expect(required('corrosion-exposure')).toEqual(['water', 'saltWater', 'peroxide', 'peroxideSalt'])
-    expect(required('mr-copper-miss-sulfate')).toEqual(['mg', 'al', 'zn', 'fe', 'sn', 'pb'])
-    expect(required('fruit-juice-objective')).toEqual(['mg', 'al', 'zn', 'fe', 'sn', 'pb', 'glass'])
+    // Alphabetical by metal name: the requirement list never spells out the
+    // activity (Exp2) or guide-voltage (Exp3) order before it is discovered.
+    expect(required('mr-copper-miss-sulfate')).toEqual(['al', 'fe', 'pb', 'mg', 'sn', 'zn'])
+    expect(required('fruit-juice-objective')).toEqual(['al', 'fe', 'pb', 'mg', 'sn', 'zn', 'glass'])
+    for (const id of ['mr-copper-miss-sulfate', 'fruit-juice-objective']) {
+      expect(required(id).slice(0, 6), id).not.toEqual(['mg', 'al', 'zn', 'fe', 'sn', 'pb'])
+      expect(defOf(id).variables[0]!.options!.slice(0, 6), id).not.toEqual(['Mg', 'Al', 'Zn', 'Fe', 'Sn', 'Pb'])
+    }
     expect(required('poly-coat')).toEqual(['water', 'cola', 'vinegar', 'strongAcid', 'strongBase', 'copperSulfateSalt'])
     expect(required('quick-silver')).toEqual(['contact', 'noncontact'])
     expect(required('silver-pennies')).toEqual(['correct'])

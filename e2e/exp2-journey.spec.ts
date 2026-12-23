@@ -69,7 +69,7 @@ test('Exp2 journey: magnesium rapid trial with bubbles, eight-item explanation, 
 
   await page.goto('#/experiment/mr-copper-miss-sulfate')
   await expect(page.getByRole('heading', { name: 'Experiment 2: Mr. Copper and Miss Sulfate' })).toBeVisible()
-  await expect(page.getByText(/Six metal specimens in blue copper sulfate/)).toBeVisible()
+  await expect(page.getByText(/Six metal specimens, each in the same blue solution/)).toBeVisible()
 
   // --- Attempt 1: magnesium — rapid reaction, reddish deposit, bubbles. ---
   await runSpecimen(page, 'Mg', /Magnesium/, 'A copper coating forms on the specimen')
@@ -81,16 +81,9 @@ test('Exp2 journey: magnesium rapid trial with bubbles, eight-item explanation, 
   await expect(mgBeaker.getByText('Bubbles', { exact: true })).toBeVisible()
   await expect(page.getByText(/Copper deposit — diagonal hatch/)).toBeVisible()
   await expect(page.getByText(/Aluminium oxide film — striped band/)).toBeVisible()
-  // Comparison strip: guide order with the recorded Mg outcome and the Cu reference cell.
-  await expect(page.getByRole('heading', { name: /Guide activity order in copper sulfate/ })).toBeVisible()
-  await expect(page.locator('[data-compare-metal="Mg"]')).toContainText('1. Mg — Magnesium')
-  await expect(page.locator('[data-compare-metal="Cu"]')).toContainText('Copper reference — no displacement')
-  // Optional redox diagram: text points always visible, static SVG on toggle.
-  await expect(page.getByText(/Electrons are handed over at the metal surface/)).toBeVisible()
-  await page.getByRole('button', { name: 'Show the electron handover diagram' }).click()
-  await expect(page.getByTestId('exp2-redox-diagram-svg')).toBeVisible()
-  await page.getByRole('button', { name: 'Hide the electron handover diagram' }).click()
-  await expect(page.getByTestId('exp2-redox-diagram-svg')).toHaveCount(0)
+  // V3.1: no reference order and no explanation figure beside the bench before discovery.
+  await expect(page.getByRole('heading', { name: /Guide activity order/ })).toHaveCount(0)
+  await expect(page.getByText(/Electrons are handed over at the metal surface/)).toHaveCount(0)
   await expect(page.locator('[data-specimen="Pb"][data-outcome="none"]')).toBeVisible()
 
   await recordNotes(page)
@@ -112,4 +105,14 @@ test('Exp2 journey: magnesium rapid trial with bubbles, eight-item explanation, 
   // --- The remaining specimens complete the investigation (explanation is not repeated). ---
   await finishRemaining(page, 'mr-copper-miss-sulfate', ['al', 'zn', 'fe', 'sn'])
   await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
+  // All six observed: the guide order is revealed with the recorded outcomes and the Cu reference.
+  await expect(page.getByRole('heading', { name: /Guide activity order in copper sulfate/ })).toBeVisible()
+  await expect(page.locator('[data-compare-metal="Mg"]')).toContainText('1. Mg — Magnesium')
+  await expect(page.locator('[data-compare-metal="Cu"]')).toContainText('Copper reference — no displacement')
+  // Optional redox diagram after discovery: text points, static SVG on toggle.
+  await expect(page.getByText(/Electrons are handed over at the metal surface/)).toBeVisible()
+  await page.getByRole('button', { name: 'Show the electron handover diagram' }).click()
+  await expect(page.getByTestId('exp2-redox-diagram-svg')).toBeVisible()
+  await page.getByRole('button', { name: 'Hide the electron handover diagram' }).click()
+  await expect(page.getByTestId('exp2-redox-diagram-svg')).toHaveCount(0)
 })

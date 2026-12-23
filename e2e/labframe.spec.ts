@@ -339,6 +339,18 @@ test('qualitative readings show words, not derivation codes', async ({ page }) =
   await expect(feBeaker.getByText('Copper deposit', { exact: true })).toBeVisible()
 })
 
+test('A11: Exp2 opens as a mystery blue solution with no reference order, explanation or ranked beakers', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await expect(page.locator('.labframe-briefing')).toContainText('mystery blue solution')
+  await expect(page.getByText(/Guide activity order/)).toHaveCount(0)
+  await expect(page.locator('[data-compare-metal]')).toHaveCount(0)
+  await expect(page.getByText(/Electrons are handed over|starts late \(passivation\)/)).toHaveCount(0)
+  // Beakers sit alphabetically by name, never in activity order.
+  const order = await page.locator('[data-specimen]').evaluateAll((els) => els.map((e) => e.getAttribute('data-specimen')))
+  expect(order).toEqual(['Al', 'Fe', 'Pb', 'Mg', 'Sn', 'Zn'])
+})
+
 test('Exp2 bench: aluminium starts behind its oxide film, then deposits as the blue fades', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/mr-copper-miss-sulfate')
@@ -352,7 +364,10 @@ test('Exp2 bench: aluminium starts behind its oxide film, then deposits as the b
   await expect(beaker).toHaveAttribute('data-blue-faded', 'true')
   await expect(beaker.getByText('Blue fading', { exact: true })).toBeVisible()
   await expect(page.getByRole('cell', { name: /Delayed start behind the oxide film, then copper deposits and the blue fades/ })).toBeVisible()
-  // Optional oxide schematic: explanatory points always visible, static diagram on toggle.
+  // The oxide-film explanation waits for the Explain stage (no answer beside the bench).
+  await expect(page.getByText(/starts late \(passivation\)/)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: 'Explain your results' }).click()
   await expect(page.getByText(/starts late \(passivation\)/)).toBeVisible()
   await page.getByRole('button', { name: 'Show the oxide film schematic' }).click()
   await expect(page.getByTestId('exp2-oxide-schematic-svg')).toBeVisible()

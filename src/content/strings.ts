@@ -415,7 +415,7 @@ export const strings = {
     statusLabel: { completed: 'Completed', mastered: 'Completed — every explanation answer right first time' },
     // Exp2 displacement bench (guide pp. 9–16): six specimens in blue copper sulfate.
     dispCaption:
-      'Six metal specimens in blue copper sulfate solution — Mr. Copper’s copper ions, ready to be pushed out. Choose a specimen, commit a prediction before running, then use “Try again” after finishing to compare another metal.',
+      'Six metal specimens, each in the same blue solution. Choose a specimen, commit a prediction before running, then test the next metal to compare.',
     dispRecordedNote: 'The beakers show your recorded evidence only — run a trial to record an outcome for that metal.',
     dispNotTested: 'Not tested yet',
     dispChosen: 'Chosen',
