@@ -24,7 +24,7 @@ import type { Icon } from '@phosphor-icons/react'
 import { useSound } from '../audio/useSound'
 import { strings } from '../content/strings'
 import type { TaskListProps } from '../tasks/view'
-import { fieldScanHref, parseShellScope, routeHref, studentHref, tasksHref, type Route } from './router'
+import { fieldScanHref, parseShellScope, routeHref, studentHref, tasksHref, townHref, type Route } from './router'
 import { Wordmark } from './landing/Wordmark'
 import './shell.css'
 
@@ -58,7 +58,7 @@ export function shellPlaces(scope: string): PlaceLink[] {
   const places: PlaceLink[] = [
     {
       key: 'explore',
-      href: routeHref('explore'),
+      href: townHref(scope),
       label: s.explore,
       icon: CompassIcon,
     },

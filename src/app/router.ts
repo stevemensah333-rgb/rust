@@ -36,8 +36,8 @@ export function readStudentProfileParam(hash: string): string | null {
   return readProfileParam(hash, 'student')
 }
 
-/** The class profile on a shell route (`#/student` or `#/tasks`), if it has the expected namespaced id. */
-function readProfileParam(hash: string, route: 'student' | 'tasks' | 'field-scan'): string | null {
+/** The class profile on a shell route (`#/student`, `#/tasks`, `#/field-scan` or `#/explore`), if it has the expected namespaced id. */
+function readProfileParam(hash: string, route: 'student' | 'tasks' | 'field-scan' | 'explore'): string | null {
   const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '').toLowerCase()
   if (path !== route) return null
   const profileId = hashQuery(hash).get('profile')
@@ -55,11 +55,28 @@ export function tasksHref(profileId = 'explore'): string {
 
 /**
  * The learner scope the student shell is showing (V3.1 A03): the class
- * profile carried by the Tasks or Notebook route, or the independent
- * 'explore' learner everywhere else (the town is the explore learner's).
+ * profile carried by the Tasks, Notebook, Field Scan or town route (V3.2:
+ * the town hub follows a class learner too), or the independent 'explore'
+ * learner everywhere else.
  */
 export function parseShellScope(hash: string): string {
-  return readProfileParam(hash, 'tasks') ?? readProfileParam(hash, 'student') ?? readProfileParam(hash, 'field-scan') ?? 'explore'
+  return (
+    readProfileParam(hash, 'tasks') ??
+    readProfileParam(hash, 'student') ??
+    readProfileParam(hash, 'field-scan') ??
+    readProfileParam(hash, 'explore') ??
+    'explore'
+  )
+}
+
+/** The learner scope the town hub shows (V3.2): a valid class profile, or the independent 'explore' learner. */
+export function parseTownProfileId(hash: string): string {
+  return readProfileParam(hash, 'explore') ?? 'explore'
+}
+
+/** The town hub for a learner scope: `#/explore`, or `#/explore?profile=…` for a class learner. */
+export function townHref(profileId = 'explore'): string {
+  return profileId === 'explore' ? routeHref('explore') : `#/explore?profile=${encodeURIComponent(profileId)}`
 }
 
 /** The learner scope Field Scan saves into (A15): a valid class profile, or 'explore'. */

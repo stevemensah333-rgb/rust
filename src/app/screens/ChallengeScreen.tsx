@@ -22,7 +22,7 @@ import {
 } from '../../town/challenge'
 import { Bust } from '../../ui/characters/Bust'
 import { PageLayout } from '../PageLayout'
-import { parseChallengeProfileId, routeHref, studentHref } from '../router'
+import { parseChallengeProfileId, townHref } from '../router'
 import { investigationHref } from '../investigationRoute'
 import { loadTownExtras } from '../town/useTownExtras'
 import './challenge.css'
@@ -30,8 +30,8 @@ import './challenge.css'
 const ama = characters.find((c) => c.id === townMentor.characterId)!
 const GALVANIC_LAB_ID = 'fruit-juice-objective'
 
-/** The way back from a challenge: the town for Explore, the learner's own hub for a class profile. */
-export const challengeLeaveHref = (scope: string) => (scope === 'explore' ? routeHref('explore') : studentHref(scope))
+/** The way back from a challenge: the town hub, in the same learner scope (V3.2: class learners have their own town). */
+export const challengeLeaveHref = (scope: string) => townHref(scope)
 
 export function ChallengeScreen({ challengeId }: { challengeId: string }) {
   const t = strings.challenge

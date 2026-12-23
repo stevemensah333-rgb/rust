@@ -10,7 +10,7 @@ import { exportBackup, parseBackup, restoreBackup, backupChecksum, type BackupFi
 import { db } from './db'
 import { saveExperimentSession } from './experimentSessions'
 import { putRecord } from './records'
-import { loadTaskPreference, loadTaskProjection, saveTaskPreference } from './tasks'
+import { loadAssignedExperimentIds, loadTaskPreference, loadTaskProjection, saveTaskPreference } from './tasks'
 import { saveTownChallenge } from './townChallenges'
 
 const exp1 = experimentDefFor('corrosion-exposure')!
@@ -96,6 +96,17 @@ describe('loadTaskProjection', () => {
   it('a damaged session is no evidence, never a guess', async () => {
     await db.meta.put({ key: 'experimentSession:explore:poly-coat', value: { version: 5, bogus: true }, schemaVersion: 3 })
     expect(await status('explore', 'official:poly-coat')).toBe('not-started')
+  })
+})
+
+describe('loadAssignedExperimentIds (V3.2 teacher override on the town route)', () => {
+  it("reads the class learner's assigned labs, and nothing for the independent learner or an unknown profile", async () => {
+    await seedLearners()
+    expect(await loadAssignedExperimentIds(CLASS)).toEqual(['corrosion-exposure', 'fruit-juice-objective'])
+    expect(await loadAssignedExperimentIds('explore')).toBeNull()
+    expect(await loadAssignedExperimentIds('student:c1:nobody')).toBeNull()
+    await putRecord('profiles', { id: 'student:gone:kofi', nickname: 'Kofi', classId: 'gone', createdAt: 4 })
+    expect(await loadAssignedExperimentIds('student:gone:kofi')).toBeNull()
   })
 })
 
