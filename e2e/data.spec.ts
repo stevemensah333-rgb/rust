@@ -142,10 +142,11 @@ test("when the browser won't keep storage, nothing alarms and backup stays easy 
   // Your data is one step away on every screen: the top bar's menu.
   for (const hash of ['#/explore', '#/student', '#/teacher']) {
     await page.goto('/' + hash)
-    await expect(page.getByRole('link', { name: 'Your data' })).toBeVisible()
+    // The top bar's link comes first (the notebook may also link to Your data in its text).
+    await expect(page.getByRole('link', { name: 'Your data' }).first()).toBeVisible()
     await expect(page.getByRole('alert')).toHaveCount(0)
   }
-  await page.getByRole('link', { name: 'Your data' }).click()
+  await page.getByRole('link', { name: 'Your data' }).first().click()
   await expect(page.getByText('Your browser may clear saved data if the device runs low on space')).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
