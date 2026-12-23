@@ -81,17 +81,19 @@ test('Exp6 journey: correct polarity plates the penny bright, eight-item explana
   await expect(bench.getByText('Hydrogen bubbles may occur', { exact: true })).toBeVisible()
   await expect(bench.getByText(/coating is zinc metal and the penny underneath remains copper/)).toBeVisible()
   await expect(page.getByRole('cell', { name: /Silver-coloured zinc coating on the copper penny/ }).first()).toBeVisible()
-  // Optional plating diagram: points always visible, static SVG on toggle.
-  await expect(page.getByText(/unlike a spontaneous galvanic cell/)).toBeVisible()
-  await page.getByRole('button', { name: 'Show the plating diagram' }).click()
-  await expect(page.getByTestId('exp6-plating-diagram-svg')).toBeVisible()
-  await page.getByRole('button', { name: 'Hide the plating diagram' }).click()
-  await expect(page.getByTestId('exp6-plating-diagram-svg')).toHaveCount(0)
+  // A12: the plating mechanism is the explanation, so it is not beside the bench yet.
+  await expect(page.getByText(/unlike a spontaneous galvanic cell/)).toHaveCount(0)
 
   // C04: the correct-wiring trial needs the learner's own note on the penny; the controls are optional.
   await recordNotes(page)
   await completeFromRun(page)
   await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
+  // After the explanation: plating diagram points, static SVG on toggle.
+  await expect(page.getByText(/unlike a spontaneous galvanic cell/)).toBeVisible()
+  await page.getByRole('button', { name: 'Show the plating diagram' }).click()
+  await expect(page.getByTestId('exp6-plating-diagram-svg')).toBeVisible()
+  await page.getByRole('button', { name: 'Hide the plating diagram' }).click()
+  await expect(page.getByTestId('exp6-plating-diagram-svg')).toHaveCount(0)
 
   // --- Attempt 2: reversed polarity — the penny is the anode, so no intended coating. ---
   await retry(page)

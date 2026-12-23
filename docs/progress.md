@@ -2741,3 +2741,24 @@ Evidence: Vitest 800/800; Playwright for labframe, Exp2/Exp3 journeys,
 teacher gate and acceptance pass (37/37, plus the new A11 test).
 
 Next: A12 (Exp6 Silver Pennies).
+
+## V3.1 A12: Experiment 6, Silver Pennies (23 Dec 2026)
+
+The apparatus, constraints, outcomes and assessment are unchanged.
+Disclosure is now progressive:
+
+- The plating diagram and its points ("zinc ions… deposit as zinc metal")
+  are the explanation, so they now wait for the Explain stage. They
+  showed during setup before.
+- Before any trial, the close-up note no longer says what the coating
+  will be. The "silver means zinc-coloured" note appears with a recorded
+  coating.
+- A plating facility briefing (registry data) shows once before the first
+  trial.
+
+The wiring labels ("correct polarity: zinc anode (+), penny cathode (−)")
+are kept. They are the procedure the guide gives, not the result.
+
+Evidence: Exp6 journey and Exp6/Exp5 bench tests pass (10/10).
+
+Next: A13 (Exp5 Quick Silver).

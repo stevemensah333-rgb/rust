@@ -596,9 +596,8 @@ export function SilverPenniesBench({
               <strong>{observationValueText(code)}.</strong> {t.silverNotSilverNote}
             </span>
           ) : (
-            <span>
-              {t.silverPreviewNote} {t.silverNotSilverNote}
-            </span>
+            // No trial yet: say nothing about what the coating will be (A12).
+            <span>{t.silverPreviewNote}</span>
           )}
           {(coatingChip || traits.bubblesMayOccur) && (
             <span className="labframe-exp2-chips">
@@ -717,7 +716,8 @@ export function SilverPenniesBench({
         </>
       ) : null}
 
-      <PlatingDiagram />
+      {/* The plating mechanism is the explanation: it waits for the Explain stage (A12). */}
+      {(state.phase === 'explain' || state.phase === 'complete') && <PlatingDiagram />}
 
       <h3 className="labframe-exp2-list-title">{t.silverRecordedTitle}</h3>
       <div className="labframe-silver-compare">

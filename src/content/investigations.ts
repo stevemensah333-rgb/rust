@@ -106,7 +106,13 @@ export const investigations: readonly Investigation[] = [
       'Drinks at the market come in aluminium cans. Some hold fizzy cola, some hold juice. How does a thin can survive what is inside it? Test can samples in different liquids and see what changes.',
   },
   { experimentId: 'quick-silver', number: 5, locationId: 'restoration-studio' },
-  { experimentId: 'silver-pennies', number: 6, locationId: 'plating-facility' },
+  {
+    experimentId: 'silver-pennies',
+    number: 6,
+    locationId: 'plating-facility',
+    briefing:
+      'The plating facility gives worn parts a fresh metal surface using electricity. Can a battery change the surface of a copper penny? Wire up a penny and a zinc electrode, predict, then look closely.',
+  },
 ]
 
 export function investigationFor(experimentId: string): Investigation | undefined {
