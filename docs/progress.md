@@ -3479,3 +3479,30 @@ Chromium-only C13 tests on Firefox and Edge.
 - C11's failed gate stands. The model is not released.
 
 **Next:** the owner checklist in docs/release-handoff.md.
+
+## Fix: empty scroll area below Explore (24 Dec 2026)
+
+- **Cause:** the six-place list in the town hub's side panel contains
+  visually hidden labels (`.sr-only`, `position: absolute`). `.th-panel`
+  scrolls, but it was not a positioned element. The labels were therefore
+  placed against the page, escaped the panel's scroll clip, and stretched
+  the document down to where they would sit in the list. Side-by-side
+  layouts got empty scroll below the town: 550 px at 844×390, 76 px at
+  1024×768 and 8 px at 1280×800. Stacked phone layouts were not affected.
+- **Fix:** `position: relative` on `.th-panel`
+  (src/ui/townmap/townhub.css). There is no `overflow: hidden` on the
+  page, and no change to layout, content or map switching.
+- **Measured after the fix:**
+  - Side-by-side layouts now exactly fill the screen: 1440×900, 1366×768,
+    1280×800, 1024×768, 960×600, 844×390 and 932×430.
+  - The exception is 740×360. There the town's 240 px minimum adds 48 px
+    of real scroll.
+  - Stacked layouts (768×1024, 390×844, 360×740) end at "See all tasks",
+    plus the panel padding and the space the fixed phone tab bar covers.
+- **Test:** new `e2e/explore-layout.spec.ts` runs at seven sizes. It fails
+  without the fix (1024×768 and 844×390) and passes with it.
+- **Verified:**
+  - build within budget;
+  - Vitest 901/901;
+  - Playwright 89/89 for town, diorama, WebGL fallback, offline,
+    accessibility, C13 QA, student hub, single file and the new spec.

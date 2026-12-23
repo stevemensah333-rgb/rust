@@ -248,6 +248,10 @@
 /* ---- The panel ---- */
 
 .th-panel {
+  /* Containing block for the list's visually hidden (.sr-only, absolute)
+     labels. Without it they are placed against the page, escape this
+     panel's scroll clip and stretch the document below the town. */
+  position: relative;
   min-width: 0;
   min-height: 0;
   display: flex;
