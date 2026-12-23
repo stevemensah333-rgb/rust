@@ -1,5 +1,11 @@
 import { readFileSync } from 'node:fs'
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './helpers.ts'
+
+async function expectNoAxeViolations(page: import('@playwright/test').Page, name: string) {
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(results.violations.map((v) => `${v.id}: ${v.help}`), `accessibility violations on ${name}`).toEqual([])
+}
 
 test('backs up and restores through the Your data screen', async ({ page }) => {
   await page.goto('/#/data')
@@ -176,4 +182,22 @@ test('restore refuses an oversized file before reading it, and changes nothing',
   await expect(page.getByRole('status')).toContainText('too large to be a Rust Coast backup')
   await expect(page.getByRole('button', { name: 'Replace my data' })).toBeHidden()
   await expect(page.locator('.coast-stat').filter({ hasText: 'Student profiles' })).toContainText('1')
+})
+
+test('A17: Your data explains each file, shows this device and keeps the display setting', async ({ page }) => {
+  await page.goto('/#/data')
+  await expect(page.getByRole('heading', { name: 'Which file is which?' })).toBeVisible()
+  for (const name of ['Progress backup (.rustcoast)', 'Class pack (.rustcoast)', 'Results file (.rustcoast)', 'Portable app (rust-coast.html)']) {
+    await expect(page.getByRole('term').filter({ hasText: name })).toBeVisible()
+  }
+  await expect(page.locator('.coast-stat').filter({ hasText: 'Field notes' })).toContainText('0')
+  await expect(page.locator('[data-offline-state]')).not.toBeEmpty()
+  await expect(page.locator('[data-model-state="unavailable"]')).toContainText('Not available in this version')
+  // No install button for a model that does not exist.
+  await expect(page.getByRole('button', { name: /install|download/i })).toHaveCount(0)
+  const quality = page.getByRole('group', { name: 'Display quality' })
+  await quality.getByLabel('2D (flat)').check()
+  await page.reload()
+  await expect(page.getByRole('group', { name: 'Display quality' }).getByLabel('2D (flat)')).toBeChecked()
+  await expectNoAxeViolations(page, 'Your data')
 })

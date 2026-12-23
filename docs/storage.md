@@ -210,6 +210,14 @@ never be confused by accident — but keep them apart when copying to USB.
    attempt for the teacher
    dashboard; they do not carry the full lab checkpoints. Full lab
    sessions travel only in personal backups (v4+).
+   Since C09 (2026-12-23) each lab record may carry an additive
+   `evidence: { met, required }` count from the canonical C04 validator,
+   so the teacher table can say "Evidence missing: 2 of 8 checks done"
+   (bench work not done) apart from wrong explanation answers. The file
+   stays version 2: older files without the field still import (shown as
+   "Not finished (older file without an evidence count)"), and a count that
+   contradicts `completed` (a completed lab with checks missing) is refused.
+   Results files never carry field notes, photos or model output.
 4. **Teacher imports:** *Teacher workspace* (unlock with the PIN) →
    *Import a student results file* → check the preview → *Import results*.
    The class dashboard updates per student.

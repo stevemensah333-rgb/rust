@@ -3112,3 +3112,54 @@ JS 226.0 KB gzip; both new pack guards report 0. Playwright found 150 tests in
 all 25 spec files, and all 150 passed with no skips: pwa-chromium 139,
 single-chromium 10 (manual Field Scan from file:// included), pwa-update 1.
 Firefox and Edge run in CI.
+
+## V3.1 A17 + C09 — teacher workspace, Your data, teacher parity (23 Dec 2026)
+
+**Teacher (A17/C09).**
+- The class table has a new **What to follow up** column. It keeps missing
+  bench evidence ("Evidence missing: 2 of 8 checks done", "Bench work
+  done; explanation not finished") apart from wrong answers ("Finished; 2
+  explanation answers wrong at first", "Finished after some retries").
+  Students with no file show "No results file yet".
+- A count line reads "Results files from N of M students."
+- A note says Field Scan notes are optional, stay on the student's device
+  and never change the table.
+- Each lab preview has a teacher-only **Answer key**, built from the
+  reviewed item data. It includes the Exp2 reference order and says either
+  Sn/Pb order is accepted. The prediction is explained as graded against
+  the bench, not a fixed answer. Students never see it (PIN-gated
+  workspace).
+- **Results files** get an additive `evidence: { met, required }` count
+  from the canonical C04 validator. The file stays version 2. Older files
+  still import and show "Not finished (older file without an evidence
+  count)". A completed lab whose count shows missing checks is refused. No
+  field notes, photos or model output are in results files. Documented in
+  docs/storage.md.
+
+**Your data (A17).**
+- Field notes count added to the summary.
+- New **Which file is which?** guide covering the progress backup, class
+  pack, results file and portable app file.
+- New **This device** panel:
+  - offline copy status, using the same service-worker readiness as the
+    landing page;
+  - Field Scan suggestions shown as "Not available in this version", with
+    no install button for a model that doesn't exist;
+  - the display-quality setting, using the lab's control.
+- The backup text now mentions field notes. Save/load on the landing page
+  is unchanged.
+
+**C09 parity checks.**
+- New unit test: a restore that fails part-way (a simulated
+  QuotaExceededError on the field-note write) changes nothing on the
+  device, and the same file restores cleanly afterwards.
+- Existing coverage still passes: version, newer-file, duplicate and
+  conflict handling for class packs and results; class/Explore isolation;
+  v1–v6 backups; file:// with no network; the offline PWA.
+- Not added: separate optional-activity results for teachers. Owner
+  decision on 23 Dec: reports stay on the six.
+
+**Verification (local).** `tsc -b` clean. Vitest 884/884 in 79 files.
+Build OK (dist 3353.6 KB, single 1670.6 KB, first-screen JS 227.9 KB gzip,
+pack guards 0). Playwright found 151 tests in 25 files and all 151 passed,
+with no skips.

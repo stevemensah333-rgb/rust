@@ -116,6 +116,7 @@ async function experimentResultsForProfile(profileId: string, database: RustCoas
     const hasEvidence = evaluation.status !== 'not-started' || reflection !== ''
     if (!hasEvidence) continue
     const firstPrediction = state.predictionHistory[0]
+    const required = evaluation.requirements.filter((r) => !r.optional).length
     const firstTryMisses = def.explanation
       .filter((_item, i) => state.explainFirstTry[i] === false)
       .map((item) => item.id)
@@ -130,6 +131,7 @@ async function experimentResultsForProfile(profileId: string, database: RustCoas
       ...(reflection ? { reflection } : {}),
       ...(firstPrediction ? { predictionChoice: firstPrediction.choiceId } : {}),
       ...(firstTryMisses.length > 0 ? { firstTryMisses } : {}),
+      evidence: { met: required - evaluation.missing.length, required },
     })
   }
   return results

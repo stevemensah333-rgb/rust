@@ -105,6 +105,8 @@ describe('experiment result output', () => {
     const { completeOfficially } = await import('../test/completionKit')
     const exp = await exportFor('corrosion-exposure', (def) => completeOfficially(def, { predict: 'peroxideSalt' }))
     expect(exp).toMatchObject({ completed: true, mastered: true, predictionGrade: 'correct', explanationAttempts: 8, explanationFirstTryAll: true })
+    expect(exp?.evidence?.met).toBe(exp?.evidence?.required)
+    expect(exp?.evidence?.required).toBeGreaterThan(0)
     expect(exp?.reflection).toBeUndefined()
     expect(exp?.predictionChoice).toBe('peroxideSalt')
     // Nothing missed on the first try, so the field is omitted rather than empty.
@@ -119,6 +121,9 @@ describe('experiment result output', () => {
     )
     expect(exp).toMatchObject({ completed: false, predictionGrade: 'correct', explanationAttempts: 8 })
     expect(exp?.mastered).toBeUndefined()
+    // C09: the teacher sees evidence is missing (not wrong answers): one of four liquids done.
+    expect(exp?.evidence?.required).toBeGreaterThan(exp?.evidence?.met ?? 0)
+    expect(exp?.evidence?.met).toBeGreaterThan(0)
     // First-try status is only reported for completed sessions.
     expect(exp?.explanationFirstTryAll).toBeUndefined()
   })

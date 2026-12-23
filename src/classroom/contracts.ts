@@ -62,6 +62,12 @@ export interface ExperimentResult {
    * completed; `completed` keeps its meaning.
    */
   mastered?: boolean
+  /**
+   * Additive (C09): how many of the lab's required evidence checks were met
+   * (the canonical C04 validator's requirements). Lets the teacher tell
+   * missing evidence from wrong answers. Older files omit it.
+   */
+  evidence?: { met: number; required: number }
 }
 
 export interface ResultData {
@@ -208,7 +214,18 @@ const EXPERIMENT_RESULT_KEYS: ReadonlySet<string> = new Set([
   'predictionGrade',
   'reflection',
   'mastered',
+  'evidence',
 ])
+
+function validEvidenceCount(value: unknown, completed: boolean): boolean {
+  if (!isObject(value)) return false
+  if (Object.keys(value).sort().join(',') !== 'met,required') return false
+  const { met, required } = value
+  if (!Number.isInteger(met) || !Number.isInteger(required)) return false
+  if ((met as number) < 0 || (required as number) < 0 || (required as number) > 200 || (met as number) > (required as number)) return false
+  // A completed lab has met every required check.
+  return !completed || met === required
+}
 
 function isExperimentResult(value: unknown): value is ExperimentResult {
   if (!isObject(value)) return false
@@ -228,7 +245,8 @@ function isExperimentResult(value: unknown): value is ExperimentResult {
     (value.explanationAttempts as number) > 1000 ||
     (value.explanationFirstTryAll !== undefined && typeof value.explanationFirstTryAll !== 'boolean') ||
     (value.mastered !== undefined && !(value.mastered === true && value.completed === true)) ||
-    (value.reflection !== undefined && !(isString(value.reflection) && value.reflection.length <= 1000))
+    (value.reflection !== undefined && !(isString(value.reflection) && value.reflection.length <= 1000)) ||
+    (value.evidence !== undefined && !validEvidenceCount(value.evidence, value.completed))
   ) {
     return false
   }
@@ -313,6 +331,6 @@ export function resultDataFrom(args: {
     classId: args.classId,
     nickname: args.nickname,
     exportedAt: args.exportedAt,
-    experiments: args.experiments.filter((e) => assigned.has(e.experimentId)).map((e) => ({ ...e })),
+    experiments: args.experiments.filter((e) => assigned.has(e.experimentId)).map((e) => ({ ...e, ...(e.evidence ? { evidence: { ...e.evidence } } : {}) })),
   }
 }

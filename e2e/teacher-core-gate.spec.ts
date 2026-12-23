@@ -389,6 +389,12 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
     await expect(amaRows.filter({ hasText: 'Fruit Juice Objective' })).toContainText('Completed')
     await expect(amaRows.filter({ hasText: 'Poly Coat' })).toContainText('Completed')
     await expect(amaRows.filter({ hasText: 'Silver Pennies' })).toContainText('No result received')
+    // A17/C09: missing bench evidence is told apart from wrong answers.
+    await expect(amaRows.filter({ hasText: 'Corrosion Exposure' })).toContainText(/Evidence missing: \d+ of \d+ checks done/)
+    await expect(amaRows.filter({ hasText: 'Poly Coat' })).toContainText(/Finished/)
+    await expect(amaRows.filter({ hasText: 'Silver Pennies' })).toContainText('No results file yet')
+    await expect(teacher.getByText(/Results files from 1 of \d+ students\./)).toBeVisible()
+    await expect(teacher.getByText('Field Scan notes are optional and stay on each student’s device.', { exact: false })).toBeVisible()
     for (const title of ['Corrosion Exposure', 'Fruit Juice Objective', 'Poly Coat']) {
       await expect(teacher.getByRole('heading', { name: title })).toBeVisible()
       await expect(teacher.getByText(new RegExp(`Ama — ${title}`))).toBeVisible()

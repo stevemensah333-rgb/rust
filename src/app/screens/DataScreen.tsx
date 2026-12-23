@@ -15,7 +15,9 @@ import {
 } from '../../data/backup'
 import { readPersistence } from '../../data/persistence'
 import { shouldSuggestInstall } from '../../data/storage'
-import { saveTier } from '../../ui/render/quality'
+import { loadTier, saveTier, type QualityTier } from '../../ui/render/quality'
+import { QualitySettings } from '../../ui/render/QualitySettings'
+import { useSwReadiness } from '../landing/useSwReadiness'
 import { confirmKeyDown } from '../../ui/confirmTrap'
 import type { StorageStatus } from '../useStorageState'
 import { PageLayout } from '../PageLayout'
@@ -27,6 +29,7 @@ interface DataSummary {
   progress: number
   classes: number
   results: number
+  fieldNotes: number
 }
 
 function suggestInstall(): boolean {
@@ -56,6 +59,9 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
   const [summaryRefresh, setSummaryRefresh] = useState(0)
   const usable = storage === 'ok'
   const [storageAtRisk, setStorageAtRisk] = useState(false)
+  const [tier, setTier] = useState<QualityTier>(() => loadTier())
+  const { state: swState, retry: retrySw } = useSwReadiness()
+  const l = strings.landing
 
   useEffect(() => {
     if (!usable) {
@@ -70,10 +76,11 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
       db.classes.count(),
       db.results.count(),
       db.meta.where('key').startsWith('experimentSession:').count(),
+      db.meta.where('key').startsWith('fieldObservation:').count(),
     ])
-      .then(([profiles, classes, results, labSessions]) => {
+      .then(([profiles, classes, results, labSessions, fieldNotes]) => {
         if (live) {
-          setSummary({ profiles, progress: labSessions, classes, results })
+          setSummary({ profiles, progress: labSessions, classes, results, fieldNotes })
           setSummaryLoading(false)
         }
       })
@@ -164,7 +171,10 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
       await restoreBackup(pending)
       // A v3 backup may carry the display-quality preference; apply it now
       // (it takes effect the next time a 3D-capable bench mounts).
-      if (pending.settings?.renderTier) saveTier(pending.settings.renderTier)
+      if (pending.settings?.renderTier) {
+        saveTier(pending.settings.renderTier)
+        setTier(pending.settings.renderTier)
+      }
       { setMessage(t.restored); setMessageTone('ok') }
       setSummaryRefresh((n) => n + 1)
     } catch {
@@ -216,6 +226,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
           <dl className="coast-stat-grid">
             <div className="coast-stat"><dt>{t.profiles}</dt><dd>{t.count(summary.profiles)}</dd></div>
             <div className="coast-stat"><dt>{t.progress}</dt><dd>{t.count(summary.progress)}</dd></div>
+            <div className="coast-stat"><dt>{t.fieldNotes}</dt><dd>{t.count(summary.fieldNotes)}</dd></div>
             <div className="coast-stat"><dt>{t.classes}</dt><dd>{t.count(summary.classes)}</dd></div>
             <div className="coast-stat"><dt>{t.results}</dt><dd>{t.count(summary.results)}</dd></div>
           </dl>
@@ -290,6 +301,33 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
           </div>
         )}
         <p ref={statusRef} role="status" tabIndex={-1} className={messageTone === 'error' && message ? 'coast-status coast-status--error' : 'coast-status'}>{message}</p>
+      </section>
+      <section className="coast-card coast-card--sand" aria-labelledby="data-files-title">
+        <h2 id="data-files-title">{t.filesTitle}</h2>
+        <p>{t.filesIntro}</p>
+        <dl className="data-files">
+          <dt>{t.fileBackupName}</dt><dd>{t.fileBackupJob}</dd>
+          <dt>{t.fileClassPackName}</dt><dd>{t.fileClassPackJob}</dd>
+          <dt>{t.fileResultsName}</dt><dd>{t.fileResultsJob}</dd>
+          <dt>{t.filePortableName}</dt><dd>{t.filePortableJob}</dd>
+        </dl>
+      </section>
+
+      <section className="coast-card" aria-labelledby="data-device-title">
+        <h2 id="data-device-title">{t.deviceTitle}</h2>
+        <dl className="data-files">
+          <dt>{t.offlineLabel}</dt>
+          <dd data-offline-state={swState}>
+            {swState === 'standalone' ? l.swStandalone : swState === 'ready' ? l.swReady : swState === 'preparing' ? l.swPreparing : swState === 'failed' ? (
+              <>{l.swFailed} <button type="button" className="coast-btn coast-btn--quiet" onClick={retrySw}>{l.swRetry}</button></>
+            ) : l.swNotReady}
+          </dd>
+          <dt>{t.modelLabel}</dt>
+          <dd data-model-state="unavailable">{t.modelStatus}</dd>
+        </dl>
+        <div className="data-quality">
+          <QualitySettings tier={tier} onChange={(next) => { setTier(next); saveTier(next) }} highPermitted={tier === 'high'} />
+        </div>
       </section>
       <p className="coast-help">{t.version}: {previewDateLabel(__BUILD_ID__) || __BUILD_ID__}</p>
     </PageLayout>

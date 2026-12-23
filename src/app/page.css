@@ -537,3 +537,14 @@
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+
+/* A17: Your data file guide and device status. */
+.data-files { margin: 0; display: grid; gap: 0.25rem 1.25rem; }
+.data-files dt { font-weight: 700; margin-top: 0.75rem; }
+.data-files dt:first-child { margin-top: 0; }
+.data-files dd { margin: 0; max-width: 68ch; }
+@media (min-width: 48rem) {
+  .data-files { grid-template-columns: minmax(12rem, 16rem) 1fr; }
+  .data-files dt { margin-top: 0; }
+}
+.data-quality { margin-top: 1rem; }

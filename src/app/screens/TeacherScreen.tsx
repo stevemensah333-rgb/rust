@@ -24,6 +24,7 @@ import {
 } from '../../classroom/contracts'
 import { OFFICIAL_EXPERIMENT_IDS } from '../../content/investigations'
 import { experimentEvidenceSummaries } from '../../classroom/evidence'
+import { followUpOf, type FollowUp } from '../../classroom/followUp'
 import { investigationHref } from '../investigationRoute'
 import { createLocalClassId, importClassPack, importResultData } from '../../classroom/service'
 import { isTeacherUnlocked, lockTeacher, markTeacherUnlocked, saveTeacherPin, teacherPinIsSet, validTeacherPin, verifyTeacherPin } from '../../classroom/pin'
@@ -50,6 +51,20 @@ function labStatusOf(record: ExperimentResult | undefined): string {
   if (!record) return t.noResult
   if (record.mastered) return t.labStatus.mastered
   return record.completed ? t.labStatus.completed : t.labStatus.attempted
+}
+
+function followUpLabel(f: FollowUp): string {
+  const l = t.followUp
+  switch (f.kind) {
+    case 'no-file': return l.noFile
+    case 'evidence-missing': return l.evidenceMissing(f.met, f.required)
+    case 'explanation-unfinished': return l.explanationUnfinished
+    case 'not-finished': return l.notFinished
+    case 'wrong-first-try': return l.wrongFirstTry(f.count)
+    case 'retries': return l.retries
+    case 'all-right-first-try': return l.allRight
+    case 'finished': return l.finished
+  }
 }
 
 function parseErrorMessage(error: ClassroomFileError, kind: 'pack' | 'result'): string {
@@ -527,20 +542,22 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
               <h2 id="teacher-dashboard-title">{t.dashboardTitle}</h2>
               {selectedClass ? (
                 <>
-                  <p>{t.resultsCount(classResults.length)}</p>
+                  <p>{t.resultsCount(classResults.length)} {t.submittedCount(submissions.length, selectedClass.nicknames.length)}</p>
                   {classResults.length === 0 && <p className="coast-notice">{t.noResultsYet}</p>}
                   <div className="coast-table-wrap" role="region" aria-label={t.tableCaption} tabIndex={0}>
                     <table className="coast-table">
                       <caption className="sr-only">{t.tableCaption}</caption>
-                      <thead><tr><th scope="col">{t.studentColumn}</th><th scope="col">{t.investigationColumn}</th><th scope="col">{t.statusColumn}</th><th scope="col">{t.firstPredictionColumn}</th></tr></thead>
+                      <thead><tr><th scope="col">{t.studentColumn}</th><th scope="col">{t.investigationColumn}</th><th scope="col">{t.statusColumn}</th><th scope="col">{t.followUpColumn}</th><th scope="col">{t.firstPredictionColumn}</th></tr></thead>
                       <tbody>
                         {selectedClass.nicknames.flatMap((nickname) => selectedClass.experimentIds.map((id) => {
                           const record = latestByStudentLab.get(`${nickname.toLocaleLowerCase()}:${id}`)
-                          return <tr key={`${nickname}:${id}`}><th scope="row">{nickname}</th><td>{titleOf(id)}</td><td>{labStatusOf(record)}</td><td>{record ? predictionOutcomeLabel(record.predictionGrade) : '—'}</td></tr>
+                          const followUp = followUpOf(record)
+                          return <tr key={`${nickname}:${id}`} data-follow-up={followUp.kind}><th scope="row">{nickname}</th><td>{titleOf(id)}</td><td>{labStatusOf(record)}</td><td>{followUpLabel(followUp)}</td><td>{record ? predictionOutcomeLabel(record.predictionGrade) : '—'}</td></tr>
                         }))}
                       </tbody>
                     </table>
                   </div>
+                  <p className="coast-help">{t.fieldNotesNote}</p>
                 </>
               ) : <p>{strings.classroom.noClassSelected}</p>}
             </section>
@@ -809,6 +826,7 @@ function LabPreviews() {
                   ))}
                 </ul>
                 <p className="coast-help">{t.labCounts(def.variables.length, def.channels.length, def.explanation.length)}</p>
+                <AnswerKey experimentId={exp.id} />
                 {def.assumptions.length > 0 && (
                   <>
                     <h4>{t.modelLeavesOutTitle}</h4>
@@ -826,6 +844,37 @@ function LabPreviews() {
         )
       })}
     </>
+  )
+}
+
+/** Teacher-only answer key for the explanation check, from the reviewed item data. */
+function AnswerKey({ experimentId }: { experimentId: string }) {
+  const def = experimentDefs.find((d) => d.experimentId === experimentId)
+  if (!def || def.explanation.length === 0) return null
+  return (
+    <details className="coast-details" data-answer-key={experimentId}>
+      <summary>{t.answerKeyTitle}</summary>
+      <p className="coast-help">{t.answerKeyPrediction}</p>
+      <ol className="coast-list">
+        {def.explanation.map((item) => {
+          const text = (id: string) => item.choices.find((c) => c.id === id)?.text ?? id
+          let answer: string
+          let extra: string | null = null
+          if (item.kind === 'single') answer = text(item.correctChoiceId)
+          else if (item.kind === 'multiple') answer = `${t.answerKeyAllOf} ${item.correctChoiceIds.map(text).join('; ')}`
+          else {
+            answer = `${t.answerKeyOrder} ${item.correctOrder.map(text).join(', ')}`
+            extra = item.equivalentGroups?.map((g) => t.answerKeyEither(g.map(text).join(' and '))).join(' ') ?? null
+          }
+          return (
+            <li key={item.id}>
+              {item.prompt} <strong>{answer}</strong>
+              {extra && <> <span className="coast-help">{extra}</span></>}
+            </li>
+          )
+        })}
+      </ol>
+    </details>
   )
 }
 

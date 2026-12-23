@@ -110,6 +110,13 @@ test('teacher creates and exports a class, student plays in a separate profile, 
   await expect(amaRows).toHaveCount(6)
   await expect(amaRows.filter({ hasText: 'Quick Silver' })).toContainText('Started')
   await expect(amaRows.filter({ hasText: 'Poly Coat' })).toContainText('No result received')
+  // A17/C09: an unfinished lab says what evidence is missing, not that answers were wrong.
+  await expect(amaRows.filter({ hasText: 'Quick Silver' })).toContainText(/Evidence missing: \d+ of \d+ checks done/)
+  await expect(amaRows.filter({ hasText: 'Poly Coat' })).toContainText('No results file yet')
+  // The answer key is teacher-only and sits with the lab previews.
+  const key = page.locator('[data-answer-key="mr-copper-miss-sulfate"]').first()
+  await key.locator('summary').click({ force: true }).catch(() => undefined)
+  await expect(key).toContainText('Either order is accepted for')
   await expectNoAxeViolations(page, 'Teacher results dashboard')
 
   await page.getByRole('button', { name: 'View sample dashboard' }).click()
