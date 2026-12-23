@@ -12,5 +12,9 @@ const child = spawn('vite', ['preview', '--port', port, '--strictPort', ...proce
   stdio: 'inherit',
   shell: process.platform === 'win32',
 })
+child.on('error', (err) => {
+  console.error(`Could not start vite preview: ${err.message}`)
+  process.exit(1)
+})
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal))
 child.on('exit', (code, signal) => process.exit(signal ? 1 : (code ?? 0)))

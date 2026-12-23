@@ -3,7 +3,7 @@ import { availableBrowsers, type BrowserName } from './e2e/browsers.ts'
 
 // Run after `npm run build`. The update spec rebuilds dist/, so it runs last.
 // RC_PORT (default 4173) lets two checkouts run the suite at the same time.
-const PWA_URL = `http://localhost:${process.env.RC_PORT ?? '4173'}`
+const PWA_URL = `http://localhost:${process.env.RC_PORT || '4173'}`
 
 const DEVICE: Record<BrowserName, Project['use']> = {
   chromium: { ...devices['Desktop Chrome'] },
