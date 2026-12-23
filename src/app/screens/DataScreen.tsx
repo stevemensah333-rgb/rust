@@ -327,6 +327,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
         </dl>
         <div className="data-quality">
           <QualitySettings tier={tier} onChange={(next) => { setTier(next); saveTier(next) }} highPermitted={tier === 'high'} />
+          <p className="coast-help">{t.qualityHelp}</p>
         </div>
       </section>
       <p className="coast-help">{t.version}: {previewDateLabel(__BUILD_ID__) || __BUILD_ID__}</p>

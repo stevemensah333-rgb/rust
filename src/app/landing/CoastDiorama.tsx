@@ -11,6 +11,8 @@ import { Suspense, lazy, useEffect, useState, type ComponentType } from 'react'
 import { strings } from '../../content/strings'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
 import { CoastFallback } from './CoastFallback'
+import { deviceWideDefaults } from '../../ui/render/quality'
+import { probeWebgl } from '../town/deviceSignals'
 import type { CoastScene3DProps } from './CoastScene3D'
 
 const CoastScene3D = lazy<ComponentType<CoastScene3DProps>>(() =>
@@ -30,14 +32,6 @@ const CoastScene3D = lazy<ComponentType<CoastScene3DProps>>(() =>
 const VIEW_KEY = 'rust-coast:landing-view'
 type ViewMode = '3d' | '2d'
 
-function webglAvailable(): boolean {
-  try {
-    const canvas = document.createElement('canvas')
-    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')))
-  } catch {
-    return false
-  }
-}
 
 function initialMode(): ViewMode {
   try {
@@ -46,10 +40,16 @@ function initialMode(): ViewMode {
   } catch {
     // Storage may be blocked; the default below still applies.
   }
+  // "2D (flat)" chosen in Your data: start with the illustration (C10).
+  if (deviceWideDefaults().flat) return '2d'
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number }).connection
   const nav = navigator as Navigator & { deviceMemory?: number }
   if (conn?.saveData || (nav.deviceMemory !== undefined && nav.deviceMemory <= 2)) return '2d'
-  return webglAvailable() ? '3d' : '2d'
+  // C10: like the town, start flat when WebGL runs on the CPU (measured: one
+  // ~750 ms main-thread task to build the scene on SwiftShader). A visitor's
+  // own 3D choice above still wins.
+  const gl = probeWebgl()
+  return gl.webgl && gl.softwareRenderer !== true ? '3d' : '2d'
 }
 
 /** True once `ready` holds and the browser has had an idle moment. */

@@ -10,7 +10,7 @@ const SLOW_KEY = 'rust-coast:town-3d-slow'
 let probed: { webgl: boolean; softwareRenderer: boolean | null } | null = null
 
 /** Checks WebGL once per page: is it there, and is it running on the CPU? The probe context is released at once. */
-function probeWebgl(): { webgl: boolean; softwareRenderer: boolean | null } {
+export function probeWebgl(): { webgl: boolean; softwareRenderer: boolean | null } {
   if (probed) return probed
   try {
     const canvas = document.createElement('canvas')

@@ -111,6 +111,27 @@ test('the miniature view toggle switches between the 3D scene and the 2D illustr
   await expect.poll(async () => (await page.locator('.coast-3d canvas').count()) + (await page.locator('.coast-fallback').count())).toBeGreaterThan(0)
 })
 
+test('C10: "2D (flat)" in Your data starts the miniature flat; a choice here still wins', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('c10-seeded')) {
+      localStorage.setItem('rust-coast:render-quality:v1', '2d')
+      localStorage.removeItem('rust-coast:landing-view')
+      sessionStorage.setItem('c10-seeded', '1')
+    }
+  })
+  await page.goto('/')
+  const view = page.getByRole('group', { name: 'Town view' })
+  await expect(view.getByRole('button', { name: '2D', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.coast-fallback')).toBeVisible()
+  await expect(page.locator('.coast-3d canvas')).toHaveCount(0)
+  // The learner's own choice on this view is remembered over the device setting.
+  await view.getByRole('button', { name: '3D', exact: true }).click()
+  expect(await page.evaluate(() => localStorage.getItem('rust-coast:landing-view'))).toBe('3d')
+  await page.reload()
+  // With WebGL the scene is chosen; without it (some headless runs) the press state still reflects the choice.
+  await expect.poll(async () => (await page.locator('.coast-3d canvas').count()) + (await page.locator('.coast-fallback').count())).toBeGreaterThan(0)
+})
+
 test('an old root restored link forwards to the town restore', async ({ page }) => {
   await page.goto('/#/?restored=shipyard')
   await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()

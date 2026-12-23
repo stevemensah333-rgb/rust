@@ -125,3 +125,15 @@ describe('tier preference persistence', () => {
     expect(() => saveTier('high', hostile)).not.toThrow()
   })
 })
+
+describe('C10 device-wide display defaults', () => {
+  const store = (v: string | null) => ({ getItem: () => v, setItem: () => undefined })
+  it('2D (flat) asks for flat views; Lite 3D for light mode; others change nothing', async () => {
+    const { deviceWideDefaults } = await import('./quality')
+    expect(deviceWideDefaults(store('2d'))).toEqual({ flat: true, lite: false })
+    expect(deviceWideDefaults(store('lite3d'))).toEqual({ flat: false, lite: true })
+    expect(deviceWideDefaults(store('standard'))).toEqual({ flat: false, lite: false })
+    expect(deviceWideDefaults(store(null))).toEqual({ flat: false, lite: false })
+    expect(deviceWideDefaults(null)).toEqual({ flat: false, lite: false })
+  })
+})

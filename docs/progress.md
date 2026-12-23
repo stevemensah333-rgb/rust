@@ -3163,3 +3163,59 @@ Firefox and Edge run in CI.
 Build OK (dist 3353.6 KB, single 1670.6 KB, first-screen JS 227.9 KB gzip,
 pack guards 0). Playwright found 151 tests in 25 files and all 151 passed,
 with no skips.
+
+## V3.1 C10 — graphics quality and performance (23 Dec 2026)
+
+**Changes.**
+- **One display setting, used everywhere it should be.** "2D (flat)" in
+  Your data (or a lab) now also starts the town and the start-page
+  miniature as flat pictures, and "Lite 3D" turns on the town's light mode.
+  A choice made on the town or the start page still wins, and the science
+  is identical in every view (`deviceWideDefaults` in
+  src/ui/render/quality.ts).
+- **The start page starts flat on software WebGL**, as the town already
+  did. Measured before the change: building the 3D miniature was one main
+  thread task of about 750 ms on SwiftShader. It ran after idle, so it
+  never delayed Load saved progress, but it froze the page. Visitors can
+  still choose 3D, and the choice is remembered.
+
+**Measured** (local `vite preview`, headless Chromium, renderer **SwiftShader
+software WebGL**, CPU slowed with CDP throttling. This is emulation, not real
+low-end hardware; there is no GPU or phone measurement in this entry):
+
+| Scenario | "Load saved progress" visible | FCP | Start-page long tasks (longest) | Town | Lab bench | External requests / page errors |
+|---|---:|---:|---|---|---|---|
+| Desktop, no throttle | 186 ms | 180 ms | 0 (was 4, longest ~750 ms) | map (software GL) | 3D canvas | 0 / 0 |
+| Desktop, 4x CPU | 311 ms | 264 ms | 1 (67 ms; was ~738 ms) | map | 3D canvas | 0 / 0 |
+| Phone emulation 390x844, 6x CPU | 524 ms | 424 ms | 2 (98 ms; was ~757 ms) | map | 3D canvas | 0 / 0 |
+
+**Budgets.**
+- Core PWA 3354.3 KB and portable file 1671.0 KB, both under 5 MB.
+- First-screen JS 228.0 KB gzip, under 500 KB.
+- Lazy chunks: three.module 75.0 KB gzip, three.core 52.1 KB,
+  ExperimentScreen 31.0 KB, Bench3D 5.3 KB, DioramaScene 3.0 KB.
+- All of these are in the service-worker precache, so 3D works offline
+  after the first visit. The portable copy is downloaded on request, not
+  precached.
+- The Field Scan pack stays out of the core outputs (guard reports 0); its
+  separate measurement is in docs/fieldscan-model-v1.md.
+
+**Already in place, re-checked.**
+- Lab tiers cap the pixel ratio (2D/Lite at 1, Standard/High at 2), and
+  High stays locked until a measured scene is within budget.
+- The town and start page cap the pixel ratio at 2 with a fine pointer,
+  1.5 on touch, and 1 on software GL. A slow first town measurement falls
+  back to the map.
+- Losing the WebGL context falls back to 2D with the same state
+  (webgl-fallback spec). Reduced motion gives a still frame.
+- Atomic Zoom ships as the reviewed static explanation (C06), so there is
+  no animation cost.
+
+**Not measured (honest gaps).** A hardware GPU, a physical low-end Android
+or iPad, Firefox/Safari frame times, and battery and thermal effects. The
+lab bench still defaults to Standard 3D on software GL; the learner can
+pick 2D/Lite there or in Your data. Whether to default it lower is open.
+
+**Verification (local).** `tsc -b` clean. Vitest 885/885 in 79 files.
+Build within budget (figures above). Playwright found 152 tests in 25 files
+and all 152 passed, with no skips.

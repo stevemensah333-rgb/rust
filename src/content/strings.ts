@@ -1246,6 +1246,7 @@ export const strings = {
     filePortableJob: 'The whole app in one file. It opens without internet. It does not hold your progress: use a progress backup for that.',
     deviceTitle: 'This device',
     offlineLabel: 'Offline copy',
+    qualityHelp: 'This sets how lab benches draw. 2D (flat) also starts the town and the start page as flat pictures, and Lite 3D uses the town’s light mode, unless you chose a view there yourself. The science is the same in every view.',
     modelLabel: 'Field Scan suggestions',
     modelStatus: 'Not available in this version. Field Scan works fully without them: your own notes are what count.',
     savedLocally: 'Saved only on this device',
