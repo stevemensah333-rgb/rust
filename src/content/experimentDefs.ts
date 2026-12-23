@@ -81,7 +81,8 @@ export const experimentDefs: ExperimentDefinition[] = [
     ],
     prediction: {
       id: 'exposure-most-change',
-      prompt: 'Which container will show the most change by 24 hours?',
+      // Asks about the required 15–20-minute look: the 24-hour look is optional (cKit Exp. 1 procedure step 7).
+      prompt: 'Which container will show the most change by the 15–20-minute look?',
       choices: [
         { id: 'water', text: 'Water' },
         { id: 'saltWater', text: 'Salt water' },

@@ -51,7 +51,7 @@ test('teacher creates and exports a class, student plays in a separate profile, 
   await expect(page.getByRole('heading', { name: 'Lab previews' })).toBeVisible()
   await page.locator('summary', { hasText: 'Corrosion Exposure' }).filter({ hasText: 'Complete lab' }).click()
   // Exact text: the lesson-plan steps quote the same prompt inside a closed <details>.
-  await expect(page.getByText('Which container will show the most change by 24 hours?', { exact: true })).toBeVisible()
+  await expect(page.getByText('Which container will show the most change by the 15–20-minute look?', { exact: true })).toBeVisible()
   await expect(page.getByText('Hydrogen peroxide + salt water', { exact: true })).toBeVisible()
 
   // Teacher lesson entry: the source-backed Fruit Juice Objective lesson is listed and opens.
