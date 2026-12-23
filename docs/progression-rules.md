@@ -1,0 +1,77 @@
+# Progression rules (V3.2)
+
+The town is an expedition route of six stops. Everything on it is worked out
+from evidence that already exists. Nothing about progress is stored by the
+route: no unlock flags, stars, points, ranks or achievement grants.
+
+Code: `src/town/route.ts` (`routeStates`, `appliedExperiments`). Application
+per lab: `APPLICATION_FOR_EXPERIMENT` in `src/content/tasks.ts`.
+
+## The six stops (official order)
+
+| Stop | Place | Official investigation |
+| --- | --- | --- |
+| 1 | Harbour | Experiment 1: Corrosion Exposure (`corrosion-exposure`) |
+| 2 | Materials workshop | Experiment 2: Mr. Copper and Miss Sulfate (`mr-copper-miss-sulfate`) |
+| 3 | Shipyard | Experiment 3: Fruit Juice Objective (`fruit-juice-objective`) |
+| 4 | Market | Experiment 4: Poly Coat (`poly-coat`) |
+| 5 | Restoration studio | Experiment 5: Quick Silver (`quick-silver`) |
+| 6 | Plating facility | Experiment 6: Silver Pennies (`silver-pennies`) |
+
+## Route states
+
+Each stop has one of five states, taken from the task projection (C16), which
+itself comes from `evaluateCompletion` and the application records.
+
+- **Completed**: the official task is done (the canonical validator says the
+  investigation is completed or mastered).
+- **Mastered**: Completed, and the lab has a linked application decision, and
+  that decision is done. Labs with no application (today: all but Exp3) top
+  out at Completed and never read Mastered.
+- **In progress**: the official task is started but not done.
+- **Available**: not started, and either it is stop 1, or the previous stop is
+  Completed or Mastered, or the lab is assigned by the teacher (class scope).
+- **Locked**: not started, and none of the above.
+
+The next stop is the first stop, in order, that is not Completed or Mastered.
+
+## The soft lock
+
+The lock is on the map only.
+
+- A locked pin stays visible, focusable and selectable. Its panel says to
+  finish the previous stop first, and offers a secondary link that opens the
+  same canonical attempt.
+- A stop that is in progress or completed is never shown Locked, and there is
+  no cascade: finishing stop 4 early does not unlock stop 3.
+- In class scope, every lab in the class's `experimentIds` is Available
+  (teacher override).
+- Tasks and the Experiments catalogue, the landing list, teacher links,
+  class-assigned labs and Field Scan links are never gated.
+
+## Two marks
+
+1. **Completed**: the official validator passed.
+2. **Applied in town**: the learner finished the linked optional application
+   decision. Only labs with one have this mark (Exp3 shipyard now; Exp1 pier
+   in a later task).
+
+Mastered is both marks (or just Completed where there is no application). The
+canonical first-try `mastered` flag stays for teachers only. It is not used
+for student marks, route state, ranks or achievements.
+
+## What never counts
+
+- Visiting a place or opening a screen.
+- Using apparatus, or incomplete attempts (these only give In progress).
+- Optional field and application tasks, for any official state. Applications
+  only add the Applied mark; they cannot complete a lab.
+- Field Scan results, photos or the experimental AI.
+- Hints, wrong answers or extra attempts do not reduce any state.
+
+## Storage
+
+Nothing is stored. `routeStates` is a pure function of the projection (and,
+in class scope, the teacher's assigned experiment IDs). The same evidence
+always gives the same route. Only the six official labs change 6/6, and
+teacher results are unchanged.

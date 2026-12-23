@@ -3506,3 +3506,14 @@ Chromium-only C13 tests on Firefox and Edge.
   - Vitest 901/901;
   - Playwright 89/89 for town, diorama, WebGL fallback, offline,
     accessibility, C13 QA, student hub, single file and the new spec.
+
+## V3.2 Task 1: progression rules and route states (23 Dec 2026)
+
+- Added `docs/progression-rules.md` and pure `src/town/route.ts`
+  (`routeStates`, `appliedExperiments`): five derived states per stop, map-only
+  soft lock, class-assigned override, Mastered = Completed + Applied where a lab
+  has an application. Nothing is stored.
+- `APPLICATION_FOR_EXPERIMENT` in `src/content/tasks.ts` (Exp3 only for now).
+- `HubLocation` gains `routeState`, `isNext`, `lockedBy`; `hubModel` takes optional
+  route options. No UI change yet (Task 3 renders it).
+- Verified: typecheck, Vitest 915/915, build within budget.

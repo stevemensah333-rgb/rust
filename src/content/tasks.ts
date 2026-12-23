@@ -119,6 +119,15 @@ export const applicationTasks: readonly ApplicationTaskDef[] = [
   },
 ]
 
+/**
+ * Which optional application decision belongs to which official lab (V3.2).
+ * Labs not listed have no application, so they top out at "completed" on the
+ * route and never read "mastered". Exp1's pier decision is added in a later task.
+ */
+export const APPLICATION_FOR_EXPERIMENT: Readonly<Partial<Record<OfficialExperimentId, ApplicationTaskIdFull>>> = {
+  'fruit-juice-objective': 'application:shipyard-anode',
+}
+
 export const taskDefs: readonly TaskDef[] = [...officialTasks, ...fieldTasks, ...applicationTasks]
 
 const TASK_IDS: ReadonlySet<string> = new Set(taskDefs.map((t) => t.id))

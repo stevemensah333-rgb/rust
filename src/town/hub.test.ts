@@ -66,11 +66,11 @@ describe('hubModel', () => {
     expect(model.locations.filter((l) => l.status === 'done')).toHaveLength(1)
   })
 
-  it('has one objective at most, and no scores, stars or locks', () => {
+  it('has one objective at most, and no stored scores, stars or ranks (route state is derived)', () => {
     const model = hubModel(projectTasks(input()))
     expect(model.locations.filter((l) => l.isObjective).length).toBeLessThanOrEqual(1)
     for (const l of model.locations) {
-      expect(Object.keys(l).some((k) => /star|score|lock|rank/i.test(k))).toBe(false)
+      expect(Object.keys(l).some((k) => /star|score|rank/i.test(k))).toBe(false)
       expect(l.href).toMatch(/^#\/experiment\//)
     }
   })

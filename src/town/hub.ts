@@ -5,7 +5,8 @@
 // Its status, next step and action come from canonical evidence through the
 // projection; its link comes from the one route resolver, so the town opens
 // the same saved attempt as Tasks, the catalogue and the landing page. No
-// stars, scores, locks or legacy missions: the old structures are scenery.
+// stars, scores or legacy missions: the old structures are scenery. V3.2 adds
+// the derived expedition-route state per location (route.ts), never stored.
 import { experiments } from '../content/experiments'
 import { investigationLocations, investigations, type InvestigationLocationId, type OfficialExperimentId } from '../content/investigations'
 import { strings } from '../content/strings'
@@ -13,6 +14,7 @@ import { applicationTasks } from '../content/tasks'
 import { investigationHref } from '../app/investigationRoute'
 import type { TaskProjection, TaskStatus } from '../tasks/projection'
 import { taskCardProps } from '../tasks/view'
+import { appliedExperiments, routeStates, type RouteOptions, type RouteState } from './route'
 
 const t = strings.tasks
 
@@ -46,6 +48,12 @@ export interface HubLocation {
   href: string
   /** True for the one current objective. */
   isObjective: boolean
+  /** V3.2 expedition route state (see route.ts). */
+  routeState: RouteState
+  /** True for the first stop not yet completed. */
+  isNext: boolean
+  /** Locked only: the previous stop to finish first. */
+  lockedBy: OfficialExperimentId | null
   applications: HubApplication[]
 }
 
@@ -57,7 +65,8 @@ export interface HubModel {
 }
 
 /** The six locations, in official experiment order, from the real projection. */
-export function hubModel(projection: TaskProjection): HubModel {
+export function hubModel(projection: TaskProjection, opts: RouteOptions = {}): HubModel {
+  const route = new Map(routeStates(projection, { applied: appliedExperiments(projection), ...opts }).map((r) => [r.experimentId, r]))
   const byExperiment = new Map(projection.tasks.filter((task) => task.category === 'official').map((task) => [task.experimentId, task]))
   const sorted = [...investigations].sort((a, b) => a.number - b.number)
   const locations = sorted.map((inv): HubLocation => {
@@ -79,6 +88,7 @@ export function hubModel(projection: TaskProjection): HubModel {
           note: t.applicationNote,
         }
       })
+    const stop = route.get(inv.experimentId)!
     return {
       locationId: inv.locationId,
       place: investigationLocations.find((l) => l.id === inv.locationId)!.name,
@@ -94,6 +104,9 @@ export function hubModel(projection: TaskProjection): HubModel {
       // The town is its own origin, so "back" from the lab returns here.
       href: investigationHref(inv.experimentId, projection.scope, 'town'),
       isObjective: projection.active === `official:${inv.experimentId}`,
+      routeState: stop.state,
+      isNext: stop.isNext,
+      lockedBy: stop.lockedBy ?? null,
       applications,
     }
   })
