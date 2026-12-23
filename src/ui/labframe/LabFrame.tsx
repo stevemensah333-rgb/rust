@@ -203,6 +203,12 @@ export function LabFrame({
   const comparing = isExp1 && state.phase === 'setup' && !oneCup
   const showAcme = isExp1 && activity === 'acme' && state.explainDone
   const shownPhase: ExperimentPhase = comparing && compare.step !== 'mix' ? (compare.step === 'predict' ? 'predict' : 'run') : state.phase
+  // Switching activity starts a new context: the last message belonged to the other one.
+  const switchActivity = (next: 'compare' | 'acme') => {
+    if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
+    setFeedback('')
+    setActivity(next)
+  }
   // The strip's "do now" line and the bench read the same comparison state.
   // Any change on the bench clears the last one-off message, so the strip
   // never repeats a count or a warning the bench has moved past.
@@ -356,7 +362,7 @@ export function LabFrame({
         <div className="labframe-stage">
           {isExp1 && (
             <div className="exp1-activities" role="group" aria-label={compareText.activities}>
-              <button type="button" className="labframe-step" aria-pressed={!showAcme} onClick={() => setActivity('compare')}>
+              <button type="button" className="labframe-step" aria-pressed={!showAcme} onClick={() => switchActivity('compare')}>
                 {compareText.compareTab}
               </button>
               <button
@@ -364,7 +370,7 @@ export function LabFrame({
                 className="labframe-step"
                 aria-pressed={showAcme}
                 aria-disabled={!state.explainDone || undefined}
-                onClick={() => (state.explainDone ? setActivity('acme') : say(compareText.acmeLocked))}
+                onClick={() => (state.explainDone ? switchActivity('acme') : say(compareText.acmeLocked))}
               >
                 {compareText.acmeTab(acmeWon.length, acmeScenarios.length)}
               </button>

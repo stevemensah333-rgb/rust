@@ -334,6 +334,9 @@ test('Exp1 four-cup evidence: a cleared note blocks the save, and Break the ACME
   const done = await storedExp1(page)
 
   await page.getByRole('button', { name: /^2\. Break the ACME/ }).click()
+  // The strip no longer repeats the comparison's "now explain" message.
+  await expect(page.locator('.labframe-feedback')).toHaveText('')
+  await expect(page.getByText(/made-up practice cases/)).toBeVisible()
   await page.getByRole('button', { name: /^Extra salt/ }).click()
   await page.getByRole('button', { name: /^Barrier coating/ }).click()
   await page.getByRole('button', { name: 'Next scenario' }).click()
