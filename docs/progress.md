@@ -3219,3 +3219,61 @@ pick 2D/Lite there or in Your data. **Owner decision (23 Dec): keep it; do not s
 **Verification (local).** `tsc -b` clean. Vitest 885/885 in 79 files.
 Build within budget (figures above). Playwright found 152 tests in 25 files
 and all 152 passed, with no skips.
+
+**CI.** Run 51337106694 (commit d40fa46, Chromium, Firefox and Edge) passed.
+
+## V3.1 C13 — accessibility and end-to-end journey QA (23 Dec 2026)
+
+C11 and C12 (model track) are skipped on the owner's instruction: the v1
+model and its 0.98 threshold stay as they are, and inference stays off.
+
+**New checks** (e2e/c13-qa.spec.ts, Chromium):
+- **First-time learner, keyboard first, no coaching.** Tab to "Start
+  investigating" → hub shows 0 of 6 and one objective with one action →
+  Exp1. No guide result is on screen before the learner runs a trial.
+  Pressing "Run trial" with no prediction says "Choose a prediction first."
+  and runs nothing. Notes at each look → back to Tasks, still 0 of 6 →
+  the "Spot visible corrosion" field task via the manual path, with the
+  safety line shown first and no photo → the notebook shows both the lab
+  note and the field note → back up, clear all data, restore: the same
+  notes return, the backup holds no image data, and the Exp1 attempt
+  resumes at the same look → Quick Silver finished from Tasks → 1 of 6.
+  Reopening it from the town and reloading keeps 1 of 6, one pip. No page
+  errors or console errors.
+- **Every route at 1280×800 and 390×844 with reduced motion:** landing,
+  hub, Tasks, Field Scan, Notebook, Your data, teacher and all six lab
+  benches. Results: 0 axe WCAG 2.1 A/AA violations, no sideways scroll on
+  the phone and no uncaught errors.
+
+**Already covered and re-run** (no change needed):
+- Same attempt from catalogue, town, Tasks and Field Scan:
+  canonical-routes, field-scan.
+- Ama in labs and Field Scan: labframe, field-scan.
+- Teacher assign and import: classroom, teacher-core-gate.
+- Old v2 .rustcoast restore through the UI: data. v1–v5 imports are
+  covered by unit tests.
+- Fresh offline after one visit: offline, all six areas.
+- file:// for every route: single-file.
+- Keyboard and focus traps: accessibility, town.
+- 200% zoom and reflow: landing.
+- Tap alternatives and touch sizes: accessibility, town.
+- WebGL unavailable or lost: webgl-fallback.
+- No remote calls: the helpers fixture fails any test that makes one.
+
+**Findings.** No blockers. The one surprise was by design: "Run trial"
+stays enabled before a prediction and explains itself instead of being
+greyed out.
+
+**Not tested (honest gaps).**
+- A real screen reader (NVDA, VoiceOver). Semantics are checked by axe and
+  by role-based selectors only.
+- A real first-time learner. The journey is scripted, so it shows the
+  path works, not that a 13-year-old finds it unaided.
+- Physical touch devices.
+- Safari/WebKit.
+- Firefox and Edge locally (they don't start here); CI runs them.
+
+**Verification (local).** `tsc -b` clean. Vitest 885/885. Build within
+budget: dist 3354.3 KB, single 1671.0 KB, first-screen JS 228.0 KB gzip,
+Field Scan pack guards 0. Playwright: 155/155 passed in 26 files, with no
+skips.
