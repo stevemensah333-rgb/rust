@@ -98,7 +98,8 @@ export const CAREER_LINK_BY_EXPERIMENT: Record<string, string> = {
   'mr-copper-miss-sulfate':
     'You watched metals meet a copper sulfate solution. Materials engineers check how metals stand up to chemicals before they are trusted in a product.',
   'fruit-juice-objective':
-    'Two different metals in a liquid can act like a battery, as in your fruit cell. Marine engineers keep ships safe at sea, where corrosion costs the world more than $2.5 trillion every year.',
+    // Reuses the Exp3 reviewed transfer item (experimentDefs fruit-juice-objective, zinc block on a steel hull).
+    'Two different metals in one liquid act like a battery, as in your fruit cell. On a steel ship hull, a zinc block uses the same idea: the zinc corrodes so the steel does not. Marine engineers keep ships like this safe at sea.',
   'poly-coat':
     'You tested a protective coating. Coatings inspectors check coatings on bridges, pipelines, tanks and ships, including whether the coating sticks properly.',
   'silver-pennies':
