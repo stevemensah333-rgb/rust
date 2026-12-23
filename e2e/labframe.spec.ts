@@ -288,6 +288,12 @@ test('poly-coat: bare sample in strong acid reacts vigorously; liner comparison 
   await page.setViewportSize({ width: 1366, height: 844 })
   await page.goto('#/experiment/poly-coat')
   await expect(page.getByRole('heading', { name: 'Experiment 4: Poly Coat' })).toBeVisible()
+  // A10: a market briefing first; no layer explanation, cross-section or
+  // panel inspection before any trial is recorded.
+  await expect(page.locator('.labframe-briefing')).toContainText('aluminium cans')
+  await expect(page.locator('.labframe-poly-cross')).toHaveCount(0)
+  await expect(page.locator('[data-inspect]')).toHaveCount(0)
+  await expect(page.getByText(/thin natural film the aluminium grows itself/)).toHaveCount(0)
   // Select the bare control via its sample card, strong acid via its vessel.
   await page.locator('[data-sample-card="bare"]').click()
   await expect(page.getByLabel('Bare aluminium (liner removed)', { exact: true })).toBeChecked()
@@ -307,6 +313,13 @@ test('poly-coat: bare sample in strong acid reacts vigorously; liner comparison 
   await page.getByRole('button', { name: 'Show cross-section' }).click()
   await expect(page.getByTestId('polycoat-cross-section-svg')).toBeVisible()
   await expect(page.locator('.labframe-poly-cross-state')).toContainText('Vigorous bubbling reaction and possible heat (recorded at 1 day simulated time)')
+  // The layer notes explain the outcome, so they wait for the Explain stage.
+  await expect(page.getByText(/thin natural film the aluminium grows itself/)).toHaveCount(0)
+  // No water result yet: the panel inspection (application) stays hidden.
+  await expect(page.locator('[data-inspect]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: 'Explain your results' }).click()
+  await expect(page.getByText(/thin natural film the aluminium grows itself/)).toBeVisible()
 })
 
 test('qualitative readings show words, not derivation codes', async ({ page }) => {

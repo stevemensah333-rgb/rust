@@ -131,11 +131,14 @@ function CanCrossSection({
   sampleKind,
   envName,
   stateLine,
+  reveal,
 }: {
   traits: PolyCoatTraits
   sampleKind: PolyCoatSample
   envName: string
   stateLine: string
+  /** The layer notes explain outcomes, so they wait for the Explain stage (A10). */
+  reveal: boolean
 }) {
   const [open, setOpen] = useState(false)
   const uid = useId().replace(/:/g, '')
@@ -163,12 +166,14 @@ function CanCrossSection({
       >
         {open ? t.polyCrossHide : t.polyCrossShow}
       </button>
-      <ul className="labframe-diagram-points">
-        <li>{t.polyLayerLiner}</li>
-        <li>{t.polyLayerOxide}</li>
-        <li>{t.polyLayerMetal}</li>
-        <li>{t.polyLayerCopper}</li>
-      </ul>
+      {reveal && (
+        <ul className="labframe-diagram-points">
+          <li>{t.polyLayerLiner}</li>
+          <li>{t.polyLayerOxide}</li>
+          <li>{t.polyLayerMetal}</li>
+          <li>{t.polyLayerCopper}</li>
+        </ul>
+      )}
       <p className="labframe-poly-cross-state">
         <strong>{envName}:</strong> {stateLine}
       </p>
@@ -310,6 +315,7 @@ export function PolyCoatBench({
   const selectedEnv = state.apparatus['environment'] as PolyCoatEnvironment | undefined
   const displaySample: PolyCoatSample = selectedSample === 'bare' || selectedSample === 'damaged' ? selectedSample : 'lined'
   const recordedCount = recordedPolyCoatCount(looks)
+  const anyWater = POLYCOAT_SAMPLES.some((s) => looks[s].water !== undefined)
 
   const optionLabel = (id: string): string => (t.options as Record<string, string>)[id] ?? id
   const withWhen = (sample: PolyCoatSample, env: PolyCoatEnvironment): string | undefined => {
@@ -431,6 +437,10 @@ export function PolyCoatBench({
           })}
         </div>
       </fieldset>
+      {/* The optional market application reads recorded water evidence, so it
+          appears once there is some; it never sets the sample (the sample
+          cards above do), so no choice is offered twice (A10). */}
+      {anyWater && (
       <div className="labframe-poly-inspect">
         <h3 className="labframe-exp1-list-title">{t.polyInspectTitle}</h3>
         <div className="labframe-poly-inspect-grid" role="group" aria-label={t.polyInspectTitle}>
@@ -449,17 +459,7 @@ export function PolyCoatBench({
               'data-inspect': spot.key,
               'data-inspect-sample': spot.sample,
             } as const
-            return selectable ? (
-              <button
-                key={spot.key}
-                type="button"
-                {...spotShared}
-                aria-pressed={selectedSample === spot.sample}
-                onClick={() => dispatch({ type: 'setVariable', id: 'sample', value: spot.sample })}
-              >
-                {spotInner}
-              </button>
-            ) : (
+            return (
               <div key={spot.key} {...spotShared}>
                 {spotInner}
               </div>
@@ -468,12 +468,16 @@ export function PolyCoatBench({
         </div>
         <p className="labframe-exp1-note">{t.polyInspectNote}</p>
       </div>
+      )}
+      {recordedCount > 0 && (
       <CanCrossSection
         traits={polyCoatTraits(looks[displaySample][crossEnv]?.code)}
         sampleKind={displaySample}
         envName={optionLabel(crossEnv)}
         stateLine={statusFor(crossEnv)}
+        reveal={state.phase === 'explain' || state.phase === 'complete'}
       />
+      )}
       <h3 className="labframe-exp1-list-title">{t.polyListTitle}</h3>
       <ul className="labframe-exp1-list">
         {POLYCOAT_ENVIRONMENTS.map((env) => (

@@ -2128,3 +2128,22 @@ button.labframe-exp1-vessel:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---- A10: compact Poly Coat bench — all six environments in one row on
+   wide screens, so the apparatus reads at a glance instead of scrolling. */
+@media (min-width: 60rem) {
+  .labframe-poly-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.labframe-poly-grid .labframe-exp1-vessel svg,
+.labframe-poly-inspect-grid .labframe-exp1-vessel svg {
+  max-height: 9.5rem;
+  width: auto;
+  max-width: 100%;
+}
+
+.labframe-poly-inspect-grid {
+  max-width: 36rem;
+}

@@ -2647,3 +2647,30 @@ Exp1 journey and teacher core gate pass (28/28); budgets unchanged (first
 screen 220.4 KB gzip).
 
 Next: A10 (Exp4 Poly Coat).
+
+## V3.1 A10: Experiment 4, Poly Coat (23 Dec 2026)
+
+The official samples, six environments, readings and completion rule are
+unchanged.
+
+- No spoilers before discovery:
+  - The can-wall cross-section appears only once a trial is recorded.
+  - Its layer notes ("weak acids disturb it slowly…", "reacts vigorously,
+    releasing hydrogen") now wait for the Explain stage. Before that, the
+    figure carries only the recorded state line.
+- The optional market application (fictional panel inspection) appears
+  only once a water result exists, because it reads that evidence.
+  - It no longer works as a second sample picker. The sample cards are the
+    one place to choose a sample.
+- Apparatus reads at a glance: all six environments sit in one row on wide
+  screens, and the vessels are compact. The setup page is about half as
+  long as before.
+- A short market briefing (registry data) shows once before the first
+  trial.
+
+Evidence: Vitest 800/800; Playwright 128/128 locally (A10 checks added
+to the Poly Coat test: nothing revealed in setup, notes only at Explain);
+first-screen JS 220.5 KB gzip. Screenshots reviewed at 1366×768 and
+390×844.
+
+Next: C06 (integrate core labs and acceptance).

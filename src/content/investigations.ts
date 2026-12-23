@@ -92,7 +92,13 @@ export const investigations: readonly Investigation[] = [
     briefing:
       'Boat builders at the shipyard bolt blocks of a different metal onto steel hulls. Why would two metals matter? Start small: two metal strips in fruit juice, joined by a meter. What happens when two different metals share one liquid?',
   },
-  { experimentId: 'poly-coat', number: 4, locationId: 'market' },
+  {
+    experimentId: 'poly-coat',
+    number: 4,
+    locationId: 'market',
+    briefing:
+      'Drinks at the market come in aluminium cans. Some hold fizzy cola, some hold juice. How does a thin can survive what is inside it? Test can samples in different liquids and see what changes.',
+  },
   { experimentId: 'quick-silver', number: 5, locationId: 'restoration-studio' },
   { experimentId: 'silver-pennies', number: 6, locationId: 'plating-facility' },
 ]
