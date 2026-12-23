@@ -68,6 +68,13 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
   // Lab sessions arrived in v4; a real v2 file never has them (and a
   // pre-v4 file that does is rejected as malformed).
   delete legacy.data.experimentSessions
+  // A v2 file has the retired mission progress table and mission-era class
+  // assignments; both migrate away on import (backup v5).
+  legacy.data.progress = []
+  for (const row of legacy.data.classes) {
+    delete row.experimentIds
+    row.missionIds = ['shipyard']
+  }
   for (const table of ['profiles', 'progress', 'classes', 'results'] as const) {
     for (const row of legacy.data[table]) row.schemaVersion = 2
   }
@@ -149,7 +156,7 @@ test('clearing local data asks first; cancel keeps everything, confirm wipes', a
   await expect(page.getByRole('status')).toHaveText('Local data cleared. A fresh explorer profile has been created.')
   await expect(page.getByRole('status')).toBeFocused()
   await expect(page.locator('.coast-stat').filter({ hasText: 'Student profiles' })).toContainText('1')
-  await expect(page.locator('.coast-stat').filter({ hasText: 'Mission records' })).toContainText('0')
+  await expect(page.locator('.coast-stat').filter({ hasText: 'Lab attempts' })).toContainText('0')
 })
 
 test('restore refuses an oversized file before reading it, and changes nothing', async ({ page }) => {

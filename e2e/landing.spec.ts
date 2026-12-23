@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, seedProgress, test } from './helpers.ts'
+import { expect, startLabAttempt, test } from './helpers.ts'
 
 const TITLES = [
   'Corrosion Exposure',
@@ -10,18 +10,6 @@ const TITLES = [
   'Quick Silver',
   'Silver Pennies',
 ]
-
-const inProgress = (missionId: string) => ({
-  id: `explore:${missionId}`,
-  profileId: 'explore',
-  missionId,
-  status: 'in-progress',
-  stars: 0,
-  checkpoint: null,
-  predictions: [],
-  updatedAt: 1,
-  schemaVersion: 2,
-})
 
 test('the landing page introduces Rust Coast and links onward honestly', async ({ page }) => {
   // Choose the 2D view up front so the poster assertion below is deterministic
@@ -58,7 +46,7 @@ test('the landing page introduces Rust Coast and links onward honestly', async (
 })
 
 test('saved progress swaps in Continue investigating, which resumes from the expedition hub', async ({ page }) => {
-  await seedProgress(page, inProgress('shipyard'))
+  await startLabAttempt(page)
   await page.goto('/')
   const cont = page.getByRole('link', { name: /Continue investigating/ })
   await expect(cont).toBeVisible()
@@ -69,7 +57,7 @@ test('saved progress swaps in Continue investigating, which resumes from the exp
 })
 
 test('load saved progress checks the file, previews it, then restores only on confirm', async ({ page }) => {
-  await seedProgress(page, inProgress('shipyard'))
+  await startLabAttempt(page)
   await page.goto('/')
 
   const [download] = await Promise.all([
@@ -124,7 +112,6 @@ test('the miniature view toggle switches between the 3D scene and the 2D illustr
 })
 
 test('an old root restored link forwards to the town restore', async ({ page }) => {
-  await seedProgress(page, { ...inProgress('shipyard'), status: 'solved', stars: 2 })
   await page.goto('/#/?restored=shipyard')
   await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
   await expect.poll(() => new URL(page.url()).hash).toBe('#/explore')

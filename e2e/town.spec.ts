@@ -1,11 +1,12 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, seedProgress, test } from './helpers.ts'
+import { expect, test } from './helpers.ts'
 
-// Old structure routes that never had a mission are scenery now (C05): no
+// Old mission routes are gone (the pre-cKit shipyard mission retired on
+// 2026-12-23; the others were scenery since C05): no
 // "being built" or "opens later" dead ends; they open the town hub, selecting
 // the investigation the structure illustrates.
-for (const [id, place] of [['bridge', null], ['pipeline', null], ['pier', 'harbour'], ['market', 'market']] as const) {
+for (const [id, place] of [['shipyard', 'shipyard'], ['bridge', null], ['pipeline', null], ['pier', 'harbour'], ['market', 'market']] as const) {
   test(`the old ${id} mission route opens the town hub${place ? ` at the ${place}` : ''}, with no dead end`, async ({ page }) => {
     await page.goto(`#/mission/${id}`)
     await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
@@ -16,52 +17,12 @@ for (const [id, place] of [['bridge', null], ['pipeline', null], ['pier', 'harbo
   })
 }
 
-test('the shipyard payoff links back with the restore hand-off', async ({ page }) => {
-  await seedProgress(page, {
-    id: 'explore:shipyard',
-    profileId: 'explore',
-    missionId: 'shipyard',
-    status: 'solved',
-    stars: 2,
-    checkpoint: {
-      version: 2,
-      explainQuestionIds: ['shipyard-why-steel', 'shipyard-electrons'],
-      state: {
-        missionId: 'shipyard',
-        step: 'payoff',
-        tutorialDone: true,
-        pair: ['Fe', 'Cu'],
-        prediction: 'Fe',
-        predictionGrade: 'right',
-        dialYears: 0,
-        explainIndex: 0,
-        explainFirstTry: [true, true],
-        explainDone: true,
-        hint: null,
-        fix: { anodes: null, paint: false },
-        outcome: { lossUm: 1, level: 0, survives: true, failedAtYears: null, anodesRanOutAtYears: null, cost: 80, withinBudget: true },
-        predictions: [{ questionId: 'shipyard-anode', correct: true }],
-      },
-    },
-    predictions: [],
-    updatedAt: 1,
-    schemaVersion: 1,
-  })
-  await page.goto('#/mission/shipyard')
-  await expect(page.getByRole('link', { name: 'Back to Explore' })).toHaveAttribute('href', '#/explore?restored=shipyard')
+test('the old mission notebook route opens the town hub at the shipyard', async ({ page }) => {
+  await page.goto('#/notebook/shipyard')
+  await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+  await expect.poll(() => new URL(page.url()).hash).toBe('#/explore')
+  await expect(page.locator('main .th-pin[data-location="shipyard"]')).toHaveAttribute('aria-pressed', 'true')
 })
-
-const SOLVED_SHIPYARD = {
-  id: 'explore:shipyard',
-  profileId: 'explore',
-  missionId: 'shipyard',
-  status: 'solved',
-  stars: 2,
-  checkpoint: null,
-  predictions: [],
-  updatedAt: 1,
-  schemaVersion: 1,
-}
 
 // ---- The town hub (V3.1 A05) ----
 
@@ -176,14 +137,6 @@ test.describe('the town hub at 1366×768', () => {
     await expect(page.getByText(/\bstars?\b/i)).toHaveCount(0)
     await expect(page.locator('main a[href^="#/mission/"]')).toHaveCount(0)
     await expect(page.locator('main a[href^="#/experiment/"]')).toHaveCount(1)
-  })
-
-  test('a solved legacy town mission changes nothing on the hub', async ({ page }) => {
-    await seedProgress(page, SOLVED_SHIPYARD)
-    await page.reload()
-    await expect(pins(page)).toHaveCount(6)
-    await expect(page.locator('.th-progress')).toContainText('0 of 6 investigations complete')
-    await expect(pin(page, 'shipyard')).toHaveAttribute('data-status', 'not-started')
   })
 
   test('the optional shipyard decision sits with Exp3 and is labelled optional', async ({ page }) => {
@@ -357,16 +310,12 @@ const count = (page: Page) => bar(page).locator('.shell-progress')
 test.describe('the student shell (A03)', () => {
   test.use({ viewport: { width: 1366, height: 768 } })
 
-  test('progress counts only official investigations: a solved legacy town mission is not one of six', async ({ page }) => {
+  test('progress counts the six official investigations', async ({ page }) => {
     await page.goto('#/explore')
     await expect(count(page)).toHaveText('0 of 6 investigations complete')
     await expect(count(page).locator('.shell-pip')).toHaveCount(6)
     await expect(count(page).locator('.shell-pip-done')).toHaveCount(0)
     await expect(bar(page).getByRole('link', { name: 'Rust Coast' })).toHaveAttribute('href', '#/')
-    await seedProgress(page, SOLVED_SHIPYARD)
-    await page.reload()
-    await expect(count(page)).toHaveText('0 of 6 investigations complete')
-    await expect(count(page).locator('.shell-pip-done')).toHaveCount(0)
   })
 
   test('the shell shows Explore, Tasks and Notebook, with Your data and sound secondary', async ({ page }) => {

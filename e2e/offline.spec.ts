@@ -36,15 +36,15 @@ test('deep link opens offline', async ({ page, context }) => {
   await expect(fresh.getByRole('heading', { level: 1, name: 'Teacher' })).toBeVisible()
 })
 
-test('the mission opens offline, from the cached lazy chunk', async ({ page, context }) => {
+test('the optional shipyard challenge opens offline, from the cached lazy chunk', async ({ page, context }) => {
   await page.goto('/#/explore')
   await waitForServiceWorker(page)
   await context.setOffline(true)
 
   const fresh = await context.newPage()
-  await fresh.goto('/#/mission/shipyard')
-  await expect(fresh.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
-  await expect(fresh.locator('[aria-live="polite"]')).toContainText('My new propeller is copper.')
+  await fresh.goto('/#/challenge/shipyard-anode')
+  await expect(fresh.getByRole('heading', { name: 'The shipyard challenge' })).toBeVisible()
+  await expect(fresh.getByText(/simplified classroom model of galvanic protection/)).toBeVisible()
 })
 
 test('data saves and survives a reload', async ({ page }) => {

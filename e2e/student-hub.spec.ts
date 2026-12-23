@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, seedProgress, test } from './helpers.ts'
+import { expect, startLabAttempt, test } from './helpers.ts'
 
 const TITLES = [
   'Corrosion Exposure',
@@ -10,41 +10,27 @@ const TITLES = [
   'Silver Pennies',
 ]
 
-const inProgress = {
-  id: 'explore:shipyard',
-  profileId: 'explore',
-  missionId: 'shipyard',
-  status: 'in-progress',
-  stars: 0,
-  checkpoint: null,
-  predictions: [{ questionId: 'shipyard-anode', correct: true, answer: 'Zn' }],
-  updatedAt: 5,
-  schemaVersion: 2,
-}
-
-test('the notebook files saved evidence and town missions from real progress', async ({ page }) => {
-  await seedProgress(page, inProgress)
+test('the notebook files real lab evidence, each lab reopening its own bench', async ({ page }) => {
+  await startLabAttempt(page)
   await page.goto('/#/student')
 
   await expect(page.getByRole('heading', { level: 1, name: 'Notebook' })).toBeVisible()
   // A03: the town and the six investigations have their own places in the shell, not copies here.
   await expect(page.locator('.hub-plate-scene')).toHaveCount(0)
-  await expect(page.locator('a[href^="#/experiment/"]').filter({ hasText: /Open the experiment lab/ })).toHaveCount(0)
+  await expect(page.locator('a[href^="#/mission/"]')).toHaveCount(0)
 
-  // Town missions: the saved shipyard mission resumes straight into the bench.
-  const resume = page.locator('.hub-row').getByRole('link', { name: 'Continue The shipyard' })
-  await expect(resume).toBeVisible()
-  await expect(resume).toHaveAttribute('href', '#/mission/shipyard')
-
-  // Saved predictions: filed with the answer and verdict, on notebook paper.
-  await expect(page.getByText(/You answered zinc/)).toBeVisible()
-  await expect(page.getByText(/Which metal will corrode/)).toBeVisible()
-  await expect(page.locator('.hub-notebook-group')).toHaveCSS('background-color', 'rgb(249, 246, 237)')
+  // The lab notebook: the Quick Silver attempt with its prediction and trial, on notebook paper.
+  await expect(page.getByRole('heading', { name: 'Your lab notebook' })).toBeVisible()
+  const entry = page.locator('.hub-notebook-group').filter({ hasText: 'Quick Silver' })
+  await expect(entry).toBeVisible()
+  await expect(entry).toContainText('Started')
+  await expect(entry).toContainText('You predicted:')
+  await expect(entry).toContainText(/1 trial recorded/)
+  await expect(entry.getByRole('link', { name: /Open the lab/ })).toHaveAttribute('href', /#\/experiment\/quick-silver/)
+  await expect(entry).toHaveCSS('background-color', 'rgb(249, 246, 237)')
 })
 
 test('Tasks lists all six official investigations from the canonical projection, each opening its own lab', async ({ page }) => {
-  // A legacy town mission is history, never official credit (C02/C04).
-  await seedProgress(page, { ...inProgress, status: 'solved', stars: 3 })
   await page.goto('/#/tasks')
   await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
   await expect(page.getByRole('main').getByText('0 of 6 investigations complete')).toBeVisible()
@@ -72,14 +58,14 @@ test('an old Experiments section link lands on Tasks', async ({ page }) => {
 
 test('the notebook empty states are honest, and the class-pack entry does not gate it', async ({ page }) => {
   await page.goto('/#/student')
-  await expect(page.getByText('No town missions yet')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your lab notebook' })).toBeVisible()
   await expect(page.getByText(/Nothing recorded yet/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Import a class pack' }).first()).toBeVisible()
 })
 
 test('a section deep link scrolls to and focuses that notebook chapter', async ({ page }) => {
   await page.goto('/#/student?section=notebook')
-  const heading = page.getByRole('heading', { name: 'Saved predictions' })
+  const heading = page.getByRole('heading', { name: 'Your lab notebook' })
   await expect(heading).toBeVisible()
   await expect(heading).toBeFocused()
 })

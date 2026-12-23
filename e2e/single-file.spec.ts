@@ -19,10 +19,10 @@ test('opens from file:// and every route renders', async ({ page }) => {
   }
 })
 
-test('the mission screen, a lazy chunk, opens from file://', async ({ page }) => {
-  await page.goto(url + '#/mission/shipyard')
-  await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
-  await expect(page.locator('[aria-live="polite"]')).toContainText('My new propeller is copper.')
+test('the optional shipyard challenge, a lazy chunk, opens from file://', async ({ page }) => {
+  await page.goto(url + '#/challenge/shipyard-anode')
+  await expect(page.getByRole('heading', { name: 'The shipyard challenge' })).toBeVisible()
+  await expect(page.getByText(/simplified classroom model of galvanic protection/)).toBeVisible()
 })
 
 test('storage works or the warning shows', async ({ page }, testInfo) => {

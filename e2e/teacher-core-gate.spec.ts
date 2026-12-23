@@ -1,8 +1,8 @@
 // Core teacher gate for Exp1/Exp3/Exp4 on a real build, in fresh browser
 // contexts: teacher device exports a class pack -> a separate student
 // device imports it, works offline on the forced 2D bench (simulated time,
-// no WebGL/canvas dependency), completes the assigned shipyard mission quiz
-// steps and all three core labs, exports one results file -> a third fresh
+// no WebGL/canvas dependency), works the three core labs from its assigned
+// investigations, exports one results file -> a third fresh
 // teacher device (local PIN set, locked, wrong-PIN rejected, unlocked)
 // imports the pack and results offline with duplicate/corrupt/newer-file
 // checks, then the dashboard must show the imported evidence accurately.
@@ -67,33 +67,6 @@ async function setTeacherPin(page: import('@playwright/test').Page, pin = '2468'
   await page.getByLabel('Four-digit PIN').fill(pin)
   await page.getByLabel('Confirm the PIN').fill(pin)
   await page.getByRole('button', { name: 'Set PIN and continue' }).click()
-}
-
-/** The shipyard step saved in IndexedDB for this profile (null until a checkpoint lands). */
-async function savedMissionStep(page: import('@playwright/test').Page, profileId: string): Promise<string | null> {
-  return page.evaluate(
-    (pid) =>
-      new Promise<string | null>((resolve) => {
-        const open = indexedDB.open('rust-coast')
-        open.onerror = () => resolve(null)
-        open.onsuccess = () => {
-          const idb = open.result
-          const done = (v: string | null) => {
-            idb.close()
-            resolve(v)
-          }
-          if (!idb.objectStoreNames.contains('progress')) return done(null)
-          const all = idb.transaction('progress').objectStore('progress').getAll()
-          all.onerror = () => done(null)
-          all.onsuccess = () => {
-            const rows = all.result as Array<{ profileId?: string; missionId?: string; checkpoint?: { state?: { step?: string } } }>
-            const row = rows.find((r) => r.profileId === pid && r.missionId === 'shipyard')
-            done(row?.checkpoint?.state?.step ?? null)
-          }
-        }
-      }),
-    profileId,
-  )
 }
 
 function profileFromUrl(url: string): string {
@@ -173,7 +146,7 @@ async function openHubLab(page: import('@playwright/test').Page, title: string, 
   }
 }
 
-test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4) -> results -> fresh offline teacher dashboard', async ({ browser, browserName }, testInfo) => {
+test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> fresh offline teacher dashboard', async ({ browser, browserName }, testInfo) => {
   test.setTimeout(300_000)
   if (browserName !== 'chromium' || testInfo.project.name !== 'pwa-chromium') test.skip(true, 'full journey is Chromium-scoped; see spec header')
 
@@ -203,8 +176,12 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     ])
     const packText = readFileSync(await packDownload.path(), 'utf8')
     const packFile = JSON.parse(packText)
-    expect(packFile).toMatchObject({ format: 'rust-coast-class-pack', version: 1 })
-    expect(packFile.data).toMatchObject({ name: 'Harbour Year 9', nicknames: ['Ama', 'Kofi'], missionIds: ['shipyard'] })
+    expect(packFile).toMatchObject({ format: 'rust-coast-class-pack', version: 2 })
+    expect(packFile.data).toMatchObject({
+      name: 'Harbour Year 9',
+      nicknames: ['Ama', 'Kofi'],
+      experimentIds: ['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'quick-silver', 'silver-pennies'],
+    })
 
     // --- Student device B: fresh profile, imports the pack, works fully offline on 2D. ---
     const studentCtx = await newContext()
@@ -224,44 +201,12 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     await student.getByRole('button', { name: 'Start as this student' }).click()
     await expect(student.getByRole('heading', { name: 'Welcome back, Ama' })).toBeVisible()
 
-    // Assigned mission: predict, run, then the two explain/quiz questions (first one wrong, then right).
-    await student.getByRole('link', { name: 'Start The shipyard' }).click()
-    await expect(student).toHaveURL(/#\/mission\/shipyard\?profile=student%3A/)
+    // The pack's six official investigations are listed as assigned.
+    await expect(student.getByRole('heading', { name: 'Assigned by your teacher' })).toBeVisible()
+    await expect(student.locator('.hub-row[data-experiment]')).toHaveCount(6)
+    await student.getByRole('navigation', { name: 'Student pages' }).getByRole('link', { name: 'Tasks' }).click()
+    await expect(student).toHaveURL(/#\/tasks\?profile=student%3A/)
     const profileId = profileFromUrl(student.url())
-    await expect(student.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible({ timeout: 30_000 })
-    // The key listener attaches in the same effect that focuses Next; wait for
-    // focus (as in shipyard.spec) or a fast Escape can land before it exists.
-    await expect(student.locator('.scene-next')).toBeFocused()
-    await student.keyboard.press('Escape')
-    await expect(student.getByRole('heading', { level: 1, name: 'Quick tour' })).toBeVisible()
-    await student.getByRole('button', { name: 'Skip tutorial' }).click()
-    await student.getByRole('button', { name: 'Steel', exact: true }).click()
-    await student.getByRole('button', { name: /^Left slot/ }).click()
-    await student.getByRole('button', { name: 'Copper', exact: true }).click()
-    await student.getByRole('button', { name: /^Right slot/ }).click()
-    await student.getByRole('button', { name: 'Clip the wire to the left metal' }).click()
-    await student.getByRole('button', { name: 'Clip the wire to the right metal' }).click()
-    await student.getByRole('button', { name: 'Next' }).click()
-    await student.getByRole('radio', { name: 'Steel' }).check()
-    await student.getByRole('button', { name: 'Next' }).click()
-    const dial = student.getByRole('slider', { name: 'Time in the water' })
-    await dial.focus()
-    for (let i = 0; i < 6; i++) await student.keyboard.press('PageUp')
-    await student.getByRole('button', { name: 'See what happened' }).click()
-    await student.getByRole('button', { name: 'Explain it' }).click()
-    await student.getByRole('radio', { name: 'Copper is a stronger metal' }).check()
-    await student.getByRole('button', { name: 'Check' }).click()
-    await expect(student.getByRole('status').filter({ hasText: 'Look at which metal the electrons left in the drop.' })).toBeVisible()
-    await student.getByRole('radio', { name: /^Steel is more active/ }).check()
-    await student.getByRole('button', { name: 'Check' }).click()
-    await student.getByRole('radio', { name: /^Through the metal wire/ }).check()
-    await student.getByRole('button', { name: 'Check' }).click()
-    await expect(student.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible()
-    // Offline reload resumes the same checkpoint (quiz record included). Wait for the
-    // debounced save to land in IndexedDB first, or the reload resumes an older step.
-    await expect.poll(() => savedMissionStep(student, profileId), { timeout: 30_000 }).toBe('fix')
-    await student.reload()
-    await expect(student.getByRole('heading', { level: 1, name: 'Fix the boat' })).toBeVisible({ timeout: 30_000 })
 
     // Exp1 (deliberately partial, C04): one liquid through the guide's looks, correct
     // prediction, all eight explanations first try — still in progress, because the
@@ -343,16 +288,9 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     ])
     const resultText = readFileSync(await resultDownload.path(), 'utf8')
     const resultFile = JSON.parse(resultText)
-    expect(resultFile).toMatchObject({ format: 'rust-coast-student-results', version: 1 })
+    expect(resultFile).toMatchObject({ format: 'rust-coast-student-results', version: 2 })
     expect(resultFile.data).toMatchObject({ classId: packFile.data.id, nickname: 'Ama' })
-    expect(resultFile.data.missions[0]).toMatchObject({
-      missionId: 'shipyard',
-      status: 'in-progress',
-      predictions: [{ questionId: 'shipyard-anode', correct: true, answer: 'Fe' }],
-      quizCompleted: true,
-      quizFirstTryAll: false,
-      quizFirstTryMisses: ['shipyard-why-steel'],
-    })
+    expect(resultFile.data.missions).toBeUndefined()
     const exps = new Map<string, Record<string, unknown>>((resultFile.data.experiments ?? []).map((e: { experimentId: string }) => [e.experimentId, e]))
     expect([...exps.keys()].sort()).toEqual(['corrosion-exposure', 'fruit-juice-objective', 'poly-coat'])
     // C04: one liquid plus the explanation exports as started, not completed (no first-try summary).
@@ -369,7 +307,7 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     expect(exps.get('poly-coat')).toMatchObject({
       completed: true, predictionGrade: 'incorrect', predictionChoice: 'water', explanationAttempts: 10, explanationFirstTryAll: true,
     })
-    testInfo.annotations.push({ type: 'result file', description: 'mission quiz + Exp1/3/4 evidence exported offline from fresh student context' })
+    testInfo.annotations.push({ type: 'result file', description: 'Exp1/3/4 evidence exported offline from fresh student context' })
 
     // --- Teacher device C: fresh context, offline, PIN lock behaviour, duplicate/corrupt/newer checks. ---
     const teacherCtx = await newContext()
@@ -430,13 +368,13 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     await importResult('broken.rustcoast', '{"nope":true}')
     await expect(teacher.getByRole('alert')).toContainText('This is not a Rust Coast student results file.')
     const newer = JSON.parse(resultText)
-    newer.version = 2
+    newer.version = 3
     await importResult('newer.rustcoast', JSON.stringify(newer))
     await expect(teacher.getByRole('alert')).toContainText('from a newer version')
 
     await importResult('student-results.rustcoast', resultText)
     await expect(teacher.getByRole('heading', { name: 'Check these results before import' })).toBeVisible()
-    await expect(teacher.getByText('Includes lab evidence from 3 experiments.')).toBeVisible()
+    await expect(teacher.getByText('Ama sent evidence from 3 labs.')).toBeVisible()
     await teacher.getByRole('button', { name: 'Import results' }).click()
     await expect(teacher.getByRole('status')).toContainText('Student results imported.')
     await importResult('student-results.rustcoast', resultText)
@@ -444,11 +382,13 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     await teacher.getByRole('button', { name: 'Import results' }).click()
     await expect(teacher.getByRole('status')).toContainText('These results have already been imported.')
 
-    // Accurate dashboard: mission row, quiz pattern, and all three lab evidence rows/summaries.
-    await expect(teacher.getByRole('row').filter({ hasText: 'Ama' })).toContainText('The shipyard')
-    await expect(teacher.getByRole('row').filter({ hasText: 'Ama' })).toContainText('1 right of 1')
-    await expect(teacher.getByText(/1 completed mission quiz · 0 right first try · 1 needed a retry/)).toBeVisible()
-    await expect(teacher.getByText(/Why did the steel corrode and not the copper\?.*missed first try by 1 learner/)).toBeVisible()
+    // Accurate dashboard: one row per assigned investigation, then the three lab evidence summaries.
+    const amaRows = teacher.getByRole('row').filter({ hasText: 'Ama' })
+    await expect(amaRows).toHaveCount(6)
+    await expect(amaRows.filter({ hasText: 'Corrosion Exposure' })).toContainText('Started')
+    await expect(amaRows.filter({ hasText: 'Fruit Juice Objective' })).toContainText('Completed')
+    await expect(amaRows.filter({ hasText: 'Poly Coat' })).toContainText('Completed')
+    await expect(amaRows.filter({ hasText: 'Silver Pennies' })).toContainText('No result received')
     for (const title of ['Corrosion Exposure', 'Fruit Juice Objective', 'Poly Coat']) {
       await expect(teacher.getByRole('heading', { name: title })).toBeVisible()
       await expect(teacher.getByText(new RegExp(`Ama — ${title}`))).toBeVisible()
@@ -456,12 +396,14 @@ test('teacher core gate: pack -> fresh offline student (mission quiz + Exp1/3/4)
     await expect(teacher.getByText(/first prediction: Hydrogen peroxide \+ salt water/)).toBeVisible()
     await expect(teacher.getByText(/Ama — Corrosion Exposure \(started, not completed/)).toBeVisible()
     await expect(teacher.getByText(/Ama — Poly Coat \(completed in the lab/)).toBeVisible()
-    await expect(teacher.getByText(/prediction wrong first try/)).toBeVisible()
+    // The wrong first Poly Coat prediction shows in its table row and in the evidence list.
+    await expect(amaRows.filter({ hasText: 'Poly Coat' })).toContainText('prediction wrong first try')
+    await expect(teacher.getByRole('listitem').filter({ hasText: /Ama — Poly Coat/ })).toContainText('prediction wrong first try')
     await expect(teacher.getByText(/1 explanation item missed first try/)).toBeVisible()
     // The reflection text appears twice (per-learner lab row + evidence list); either proves it carried through.
     await expect(teacher.getByText(/Gate evidence: strong acid bubbled vigorously/).first()).toBeVisible()
     await expectNoAxeViolations(teacher, 'Teacher core gate dashboard')
-    testInfo.annotations.push({ type: 'dashboard', description: 'mission quiz + Exp1/3/4 evidence accurate after offline imports; duplicates rejected' })
+    testInfo.annotations.push({ type: 'dashboard', description: 'Exp1/3/4 evidence accurate after offline imports; duplicates rejected' })
   } finally {
     for (const ctx of contexts) await ctx.close().catch(() => undefined)
   }

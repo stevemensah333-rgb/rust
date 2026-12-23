@@ -1,11 +1,11 @@
 // The performance gate's fallback checks, in a real browser: with WebGL
 // unavailable the hub offers only the illustrated map, and when the town
 // diorama's context is lost at runtime the map takes over (announced), saved
-// evidence survives, and the science (labs and missions) stays reachable.
+// evidence survives, and the science (the labs) stays reachable.
 // The helpers fixture also fails the test on any cross-origin request.
 import { expect, exploreCreatedAt, test } from './helpers.ts'
 
-test('with WebGL unavailable the town stays flat and the mission still opens', async ({ page }) => {
+test('with WebGL unavailable the town stays flat and a lab still opens', async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
@@ -25,10 +25,10 @@ test('with WebGL unavailable the town stays flat and the mission still opens', a
   await expect(page.locator('.th-selected').getByRole('link', { name: 'Start investigation' })).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=town')
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
 
-  // The science does not need WebGL: the mission (2.5D bench) opens as usual.
-  await page.goto('/#/mission/shipyard')
-  await expect(page.getByRole('heading', { level: 1, name: 'Kojo' })).toBeVisible()
-  await expect(page.locator('[aria-live="polite"]')).toContainText('My new propeller is copper.')
+  // The science does not need WebGL: a lab opens on its 2D bench as usual.
+  await page.goto('/#/experiment/quick-silver')
+  await expect(page.getByRole('heading', { name: 'Experiment 5: Quick Silver' })).toBeVisible()
+  await expect(page.getByText(/Virtual Quick Silver bench: a tarnished silver item/)).toBeVisible()
 })
 
 const FALLBACK = 'flat map is shown instead'

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './helpers.ts'
+import { runCondition } from './labRun.ts'
 
 async function expectNoAxeViolations(page: import('@playwright/test').Page, name: string) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
@@ -66,20 +67,23 @@ test('teacher creates and exports a class, student plays in a separate profile, 
     page.getByRole('button', { name: 'Save class pack file' }).click(),
   ])
   const packText = readFileSync(await packDownload.path(), 'utf8')
-  expect(JSON.parse(packText).format).toBe('rust-coast-class-pack')
+  expect(JSON.parse(packText)).toMatchObject({ format: 'rust-coast-class-pack', version: 2 })
+  expect(JSON.parse(packText).data.experimentIds).toHaveLength(6)
 
   await page.goto('/#/student')
   await page.getByLabel('Choose your nickname or initials').selectOption({ label: 'Ama' })
   await page.getByRole('button', { name: 'Start as this student' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome back, Ama' })).toBeVisible()
-  const missionLink = page.getByRole('link', { name: 'Start The shipyard' })
-  await expect(missionLink).toBeVisible()
-  await missionLink.click()
-  await expect(page).toHaveURL(/#\/mission\/shipyard\?profile=student%3A/)
-  await expect(page.getByRole('heading', { name: 'Kojo' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Back to Student' })).toBeVisible()
-  await page.getByRole('link', { name: 'Back to Student' }).click()
+  // The pack assigns the six official investigations (class pack v2); each
+  // opens the same official lab in Ama's scope.
+  await expect(page.getByRole('heading', { name: 'Assigned by your teacher' })).toBeVisible()
+  await expect(page.locator('.hub-row[data-experiment]')).toHaveCount(6)
+  await page.getByRole('link', { name: 'Start Quick Silver' }).click()
+  await expect(page).toHaveURL(/#\/experiment\/quick-silver\?.*profile=student%3A/)
+  await runCondition(page, 'quick-silver', 'contact')
+  await page.getByRole('link', { name: 'Back to your notebook' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome back, Ama' })).toBeVisible()
+  await expect(page.locator('.hub-row[data-experiment="quick-silver"]')).toContainText('Started')
 
   const [resultDownload] = await Promise.all([
     page.waitForEvent('download'),
@@ -88,7 +92,9 @@ test('teacher creates and exports a class, student plays in a separate profile, 
   const resultText = readFileSync(await resultDownload.path(), 'utf8')
   const resultFile = JSON.parse(resultText)
   expect(resultFile.format).toBe('rust-coast-student-results')
+  expect(resultFile.version).toBe(2)
   expect(resultFile.data.nickname).toBe('Ama')
+  expect(resultFile.data.experiments.map((e: { experimentId: string }) => e.experimentId)).toEqual(['quick-silver'])
 
   await page.goto('/#/teacher')
   await expect(page.getByRole('heading', { name: 'Class progress' })).toBeVisible()
@@ -100,7 +106,10 @@ test('teacher creates and exports a class, student plays in a separate profile, 
   await expect(page.getByRole('heading', { name: 'Check these results before import' })).toBeVisible()
   await page.getByRole('button', { name: 'Import results' }).click()
   await expect(page.getByRole('status')).toHaveText('Student results imported.')
-  await expect(page.getByRole('row').filter({ hasText: 'Ama' })).toContainText('Not started')
+  const amaRows = page.getByRole('row').filter({ hasText: 'Ama' })
+  await expect(amaRows).toHaveCount(6)
+  await expect(amaRows.filter({ hasText: 'Quick Silver' })).toContainText('Started')
+  await expect(amaRows.filter({ hasText: 'Poly Coat' })).toContainText('No result received')
   await expectNoAxeViolations(page, 'Teacher results dashboard')
 
   await page.getByRole('button', { name: 'View sample dashboard' }).click()
