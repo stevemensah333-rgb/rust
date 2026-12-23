@@ -59,14 +59,14 @@ const BUBBLES: readonly [number, number, number][] = [
 ]
 
 /** One vessel. Traits come only from a recorded observation code. */
-function WoolVessel({ traits }: { traits: SteelWoolTraits }) {
+export function WoolVessel({ traits, filled = true }: { traits: SteelWoolTraits; filled?: boolean }) {
   const strands = traits.disintegrated ? STRANDS.filter((_, i) => i !== 2 && i !== 5 && i !== 6) : STRANDS
   const strandStroke = traits.darkened ? '#4d4239' : traits.bubbles ? '#77858e' : '#93a3ad'
   const blobFill = traits.darkened ? '#6b5d52' : '#aebbc2'
   return (
     <svg viewBox="0 0 120 140" aria-hidden="true" focusable="false" className="labframe-exp1-svg">
       {/* liquid */}
-      <path d="M27 50 L93 50 L90 126 Q60 133 30 126 Z" fill="#b7d0dc" opacity="0.5" />
+      {filled && <path d="M27 50 L93 50 L90 126 Q60 133 30 126 Z" fill="#b7d0dc" opacity="0.5" />}
       {traits.murk && <path d="M27 50 L93 50 L90 126 Q60 133 30 126 Z" fill="#ddd3bf" opacity="0.45" />}
       {/* wool mass */}
       <ellipse cx="60" cy="112" rx="33" ry="17" fill={blobFill} opacity="0.55" />

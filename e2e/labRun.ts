@@ -57,6 +57,11 @@ async function setUp(page: Page, lab: LabId, condition: string): Promise<void> {
   }
 }
 
+/** Exp1 opens on the four-cup comparison; these journeys use the one-cup bench. */
+export async function openOneCupBench(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Test one cup at a time instead' }).click()
+}
+
 /** Writes a labelled test note in every open learner recorder. */
 export async function recordNotes(page: Page): Promise<void> {
   const recorders = page.locator('form.labframe-recorder')

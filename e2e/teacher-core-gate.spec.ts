@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, TOWN_VIEW_KEY, test, waitForServiceWorker } from './helpers.ts'
-import { finishRemaining } from './labRun.ts'
+import { finishRemaining, openOneCupBench } from './labRun.ts'
 
 const TIER_KEY = 'rust-coast:render-quality:v1'
 
@@ -139,6 +139,7 @@ async function openHubLab(page: import('@playwright/test').Page, title: string, 
   await expect(page.getByTestId('labbench-3d')).toHaveCount(0)
   } else if (bench === 'medium') {
     // Exp1 renders beaker/medium cards, not the galvanic bench adapters.
+    await openOneCupBench(page)
     await expect(page.locator('[data-medium="peroxideSalt"]')).toBeVisible({ timeout: 30_000 })
   } else {
     // Exp4 renders sample cards, not the galvanic bench adapters.

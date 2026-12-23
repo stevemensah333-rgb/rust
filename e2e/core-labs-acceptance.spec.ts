@@ -8,7 +8,7 @@
 // src/sim/exp1CompletionAudit.test.ts.
 import { readFileSync } from 'node:fs'
 import { expect, test } from './helpers.ts'
-import { runCondition } from './labRun.ts'
+import { runCondition, openOneCupBench } from './labRun.ts'
 
 const CORE = [
   { id: 'fruit-juice-objective', heading: 'Experiment 3: Fruit Juice Objective', briefing: 'two different metals share one liquid' },
@@ -48,6 +48,7 @@ test.describe('touch only, on a phone', () => {
 
     // Exp1: tap a container.
     await page.goto('#/experiment/corrosion-exposure')
+    await openOneCupBench(page)
     await page.locator('[data-medium="water"]').tap()
     await page.getByRole('button', { name: 'Continue to prediction' }).tap()
     await expect(page.getByRole('heading', { name: 'Your prediction' })).toBeVisible()

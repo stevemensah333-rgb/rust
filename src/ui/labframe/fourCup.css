@@ -1,0 +1,304 @@
+/* Exp1 four-cup comparison and Break the ACME. Uses the existing tokens only. */
+.fourcup {
+  display: grid;
+  gap: var(--space-3);
+}
+.fourcup h2,
+.acme h3 {
+  margin: 0;
+}
+.fourcup-head,
+.fourcup-actions,
+.fourcup-next,
+.fourcup-noref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.fourcup-head,
+.fourcup-noref {
+  justify-content: space-between;
+}
+.fourcup-head p,
+.fourcup-next p,
+.fourcup-noref p,
+.fourcup-cup p {
+  margin: 0;
+}
+.fourcup-noref p {
+  flex: 1 1 20rem;
+}
+.fourcup-shelf,
+.acme-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+.acme-tools {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fourcup-reagent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.fourcup-reagent small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.fourcup-reagent[aria-pressed='true'],
+.fourcup-chip[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.fourcup-reagent[aria-pressed='true'] small {
+  color: var(--paper);
+}
+.fourcup-clock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.fourcup-clock li {
+  flex: 1 1 9rem;
+}
+.fourcup-clock button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fourcup-clock button:disabled {
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+.fourcup-clock .is-reached {
+  border-style: solid;
+}
+.fourcup-clock [aria-current='step'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.fourcup-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.fourcup-cup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  text-align: center;
+}
+.fourcup-cup-title {
+  font-weight: 700;
+}
+.fourcup-pour {
+  padding: 0;
+  border: 2px dashed transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+}
+button.fourcup-pour {
+  border-color: var(--line-strong);
+  cursor: pointer;
+}
+button.fourcup-pour:hover {
+  background: var(--surface-sunken);
+}
+.fourcup-pour svg {
+  max-width: 190px;
+  margin: 0 auto;
+}
+.fourcup-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-top: auto;
+}
+.fourcup-chip {
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fourcup-look {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.fourcup-cue {
+  color: var(--ink-soft);
+}
+.fourcup-note {
+  margin-top: auto;
+}
+.fourcup-note textarea {
+  width: 100%;
+  padding: 0.4rem;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  resize: vertical;
+}
+.fourcup-table-wrap {
+  overflow-x: auto;
+}
+.fourcup-table-wrap table {
+  min-width: 40rem;
+}
+.exp1-activities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.exp1-activities [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.exp1-activities [aria-disabled='true'] {
+  border-style: dashed;
+  color: var(--ink-soft);
+}
+.exp1-mode {
+  margin-left: auto;
+}
+.acme-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+.acme-cell {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.acme-cell text {
+  fill: var(--ink);
+  font-size: 15px;
+}
+.acme-cell .acme-leg-name,
+.acme-cell .acme-state {
+  font-size: 17px;
+  font-weight: 700;
+}
+.acme-leg rect {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.acme-leg.is-broken rect {
+  fill: var(--spray);
+  stroke-dasharray: 7 5;
+}
+.acme-loop {
+  fill: none;
+  stroke: var(--ocean);
+  stroke-width: 5;
+  stroke-dasharray: 10 8;
+}
+.acme-loop.is-broken {
+  stroke: var(--steel);
+  stroke-width: 3;
+}
+.acme-result {
+  padding: var(--space-3);
+  border-left: 6px solid var(--ink);
+  background: var(--surface-sunken);
+}
+.acme-result.is-ok {
+  border-left-color: var(--ocean);
+}
+.fourcup h2:focus {
+  outline: none;
+}
+.fourcup button:focus-visible,
+.acme button:focus-visible,
+.exp1-activities button:focus-visible,
+.fourcup textarea:focus-visible,
+.fourcup-table-wrap:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .acme-loop:not(.is-broken) {
+    animation: acme-flow 1.2s linear infinite;
+  }
+}
+@keyframes acme-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+@media (max-width: 64rem) {
+  .acme-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 44rem) {
+  .fourcup-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .fourcup-cup {
+    padding: var(--space-2);
+  }
+  .fourcup-shelf,
+  .acme-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fourcup-clock li {
+    flex-basis: 40%;
+  }
+  .exp1-mode {
+    margin-left: 0;
+  }
+}
+@media (max-width: 30rem) {
+  .acme-cell text {
+    font-size: 17px;
+  }
+  .acme-cell .acme-leg-name,
+  .acme-cell .acme-state {
+    font-size: 20px;
+  }
+}

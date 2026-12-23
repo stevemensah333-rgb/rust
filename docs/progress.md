@@ -3479,3 +3479,26 @@ Chromium-only C13 tests on Firefox and Edge.
 - C11's failed gate stands. The model is not released.
 
 **Next:** the owner checklist in docs/release-handoff.md.
+
+## Experiment 1 four-cup comparison and Break the ACME (23 Dec 2026, branch `v1`)
+
+**Done:** the owner approved a preview that brings the `ampp_v2` Experiment 1
+functionality into the lab. Learners mix four cups, predict once, move one
+clock and compare the cups side by side. Saving records four ordinary trials
+through the existing reducer, so the evidence rules, save format and teacher
+results are unchanged. "Break the ACME" is optional practice after the
+explanation. The one-cup bench is still available. Details, file list and undo
+steps: `docs/exp1-four-cup-changelog.md`.
+
+**Evidence (Node 22.23, Linux, system Chrome):** typecheck passed; Vitest 906
+of 906; build and budgets passed; Playwright (Chromium) 169 passed, 3 skipped
+(they need the private Field Scan pack), 0 failed. An earlier run of
+`c13-qa.spec.ts` failed three tests on a console 404; the unchanged `main` code
+failed the same way on that machine, and the later full run passed.
+
+**Not run:** Firefox, Edge, Node 24, real phones.
+
+**Open:** educator review of the Break the ACME wording (issue #38). `v1` starts
+from `46dd3e0` and does not include `46e12f8` from `origin/main`.
+
+**Next:** owner decides whether to merge `v1`.

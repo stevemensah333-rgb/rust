@@ -54,8 +54,13 @@ import { QualitySettings } from '../render/QualitySettings'
 import type { LabBenchStats } from '../labbench/labbenchScene'
 import { galvanicBenchFor, galvanicReading } from './benchMapping'
 import { SIM_TIME_STEPS, formatReadingValue, formatSimulatedMinutes, observationValueText } from './format'
+import { acmeScenarios, compareText } from '../../content/exp1Compare'
+import { FourCupLab, initialCompare, loadCompare, storeCompare, type CompareState } from './FourCupLab'
+import { BreakAcme } from './BreakAcme'
+import { applyAll, comparisonActions, type CompareNotes } from './compareModel'
+import type { SteelWoolMedium } from './steelWoolView'
 import { AmaPanel } from '../ama/AmaPanel'
-import { amaForLab, amaLabContextKey } from '../../app/ama/amaRules'
+import { amaForCompare, amaForLab, amaLabContextKey } from '../../app/ama/amaRules'
 import '../labbench/labbench.css'
 import './labframe.css'
 
@@ -185,6 +190,29 @@ export function LabFrame({
   }
   const api: FrameApi = { def, state, dispatch, say }
 
+  // Exp1: the four-cup comparison replaces set up → run; saving it applies one
+  // ordinary trial per cup, as a single undo step.
+  const isExp1 = def.experimentId === 'corrosion-exposure'
+  const [compare, setCompare] = useState<CompareState>(() => (isExp1 ? loadCompare(profileId, def.looks?.length ?? 0) : initialCompare))
+  useEffect(() => {
+    if (isExp1) storeCompare(profileId, compare)
+  }, [isExp1, profileId, compare])
+  const [oneCup, setOneCup] = useState(false)
+  const [activity, setActivity] = useState<'compare' | 'acme'>('compare')
+  const [acmeWon, setAcmeWon] = useState<string[]>([])
+  const comparing = isExp1 && state.phase === 'setup' && !oneCup
+  const showAcme = isExp1 && activity === 'acme' && state.explainDone
+  const shownPhase: ExperimentPhase = comparing && compare.step !== 'mix' ? (compare.step === 'predict' ? 'predict' : 'run') : state.phase
+  const saveComparison = (media: SteelWoolMedium[], choiceId: string, notes: CompareNotes, lastMinutes: number) => {
+    const next = applyAll(def, state, comparisonActions(def, media, choiceId, notes, lastMinutes))
+    if (!next) return say(t.saveFailed)
+    setPast((p) => [...p.slice(-49), state])
+    setState(next)
+    setCompare(initialCompare)
+    setDrawerOpen(true)
+    say(compareText.saved)
+  }
+
   const undo = () => {
     const prev = past[past.length - 1]
     if (!prev) return
@@ -203,6 +231,8 @@ export function LabFrame({
   const confirmAction = () => {
     if (confirmKind === 'reset') dispatch({ type: 'restart' })
     else if (confirmKind === 'retry') dispatch({ type: 'retry' })
+    setCompare(initialCompare)
+    setActivity('compare')
     setConfirmKind(null)
     setPast([])
     triggerRef.current?.focus()
@@ -220,9 +250,9 @@ export function LabFrame({
   // the learner's situation changes (stage, attempt, question).
   const amaButtonRef = useRef<HTMLButtonElement>(null)
   const [ama, setAma] = useState<{ key: string; level: number } | null>(null)
-  const amaKey = amaLabContextKey(state)
+  const amaKey = comparing ? `compare:${compare.step}:${state.attempt}` : amaLabContextKey(state)
   const amaLevel = ama === null ? 0 : ama.key === amaKey ? ama.level : 1
-  const amaLine = amaLevel > 0 ? amaForLab(def, state, amaLevel) : null
+  const amaLine = amaLevel === 0 ? null : comparing ? amaForCompare(compare.step, amaLevel) : amaForLab(def, state, amaLevel)
 
   return (
     <main
@@ -261,7 +291,7 @@ export function LabFrame({
           </div>
         </header>
 
-        <StageNav api={api} />
+        <StageNav api={api} phase={shownPhase} comparing={comparing} />
       </div>
       {briefing && state.phase === 'setup' && state.checkpoints.length === 0 && (
         <aside className="labframe-briefing" aria-labelledby={`${frameId}-briefing`}>
@@ -279,7 +309,7 @@ export function LabFrame({
       )}
       {/* Objective strip: what to do now, then the latest response to the learner's action. */}
       <div className="labframe-objective-strip">
-        <p className="labframe-stage-hint">{t.stageHint[state.phase]}</p>
+        <p className="labframe-stage-hint">{t.stageHint[shownPhase]}</p>
         <p className="labframe-feedback" role="status">
           {feedback}
         </p>
@@ -315,8 +345,37 @@ export function LabFrame({
           <NotebookPanel def={def} state={state} />
         </aside>
         <div className="labframe-stage">
-          <BenchStage api={api} />
-          <StagePanel api={api} onRetry={(el) => openConfirm('retry', el)} />
+          {isExp1 && (
+            <div className="exp1-activities" role="group" aria-label={compareText.activities}>
+              <button type="button" className="labframe-step" aria-pressed={!showAcme} onClick={() => setActivity('compare')}>
+                {compareText.compareTab}
+              </button>
+              <button
+                type="button"
+                className="labframe-step"
+                aria-pressed={showAcme}
+                aria-disabled={!state.explainDone || undefined}
+                onClick={() => (state.explainDone ? setActivity('acme') : say(compareText.acmeLocked))}
+              >
+                {compareText.acmeTab(acmeWon.length, acmeScenarios.length)}
+              </button>
+              {state.phase === 'setup' && !showAcme && (
+                <button type="button" className="labframe-clear exp1-mode" onClick={() => setOneCup((o) => !o)}>
+                  {oneCup ? compareText.four : compareText.single}
+                </button>
+              )}
+            </div>
+          )}
+          {showAcme ? (
+            <BreakAcme won={acmeWon} onWin={(id) => setAcmeWon((w) => (w.includes(id) ? w : [...w, id]))} />
+          ) : comparing ? (
+            <FourCupLab def={def} value={compare} onChange={setCompare} onSave={saveComparison} say={say} />
+          ) : (
+            <>
+              <BenchStage api={api} />
+              <StagePanel api={api} onRetry={(el) => openConfirm('retry', el)} />
+            </>
+          )}
           <AboutInvestigation def={def} />
         </div>
       </div>
@@ -342,16 +401,18 @@ function problemLabels(def: ExperimentDefinition, problems: string[]): string {
     .join(', ')
 }
 
-function StageNav({ api }: { api: FrameApi }) {
+function StageNav({ api, phase, comparing }: { api: FrameApi; phase: ExperimentPhase; comparing: boolean }) {
   const { def, state, say } = api
-  const current = stageIndexOf(state.phase)
+  const current = stageIndexOf(phase)
   const onPick = (idx: number) => {
     if (idx === current) return
     if (idx < current) {
       say(t.stageDoneNote)
       return
     }
-    if (state.phase === 'setup') {
+    if (comparing) {
+      say(compareText.finishHere)
+    } else if (state.phase === 'setup') {
       say(t.stillNeeded(problemLabels(def, apparatusStatus(def, state.apparatus).problems)))
     } else if (state.phase === 'predict') {
       say(t.predictFirst)

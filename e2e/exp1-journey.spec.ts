@@ -9,7 +9,9 @@
 // Chromium-scoped like exp3-journey: the same machine science is covered on
 // Firefox/Edge by labframe.spec.ts, and the full condition × look
 // derivation matrix is covered by domain tests (src/sim/completion.test.ts).
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './helpers.ts'
+import { openOneCupBench } from './labRun.ts'
 
 const EXPLAIN_LABELS: readonly RegExp[] = [
   /Anode, Cathode, Metallic pathway, Electrolyte/,
@@ -74,6 +76,7 @@ test('Exp1 journey: all four liquids at both checkpoints, ACME explanation, note
 
   await page.goto('#/experiment/corrosion-exposure')
   await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
+  await openOneCupBench(page)
   await expect(page.getByText(/Four identical containers of steel wool/)).toBeVisible()
 
   // --- Liquid 1: peroxide + salt, including the optional 24-hour look. ---
@@ -137,4 +140,66 @@ test('Exp1 journey: all four liquids at both checkpoints, ACME explanation, note
   await expect(page.locator('.labframe-checkpoints')).toContainText('Darkened/disintegrated wool')
   await expect(page.locator('.labframe-checkpoints')).toContainText('Some murkiness or small particles')
   await expect(page.locator('.labframe-notebook')).toContainText('could not tell')
+})
+
+async function expectAccessible(page: Page, step: string) {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`), step).toEqual([])
+}
+
+test('Exp1 four-cup comparison: mix, predict once, compare, save, explain, then Break the ACME', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('#/experiment/corrosion-exposure')
+  const cups = page.locator('.fourcup-cup')
+  const codes = () => cups.evaluateAll((els) => els.map((el) => el.getAttribute('data-code')))
+
+  // Mixing by tap; the bench will not continue without four different guide mixes.
+  await page.getByRole('button', { name: 'Cup 1: add Water' }).click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await expect(page.locator('.labframe-feedback')).toHaveText('1 of 4 different guide mixes ready.')
+  await page.getByRole('button', { name: 'Fill the guide’s four cups' }).click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await expectAccessible(page, 'predict')
+  await page.getByRole('button', { name: 'Start the clock for all four cups' }).click()
+  await expect(page.locator('.labframe-feedback')).toHaveText('Choose a prediction first.')
+  await page.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
+  await page.getByRole('button', { name: 'Start the clock for all four cups' }).click()
+
+  // No outcome at the looks the guide does not describe; notes are needed to move on.
+  expect(await codes()).toEqual(['none', 'none', 'none', 'none'])
+  await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
+  await expect(page.locator('.labframe-feedback')).toHaveText('Add a note for every cup before you move the clock on.')
+  await page.getByLabel('Cup 1 note, Initial look').fill('TEST: grey wool')
+  await page.getByRole('button', { name: 'I could not tell for the blank cups' }).click()
+  await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
+  await page.getByRole('button', { name: 'I could not tell for the blank cups' }).click()
+
+  // An unfinished comparison survives a reload.
+  await page.reload()
+  await expect(page.locator('.fourcup-clock [aria-current="step"]')).toHaveText('5-minute look')
+  await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
+  expect(await codes()).toEqual(['wool-little-early-change', 'wool-murky-early', 'wool-peroxide-early', 'wool-extensive-early'])
+  await expect(page.locator('.fourcup-table-wrap')).toContainText('TEST: grey wool')
+  await page.getByRole('button', { name: 'Move the clock to 24-hour look (optional)' }).click()
+  await expectAccessible(page, 'compare')
+  await page.getByRole('button', { name: 'Save this comparison as evidence' }).click()
+
+  // Saved as four ordinary trials: only the explanation is still needed.
+  await expect(page.locator('.labframe-requirements li')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /^2\. Break the ACME/ })).toHaveAttribute('aria-disabled', 'true')
+  await page.getByRole('button', { name: 'Explain your results' }).click()
+  await answerAll(page)
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
+
+  await page.getByRole('button', { name: /^2\. Break the ACME/ }).click()
+  await page.getByRole('button', { name: /^Extra salt/ }).click()
+  await expect(page.locator('.acme-result')).toContainText('Corrosion is active')
+  await expectAccessible(page, 'acme')
+  await page.getByRole('button', { name: /^Take out the oxygen/ }).click()
+  await page.getByRole('button', { name: 'Next scenario' }).click()
+  await page.getByRole('button', { name: /^Insulating washer/ }).click()
+  await page.getByRole('button', { name: 'Next scenario' }).click()
+  await page.getByRole('button', { name: /^Zinc coat/ }).click()
+  await expect(page.getByText('You stopped corrosion in all three scenarios.')).toBeVisible()
 })

@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright'
 // undo, the reset confirmation, and resume after reload. All controls are
 // HTML; the bench drawings are decoration.
 import { expect, test, waitForServiceWorker } from './helpers.ts'
-import { finishRemaining, nextCondition, recordNotes, runCondition } from './labRun.ts'
+import { finishRemaining, nextCondition, recordNotes, runCondition, openOneCupBench } from './labRun.ts'
 
 const EXP3 = '#/experiment/fruit-juice-objective'
 
@@ -247,6 +247,7 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   await expect(page.getByRole('button', { name: 'Continue to prediction' })).toBeHidden()
 
   await page.getByRole('button', { name: 'Bench', exact: true }).click()
+  await openOneCupBench(page)
   await page.locator('[data-medium="peroxideSalt"]').click()
   await expect(page.getByLabel('Hydrogen peroxide + salt water', { exact: true })).toBeChecked()
   // The guide's checkpoints are stepped after the trial starts (no free clock in setup).
