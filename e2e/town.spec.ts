@@ -372,9 +372,16 @@ test.describe('the student shell (A03)', () => {
       expect(link.height, `${name} target`).toBeGreaterThanOrEqual(44)
     }
     // The page reserves room for the bar, so the last row scrolls clear of it.
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-    const last = (await page.locator('.task-row').last().boundingBox())!
-    expect(last.y + last.height).toBeLessThanOrEqual(box.y)
+    // The rows load after first paint; scroll again until the layout settles
+    // (Firefox measured once before the list had grown).
+    await expect(page.locator('.task-list').first().locator('.task-row')).toHaveCount(6)
+    await expect
+      .poll(async () => {
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        const last = (await page.locator('.task-row').last().boundingBox())!
+        return last.y + last.height <= box.y
+      })
+      .toBe(true)
   })
 
   test('the teacher workspace gets the plain band, with no student HUD', async ({ page }) => {
