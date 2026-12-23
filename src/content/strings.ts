@@ -211,6 +211,7 @@ export const strings = {
     earned: 'Earned',
     notEarned: 'Not earned yet',
     loading: 'Loading your expedition',
+    expeditionFailed: 'Your expedition could not be loaded. Try again later. Your saved work is not changed.',
   },
   // Expedition task list (C16 contract; the Tasks view arrives in A19/C05).
   tasks: {

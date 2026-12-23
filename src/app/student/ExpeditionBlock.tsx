@@ -16,14 +16,14 @@ import type { MarksByLab } from '../../tasks/progression'
 const p = strings.progression
 const h = strings.hub
 
-interface Expedition {
+export interface Expedition {
   marks: MarksByLab
   earned: ReadonlySet<AchievementId>
   rank: RankDef
   completed: number
 }
 
-type ExpeditionState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; expedition: Expedition }
+export type ExpeditionState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; expedition: Expedition }
 
 /** The learner's expedition, from their own evidence. Loaded lazily, like the shell's projection. */
 function useExpedition(scope: string, refreshKey: string, enabled: boolean): ExpeditionState {
@@ -62,7 +62,11 @@ function Mark({ on, label }: { on: boolean; label: string }) {
 }
 
 export function ExpeditionBlock({ scope, refreshKey, enabled }: { scope: string; refreshKey: string; enabled: boolean }) {
-  const state = useExpedition(scope, refreshKey, enabled)
+  return <ExpeditionView state={useExpedition(scope, refreshKey, enabled)} />
+}
+
+/** The block for a given load state (exported for tests). */
+export function ExpeditionView({ state }: { state: ExpeditionState }) {
   const total = OFFICIAL_EXPERIMENT_IDS.length
 
   return (
@@ -71,7 +75,7 @@ export function ExpeditionBlock({ scope, refreshKey, enabled }: { scope: string;
       {state.status === 'loading' ? (
         <p className="coast-notice">{p.loading}</p>
       ) : state.status === 'failed' ? (
-        <p className="coast-notice coast-notice--error">{strings.student.importFailed}</p>
+        <p className="coast-notice coast-notice--error">{p.expeditionFailed}</p>
       ) : (
         <ExpeditionBody expedition={state.expedition} total={total} />
       )}

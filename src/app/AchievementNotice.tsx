@@ -29,7 +29,6 @@ export function AchievementNotice({ scope, refreshKey }: { scope: string; refres
   const [message, setMessage] = useState('')
   // Set once this page's check is done (a hook for tests; it says nothing to the learner).
   const [synced, setSynced] = useState(false)
-  const frame = useRef<number | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const current = useRef(scope)
   current.current = scope
@@ -45,23 +44,15 @@ export function AchievementNotice({ scope, refreshKey }: { scope: string; refres
         // Say it only for the learner still in view (a notebook switching to a class learner must not show another learner's news).
         if (!mounted) return
         const text = a === null || current.current !== scope ? '' : noticeText(a)
-        if (text === '') {
-          setSynced(true)
-          return
-        }
-        // A status line speaks when its text changes: set it on the next frame.
-        if (frame.current !== null) cancelAnimationFrame(frame.current)
-        frame.current = requestAnimationFrame(() => {
-          frame.current = null
-          setMessage(text)
-          setSynced(true)
-        })
+        // Shown in the same tick the diff resolves, so news already recorded is never dropped
+        // by a pending frame. The status line was emptied when this page's check began, so the
+        // change from empty to this text is still read out.
+        if (text !== '') setMessage(text)
+        setSynced(true)
       })
       .catch(() => undefined)
     return () => {
       mounted = false
-      if (frame.current !== null) cancelAnimationFrame(frame.current)
-      frame.current = null
     }
   }, [scope, refreshKey])
 
