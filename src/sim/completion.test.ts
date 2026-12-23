@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { experimentDefs } from '../content/experimentDefs'
 import type { ExperimentDefinition } from '../content/types'
-import { completeOfficially, passExplanation, runCondition } from '../test/completionKit'
-import { evaluateCompletion, lookAt } from './completion'
+import { completeOfficially, correctAnswer, passExplanation, runCondition } from '../test/completionKit'
+import { evaluateCompletion, explanationOpen, lookAt } from './completion'
 import {
   completionSummary,
   experimentReducer,
@@ -301,5 +301,33 @@ describe('Exp3 control and Exp5/Exp6 durations', () => {
     s = run(def, s, [{ type: 'next' }])
     expect(s.phase).toBe('complete')
     expect(evaluateCompletion(def, s).status).toBe('mastered')
+  })
+})
+
+describe('C07: Exp2 explanation waits for every metal', () => {
+  const exp2 = defOf('mr-copper-miss-sulfate')
+
+  it('only Exp2 opts in, so other labs still explain after any trial', () => {
+    expect(experimentDefs.filter((d) => d.explainAfterAllConditions).map((d) => d.experimentId)).toEqual([
+      'mr-copper-miss-sulfate',
+    ])
+  })
+
+  it('stays in observe after one metal; opens once all six are observed', () => {
+    const [first, ...rest] = exp2.completion.conditions.filter((c) => !c.optional)
+    let s = runCondition(exp2, initialExperimentState(exp2), first!)
+    expect(explanationOpen(exp2, s)).toBe(false)
+    s = run(exp2, s, [{ type: 'next' }])
+    expect(s.phase).toBe('observe')
+    // An answer sent while locked changes nothing.
+    const item = exp2.explanation[0]!
+    expect(run(exp2, s, [{ type: 'answerExplain', answer: correctAnswer(item) }])).toEqual(s)
+    for (const c of rest) s = runCondition(exp2, run(exp2, s, [{ type: 'retry' }]), c)
+    expect(explanationOpen(exp2, s)).toBe(true)
+    expect(run(exp2, s, [{ type: 'next' }]).phase).toBe('explain')
+  })
+
+  it('still reaches official completion', () => {
+    expect(evaluateCompletion(exp2, completeOfficially(exp2)).complete).toBe(true)
   })
 })

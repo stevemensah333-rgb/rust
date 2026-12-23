@@ -4,7 +4,7 @@
 // experiment, its learner notes in tests are invented text, and nothing here
 // claims a measurement was taken.
 import { describe, expect, it } from 'vitest'
-import { completeOfficially } from '../test/completionKit'
+import { completeOfficially, runCondition } from '../test/completionKit'
 import { experimentDefs } from '../content/experimentDefs'
 import { simulation } from '../content/simulation'
 import type { ExperimentDefinition, MetalId } from '../content/types'
@@ -271,6 +271,12 @@ describe('Exp 2 activity series (H5): guide outcomes, Al delayed, Sn/Pb observat
       { type: 'setReflection', text: 'The magnesium dissolved while copper appeared on it.' },
       { type: 'next' },
     ], s)
+    // C07: the explanation ranks all six metals, so it stays shut after one.
+    expect(s.phase).toBe('observe')
+    for (const c of def.completion.conditions.filter((c) => !c.optional && c.id !== 'mg')) {
+      s = runCondition(def, run(def, [{ type: 'retry' }], s), c, { predict: 'deposit' })
+    }
+    s = run(def, [{ type: 'next' }], s)
     expect(s.phase).toBe('explain')
 
     const answers: string[][] = [
@@ -294,11 +300,11 @@ describe('Exp 2 activity series (H5): guide outcomes, Al delayed, Sn/Pb observat
       'displacement-not-seawater',
     ])
     for (const answer of answers) s = experimentReducer(s, { type: 'answerExplain', answer }, def)
-    // C04: one metal plus the explanation is not official completion (six metals are required).
-    expect(s.phase).toBe('observe')
+    // Six metals plus the explanation complete the investigation.
     expect(s.explainDone).toBe(true)
-    expect(s.checkpoints.map((c) => c.kind)).toEqual(['trial', 'explanation'])
-    expect(completionSummary(def, s)).toBeNull()
+    expect(s.checkpoints.filter((c) => c.kind === 'trial')).toHaveLength(6)
+    expect(s.checkpoints.some((c) => c.kind === 'explanation')).toBe(true)
+    expect(s.phase).toBe('complete')
     expect(completionSummary(def, completeOfficially(def, { predict: 'deposit' }))).toMatchObject({
       status: 'mastered',
       attempts: 6,

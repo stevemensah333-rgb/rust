@@ -359,4 +359,10 @@ export interface ExperimentDefinition {
   looks?: ObservationLookDef[]
   /** Official completion requirements (C04). */
   completion: CompletionRuleDef
+  /**
+   * C07: the explanation opens only once every required condition has its
+   * evidence. Used where the explanation states a comparison result (Exp2's
+   * activity order) that must not show before the learner has compared.
+   */
+  explainAfterAllConditions?: true
 }

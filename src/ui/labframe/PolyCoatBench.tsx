@@ -7,6 +7,7 @@
 // checkpoint time is shown. During setup the sample cards and environment
 // vessels are the real radio controls; later they are inspection figures.
 // This component computes no outcome.
+import { explanationShown } from './benchContract'
 import { useId, useMemo, useState } from 'react'
 import type { ExperimentDefinition } from '../../content/types'
 import { strings } from '../../content/strings'
@@ -475,7 +476,7 @@ export function PolyCoatBench({
         sampleKind={displaySample}
         envName={optionLabel(crossEnv)}
         stateLine={statusFor(crossEnv)}
-        reveal={state.phase === 'explain' || state.phase === 'complete'}
+        reveal={explanationShown(state)}
       />
       )}
       <h3 className="labframe-exp1-list-title">{t.polyListTitle}</h3>

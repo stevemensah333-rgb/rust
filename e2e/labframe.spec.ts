@@ -4,7 +4,7 @@
 // undo, the reset confirmation, and resume after reload. All controls are
 // HTML; the bench drawings are decoration.
 import { expect, test, waitForServiceWorker } from './helpers.ts'
-import { finishRemaining } from './labRun.ts'
+import { finishRemaining, nextCondition, recordNotes, runCondition } from './labRun.ts'
 
 const EXP3 = '#/experiment/fruit-juice-objective'
 
@@ -366,7 +366,15 @@ test('Exp2 bench: aluminium starts behind its oxide film, then deposits as the b
   await expect(page.getByRole('cell', { name: /Delayed start behind the oxide film, then copper deposits and the blue fades/ })).toBeVisible()
   // The oxide-film explanation waits for the Explain stage (no answer beside the bench).
   await expect(page.getByText(/starts late \(passivation\)/)).toHaveCount(0)
+  await recordNotes(page)
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  // C07: the explanation (and its ranking item) opens only after all six metals.
+  await expect(page.getByRole('button', { name: 'Explain your results' })).toHaveCount(0)
+  await expect(page.getByTestId('explain-locked')).toBeVisible()
+  for (const c of ['fe', 'pb', 'mg', 'sn', 'zn']) {
+    await nextCondition(page)
+    await runCondition(page, 'mr-copper-miss-sulfate', c)
+  }
   await page.getByRole('button', { name: 'Explain your results' }).click()
   await expect(page.getByText(/starts late \(passivation\)/)).toBeVisible()
   await page.getByRole('button', { name: 'Show the oxide film schematic' }).click()

@@ -329,6 +329,9 @@ export const experimentDefs: ExperimentDefinition[] = [
   },
   {
     experimentId: 'mr-copper-miss-sulfate',
+    // C07: the explanation ranks all six metals (and its hint states the order), so it
+    // opens only after every metal has been observed — no reference order before comparison.
+    explainAfterAllConditions: true,
     // The specimen source is the guide's copper-sulfate activity order — deliberately
     // not a seawater galvanic-series source: this ranking belongs to displacement in
     // copper sulfate, a different condition and purpose from marine galvanic coupling.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { experimentDefs } from '../../content/experimentDefs'
-import { BENCH_OWNED_VARIABLES, TIME_FREE_EXPERIMENTS, setupOffersSimulatedTime, setupPanelOffers } from './benchContract'
+import { BENCH_OWNED_VARIABLES, TIME_FREE_EXPERIMENTS, explanationShown, setupOffersSimulatedTime, setupPanelOffers } from './benchContract'
 
 describe('bench renderer contract', () => {
   it('names only real experiments and real variables as bench-owned', () => {
@@ -33,5 +33,18 @@ describe('bench renderer contract', () => {
   it('offers the set-up time steppers only to labs that need them and do not set time elsewhere', () => {
     const offered = experimentDefs.filter((d) => setupOffersSimulatedTime(d)).map((d) => d.experimentId)
     expect(offered).toEqual(['mr-copper-miss-sulfate', 'poly-coat'])
+  })
+})
+
+describe('explanation content on the bench', () => {
+  it('waits for the Explain stage, and stays once the explanation is answered', () => {
+    for (const phase of ['setup', 'predict', 'run', 'observe'] as const) {
+      expect(explanationShown({ phase, explainDone: false })).toBe(false)
+    }
+    expect(explanationShown({ phase: 'explain', explainDone: false })).toBe(true)
+    // Answered, but more conditions are still needed: the session is back in observe.
+    expect(explanationShown({ phase: 'observe', explainDone: true })).toBe(true)
+    expect(explanationShown({ phase: 'setup', explainDone: true })).toBe(true)
+    expect(explanationShown({ phase: 'complete', explainDone: true })).toBe(true)
   })
 })

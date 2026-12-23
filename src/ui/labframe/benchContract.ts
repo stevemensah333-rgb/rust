@@ -62,3 +62,13 @@ const BENCH_OWNED_TIME: ReadonlySet<string> = new Set(['quick-silver', 'silver-p
 export function setupOffersSimulatedTime(def: Pick<ExperimentDefinition, 'experimentId' | 'looks'>): boolean {
   return !def.looks && !BENCH_OWNED_TIME.has(def.experimentId) && !TIME_FREE_EXPERIMENTS.has(def.experimentId)
 }
+
+/**
+ * May a bench show explanation content (mechanism diagrams, layer notes,
+ * reference orders)? Only from the Explain stage on. A session that has
+ * answered the explanation but still needs more conditions returns to
+ * observe, so a finished explanation counts too.
+ */
+export function explanationShown(state: Pick<ExperimentSessionState, 'phase' | 'explainDone'>): boolean {
+  return state.explainDone || state.phase === 'explain' || state.phase === 'complete'
+}

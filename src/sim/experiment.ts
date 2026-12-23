@@ -22,7 +22,7 @@
 // - Separate challenges: application challenges (missions) are linked from
 //   definitions as content only. Nothing here reads or writes mission state.
 import { simulation } from '../content/simulation'
-import { evaluateCompletion, lookAt } from './completion'
+import { evaluateCompletion, explanationOpen, lookAt } from './completion'
 import type {
   ApparatusVariableDef,
   EnvironmentKind,
@@ -1006,7 +1006,7 @@ function next(state: ExperimentSessionState, def: ExperimentDefinition, values: 
     case 'run':
       return { ...state, phase: 'observe' }
     case 'observe': {
-      if (!state.explainDone) return { ...state, phase: 'explain' }
+      if (!state.explainDone) return explanationOpen(def, state) ? { ...state, phase: 'explain' } : state
       return evaluateCompletion(def, state).complete ? completeSession(state) : state
     }
     default:

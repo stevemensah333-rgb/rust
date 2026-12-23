@@ -11,7 +11,7 @@
 // Firefox/Edge by labframe.spec.ts, and the full specimen × outcome matrix
 // is covered by domain tests.
 import { expect, test } from './helpers.ts'
-import { finishRemaining, nextCondition, recordNotes } from './labRun.ts'
+import { nextCondition, recordNotes, runCondition } from './labRun.ts'
 
 const EXPLAIN_LABELS: readonly RegExp[] = [
   /Metals above copper in the activity order/,
@@ -48,11 +48,6 @@ async function answerAll(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Check answer' }).click()
 }
 
-async function completeFromRun(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: 'Continue', exact: true }).click()
-  await page.getByRole('button', { name: 'Explain your results' }).click()
-  await answerAll(page)
-}
 
 /** Choose a specimen beaker, commit the prediction, and run the trial. */
 async function runSpecimen(page: import('@playwright/test').Page, metal: string, metalLabel: RegExp, predictLabel: string) {
@@ -63,7 +58,7 @@ async function runSpecimen(page: import('@playwright/test').Page, metal: string,
   await page.getByRole('button', { name: 'Run trial' }).click()
 }
 
-test('Exp2 journey: magnesium rapid trial with bubbles, eight-item explanation, then lead little-change trial', async ({ page, browserName }) => {
+test('Exp2 journey: magnesium rapid trial with bubbles, lead little-change trial, eight-item explanation after all six', async ({ page, browserName }) => {
   test.setTimeout(300_000)
   if (browserName !== 'chromium') test.skip(true, 'full journey is Chromium-scoped; see spec header')
 
@@ -87,9 +82,10 @@ test('Exp2 journey: magnesium rapid trial with bubbles, eight-item explanation, 
   await expect(page.locator('[data-specimen="Pb"][data-outcome="none"]')).toBeVisible()
 
   await recordNotes(page)
-  await completeFromRun(page)
-  // One specimen plus the explanation is not the official experiment.
-  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  // C07: the explanation ranks all six metals, so it waits until every metal is observed.
+  await expect(page.getByRole('button', { name: 'Explain your results' })).toHaveCount(0)
+  await expect(page.getByTestId('explain-locked')).toBeVisible()
   await expect(page.locator('.labframe-requirements')).toContainText('Lead')
 
   // --- Attempt 2: lead — little visible change; magnesium evidence stays recorded. ---
@@ -102,8 +98,18 @@ test('Exp2 journey: magnesium rapid trial with bubbles, eight-item explanation, 
   await recordNotes(page)
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
 
-  // --- The remaining specimens complete the investigation (explanation is not repeated). ---
-  await finishRemaining(page, 'mr-copper-miss-sulfate', ['al', 'zn', 'fe', 'sn'])
+  // --- The remaining specimens, then the explanation opens. ---
+  for (const c of ['al', 'zn', 'fe', 'sn']) {
+    await expect(page.getByRole('button', { name: 'Explain your results' })).toHaveCount(0)
+    await nextCondition(page)
+    await runCondition(page, 'mr-copper-miss-sulfate', c)
+  }
+  // Every metal has evidence; only the explanation is still needed.
+  await expect(page.locator('.labframe-requirements')).toHaveText(/Answer the explanation questions/)
+  await expect(page.locator('.labframe-requirements')).not.toContainText('Lead')
+  await page.getByRole('button', { name: 'Explain your results' }).click()
+  await answerAll(page)
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
   await expect(page.getByText('First prediction: correct against the bench model')).toBeVisible()
   // All six observed: the guide order is revealed with the recorded outcomes and the Cu reference.
   await expect(page.getByRole('heading', { name: /Guide activity order in copper sulfate/ })).toBeVisible()

@@ -31,7 +31,7 @@ import {
   type Observation,
   type ObservationCertainty,
 } from '../../sim/experiment'
-import { evaluateCompletion, lookAt, type RequirementResult } from '../../sim/completion'
+import { evaluateCompletion, explanationOpen, lookAt, type RequirementResult } from '../../sim/completion'
 import { challengeHref } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
 import { BENCH_RENDERERS, SETUP_CONTROLS } from './benchRegistry'
@@ -629,6 +629,7 @@ function ObservePanel({ api }: { api: FrameApi }) {
   )
   const learnerNotes = state.learnerObservations
   const evaluation = evaluateCompletion(def, state)
+  const canExplain = explanationOpen(def, state)
   const nextCondition = () => {
     if (dispatch({ type: 'retry' })) say(t.stageHint.setup)
   }
@@ -722,9 +723,15 @@ function ObservePanel({ api }: { api: FrameApi }) {
             {t.nextObserve}
           </button>
         ) : !state.explainDone ? (
-          <button type="button" className="labframe-primary" onClick={() => advance(api)}>
-            {t.nextExplain}
-          </button>
+          canExplain ? (
+            <button type="button" className="labframe-primary" onClick={() => advance(api)}>
+              {t.nextExplain}
+            </button>
+          ) : (
+            <span className="labframe-note" data-testid="explain-locked">
+              {t.explainAfterAll}
+            </span>
+          )
         ) : evaluation.complete ? (
           <button type="button" className="labframe-primary" onClick={() => advance(api)}>
             {t.finishInvestigation}
@@ -733,7 +740,7 @@ function ObservePanel({ api }: { api: FrameApi }) {
         {state.phase === 'observe' && !(state.explainDone && evaluation.complete) && (
           <button
             type="button"
-            className={state.explainDone ? 'labframe-primary' : 'labframe-tool'}
+            className={state.explainDone || !canExplain ? 'labframe-primary' : 'labframe-tool'}
             onClick={nextCondition}
           >
             {evaluation.missing.length > 0 ? t.nextCondition : t.anotherTrial}

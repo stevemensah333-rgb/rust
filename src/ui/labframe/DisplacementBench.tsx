@@ -10,6 +10,7 @@
 // never colour alone, and never rust flecks: the reddish coating is copper
 // metal deposited from the solution. Copper sulfate solution is a fixed
 // bench condition here — no concentration or preparation is shown or needed.
+import { explanationShown } from './benchContract'
 import { useId, useMemo } from 'react'
 import type { ExperimentDefinition, MetalId } from '../../content/types'
 import { strings } from '../../content/strings'
@@ -150,7 +151,7 @@ export function DisplacementBench({
   // observed all six specimens, and the explanation figures wait for the
   // Explain stage — no answer sits beside the bench before discovery.
   const allObserved = DISPLACEMENT_METALS.every((m) => recorded[m] !== undefined)
-  const explaining = state.phase === 'explain' || state.phase === 'complete'
+  const explaining = explanationShown(state)
 
   const metalName = (m: MetalId): string => {
     const name = strings.bench.metals[m]

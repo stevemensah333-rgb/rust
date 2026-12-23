@@ -1,5 +1,5 @@
 import { expect, exploreCreatedAt, loadedFonts, test, waitForServiceWorker } from './helpers.ts'
-import { finishRemaining, recordNotes } from './labRun.ts'
+import { finishRemaining, nextCondition, recordNotes, runCondition } from './labRun.ts'
 
 test('works offline after the first visit', async ({ page, context }) => {
   await page.goto('/#/explore')
@@ -149,6 +149,11 @@ test('Exp2 completes fully offline', async ({ page, context }) => {
   await expect(fresh.getByRole('cell', { name: 'Rapid reaction — reddish copper deposit forms and bubbles rise' })).toBeVisible()
   await recordNotes(fresh)
   await fresh.getByRole('button', { name: 'Continue', exact: true }).click()
+  // C07: the explanation opens after all six metals are observed.
+  for (const c of ['al', 'zn', 'fe', 'sn', 'pb']) {
+    await nextCondition(fresh)
+    await runCondition(fresh, 'mr-copper-miss-sulfate', c)
+  }
   await fresh.getByRole('button', { name: 'Explain your results' }).click()
   for (const label of [
     /Metals above copper in the activity order/,
@@ -174,7 +179,8 @@ test('Exp2 completes fully offline', async ({ page, context }) => {
   await fresh.getByRole('button', { name: 'Check answer' }).click()
   await fresh.getByLabel(/This order ranks metals by displacing copper/).check()
   await fresh.getByRole('button', { name: 'Check answer' }).click()
-  await finishRemaining(fresh, 'mr-copper-miss-sulfate', ['al', 'zn', 'fe', 'sn', 'pb'])
+  // The last correct answer completes it: all six metals already have evidence.
+  await expect(fresh.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 })
 
 test('Exp6 completes fully offline', async ({ page, context }) => {

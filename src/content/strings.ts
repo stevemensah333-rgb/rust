@@ -710,6 +710,7 @@ export const strings = {
     nextSetup: 'Continue to prediction',
     nextObserve: 'Continue',
     nextExplain: 'Explain your results',
+    explainAfterAll: 'Test every sample first. Then you can explain what you found.',
     backToSetup: 'Back to the apparatus',
     stageLockedSetup: 'Finish setting up the apparatus first.',
     stageLockedPredict: 'Choose a prediction, then run the trial.',

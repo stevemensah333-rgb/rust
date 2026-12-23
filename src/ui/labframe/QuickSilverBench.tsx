@@ -19,6 +19,7 @@
 // electrolyte recipe, quantity, temperature value or smell prompt appears
 // anywhere. This flat 2D bench is the renderer-independent equivalent.
 
+import { explanationShown } from './benchContract'
 import { useId, useMemo, useState } from 'react'
 import type { ExperimentDefinition } from '../../content/types'
 import { strings } from '../../content/strings'
@@ -396,7 +397,7 @@ export function QuickSilverBench({
             <span>
               <strong>{observationValueText(code)}.</strong>
               {/* A13: the reduction/oxidation reading is an explanation, so it waits for Explain and only describes a lifted result. */}
-              {(state.phase === 'explain' || state.phase === 'complete') && traits.tarnish === 'lifted' && (
+              {explanationShown(state) && traits.tarnish === 'lifted' && (
                 <> {t.quickNotAbrasionNote}</>
               )}
             </span>
@@ -496,7 +497,7 @@ export function QuickSilverBench({
       ) : null}
 
       {/* A13: the mechanism diagram waits for Explain, after the learner has observed. */}
-      {(state.phase === 'explain' || state.phase === 'complete') && <QuickDiagram />}
+      {explanationShown(state) && <QuickDiagram />}
 
       <h3 className="labframe-exp2-list-title">{t.quickRecordedTitle}</h3>
       <div className="labframe-silver-compare">

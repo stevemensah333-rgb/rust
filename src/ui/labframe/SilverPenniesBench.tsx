@@ -11,6 +11,7 @@
 // visible copper rim — a coating state, never a coin swapping metals. This
 // 2D bench is the renderer-independent equivalent: the same recorded outcome
 // appears with or without WebGL/3D.
+import { explanationShown } from './benchContract'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ExperimentDefinition } from '../../content/types'
 import { strings } from '../../content/strings'
@@ -717,7 +718,7 @@ export function SilverPenniesBench({
       ) : null}
 
       {/* The plating mechanism is the explanation: it waits for the Explain stage (A12). */}
-      {(state.phase === 'explain' || state.phase === 'complete') && <PlatingDiagram />}
+      {explanationShown(state) && <PlatingDiagram />}
 
       <h3 className="labframe-exp2-list-title">{t.silverRecordedTitle}</h3>
       <div className="labframe-silver-compare">

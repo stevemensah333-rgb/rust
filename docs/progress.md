@@ -2784,3 +2784,56 @@ the arrangement the learner chose, not the result.
 Evidence: see the C07 integration entry for the full-suite run.
 
 Next: C07 (integrate and verify A11–A13).
+
+## V3.1 C07: Integrate and verify Exp2, Exp6 and Exp5 (23 Dec 2026)
+
+Integration of A11–A13 against the real domain, in priority order 2, 6, 5.
+All six labs still share one registry, one evidence model, resume and
+`evaluateCompletion`. No bench overrides the domain.
+
+What changed:
+
+- **Exp2 explanation waits for all six metals.** The explanation holds
+  the ranking item, and its hint states the activity order. Before, it
+  could open after one metal. Now an `explainAfterAllConditions` flag on
+  the definition (data, Exp2 only) keeps Explain shut until every
+  required metal has evidence. Learners see "Test every sample first.
+  Then you can explain what you found." and "Test the next condition"
+  becomes the main action. The rule lives in the sim (`explanationOpen`),
+  so a locked explanation can't be answered by any path. A unit test
+  proves Exp2 is the only lab with the flag.
+- **Explanation content stays visible after the explanation.** A10–A13
+  gated diagrams and notes on the `explain`/`complete` phases. A session
+  that has answered but still needs conditions goes back to `observe`,
+  so the Exp5 diagram, the Exp6 plating diagram and the Poly Coat layer
+  notes disappeared again. One helper, `explanationShown` (explainDone or
+  explain/complete), now gates all five places. It has a unit test. The
+  Exp5 journey caught this.
+
+Spoiler check (Exp2/6/5):
+
+- Exp2: no reference order, expected deposit, redox figure or oxide
+  schematic before discovery. Sources and limits are closed by default.
+  Beakers use a neutral order (Al, Fe, Pb, Mg, Sn, Zn).
+- Exp6: no coating claim and no plating diagram before a trial or the
+  explanation. The polarity labels are the guide's procedure, not a result.
+- Exp5: no mechanism note or diagram before the explanation. The
+  reduction note appears only beside a lifted result.
+
+Educator review needed (not changed, no reviewed alternative in the repo):
+
+- The Exp2 ranking item requires the exact guide order Mg, Al, Zn, Fe,
+  Sn, Pb. The bench shows tin and lead as ambiguous (both just above
+  copper, little visible change), so a learner who ranks from their own
+  observations may swap Sn and Pb. Should the item accept either order
+  for those two, or keep the guide order as taught content?
+- The Exp2 hint still states most of the order. It now shows only after
+  all six observations, so it no longer leaks before the comparison.
+- Optional dance analogy and teacher question bank: still not built (no
+  reviewed content).
+
+Evidence: Vitest 804/804; build ok (first screen 220.7 KB gzip); Playwright
+for the Exp2/5/6 journeys, labframe, offline, teacher gate and acceptance
+pass (47/47). Full local Playwright suite: 135/135.
+
+Next: A14 (notebook).

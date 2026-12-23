@@ -129,3 +129,12 @@ export function evaluateCompletion(def: ExperimentDefinition, state: ExperimentS
 export function isOfficiallyComplete(def: ExperimentDefinition, state: ExperimentSessionState): boolean {
   return evaluateCompletion(def, state).complete
 }
+
+/**
+ * C07: may the learner open the explanation yet? Always, unless the definition
+ * asks for every required condition's evidence first (Exp2's ranking).
+ */
+export function explanationOpen(def: ExperimentDefinition, state: ExperimentSessionState): boolean {
+  if (!def.explainAfterAllConditions) return true
+  return evaluateCompletion(def, state).missing.length === 0
+}
