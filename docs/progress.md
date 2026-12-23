@@ -2762,3 +2762,25 @@ are kept. They are the procedure the guide gives, not the result.
 Evidence: Exp6 journey and Exp6/Exp5 bench tests pass (10/10).
 
 Next: A13 (Exp5 Quick Silver).
+
+## V3.1 A13: Experiment 5, Quick Silver (23 Dec 2026)
+
+The arrangements, durations, outcomes and assessment are unchanged.
+Disclosure is now progressive:
+
+- The Quick Silver diagram and its points (tarnish reduced, aluminium
+  oxidised, no scrubbing) are the explanation. They now wait for the
+  Explain stage. They showed during setup before.
+- Before a trial, the close-up note says only that the item starts
+  tarnished. The reduction/oxidation sentence now waits for Explain. It
+  appears only beside a lifted (brighter) result. Before, it also showed
+  next to the noncontact and dry results, where it was wrong.
+- A restoration studio briefing (registry data) shows once before the
+  first trial.
+
+The path feedback ("path complete / path broken") is kept. It describes
+the arrangement the learner chose, not the result.
+
+Evidence: see the C07 integration entry for the full-suite run.
+
+Next: C07 (integrate and verify A11–A13).

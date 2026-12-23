@@ -105,7 +105,13 @@ export const investigations: readonly Investigation[] = [
     briefing:
       'Drinks at the market come in aluminium cans. Some hold fizzy cola, some hold juice. How does a thin can survive what is inside it? Test can samples in different liquids and see what changes.',
   },
-  { experimentId: 'quick-silver', number: 5, locationId: 'restoration-studio' },
+  {
+    experimentId: 'quick-silver',
+    number: 5,
+    locationId: 'restoration-studio',
+    briefing:
+      'An old silver spoon at the restoration studio has gone dark with tarnish. Scrubbing would wear the silver away. Could another metal help instead? Set up the spoon and some aluminium, predict, then look closely.',
+  },
   {
     experimentId: 'silver-pennies',
     number: 6,

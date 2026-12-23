@@ -394,12 +394,14 @@ export function QuickSilverBench({
           <span>{t.quickRendererNote}</span>
           {code ? (
             <span>
-              <strong>{observationValueText(code)}.</strong> {t.quickNotAbrasionNote}
+              <strong>{observationValueText(code)}.</strong>
+              {/* A13: the reduction/oxidation reading is an explanation, so it waits for Explain and only describes a lifted result. */}
+              {(state.phase === 'explain' || state.phase === 'complete') && traits.tarnish === 'lifted' && (
+                <> {t.quickNotAbrasionNote}</>
+              )}
             </span>
           ) : (
-            <span>
-              {t.quickPreviewNote} {t.quickNotAbrasionNote}
-            </span>
+            <span>{t.quickPreviewNote}</span>
           )}
           {code && traits.tarnish === 'lifted' && (
             <span className="labframe-exp2-chips">
@@ -493,7 +495,8 @@ export function QuickSilverBench({
         </>
       ) : null}
 
-      <QuickDiagram />
+      {/* A13: the mechanism diagram waits for Explain, after the learner has observed. */}
+      {(state.phase === 'explain' || state.phase === 'complete') && <QuickDiagram />}
 
       <h3 className="labframe-exp2-list-title">{t.quickRecordedTitle}</h3>
       <div className="labframe-silver-compare">

@@ -60,15 +60,18 @@ test('Exp5 journey: contact lifts tarnish and darkens aluminium, five-item expla
   await expect(bench.locator('[data-quick-comparison]')).toHaveCount(0)
   await expect(page.getByTestId('quick-aluminium-closeup')).toHaveAttribute('data-aluminium', 'darkened')
   await expect(page.getByRole('cell', { name: /Tarnish much less visible/ }).first()).toBeVisible()
-  // Optional atomic-level diagram: points always visible, static SVG on toggle.
+  // A13: the mechanism diagram waits for Explain — nothing explained while observing.
+  await expect(page.getByText(/No scrubbing and no removal of bulk silver/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Show the Quick Silver diagram' })).toHaveCount(0)
+
+  await recordNotes(page)
+  await completeFromRun(page)
+  // After the explanation: diagram points, static SVG on toggle.
   await expect(page.getByText(/No scrubbing and no removal of bulk silver/)).toBeVisible()
   await page.getByRole('button', { name: 'Show the Quick Silver diagram' }).click()
   await expect(page.getByTestId('quick-silver-diagram-svg')).toBeVisible()
   await page.getByRole('button', { name: 'Hide the Quick Silver diagram' }).click()
   await expect(page.getByTestId('quick-silver-diagram-svg')).toHaveCount(0)
-
-  await recordNotes(page)
-  await completeFromRun(page)
   // C04: the guide's noncontact control is required too.
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toHaveCount(0)
   await expect(page.locator('.labframe-requirements')).toContainText('Aluminium not touching (control)')

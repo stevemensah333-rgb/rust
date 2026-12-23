@@ -632,6 +632,10 @@ test('Exp5 bench: contact lifts tarnish, brightens silver and darkens aluminium'
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/quick-silver')
   const bench = page.getByTestId('quick-silver-bench')
+  // A13: a restoration studio briefing first; no mechanism note or diagram before a trial.
+  await expect(page.locator('.labframe-briefing')).toContainText('restoration studio')
+  await expect(bench.getByText(/changes back to silver metal/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Show the Quick Silver diagram' })).toHaveCount(0)
   await page.getByLabel('Contact — aluminium touching the silver, both in electrolyte', { exact: true }).check()
   await page.getByRole('button', { name: /Standard virtual soak/ }).click()
   await expect(bench).toHaveAttribute('data-duration-band', 'standard')
