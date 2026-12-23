@@ -20,6 +20,8 @@ import { investigationHref } from '../investigationRoute'
 import { parseFieldScanProfileId, readFieldScanTaskParam, tasksHref } from '../router'
 import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
+import { AmaPanel } from '../../ui/ama/AmaPanel'
+import { amaForFieldScan } from '../ama/amaRules'
 import './field-scan.css'
 
 const t = strings.fieldScan
@@ -54,6 +56,8 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
   const [notes, setNotes] = useState<FieldObservationRecord[]>([])
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null)
   const savedRef = useRef<HTMLParagraphElement>(null)
+  const amaButtonRef = useRef<HTMLButtonElement>(null)
+  const [amaLevel, setAmaLevel] = useState(0)
   const confirmRef = useRef<HTMLParagraphElement>(null)
 
   const ready = storage === 'ok' && scopeOk === true
@@ -197,6 +201,26 @@ export function FieldScanScreen({ storage }: { storage: StorageStatus }) {
             <aside className="fs-safety" aria-label={t.safetyTitle}>
               <strong>{t.safetyTitle}.</strong> {fieldTasks[0]!.safety}
             </aside>
+            {/* A16: Ama helps only when asked; never a finding about the object. */}
+            <p className="fs-ama">
+              <button
+                type="button"
+                className="rc-btn rc-btn--sm"
+                ref={amaButtonRef}
+                aria-expanded={amaLevel > 0}
+                onClick={() => setAmaLevel((n) => (n > 0 ? 0 : 1))}
+              >
+                {strings.ama.ask}
+              </button>
+            </p>
+            {amaLevel > 0 && (
+              <AmaPanel
+                line={amaForFieldScan(amaLevel)}
+                onMore={() => setAmaLevel((n) => n + 1)}
+                onClose={() => setAmaLevel(0)}
+                returnFocusRef={amaButtonRef}
+              />
+            )}
           </section>
 
           {savedRecord === null ? (

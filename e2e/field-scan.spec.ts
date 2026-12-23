@@ -113,3 +113,16 @@ test('no axe violations on Field Scan at desktop and phone sizes', async ({ page
     ).toEqual([])
   }
 })
+
+test('A16: Ama in Field Scan puts safety first and never judges the object', async ({ page }) => {
+  await page.goto('/#/field-scan')
+  await page.getByRole('button', { name: 'Ask Ama' }).click()
+  const panel = page.getByRole('complementary', { name: 'Ama’s help' })
+  await expect(panel).toHaveAttribute('data-rule', 'field-scan:1')
+  await expect(panel).toContainText('Stay safe')
+  await panel.getByRole('button', { name: 'Another hint' }).click()
+  await panel.getByRole('button', { name: 'Another hint' }).click()
+  await expect(panel).toContainText('A photo cannot show how corrosion started')
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('button', { name: 'Ask Ama' })).toBeFocused()
+})

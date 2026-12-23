@@ -195,3 +195,7 @@
   margin: 0.3rem 0 0.5rem;
   line-height: var(--leading-body);
 }
+
+.fs-ama {
+  margin: 0.75rem 0 0;
+}

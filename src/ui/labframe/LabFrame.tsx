@@ -54,6 +54,8 @@ import { QualitySettings } from '../render/QualitySettings'
 import type { LabBenchStats } from '../labbench/labbenchScene'
 import { galvanicBenchFor, galvanicReading } from './benchMapping'
 import { SIM_TIME_STEPS, formatReadingValue, formatSimulatedMinutes, observationValueText } from './format'
+import { AmaPanel } from '../ama/AmaPanel'
+import { amaForLab, amaLabContextKey } from '../../app/ama/amaRules'
 import '../labbench/labbench.css'
 import './labframe.css'
 
@@ -214,18 +216,13 @@ export function LabFrame({
     undo()
   }
 
-  const hintHere = () => {
-    if (state.phase === 'setup') {
-      const problems = apparatusStatus(def, state.apparatus).problems
-      say(problems.length ? t.stillNeeded(problemLabels(def, problems)) : t.stageHint.setup)
-    } else if (state.phase === 'explain') {
-      say(state.hint ?? t.stageHint.explain)
-    } else if (state.phase === 'run' || state.phase === 'observe') {
-      say(def.assumptions[0] ?? t.stageHint[state.phase])
-    } else {
-      say(t.stageHint[state.phase])
-    }
-  }
+  // A16: Ama speaks only when asked. The ladder restarts at hint 1 whenever
+  // the learner's situation changes (stage, attempt, question).
+  const amaButtonRef = useRef<HTMLButtonElement>(null)
+  const [ama, setAma] = useState<{ key: string; level: number } | null>(null)
+  const amaKey = amaLabContextKey(state)
+  const amaLevel = ama === null ? 0 : ama.key === amaKey ? ama.level : 1
+  const amaLine = amaLevel > 0 ? amaForLab(def, state, amaLevel) : null
 
   return (
     <main
@@ -245,8 +242,14 @@ export function LabFrame({
             <button type="button" className="labframe-tool" onClick={undo} disabled={past.length === 0 || undefined}>
               {t.undo}
             </button>
-            <button type="button" className="labframe-tool" onClick={hintHere}>
-              {t.hintShow}
+            <button
+              type="button"
+              className="labframe-tool"
+              ref={amaButtonRef}
+              aria-expanded={amaLine !== null}
+              onClick={() => setAma(amaLine ? null : { key: amaKey, level: 1 })}
+            >
+              {strings.ama.ask}
             </button>
             <button
               type="button"
@@ -265,6 +268,14 @@ export function LabFrame({
           <h2 id={`${frameId}-briefing`}>{t.briefingTitle}</h2>
           <p>{briefing}</p>
         </aside>
+      )}
+      {amaLine && (
+        <AmaPanel
+          line={amaLine}
+          onMore={() => setAma({ key: amaKey, level: amaLine.level + 1 })}
+          onClose={() => setAma(null)}
+          returnFocusRef={amaButtonRef}
+        />
       )}
       {/* Objective strip: what to do now, then the latest response to the learner's action. */}
       <div className="labframe-objective-strip">

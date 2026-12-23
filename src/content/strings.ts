@@ -695,7 +695,6 @@ export const strings = {
     choiceAllThatApply: 'Choose all that apply.',
     sequenceInstruction: 'Put them in order with the up and down buttons.',
     hintLabel: 'Hint',
-    hintShow: 'Show hint',
     careerIntro: 'Real work connected to this lab:',
     careerHide: 'Hide this card',
     completeTitle: 'Experiment complete',
@@ -854,6 +853,32 @@ export const strings = {
     importFailed: 'This class pack could not be saved. Your existing data was not changed.',
     importReady: (name: string, count: number) => `${name}: ${count} student names and assigned work are ready to load.`,
     classPackLoaded: 'Class pack loaded. Choose your nickname or initials.'
+  },
+  // Ama (V3.1 A16): plain study prompts only. Scientific text Ama shows comes
+  // from each lab's reviewed hints and feedback, never from here.
+  ama: {
+    name: 'Ama',
+    ask: 'Ask Ama',
+    panelLabel: 'Ama’s help',
+    step: (n: number, of: number) => `(hint ${n} of ${of})`,
+    another: 'Another hint',
+    close: 'Close',
+    setupMissing: (items: string) => `Not ready yet. Still to set: ${items}.`,
+    setupMissingHow: 'Use the controls beside the bench, or the setup list below it. Every control works with a tap or the keyboard.',
+    setupReady: 'Everything is set. Continue to your prediction.',
+    predictLook: 'Look at what you set up. Which part do you think will matter most?',
+    predictNoPenalty: 'Pick the one you really think. A wrong prediction is fine: it shows you what to test next.',
+    observeLook: 'Look closely at the bench. Write what you see in your own words, even if it is “no change”.',
+    observeNext: (label: string) => `Next, test this: ${label}.`,
+    observeExplain: 'You have the evidence you need. Explain your results next.',
+    observeAllFirst: 'Test every sample first. Then you can explain what you found.',
+    observeModel: (limit: string) => `Remember what this bench model can and cannot show: ${limit}`,
+    explainEvidence: 'Open your notebook and look at what you recorded. Which observation fits this question?',
+    explainTryFirst: 'Try an answer first. If it is not right, ask again and I will explain.',
+    complete: 'You finished this investigation. Look back at your notebook, or run another attempt to check something.',
+    fieldSafety: 'Stay safe: only look at things you can reach and are allowed to see. Do not touch rusty or sharp edges.',
+    fieldLook: 'Look at the colour, the texture and where the change is. Is it the same all over, or only in some places?',
+    fieldLimits: 'A photo cannot show how corrosion started. Write what you know: is another metal touching it? Is it often wet? Then test the idea in a lab.',
   },
   // Field Scan (V3.1 A15): manual-first field notes. No model, no automatic finding.
   fieldScan: {

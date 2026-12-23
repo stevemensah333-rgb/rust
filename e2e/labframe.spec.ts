@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 // The shared experiment lab frame in a real browser: empty state and invalid
 // advance, a valid setup→predict→run→observe→explain→complete flow on
 // Experiment 3, keyboard-only interaction, mobile Bench/Notebook tabs,
@@ -812,4 +813,37 @@ test('learner recorder: a typed observation is kept in evidence and survives rel
     .toContain('Reddish coating spreading over the magnesium')
   await page.reload()
   await expect(page.locator('.labframe-recorded')).toContainText(note)
+})
+
+test('A16: Ama helps only when asked, one hint at a time, and gives focus back', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('#/experiment/fruit-juice-objective')
+  await expect(page.locator('.ama-panel')).toHaveCount(0)
+  const ask = page.getByRole('button', { name: 'Ask Ama' })
+  await ask.click()
+  const panel = page.getByRole('complementary', { name: 'Ama’s help' })
+  await expect(panel).toContainText('(hint 1 of 2)')
+  await expect(panel).toHaveAttribute('data-rule', 'setup-missing:1')
+  await expect(panel.locator('.ama-text')).toBeFocused()
+  await panel.getByRole('button', { name: 'Another hint' }).click()
+  await expect(panel).toHaveAttribute('data-rule', 'setup-missing:2')
+  await expect(panel.getByRole('button', { name: 'Another hint' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.ama-panel')).toHaveCount(0)
+  await expect(ask).toBeFocused()
+  const results = await new AxeBuilder({ page }).include('.labframe-hud').withTags(['wcag2a', 'wcag2aa']).analyze()
+  expect(results.violations.map((v) => v.id)).toEqual([])
+})
+
+test('A16: in Exp2, Ama never states the activity order before the comparison', async ({ page }) => {
+  await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await runCondition(page, 'mr-copper-miss-sulfate', 'al')
+  await page.getByRole('button', { name: 'Ask Ama' }).click()
+  const panel = page.getByRole('complementary', { name: 'Ama’s help' })
+  for (let i = 0; i < 3; i++) {
+    await expect(panel).not.toContainText(/most reactive|Mg, Al, Zn/)
+    const more = panel.getByRole('button', { name: 'Another hint' })
+    if ((await more.count()) === 0) break
+    await more.click()
+  }
 })

@@ -1,0 +1,76 @@
+/* Ama (A16): a quiet field-guide card in the page flow. A static mark,
+   short text, two plain buttons. No motion. */
+
+.ama-panel {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  margin: 0.75rem 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid rgb(36 92 122);
+  border-radius: 6px;
+  background: var(--notebook);
+  max-width: 44rem;
+}
+
+.ama-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: rgb(36 92 122);
+  color: #fff;
+  font-weight: 800;
+}
+
+.ama-body {
+  min-width: 0;
+}
+
+.ama-name {
+  margin: 0;
+  font-weight: 800;
+}
+
+.ama-step {
+  font-weight: 400;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.ama-text {
+  margin: 0.25rem 0 0;
+  line-height: var(--leading-body);
+}
+
+.ama-text:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ama-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0;
+}
+
+.ama-btn {
+  font: inherit;
+  font-weight: 700;
+  padding: 0.45rem 0.8rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ama-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

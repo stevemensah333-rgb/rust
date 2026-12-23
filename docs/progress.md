@@ -2923,3 +2923,39 @@ and phone sizes), single-file 10/10, offline Field Scan 1/1; town and
 student-hub specs updated for the fourth tab. Full local Playwright suite: 141/141.
 
 Next: A16 (Ama).
+
+## V3.1 A16: Ama, the on-request guide (23 Dec 2026)
+
+The lab's "Show hint" button is now **Ask Ama**, in every lab and in
+Field Scan. Ama is a pure rules module (`src/app/ama/amaRules.ts`), not
+a model or a chat. She speaks only when asked: one short line, with
+"Another hint" up a ladder (look again, then a clue, then an explanation
+and next step) and Close/Escape (focus goes back to the button). There
+is no typing effect, no modal and no motion. The ladder restarts when the
+situation changes (stage, attempt, question).
+
+What she says comes only from text that is already reviewed or traced:
+- setup: the lab's own apparatus check (what is still missing);
+- predict: study prompts with no outcome (a test checks no prediction
+  choice text appears);
+- observe: the next official condition still needed, or "explain next" /
+  "test every sample first", then the definition's stated model limit;
+- explain: "look at your notebook", then that question's reviewed hint,
+  then that question's reviewed feedback, but only after the learner has
+  tried it;
+- Field Scan: safety, how to look, and what a photo cannot tell (no
+  diagnosis).
+The study prompts in `strings.ama` make no scientific claim. Exp2 is
+tested so Ama never states the activity order before the comparison.
+
+Not built (later or optional): read-aloud, a mute preference, hint state
+saved across reloads, teacher misconception summaries (needs C08/C12).
+Ama in the town (fixed "Engineer Ama" lines) is unchanged.
+
+Evidence: Vitest 824/824 (9 Ama rules tests); build ok (first screen
+224.3 KB gzip); labframe and field-scan specs 34/34, including axe on the
+lab HUD with the panel open; screenshots checked. Full local Playwright suite: 144/144.
+
+Next: C08 (connect notebook, Field Scan and Ama to the shared domain:
+field notes in backups and the notebook, photo opt-in, resume and
+import checks).
