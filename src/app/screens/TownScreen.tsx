@@ -24,6 +24,7 @@ import { CubeIcon } from '@phosphor-icons/react/dist/csr/Cube'
 import { MapTrifoldIcon } from '@phosphor-icons/react/dist/csr/MapTrifold'
 import { strings } from '../../content/strings'
 import type { InvestigationLocationId } from '../../content/investigations'
+import { rankForCompleted } from '../../content/ranks'
 import { sound } from '../../audio/sound'
 import { afterMeasure, decideRender, type TownRender } from '../../town/renderMode'
 import { hubModel, initialSelection, type HubLocation, type HubModel } from '../../town/hub'
@@ -380,7 +381,11 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
   )
 }
 
-/** Genuine progress: one segment per official investigation, filled only by canonical completion. */
+/**
+ * Genuine progress: one segment per official investigation, filled only by
+ * canonical completion. The rank under it is read from the same count (V3.2
+ * G05), never stored.
+ */
 function Progress({ done, total }: { done: number; total: number }) {
   return (
     <div className="th-progress">
@@ -390,6 +395,9 @@ function Progress({ done, total }: { done: number; total: number }) {
           <span key={i} data-filled={i < done || undefined} />
         ))}
       </div>
+      <p className="th-rank" data-testid="hub-rank">
+        {strings.progression.rankLine(rankForCompleted(done).title)}
+      </p>
     </div>
   )
 }

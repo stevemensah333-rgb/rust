@@ -2,7 +2,7 @@
 // evidence. No grants are stored, nothing here can change the official 6/6.
 import { describe, expect, it } from 'vitest'
 import { achievements, ACHIEVEMENT_IDS } from '../content/achievements'
-import { ranks } from '../content/ranks'
+import { nextRankAfter, rankForCompleted, ranks } from '../content/ranks'
 import { experimentDefFor } from '../content/experimentDefs'
 import { OFFICIAL_EXPERIMENT_IDS, type OfficialExperimentId } from '../content/investigations'
 import { experimentReducer, initialExperimentState, type ExperimentSessionState } from '../sim/experiment'
@@ -80,6 +80,10 @@ describe('rankFor', () => {
     const partial = completeOfficially(def('corrosion-exposure'), { skipExplanation: true })
     const e = input({ labSessions: { 'corrosion-exposure': partial }, fieldObservations: [obs()], applications: { 'shipyard-anode': challenge() } })
     expect(rankFor(e).title).toBe('Coastal Observer')
+  })
+  it('rankForCompleted agrees with rankFor for every count; nextRankAfter walks the ladder and stops at the top', () => {
+    for (let n = 0; n <= 6; n++) expect(rankForCompleted(n)).toBe(rankFor(withLabs(OFFICIAL_EXPERIMENT_IDS.slice(0, n) as OfficialExperimentId[])))
+    expect(ranks.map((r) => nextRankAfter(r)?.id ?? null)).toEqual([...ranks.slice(1).map((r) => r.id), null])
   })
 })
 

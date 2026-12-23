@@ -18,3 +18,13 @@ export const ranks: readonly RankDef[] = [
   { id: 'coast-guardian', title: 'Coast Guardian', minCompleted: 5, milestone: 'You finished five labs. One to go.' },
   { id: 'master-of-the-coast', title: 'Master of the Coast', minCompleted: 6, milestone: 'You finished all six labs.' },
 ]
+
+/** The rank for a count of completed official labs (the canonical 6/6 count). */
+export function rankForCompleted(completed: number): RankDef {
+  return [...ranks].reverse().find((r) => completed >= r.minCompleted) ?? ranks[0]!
+}
+
+/** The rank after this one, or null at the top. */
+export function nextRankAfter(rank: RankDef): RankDef | null {
+  return ranks[ranks.findIndex((r) => r.id === rank.id) + 1] ?? null
+}

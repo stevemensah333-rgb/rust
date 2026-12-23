@@ -183,6 +183,35 @@ export const strings = {
     rightBeaker: 'Right beaker',
     inBeaker: (side: string) => `In the ${side.toLowerCase()} beaker`,
   },
+  // V3.2 G03-G05: rank, marks and achievements, all read from saved lab work.
+  // Rank and achievement names live in src/content/ranks.ts and achievements.ts.
+  progression: {
+    /** One quiet line under the hub's progress. */
+    rankLine: (title: string) => `Rank: ${title}`,
+    // The one-time notice when something new is earned.
+    noticeAchievements: (titles: string[]) =>
+      titles.length === 1 ? `Achievement earned: ${titles[0]}.` : `Achievements earned: ${titles.join(', ')}.`,
+    noticeRank: (title: string) => `New rank: ${title}.`,
+    noticeLink: 'See your expedition',
+    noticeDismiss: 'Close this message',
+    // The "Your expedition" block in the Notebook.
+    expeditionTitle: 'Your expedition',
+    expeditionIntro: 'Your rank, marks and achievements come from the work saved in your labs. Wrong answers and extra tries never take anything away.',
+    rankLabel: 'Rank',
+    nextRank: (title: string, labs: number) => `Next rank: ${title}. Finish ${labs} more ${labs === 1 ? 'lab' : 'labs'}.`,
+    topRank: 'This is the top rank.',
+    marksTitle: 'Lab marks',
+    markCompleted: 'Completed',
+    markNotCompleted: 'Not completed yet',
+    markApplied: 'Applied in town',
+    markNotApplied: 'Not applied in town yet',
+    markNoApplication: 'No town decision for this lab',
+    achievementsTitle: 'Achievements',
+    achievementsCount: (earned: number, total: number) => `${earned} of ${total} earned`,
+    earned: 'Earned',
+    notEarned: 'Not earned yet',
+    loading: 'Loading your expedition',
+  },
   // Expedition task list (C16 contract; the Tasks view arrives in A19/C05).
   tasks: {
     categories: { official: 'Investigations', field: 'Field assignments', application: 'Apply what you found' },

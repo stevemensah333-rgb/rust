@@ -9,7 +9,7 @@
 import { ACHIEVEMENT_IDS, type AchievementId } from '../content/achievements'
 import { experimentDefFor } from '../content/experimentDefs'
 import { OFFICIAL_EXPERIMENT_IDS, type OfficialExperimentId } from '../content/investigations'
-import { ranks, type RankDef } from '../content/ranks'
+import { rankForCompleted, type RankDef } from '../content/ranks'
 import { APPLICATION_FOR_EXPERIMENT } from '../content/tasks'
 import { evaluateCompletion } from '../sim/completion'
 import type { ExperimentSessionState } from '../sim/experiment'
@@ -38,8 +38,7 @@ export function marksFor(evidence: TaskEvidenceInput): MarksByLab {
 }
 
 export function rankFor(evidence: TaskEvidenceInput): RankDef {
-  const count = projectTasks(evidence).official.completed
-  return [...ranks].reverse().find((r) => count >= r.minCompleted) ?? ranks[0]!
+  return rankForCompleted(projectTasks(evidence).official.completed)
 }
 
 const PROTECTION_ITEMS = ['exposure-protect-choice', 'polycoat-protect-panel', 'fruit-juice-transfer-shipyard']

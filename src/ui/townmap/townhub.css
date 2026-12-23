@@ -382,6 +382,14 @@
   border-color: var(--ink);
 }
 
+/* The rank: one quiet line under the progress (V3.2 G05). */
+.th-progress p.th-rank {
+  margin: 0.45rem 0 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 /* The selected place: the one primary action on the hub. */
 .th-selected {
   display: flex;
