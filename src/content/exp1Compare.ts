@@ -66,6 +66,8 @@ export const compareText = {
     watch: ['Compare the cups at the same time on the clock. What differs between two cups, and what stays the same?', 'You can go back to an earlier look at any time. Save the comparison when you are ready to explain it.'],
   },
   save: 'Save this comparison as evidence',
+  notSaved: 'Nothing was saved. Finish every look up to 15–20 minutes, with a note for every cup, then try again.',
+  stillNeedsNote: (cup: number, look: string) => `Cup ${cup} still needs a note at the ${look}.`,
   saved: 'All four cups are saved in your notebook. Now explain what you saw.',
   single: 'Test one cup at a time instead',
   four: 'Compare all four cups instead',

@@ -6,7 +6,7 @@ import type { ExperimentDefinition } from '../../content/types'
 import { compareText as c, guideCups, lookCues, reagents, type ReagentId } from '../../content/exp1Compare'
 import { strings } from '../../content/strings'
 import { observationValueText } from './format'
-import { codeAt, mixOf, readyMedia, type Cup, type CompareNotes } from './compareModel'
+import { codeAt, firstGuideLookMinutes, missingNotes, mixOf, readyMedia, type Cup, type CompareNotes } from './compareModel'
 import { WoolVessel } from './SteelWoolBench'
 import { steelWoolTraits, type SteelWoolMedium } from './steelWoolView'
 import './fourCup.css'
@@ -102,6 +102,16 @@ export function FourCupLab({
   const noteRow = notes[look.id] ?? [null, null, null, null]
   const notesDone = (i: number) => looks[i]?.noReference !== true || (notes[looks[i]!.id] ?? []).filter((n) => n !== null).length === 4
 
+  const lastMinutes = looks[reached]!.minutes
+  const canSave = lastMinutes >= firstGuideLookMinutes(def)
+  // A note cleared on an earlier look blocks the save: show the learner where.
+  const save = (m: SteelWoolMedium[], choice: string) => {
+    const gap = missingNotes(def, notes, lastMinutes)[0]
+    if (!gap) return onSave(m, choice, notes, lastMinutes)
+    const at = looks.findIndex((l) => l.id === gap.lookId)
+    set({ lookIndex: at })
+    say(c.stillNeedsNote(gap.cup + 1, looks[at]!.label))
+  }
   const toggle = (cup: number, id: ReagentId) => {
     const has = cups[cup]!.includes(id)
     set({ cups: cups.map((x, i) => (i !== cup ? x : has ? x.filter((r) => r !== id) : [...x, id])) })
@@ -271,12 +281,8 @@ export function FourCupLab({
                 {strings.lab.lookAdvance(looks[reached + 1]!.label)}
               </button>
             )}
-            {looks[reached]!.minutes >= 15 && media && choiceId && (
-              <button
-                type="button"
-                className="labframe-primary"
-                onClick={() => onSave(media, choiceId, notes, looks[reached]!.minutes)}
-              >
+            {canSave && media && choiceId && (
+              <button type="button" className="labframe-primary" onClick={() => save(media, choiceId)}>
                 {c.save}
               </button>
             )}
@@ -285,7 +291,7 @@ export function FourCupLab({
         {step === 'mix' && <p className="labframe-exp1-note">{c.virtual}</p>}
       </section>
 
-      {step === 'watch' && looks[reached]!.minutes >= 15 && media && (
+      {step === 'watch' && canSave && media && (
         <section className="labframe-panel" aria-labelledby={`${uid}-table`}>
           <h2 id={`${uid}-table`}>{c.tableTitle}</h2>
           <div className="fourcup-table-wrap" tabIndex={0} role="region" aria-labelledby={`${uid}-table`}>

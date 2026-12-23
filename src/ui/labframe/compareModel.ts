@@ -76,6 +76,42 @@ export function comparisonActions(
   })
 }
 
+/** Required learner notes not yet written, cup by cup, for every no-reference look up to `lastMinutes`. */
+export function missingNotes(def: ExperimentDefinition, notes: CompareNotes, lastMinutes: number): { lookId: string; cup: number }[] {
+  return (def.looks ?? [])
+    .filter((l) => l.noReference === true && l.minutes <= lastMinutes)
+    .flatMap((l) => [0, 1, 2, 3].filter((cup) => typeof notes[l.id]?.[cup] !== 'string').map((cup) => ({ lookId: l.id, cup })))
+}
+
+/** Minutes of the first required look the guide describes (15–20 minutes for Exp1): a comparison is not whole before it. */
+export function firstGuideLookMinutes(def: ExperimentDefinition): number {
+  return (def.looks ?? []).find((l) => l.noReference !== true && l.optional !== true)?.minutes ?? 0
+}
+
+/**
+ * Turns a finished comparison into evidence, or returns null and records
+ * nothing. A comparison is whole only from the session's set-up step, with
+ * four different guide liquids, a prediction the definition offers, a note
+ * for every cup at every look without a guide example, and the clock at a
+ * look at or after the first guide look. Because a saved comparison leaves
+ * the session past set up, saving the same comparison twice is refused.
+ */
+export function saveComparison(
+  def: ExperimentDefinition,
+  state: ExperimentSessionState,
+  media: readonly SteelWoolMedium[],
+  choiceId: string,
+  notes: CompareNotes,
+  lastMinutes: number,
+): ExperimentSessionState | null {
+  if (state.phase !== 'setup') return null
+  if (media.length !== 4 || new Set(media).size !== 4) return null
+  if (!def.prediction.choices.some((c) => c.id === choiceId)) return null
+  if (!(def.looks ?? []).some((l) => l.minutes === lastMinutes) || lastMinutes < firstGuideLookMinutes(def)) return null
+  if (missingNotes(def, notes, lastMinutes).length > 0) return null
+  return applyAll(def, state, comparisonActions(def, media, choiceId, notes, lastMinutes))
+}
+
 /** Applies every action in order, or returns null if the domain refuses one: evidence is saved whole or not at all. */
 export function applyAll(
   def: ExperimentDefinition,

@@ -57,7 +57,7 @@ import { SIM_TIME_STEPS, formatReadingValue, formatSimulatedMinutes, observation
 import { acmeScenarios, compareText } from '../../content/exp1Compare'
 import { FourCupLab, initialCompare, loadCompare, storeCompare, type CompareState } from './FourCupLab'
 import { BreakAcme } from './BreakAcme'
-import { applyAll, comparisonActions, type CompareNotes } from './compareModel'
+import { saveComparison as comparisonEvidence, type CompareNotes } from './compareModel'
 import type { SteelWoolMedium } from './steelWoolView'
 import { AmaPanel } from '../ama/AmaPanel'
 import { amaForCompare, amaForLab, amaLabContextKey } from '../../app/ama/amaRules'
@@ -204,8 +204,9 @@ export function LabFrame({
   const showAcme = isExp1 && activity === 'acme' && state.explainDone
   const shownPhase: ExperimentPhase = comparing && compare.step !== 'mix' ? (compare.step === 'predict' ? 'predict' : 'run') : state.phase
   const saveComparison = (media: SteelWoolMedium[], choiceId: string, notes: CompareNotes, lastMinutes: number) => {
-    const next = applyAll(def, state, comparisonActions(def, media, choiceId, notes, lastMinutes))
-    if (!next) return say(t.saveFailed)
+    // Saved whole or not at all: an unfinished or repeated comparison records nothing.
+    const next = comparisonEvidence(def, state, media, choiceId, notes, lastMinutes)
+    if (!next) return say(compareText.notSaved)
     setPast((p) => [...p.slice(-49), state])
     setState(next)
     setCompare(initialCompare)
