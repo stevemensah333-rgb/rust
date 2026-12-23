@@ -53,8 +53,9 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,mp3,ogg,json}'],
           // The plugin also precaches the manifest icons itself; excluding
-          // them here keeps each icon in the manifest exactly once.
-          globIgnores: ['**/icon.svg', '**/icon-192.png', '**/icon-512.png'],
+          // them here keeps each icon in the manifest exactly once. The
+          // optional Field Scan pack is never precached (opt-in download only).
+          globIgnores: ['**/icon.svg', '**/icon-192.png', '**/icon-512.png', '**/fieldscan-pack/**'],
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
         },

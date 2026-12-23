@@ -3042,3 +3042,73 @@ one failure: core-labs-acceptance still expected backup v5. After
 updating it to v6 with no field notes, pwa-chromium and pwa-update pass
 135/135. Single-file passes 10/10 from file://, including the Field Scan
 note. Firefox and Edge run in CI only.
+
+## Field Scan v1 model — Phase 1 integration scaffolding (23 Dec 2026)
+
+Built on C08 from the team's v1 handoff and the two v1 archives. **Learner-facing
+inference stays switched off**: all eight release gates in
+`src/fieldscan/contract.ts` are false and the shipped policy has
+`releaseEnabled: false`. No weights, runtime, datasets or ZIPs are committed
+(new `.gitignore` rules for `*.onnx`, `*.ort`, `*.wasm`, `*.zip`,
+`fieldscan-pack/`). Full contract, evidence, measurements and blockers:
+[docs/fieldscan-model-v1.md](fieldscan-model-v1.md).
+
+**What exists now (`src/fieldscan/`, imported by nothing in the app):**
+- the exact allowlisted contract (FP16 model SHA-256 re-verified from the v1
+  ZIP; onnxruntime-web 1.22.0 file hashes), and pack-manifest validation that
+  cannot introduce a new model, runtime, file or path;
+- the positive-only 0.98 policy: metal must be confirmed, otherwise it
+  abstains, there is no negative class, and no score is shown or saved;
+- a Pillow-exact BILINEAR resampler, safe image input (format from bytes,
+  header size limits before decoding, EXIF upright, no colour conversion, no
+  metadata kept), SHA-256 checks, a same-origin bounded pack loader that
+  refuses while gated, an ONNX Runtime adapter that runs only verified bytes,
+  and consent and stale-result rules (one job; a change of photo, task,
+  learner, metal answer or consent drops the result);
+- wording for the future UI in `strings.fieldScanModel` (needs educator
+  review; not shown).
+
+C08 is unchanged: field notes still save `photo: null, classification: null`;
+backups stay v6; teacher files report only the six; official progress is
+untouched.
+
+**Guards.** The build now fails if any `.onnx`/`.wasm`/`.ort` file, a
+`fieldscan-pack` folder or the model code (`corrosion_score`,
+`InferenceSession`) appears in `dist/` or `dist-single/`. The PWA precache
+ignores `fieldscan-pack/**`. A unit test fails if app code imports
+`src/fieldscan`.
+
+**Measured.**
+- Optional pack: 13,185,249 bytes raw, over the 10 MB target (4,613,020
+  gzip; 3,501,890 brotli).
+- Resampler: byte-exact against Pillow on 5 synthetic cases.
+- Browser preprocessing (new `e2e/fieldscan-pipeline.spec.ts`, every CI
+  browser): exact (difference 0) in Chromium for PNG, JPEG and EXIF-rotated
+  JPEG.
+- Full browser path with the real model (developer script
+  `scripts/fieldscan/parity-check.mjs`, Chromium desktop): within 1.49e-7
+  of native ONNX Runtime; init 166 ms; inference about 6 ms; 0 requests
+  during inference. Fixtures are procedural, not photos.
+
+**Release blockers (all open).** Independent locked evaluation; agreed
+positive-only release criteria; rights for the legacy training sources (so
+the weights can't be redistributed); pack size against the target; the
+training resize (Pillow BILINEAR) still to be confirmed; parity on real
+photos and near-cutoff cases plus Firefox, Edge and Safari model runs;
+physical low-end Android testing; an offline install/remove/cache path,
+worker hosting and UI wiring (not built); a new saved-classification schema
+(C08's `confidence` doesn't fit an uncalibrated score); transparent-PNG
+handling; educator review; CI green; owner approval.
+
+**Owner decisions needed.**
+1. Does the 10 MB pack target mean transfer size (gzip 4.6 MB, under) or
+   stored size (13.2 MB, over)? Or should we try a reduced-operator runtime?
+2. Who confirms the training resize method, and who supplies the
+   independent evaluation set?
+
+**Verification (local).** `tsc -b` clean. Vitest 879/879 in 77 files (+40
+Field Scan tests). Build OK: dist 3340.6 KB, single 1664.1 KB, first-screen
+JS 226.0 KB gzip; both new pack guards report 0. Playwright found 150 tests in
+all 25 spec files, and all 150 passed with no skips: pwa-chromium 139,
+single-chromium 10 (manual Field Scan from file:// included), pwa-update 1.
+Firefox and Edge run in CI.

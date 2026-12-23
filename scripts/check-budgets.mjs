@@ -37,6 +37,19 @@ let gz = 0
 for (const f of jsFiles) gz += gzipSync(readFileSync(join('dist', f.replace(/^\//, '')))).length
 check('first-screen JS (gzipped)', gz, KB500)
 
+// The optional Field Scan model pack (weights, runtime, WASM) must never be in
+// the core outputs, and the gated model code must not be bundled into them.
+function files(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : [join(dir, d.name)]))
+}
+const core = [...files('dist'), ...files('dist-single')]
+const packFiles = core.filter((f) => /\.(onnx|wasm|ort)$/i.test(f) || /fieldscan-pack/.test(f))
+console.log(`budget: optional Field Scan pack files in core outputs: ${packFiles.length} ${packFiles.length ? 'OVER' : 'ok'}`)
+if (packFiles.length) failures.push(`Field Scan pack in core: ${packFiles.join(', ')}`)
+const bundled = core.filter((f) => /\.(js|html)$/.test(f) && /corrosion_score|InferenceSession/.test(readFileSync(f, 'utf8')))
+console.log(`budget: gated Field Scan model code in core bundles: ${bundled.length} ${bundled.length ? 'OVER' : 'ok'}`)
+if (bundled.length) failures.push(`Field Scan model code bundled: ${bundled.join(', ')}`)
+
 if (failures.length) {
   console.error(`budget check failed: ${failures.join(', ')}`)
   process.exit(1)

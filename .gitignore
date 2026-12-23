@@ -8,3 +8,10 @@ playwright-report
 .DS_Store
 .superpowers
 scripts/perf/out
+
+# Optional Field Scan model pack: never commit weights, runtime or archives
+*.onnx
+*.ort
+*.wasm
+*.zip
+fieldscan-pack/

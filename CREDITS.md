@@ -18,3 +18,15 @@ nothing is fetched from a font CDN or any other external host at runtime.
 | Dexie 4.4.7 (`dexie`) — the IndexedDB wrapper behind all on-device storage | Dexie.js contributors, https://github.com/dexie/Dexie.js | Apache-2.0 |
 | Motion 15.0.3 (`motion/react`, used by the dive transition) | Motion (Framer) contributors, https://github.com/motiondivision/motion | MIT |
 | Workbox Window 7.4.1 (`workbox-window`, pulled in by `vite-plugin-pwa`'s register module for the service-worker update prompt) | GoogleChromeLabs, https://github.com/GoogleChrome/workbox | MIT |
+
+## Not shipped: optional Field Scan model (experimental, switched off)
+
+Nothing below is in the core app, the PWA precache or the portable file.
+See docs/fieldscan-model-v1.md.
+
+| Item | Source | Licence / status |
+|---|---|---|
+| Field Scan test fixtures (`e2e/fixtures/fieldscan/`) | Procedural images drawn by `scripts/fieldscan/make_fixtures.py`; no photographs | MIT (project) |
+| onnxruntime-web 1.22.0 (future optional pack only; not a dependency) | Microsoft, https://github.com/microsoft/onnxruntime | MIT |
+| Field Scan v1 FP16 model weights | Team-trained; VDOT bridge corrosion dataset (Bianchi and Hebdon, 2021, DOI 10.7294/16624663.v2, CC0) and other sources | **Not cleared for redistribution**: legacy source original-image provenance unresolved. Not in this repository. |
+| External evaluation sets used by the team (not redistributed) | RealCDW subset (Ilangakoon, Sirimewan and Arashpour, DOI 10.5281/zenodo.24356219); Corrosion in Industrial Complexes in Ostrava (Frič, DOI 10.5281/zenodo.11235637) | CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ |

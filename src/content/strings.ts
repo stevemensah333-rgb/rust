@@ -884,6 +884,24 @@ export const strings = {
     fieldLook: 'Look at the colour, the texture and where the change is. Is it the same all over, or only in some places?',
     fieldLimits: 'A photo cannot show how corrosion started. Write what you know: is another metal touching it? Is it often wet? Then test the idea in a lab.',
   },
+  // Field Scan optional model (v1, experimental). NOT SHOWN: release gates are
+  // closed (src/fieldscan/contract.ts). Wording from the v1 handoff (23 Dec
+  // 2026); needs educator review before any release. Never a score, a
+  // percentage, "safe", "clean" or "no corrosion".
+  fieldScanModel: {
+    metalQuestion: 'Do you know this object is made of metal?',
+    metalYes: 'Yes, it is metal',
+    metalNo: 'No',
+    metalUnsure: 'I am not sure',
+    metalNeeded: 'The suggestion only works for things you know are metal. Your own notes still count.',
+    localOnly: 'Your photo is checked on this device only. It is not saved or sent anywhere.',
+    downloadAsk: (mb: string) => `This needs an optional download of about ${mb} MB, once. Your notes work without it.`,
+    ask: 'Ask for a suggestion',
+    possibleCorrosion: 'Possible corrosion — look for surface changes.',
+    cannotTell: 'I can\u2019t tell reliably from this image. Use your own observation.',
+    unavailable: 'Suggestions are not available. Your own notes still count.',
+    yourView: 'What do you see? You can disagree with the suggestion.',
+  },
   // Field Scan (V3.1 A15): manual-first field notes. No model, no automatic finding.
   fieldScan: {
     title: 'Field Scan',

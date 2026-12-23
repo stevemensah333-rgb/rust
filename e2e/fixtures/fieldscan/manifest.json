@@ -1,0 +1,25 @@
+{
+  "generator": "scripts/fieldscan/make_fixtures.py",
+  "pillow": "12.2.0",
+  "size": 160,
+  "fixtures": [
+    {
+      "file": "scene-480x360.png",
+      "bytes": 244641,
+      "refSha256": "9d88d3b3f7ec6d146906cb2e81bed1f3bc9a53e9d7db17adcc3bdcf1a161aeb9",
+      "note": "lossless; browser result must match PIL exactly"
+    },
+    {
+      "file": "scene-480x360.jpg",
+      "bytes": 30146,
+      "refSha256": "9bcb86894e9e3a51e275cd4d86a13de0eb5ad44698d6c91f844a22c3e97a4bce",
+      "note": "JPEG 4:2:0; decoders may differ slightly"
+    },
+    {
+      "file": "scene-exif6.jpg",
+      "bytes": 30625,
+      "refSha256": "412c80969172c399b13eb479079b1e983dccbae41b5d848d4bfe4c0b611ecb84",
+      "note": "EXIF Orientation 6; must be turned upright before resizing"
+    }
+  ]
+}
