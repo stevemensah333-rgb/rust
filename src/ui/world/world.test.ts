@@ -91,3 +91,48 @@ describe('buildCoastWorld', () => {
     world.dispose()
   })
 })
+
+describe('buildExpeditionRoute (V3.2)', () => {
+  it('adds one light mesh per leg, outside the merged world, and swaps only material and prebuilt shape', async () => {
+    const { buildExpeditionRoute, dashPieces } = await import('./routeMesh')
+    const world = buildCoastWorld()
+    const route = buildExpeditionRoute()
+    const meshes = route.group.children as import('three').Mesh[]
+    expect(meshes).toHaveLength(5)
+    expect(route.stats).toEqual({ meshes: 5, geometries: 5, materials: 2 })
+    // Still inside the town's draw-call and resource budget with the route added.
+    expect(world.stats.meshes + route.stats.meshes).toBeLessThanOrEqual(40)
+    expect(world.stats.geometries + route.stats.geometries).toBeLessThanOrEqual(32)
+    expect(world.stats.materials + route.stats.materials).toBeLessThanOrEqual(12)
+    const before = meshes.map((m) => [m.geometry, m.material])
+    route.setWalked([true, false, false, false, false])
+    expect(meshes[0]!.material).not.toBe(before[0]![1])
+    expect(meshes[0]!.geometry).not.toBe(before[0]![0])
+    expect(meshes[1]!.material).toBe(before[1]![1])
+    route.setWalked([false, false, false, false, false])
+    expect(meshes[0]!.material).toBe(before[0]![1])
+    expect(meshes[0]!.geometry).toBe(before[0]![0])
+    // Walked and ahead legs differ in shape: an ahead leg is many short dashes.
+    const solidVerts = (() => {
+      route.setWalked([true, true, true, true, true])
+      return meshes[0]!.geometry.getAttribute('position').count
+    })()
+    route.setWalked([false, false, false, false, false])
+    expect(meshes[0]!.geometry.getAttribute('position').count).not.toBe(solidVerts)
+    expect(dashPieces([[0, 0], [20, 0]], 3, 2).length).toBe(4)
+    route.dispose()
+    world.dispose()
+  })
+})
+
+describe('the route is visible from above', () => {
+  it('draws on both sides, since ribbons wind their faces downward', async () => {
+    const THREE = await import('three')
+    const { buildExpeditionRoute } = await import('./routeMesh')
+    const route = buildExpeditionRoute()
+    for (const m of route.group.children as import('three').Mesh[]) expect((m.material as import('three').Material).side).toBe(THREE.DoubleSide)
+    route.setWalked([true, true, true, true, true])
+    for (const m of route.group.children as import('three').Mesh[]) expect((m.material as import('three').Material).side).toBe(THREE.DoubleSide)
+    route.dispose()
+  })
+})

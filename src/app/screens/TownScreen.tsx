@@ -8,6 +8,13 @@
 // pins open the same saved attempt as Tasks and the catalogue, and nothing
 // here keeps its own score, stars or completion.
 //
+// V3.2: the six places are stops on one expedition route, drawn in both maps.
+// A stop is Locked until the one before it is complete, but the lock is only
+// on the map: a locked pin can still be selected, and its panel says which
+// stop to finish first and still offers the same lab. The hub follows the
+// active learner (a class learner's own town via ?profile=), and labs the
+// teacher assigned are always open on the route.
+//
 // How the map draws is decided per device (src/town/renderMode.ts): 3D on a
 // capable desktop or laptop, light 3D where it is offered but modest, and the
 // illustrated map on portrait phones, without WebGL, or when 3D measured slow.
@@ -25,7 +32,8 @@ import { viewportKind, type ViewportKind } from '../../town/viewport'
 import { IllustratedMap } from '../../ui/townmap/IllustratedMap'
 import { readDeviceSignals, readMarkedSlow, readTownPreference, writeMarkedSlow, writeTownPreference } from '../town/deviceSignals'
 import { deviceWideDefaults } from '../../ui/render/quality'
-import { routeHref } from '../router'
+import { parseTownProfileId, routeHref, townHref } from '../router'
+import { RouteGlyph, routeStateSr } from '../../ui/townmap/LocationPin'
 import type { useStorageState } from '../useStorageState'
 import type { DioramaPerf, DioramaSceneProps, DioramaStats } from '../../ui/diorama/DioramaScene'
 import '../../ui/diorama/diorama.css'
@@ -120,26 +128,43 @@ function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): num
 
 type HubState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; model: HubModel }
 
-/** The learner's real hub model (explore scope). A failed load shows no progress at all, never a guess. */
-function useHubModel(storage: ReturnType<typeof useStorageState>): HubState {
+/** The learner the town shows: the independent learner, or a class learner from `#/explore?profile=…`. */
+function useTownScope(): string {
+  const [scope, setScope] = useState(() => parseTownProfileId(window.location.hash))
+  useEffect(() => {
+    const on = () => setScope(parseTownProfileId(window.location.hash))
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  return scope
+}
+
+/**
+ * The learner's real hub model, in their own scope. A class learner's
+ * assigned labs are always open on the route (teacher override). A failed
+ * load shows no progress at all, never a guess.
+ */
+function useHubModel(storage: ReturnType<typeof useStorageState>, scope: string): HubState {
   const [state, setState] = useState<HubState>({ status: 'loading' })
   useEffect(() => {
     if (storage === 'pending') return
     let live = true
+    setState({ status: 'loading' })
     import('../../data/tasks')
-      .then((data) => data.loadTaskProjection('explore'))
-      .then((projection) => hubModel(projection))
+      .then((data) => Promise.all([data.loadTaskProjection(scope), data.loadAssignedExperimentIds(scope)]))
+      .then(([projection, assignedIds]) => hubModel(projection, { assignedIds }))
       .then((model) => live && setState({ status: 'ready', model }))
       .catch(() => live && setState({ status: 'failed' }))
     return () => {
       live = false
     }
-  }, [storage])
+  }, [storage, scope])
   return state
 }
 
 export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageState> }) {
-  const hub = useHubModel(storage)
+  const scope = useTownScope()
+  const hub = useHubModel(storage, scope)
   const model = hub.status === 'ready' ? hub.model : null
   const { kind, layout } = useViewport()
   const mainRef = useRef<HTMLElement>(null)
@@ -163,10 +188,12 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
     [],
   )
 
-  // ?restored= belonged to the old town's restore animation; drop it quietly.
+  // ?restored= belonged to the old town's restore animation; drop it (and any
+  // other stray parameter) quietly, keeping only a class learner's profile.
   useEffect(() => {
-    if (window.location.hash.includes('?')) history.replaceState(null, '', routeHref('explore'))
-  }, [])
+    const clean = townHref(parseTownProfileId(window.location.hash))
+    if (window.location.hash !== clean) history.replaceState(null, '', clean)
+  }, [scope])
 
   // Rendering: device signals, the learner's remembered choice, and a slow mark from an earlier measurement.
   const signals = useMemo(() => readDeviceSignals(kind), [kind])
@@ -223,6 +250,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
     [model, say],
   )
   const onPinSelect = useCallback((id: InvestigationLocationId) => select(id, false), [select])
+  const onGoTo = useCallback((id: InvestigationLocationId) => select(id, true), [select])
 
   const showDiorama = render === '3d' && model !== null
   const portraitPhone = kind === 'phone-portrait'
@@ -275,6 +303,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
         {decision.offer3d && kind === 'full' && modeSwitch}
         {showDiorama && decision.lite && <p className="th-lite-note">{s.lite3d}</p>}
         {!showDiorama && model !== null && <p className="th-map-hint" aria-hidden="true">{s.mapHint}</p>}
+        {model !== null && <RouteKey />}
       </div>
 
       <div className="th-panel">
@@ -285,7 +314,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
 
         {decision.offer3d && kind !== 'full' && modeSwitch}
 
-        {selected && <SelectedPlace location={selected} />}
+        {selected && model && <SelectedPlace location={selected} locations={model.locations} onGoTo={onGoTo} />}
 
         {portraitPhone && signals.webgl && <p className="th-turn">{s.turnFor3d}</p>}
 
@@ -299,6 +328,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
                     type="button"
                     className="th-row"
                     data-status={loc.status}
+                    data-route-state={loc.routeState}
                     aria-pressed={loc.locationId === selected?.locationId}
                     onClick={() => select(loc.locationId, true)}
                   >
@@ -313,8 +343,12 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
                       <span className="th-row-title">{loc.title}</span>
                     </span>
                     <span className="th-row-status">
-                      {t.status[loc.status]}
-                      {loc.isObjective && <span className="th-row-next">{s.objective}</span>}
+                      <span className="th-row-state">
+                        <RouteGlyph state={loc.routeState} />
+                        <span aria-hidden="true">{s.routeState[loc.routeState]}</span>
+                        <span className="sr-only">{routeStateSr(loc)}</span>
+                      </span>
+                      {loc.isNext && <span className="th-row-next">{s.nextStop}</span>}
                     </span>
                   </button>
                 </li>
@@ -353,15 +387,46 @@ function Progress({ done, total }: { done: number; total: number }) {
   )
 }
 
-/** The selected place: where it is, what it asks, how far the learner got, and its one action. */
-function SelectedPlace({ location }: { location: HubLocation }) {
-  const { place, title, contextTitle, question, status, statusLabel, next, actionLabel, href, isObjective, applications } = location
+/** The map key for the route lines (decorative: every pin and row also says its state in words). */
+function RouteKey() {
   return (
-    <section className="th-selected" aria-labelledby="th-selected-title" data-status={status} data-location={location.locationId}>
+    <p className="th-route-key" aria-hidden="true">
+      <span className="th-route-key-item">
+        <span className="th-route-swatch" data-walked="true" />
+        {s.legendWalked}
+      </span>
+      <span className="th-route-key-item">
+        <span className="th-route-swatch" data-walked="false" />
+        {s.legendAhead}
+      </span>
+    </p>
+  )
+}
+
+/**
+ * The selected place: where it is, what it asks, how far the learner got, and
+ * its one action. A locked stop's one action is to go to the stop before it;
+ * the same lab is still offered as a quieter link (the lock is map-only).
+ */
+function SelectedPlace({ location, locations, onGoTo }: { location: HubLocation; locations: readonly HubLocation[]; onGoTo: (id: InvestigationLocationId) => void }) {
+  const { place, number, title, contextTitle, question, status, statusLabel, next, actionLabel, href, routeState, isNext, lockedBy, applications } = location
+  const previous = lockedBy ? locations.find((l) => l.experimentId === lockedBy) : undefined
+  const locked = routeState === 'locked' && previous !== undefined
+  // After "Go to stop N" the panel shows that stop: keep keyboard focus on its main action, not lost on the page.
+  const primaryRef = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null)
+  const focusAfterGo = useRef(false)
+  useEffect(() => {
+    if (!focusAfterGo.current) return
+    focusAfterGo.current = false
+    primaryRef.current?.focus()
+  }, [location.locationId])
+  return (
+    <section className="th-selected" aria-labelledby="th-selected-title" data-status={status} data-route-state={routeState} data-location={location.locationId}>
       <h2 className="sr-only">{s.selectedTitle}</h2>
       <p className="th-selected-place">
         {place}
-        {isObjective && <span className="th-selected-next">{s.objective}</span>}
+        <span className="th-selected-stop">{s.stopOf(number, locations.length)}</span>
+        {isNext && <span className="th-selected-next">{s.nextStop}</span>}
       </p>
       <h3 id="th-selected-title" className="th-selected-title">
         {contextTitle ?? title}
@@ -369,12 +434,47 @@ function SelectedPlace({ location }: { location: HubLocation }) {
       {contextTitle && <p className="th-selected-official">{title}</p>}
       <p className="th-selected-question">{question}</p>
       <p className="th-selected-status" data-status={status}>
-        <span>{status === 'done' ? s.statusDone : statusLabel}</span>
+        <span className="th-selected-state">
+          <RouteGlyph state={routeState} size={14} />
+          {routeState === 'locked' ? s.routeState.locked : status === 'done' ? s.statusDone : statusLabel}
+        </span>
+        {routeState === 'mastered' && <span className="th-selected-step">{s.masteredNote}</span>}
         {next && <span className="th-selected-step">{next}</span>}
       </p>
-      <a className="mission-btn mission-btn--primary th-go" href={href} onClick={() => sound.play('click')}>
-        {actionLabel}
-      </a>
+      {locked ? (
+        <>
+          <p className="th-locked">
+            <strong>{s.lockedReason(previous.number, previous.place)}</strong> {s.lockedNote}
+          </p>
+          <button
+            ref={(el) => {
+              primaryRef.current = el
+            }}
+            type="button"
+            className="mission-btn mission-btn--primary th-go"
+            onClick={() => {
+              focusAfterGo.current = true
+              onGoTo(previous.locationId)
+            }}
+          >
+            {s.goToPrevious(previous.number)}
+          </button>
+          <a className="mission-btn mission-btn--quiet th-go-anyway" href={href} onClick={() => sound.play('click')}>
+            {s.startAnyway}
+          </a>
+        </>
+      ) : (
+        <a
+          ref={(el) => {
+            primaryRef.current = el
+          }}
+          className="mission-btn mission-btn--primary th-go"
+          href={href}
+          onClick={() => sound.play('click')}
+        >
+          {actionLabel}
+        </a>
+      )}
       {applications.map((app) => (
         <div key={app.title} className="th-app">
           <p className="th-app-kicker">{s.optionalTitle}</p>

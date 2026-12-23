@@ -14,6 +14,7 @@ import { strings } from '../../content/strings'
 import type { HubLocation } from '../../town/hub'
 import type { InvestigationLocationId } from '../../content/investigations'
 import { MEASURE_MAX_MS, measuredMedian } from '../../town/renderMode'
+import { walkedLegs } from '../../town/route'
 import { LocationPin } from '../townmap/LocationPin'
 import type { CoastWorld } from '../world/world'
 
@@ -51,6 +52,8 @@ interface DioramaApi {
   reset: () => void
   zoom: (step: number) => void
   focus: (id: InvestigationLocationId) => void
+  /** Redraws the expedition route for this progress (one flag per leg). */
+  route: (walked: readonly boolean[]) => void
 }
 
 /** Game value: frames measured after the scene opens (the first ten are warm-up). */
@@ -88,8 +91,8 @@ export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onF
 
     // Keep `import('three').then((THREE) => …)` as its own call: the bundler can
     // only drop unused parts of Three.js when it sees the namespace used this way.
-    const loadWorld = Promise.all([import('../world/world'), import('../world/stage')])
-    void import('three').then((THREE) => loadWorld.then(([worldMod, stageMod]) => {
+    const loadWorld = Promise.all([import('../world/world'), import('../world/stage'), import('../world/routeMesh')])
+    void import('three').then((THREE) => loadWorld.then(([worldMod, stageMod, routeMod]) => {
       if (cancelled) return
       const host = hostRef.current
       const canvas = canvasRef.current
@@ -119,11 +122,21 @@ export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onF
 
       const light = lite || !finePointer || software
       let build: CoastWorld | null = worldMod.buildCoastWorld({ lite: light })
+      // The expedition route: its own few meshes beside the merged world, so progress swaps materials only.
+      const route = routeMod.buildExpeditionRoute()
+      route.setWalked(walkedLegs(locationsRef.current.map((l) => ({ state: l.routeState }))))
       const { stats } = build
-      onStatsRef.current?.({ geometries: stats.geometries, materials: stats.materials, meshes: stats.meshes, rustPatches: stats.rustPatches, triangles: stats.triangles })
+      onStatsRef.current?.({
+        geometries: stats.geometries + route.stats.geometries,
+        materials: stats.materials + route.stats.materials,
+        meshes: stats.meshes + route.stats.meshes,
+        rustPatches: stats.rustPatches,
+        triangles: stats.triangles,
+      })
       const anchors = build.locations
       const scene = new THREE.Scene()
       scene.add(build.root)
+      scene.add(route.group)
       const removeSky = stageMod.addSky(scene, 420, 1500)
       const lights = stageMod.addLights(scene, new THREE.Vector3(build.focus.x, 0, build.focus.z), 210, light ? 1024 : 2048)
 
@@ -342,6 +355,10 @@ export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onF
           glideUntil = performance.now() + 4000
           dirty = true
         },
+        route: (walked) => {
+          route.setWalked(walked)
+          dirty = true
+        },
       }
       setReady(true)
 
@@ -361,6 +378,7 @@ export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onF
         removeSky()
         renderer.dispose()
         renderer.forceContextLoss()
+        route.dispose()
         build?.dispose()
         build = null
         apiRef.current = null
@@ -380,6 +398,12 @@ export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onF
   useEffect(() => {
     if (focusId && ready) apiRef.current?.focus(focusId)
   }, [focusId, focusKey, ready])
+
+  // Progress changed: swap the route legs' look (walked or ahead), no rebuild.
+  const walkedKey = walkedLegs(locations.map((l) => ({ state: l.routeState }))).join(',')
+  useEffect(() => {
+    if (ready) apiRef.current?.route(walkedKey.split(',').map((v) => v === 'true'))
+  }, [walkedKey, ready])
 
   const setSpot = (id: string) => (el: HTMLElement | null) => {
     if (el) spotRefs.current.set(id, el)

@@ -7,8 +7,9 @@
 // The map always fits the six places into its box, whatever its shape, and
 // shows more sea or hill around them when there is room. No dragging needed.
 import { useLayoutEffect, useRef, useState } from 'react'
-import { LOCATION_ANCHORS } from '../world/geo'
+import { LOCATION_ANCHORS, routeLegs, smoothPath } from '../world/geo'
 import type { HubLocation } from '../../town/hub'
+import { walkedLegs } from '../../town/route'
 import { ART, MapArt } from './MapArt'
 import { LocationPin } from './LocationPin'
 
@@ -59,6 +60,41 @@ export function fitView(w: number, h: number): View {
   return { x, z, w: vw, h: vh, px: w }
 }
 
+/** The route's legs, smoothed like the 3D ribbons (computed once). */
+const LEG_PATHS = routeLegs().map((leg) =>
+  smoothPath(leg.points)
+    .map(([x, z], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${z.toFixed(1)}`)
+    .join(' '),
+)
+
+/**
+ * The expedition route on the map (V3.2), the same legs as the 3D town:
+ * a walked leg (into a completed stop) is a solid zinc-teal line (the colour
+ * of completed pins), a leg ahead is a dashed warm-white line on a charcoal
+ * edge. Pattern, not colour alone, tells them apart.
+ * `u` is world units per screen pixel, so the lines keep their size.
+ */
+function MapRoute({ walked, u }: { walked: readonly boolean[]; u: number }) {
+  const px = (n: number) => +(n * u).toFixed(3)
+  return (
+    <g className="th-route" data-testid="town-route" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {LEG_PATHS.map((d, i) =>
+        walked[i] ? (
+          <g key={i} data-leg={i + 1} data-walked="true">
+            <path d={d} stroke="var(--ink)" strokeOpacity={0.8} strokeWidth={px(7.5)} />
+            <path d={d} stroke="var(--protection)" strokeWidth={px(4.5)} />
+          </g>
+        ) : (
+          <g key={i} data-leg={i + 1} data-walked="false">
+            <path d={d} stroke="var(--ink)" strokeOpacity={0.75} strokeWidth={px(5.5)} strokeDasharray={`${px(4)} ${px(9)}`} />
+            <path d={d} stroke="var(--warm-white)" strokeWidth={px(3.2)} strokeDasharray={`${px(4)} ${px(9)}`} />
+          </g>
+        ),
+      )}
+    </g>
+  )
+}
+
 export function IllustratedMap({ locations, selectedId, onSelect, label }: IllustratedMapProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>(() => fitView(800, 480))
@@ -79,6 +115,7 @@ export function IllustratedMap({ locations, selectedId, onSelect, label }: Illus
   }, [])
 
   const compact = view.px < COMPACT_PX
+  const walked = walkedLegs(locations.map((l) => ({ state: l.routeState })))
   return (
     <div className="th-map" ref={hostRef} role="group" aria-label={label} data-testid="town-map">
       <svg
@@ -89,6 +126,7 @@ export function IllustratedMap({ locations, selectedId, onSelect, label }: Illus
         focusable="false"
       >
         <MapArt />
+        <MapRoute walked={walked} u={view.w / view.px} />
       </svg>
       <div className="th-map-pins">
         {locations.map((loc) => {

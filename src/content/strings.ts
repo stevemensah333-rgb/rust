@@ -40,7 +40,6 @@ export const strings = {
     mapLabel: 'Town map. Each pin is a place with an investigation.',
     listTitle: 'Six investigations',
     selectedTitle: 'Selected place',
-    objective: 'Next',
     objectiveSr: 'current objective',
     loading: 'Loading the town',
     failed: "The town's investigations couldn't be loaded. Your saved work is not affected.",
@@ -58,6 +57,33 @@ export const strings = {
     resetView: 'Show the whole town',
     mapHint: 'Tap a pin to see its investigation',
     hint3d: 'Drag to look around. Scroll or pinch to zoom.',
+    // V3.2 expedition route (docs/progression-rules.md). The lock is only a
+    // suggested order on the map: every lab can still be opened.
+    nextStop: 'Next stop',
+    nextStopSr: 'next stop',
+    stopOf: (n: number, total: number) => `Stop ${n} of ${total}`,
+    routeState: {
+      locked: 'Locked',
+      available: 'Ready to start',
+      'in-progress': 'In progress',
+      completed: 'Completed',
+      mastered: 'Mastered',
+    },
+    routeStateSr: {
+      locked: (previous: number) => `locked: finish stop ${previous} first`,
+      available: 'ready to start',
+      'in-progress': 'in progress',
+      completed: 'completed',
+      mastered: 'mastered: completed and applied in town',
+    },
+    masteredNote: 'Completed, and applied in town.',
+    lockedReason: (previous: number, place: string) => `Finish stop ${previous}, ${place}, first.`,
+    lockedNote: 'The map shows a suggested order. You can still start this investigation now.',
+    goToPrevious: (previous: number) => `Go to stop ${previous}`,
+    startAnyway: 'Start investigation anyway',
+    // Map key for the route lines (decorative: each pin also says its state).
+    legendWalked: 'Route walked',
+    legendAhead: 'Route ahead',
   },
   challenge: {
     // The optional town challenge (src/app/screens/ChallengeScreen.tsx): a

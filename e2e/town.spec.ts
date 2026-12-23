@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, test } from './helpers.ts'
+import { expect, startLabAttempt, test } from './helpers.ts'
+import { completeExp1 } from './labRun.ts'
 
 // Old mission routes are gone (the pre-cKit shipyard mission retired on
 // 2026-12-23; the others were scenery since C05): no
@@ -218,6 +219,160 @@ test.describe('the town hub at 1366×768', () => {
     for (const [id] of PLACES) await expect(pin(page, id)).toHaveAttribute('data-status', 'not-started')
     await expect(page.locator('.th-progress')).toContainText('0 of 6 investigations complete')
     await expect(selectedCard(page).getByRole('link', { name: 'Start investigation' })).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=town')
+  })
+})
+
+// ---- The expedition route (V3.2, docs/progression-rules.md) ----
+
+const route = (page: Page) => page.getByTestId('town-route')
+
+test.describe('the expedition route at 1366×768', () => {
+  test.use({ viewport: { width: 1366, height: 768 } })
+
+  test('a fresh learner: stop 1 is next and open, stops 2–6 are locked, and the map draws the route ahead', async ({ page }) => {
+    await openHub(page)
+    await expect(pin(page, 'harbour')).toHaveAttribute('data-route-state', 'available')
+    await expect(pin(page, 'harbour')).toHaveAttribute('data-next', 'true')
+    await expect(pin(page, 'harbour').locator('.th-pin-next')).toHaveText('Next stop')
+    await expect(page.locator('main .th-pin[data-next]')).toHaveCount(1)
+    for (const [i, [id]] of PLACES.entries()) {
+      if (i === 0) continue
+      await expect(pin(page, id)).toHaveAttribute('data-route-state', 'locked')
+      // A shape, not colour alone: the lock badge.
+      await expect(pin(page, id).locator('.th-pin-badge [data-glyph="lock"]')).toHaveCount(1)
+      await expect(pin(page, id)).toHaveAccessibleName(new RegExp(`Stop ${i + 1} of 6, locked: finish stop ${i} first`))
+    }
+    await expect(pin(page, 'harbour')).toHaveAccessibleName(/^Harbour waterfront\s*, Stop 1 of 6, ready to start, next stop$/)
+    // The list says each state in words too.
+    const rows = list(page).getByRole('button')
+    await expect(rows.nth(0)).toContainText('Ready to start')
+    await expect(rows.nth(0)).toContainText('Next stop')
+    for (let i = 1; i < 6; i++) await expect(rows.nth(i)).toContainText('Locked')
+    // The illustrated map draws the five legs, all still ahead (dashed), with a key.
+    await expect(route(page).locator('[data-leg]')).toHaveCount(5)
+    await expect(route(page).locator('[data-walked="false"]')).toHaveCount(5)
+    await expect(route(page).locator('[data-walked="false"] path').first()).toHaveAttribute('stroke-dasharray', /\d/)
+    await expect(page.locator('.th-route-key')).toContainText('Route walked')
+    await expect(page.locator('.th-route-key')).toContainText('Route ahead')
+  })
+
+  test('a locked pin can be focused and selected; its panel says why and still opens the same lab', async ({ page }) => {
+    await openHub(page)
+    await pin(page, 'materials-workshop').focus()
+    await expect(pin(page, 'materials-workshop')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(pin(page, 'materials-workshop')).toHaveAttribute('aria-pressed', 'true')
+    await expect(selectedCard(page)).toHaveAttribute('data-route-state', 'locked')
+    await expect(selectedCard(page)).toContainText('Stop 2 of 6')
+    await expect(selectedCard(page)).toContainText('Locked')
+    await expect(selectedCard(page)).toContainText('Finish stop 1, Harbour waterfront, first.')
+    const anyway = selectedCard(page).getByRole('link', { name: 'Start investigation anyway' })
+    await expect(anyway).toHaveAttribute('href', '#/experiment/mr-copper-miss-sulfate?from=town')
+    // The main action goes to the stop before, keeping keyboard focus on that stop's action.
+    await selectedCard(page).getByRole('button', { name: 'Go to stop 1' }).click()
+    await expect(pin(page, 'harbour')).toHaveAttribute('aria-pressed', 'true')
+    await expect(selectedCard(page).getByRole('link', { name: 'Start investigation' })).toBeFocused()
+    await expectNoAxeViolations(page, 'hub, back at stop 1')
+    // Back to the locked stop: its direct link opens the canonical attempt.
+    await pin(page, 'materials-workshop').click()
+    await expectNoAxeViolations(page, 'hub, locked stop selected')
+    await selectedCard(page).getByRole('link', { name: 'Start investigation anyway' }).click()
+    await expect(page.getByRole('heading', { name: 'Experiment 2: Mr. Copper and Miss Sulfate' })).toBeVisible()
+    await expect.poll(() => new URL(page.url()).hash).toBe('#/experiment/mr-copper-miss-sulfate?from=town')
+  })
+
+  test('a stop already in progress is never shown locked', async ({ page }) => {
+    await startLabAttempt(page)
+    await openHub(page)
+    await expect(pin(page, 'restoration-studio')).toHaveAttribute('data-route-state', 'in-progress')
+    await expect(pin(page, 'restoration-studio').locator('[data-glyph="half"]')).toHaveCount(1)
+    await expect(pin(page, 'restoration-studio')).toHaveAccessibleName(/Stop 5 of 6, in progress/)
+    await expect(pin(page, 'plating-facility')).toHaveAttribute('data-route-state', 'locked')
+  })
+
+  test('the Tasks catalogue and the landing page still open every lab, whatever the route says', async ({ page }) => {
+    await page.goto('#/tasks')
+    for (const [, , experimentId] of PLACES) {
+      await expect(page.locator(`.task-row a[href="#/experiment/${experimentId}?from=tasks"]`)).toBeVisible()
+    }
+    await page.locator('.task-row a[href="#/experiment/silver-pennies?from=tasks"]').click()
+    await expect(page.getByRole('heading', { name: 'Experiment 6: Silver Pennies' })).toBeVisible()
+    await page.goto('#/')
+    for (const [, , experimentId] of PLACES) {
+      await expect(page.locator(`a[href="#/experiment/${experimentId}?from=landing"]`).first()).toBeAttached()
+    }
+    await page.locator('a[href="#/experiment/poly-coat?from=landing"]').first().click()
+    await expect(page.getByRole('heading', { name: 'Experiment 4: Poly Coat' })).toBeVisible()
+  })
+
+  test('completing Experiment 1 in the lab opens stop 2 on the route', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'the full Exp1 run is Chromium-scoped, like exp1-journey')
+    test.setTimeout(120_000)
+    await openHub(page)
+    await selectedCard(page).getByRole('link', { name: 'Start investigation' }).click()
+    await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
+    await completeExp1(page)
+    await page.locator('.mission-exit a').click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
+    await expect(pin(page, 'harbour')).toHaveAttribute('data-route-state', 'completed')
+    await expect(pin(page, 'harbour')).toHaveAccessibleName(/Stop 1 of 6, completed/)
+    await expect(pin(page, 'materials-workshop')).toHaveAttribute('data-route-state', 'available')
+    await expect(pin(page, 'materials-workshop')).toHaveAttribute('data-next', 'true')
+    await expect(pin(page, 'shipyard')).toHaveAttribute('data-route-state', 'locked')
+    // Exp1 has no linked decision yet, so it tops out at Completed, never Mastered.
+    await expect(page.locator('main .th-pin[data-route-state="mastered"]')).toHaveCount(0)
+    await pin(page, 'materials-workshop').click()
+    await expect(selectedCard(page).getByRole('link', { name: 'Start investigation', exact: true })).toHaveAttribute('href', '#/experiment/mr-copper-miss-sulfate?from=town')
+    await expect(page.locator('.th-progress')).toContainText('1 of 6 investigations complete')
+  })
+})
+
+test.describe('the expedition route for a class learner', () => {
+  test.use({ viewport: { width: 1366, height: 768 } })
+  const PROFILE = 'student:c-route:ama'
+
+  /** A real class learner saved on this device (as the Notebook's class pack import makes one). */
+  async function seedClassLearner(page: Page, experimentIds: string[]) {
+    await page.goto('#/explore')
+    await expect(pins(page)).toHaveCount(6)
+    await page.evaluate(
+      ([profileId, ids]) =>
+        new Promise<void>((resolve, reject) => {
+          const open = indexedDB.open('rust-coast')
+          open.onerror = () => reject(open.error)
+          open.onsuccess = () => {
+            const tx = open.result.transaction(['profiles', 'classes'], 'readwrite')
+            tx.objectStore('profiles').put({ id: profileId, nickname: 'ama', classId: 'c-route', createdAt: 1, schemaVersion: 4 })
+            tx.objectStore('classes').put({ id: 'c-route', name: 'Route class', nicknames: ['ama'], experimentIds: ids, hintsEnabled: true, createdAt: 1, schemaVersion: 4 })
+            tx.oncomplete = () => resolve()
+            tx.onerror = () => reject(tx.error)
+          }
+        }),
+      [PROFILE, experimentIds] as const,
+    )
+  }
+
+  test("the town follows the class learner, and the teacher's assigned labs are open", async ({ page }) => {
+    await seedClassLearner(page, ['poly-coat', 'silver-pennies'])
+    await page.goto(`#/explore?profile=${encodeURIComponent(PROFILE)}`)
+    await expect(pins(page)).toHaveCount(6)
+    await expect(pin(page, 'market')).toHaveAttribute('data-route-state', 'available')
+    await expect(pin(page, 'plating-facility')).toHaveAttribute('data-route-state', 'available')
+    await expect(pin(page, 'materials-workshop')).toHaveAttribute('data-route-state', 'locked')
+    // Its links stay in the class learner's own attempt, and the shell stays with them.
+    await pin(page, 'market').click()
+    await expect(selectedCard(page).getByRole('link', { name: 'Start investigation' })).toHaveAttribute(
+      'href',
+      `#/experiment/poly-coat?profile=${encodeURIComponent(PROFILE)}&from=town`,
+    )
+    await expect(page.getByRole('navigation', { name: 'Student pages' }).getByRole('link', { name: 'Explore' })).toHaveAttribute(
+      'href',
+      `#/explore?profile=${encodeURIComponent(PROFILE)}`,
+    )
+    await expect.poll(() => new URL(page.url()).hash).toBe(`#/explore?profile=${encodeURIComponent(PROFILE)}`)
+    // The independent learner's town is unchanged.
+    await page.goto('#/explore')
+    await expect(pin(page, 'market')).toHaveAttribute('data-route-state', 'locked')
   })
 })
 

@@ -49,6 +49,20 @@ The lock is on the map only.
 - Tasks and the Experiments catalogue, the landing list, teacher links,
   class-assigned labs and Field Scan links are never gated.
 
+## On the map
+
+- One route joins the six stops in official order along the town's streets
+  (`EXPEDITION_ROUTE` and `routeLegs()` in `src/ui/world/geo.ts`). The 3D town
+  and the illustrated map draw the same five legs.
+- A leg is **walked** when the stop it leads into is Completed or Mastered
+  (`walkedLegs` in `src/town/route.ts`); otherwise it is **ahead**. Walked is a
+  solid line, ahead is dashed: the pattern tells them apart, not only colour.
+- Each pin shows its state with a shape: a lock badge (Locked), its number
+  (Available), a half-filled badge (In progress), a check (Completed), a check
+  and a flag badge (Mastered). The next stop has a "Next stop" tag.
+- The town follows the active learner. A class learner's town is
+  `#/explore?profile=…`, and their class's assigned labs are Available.
+
 ## Two marks
 
 1. **Completed**: the official validator passed.

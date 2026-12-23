@@ -132,8 +132,8 @@ function shrubTemplate(): THREE.BufferGeometry {
 
 // ---- Roads -------------------------------------------------------------------
 
-/** Road height: ramps up onto the bridge deck near the lagoon, follows the ground elsewhere. */
-function roadHeight(x: number, z: number): number | null {
+/** Road height: ramps up onto the bridge deck near the lagoon; null (follow the ground) elsewhere. */
+export function roadHeight(x: number, z: number): number | null {
   if (Math.abs(z - ROAD_Z) > 8) return null
   const d = Math.abs(x - BRIDGE.x) - BRIDGE.span / 2
   if (d > 22) return null
