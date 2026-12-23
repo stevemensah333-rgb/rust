@@ -48,6 +48,16 @@ const RUST_FLECKS: readonly [number, number][] = [
   [86, 123],
 ]
 
+/** Small spots along the strands, inside the wool mass. */
+const RUST_SPOTS: readonly [number, number][] = [
+  [31, 110],
+  [46, 104],
+  [61, 112],
+  [76, 106],
+  [89, 112],
+  [53, 118],
+]
+
 const BUBBLES: readonly [number, number, number][] = [
   [42, 90, 2.4],
   [56, 78, 3.2],
@@ -68,6 +78,8 @@ export function WoolVessel({ traits, filled = true }: { traits: SteelWoolTraits;
       {/* liquid */}
       {filled && <path d="M27 50 L93 50 L90 126 Q60 133 30 126 Z" fill="#b7d0dc" opacity="0.5" />}
       {traits.murk && <path d="M27 50 L93 50 L90 126 Q60 133 30 126 Z" fill="#ddd3bf" opacity="0.45" />}
+      {/* rust-coloured liquid (cKit Exp. 1 p. 4, cup 4 at 15–20 minutes) */}
+      {traits.rustLiquid && <path d="M27 50 L93 50 L90 126 Q60 133 30 126 Z" fill="var(--rust-2)" opacity="0.4" />}
       {/* wool mass */}
       <ellipse cx="60" cy="112" rx="33" ry="17" fill={blobFill} opacity="0.55" />
       <g
@@ -85,6 +97,9 @@ export function WoolVessel({ traits, filled = true }: { traits: SteelWoolTraits;
       </g>
       {traits.rust &&
         RUST_FLECKS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2" fill="var(--rust-3)" />)}
+      {/* minute rust spots on the strands (cKit Exp. 1 p. 4, cup 2 at 15–20 minutes) */}
+      {traits.rustSpots &&
+        RUST_SPOTS.map(([x, y], i) => <circle key={`spot-${i}`} cx={x} cy={y} r="1.2" fill="var(--rust-3)" />)}
       {traits.murk &&
         PARTICLES.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.7" fill="#8a7a63" />)}
       {traits.bubbles &&
