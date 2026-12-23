@@ -117,20 +117,42 @@ rules is an owner-confirmation item (§7), flagged in
   - Exp1's 24-hour look is optional, as the official procedure allows.
   - Unmeasured simulation quantities are marked PLACEHOLDER in code and
     listed in `docs/science-sources.md`.
-- **Field Scan photo recognition is not shipped.** A local v1 model
-  exists, but inference is switched off. It fails the 10 MB size
-  target (13.2 MB raw pack), the weights' redistribution rights are
-  unresolved, and independent validation is incomplete
-  (`docs/fieldscan-model-v1.md`). Manual Field Scan is complete without
-  it.
+- **Photo corrosion recognition is not shipped and not claimed.**
+  - The C11 independent evaluation of the v1 model failed. At the locked
+    0.98 threshold it suggested corrosion for 2 of 32 corrosion photos,
+    and every release gate stays false.
+  - Only a private, opt-in experimental demonstration exists. It runs
+    from a 13.2 MB pack that the owner imports on their own device. That
+    is over the 10 MB target, and the weights' redistribution rights are
+    unresolved.
+  - The pack is never in the app, the repository, backups or results
+    files.
+  - The final audit confirmed that real in-app inference matches native
+    ONNX Runtime (max difference 1.1 × 10⁻⁶) and sends nothing anywhere.
+    It ran on Chromium only. The audit inputs never reached the
+    "Possible corrosion" line.
+  - Physical Android and iPhone tests are pending.
+  - Manual Field Scan, including the camera or photo-file option, is
+    complete without the model (`docs/fieldscan-model-v1.md` §6–9).
 - **Field notes** are not in teacher reports (owner decision).
 - **Build-time dependencies:** npm audit reports 4 moderate advisories
   in glob and minimatch, under vite-plugin-pwa → workbox-build. They are
   never shipped; production dependencies have 0. The only fix offered
   is a breaking downgrade of vite-plugin-pwa, so it is not applied.
 
-**Test evidence (23 Dec 2026):**
-- Typecheck passed.
+**Test evidence (final Field Scan audit, 23 Dec 2026):**
+- `npm run typecheck` passed.
+- `npm test`: 901 of 901 tests passed, in 81 files.
+- `npm run build` passed, and every budget is met.
+- Full local Playwright run with the private demo pack: 171 tests found
+  in 28 files.
+  - 171 passed, 0 failed, 0 skipped.
+  - By project: pwa-chromium 160, single-chromium 10, pwa-update 1.
+  - Firefox and Edge do not start on this machine; CI runs them.
+- Real-UI inference audit (`scripts/fieldscan/ui-audit.mjs`): 64 of 64
+  checks passed (`docs/fieldscan-model-v1.md` §9).
+
+**Earlier evidence (23 Dec 2026):**
 - Vitest: 885 tests in 79 files passed.
 - Local Playwright: 155/155 passed (pwa-chromium, single-chromium and
   pwa-update).
@@ -179,6 +201,7 @@ rules is an owner-confirmation item (§7), flagged in
    (`docs/playtest-script.md`) — recommended before claiming
    readiness beyond "pilot-ready".
 5. Real-device + assistive-technology testing passes.
-6. Field Scan model: stays off unless its release gates are met
-   (`docs/fieldscan-model-v1.md`); C11/C12 were skipped on the owner's
-   instruction not to retrain or change it.
+6. Field Scan model: C11 failed, so it is not released. Only the
+   private opt-in demo exists (`docs/fieldscan-model-v1.md` §6–9). The
+   owner chose not to retrain or change the model, so C12 was not run.
+   Real-phone camera and demo tests are pending.

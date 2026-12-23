@@ -35,8 +35,11 @@ Feature freeze starts here: only verified fixes go in after this.
   from files you import yourself in Your data. The weights are not shipped
   or committed, and their rights are unresolved. The pack is 13.19 MB,
   over the 10 MB target, and the real model was run on Chromium only.
-  Manual Field Scan is complete without it. See
-  `docs/fieldscan-model-v1.md` §6–7.
+  The final audit (§9) matched in-app inference to native ONNX Runtime
+  and found no data sent or saved. Its inputs never reached the
+  "Possible corrosion" line. Physical Android and iPhone tests are
+  pending. Manual Field Scan is complete without it. See
+  `docs/fieldscan-model-v1.md` §6–9.
 - **Educator or AMPP review:** not done.
 - **Classroom playtest with real learners:** not done
   (`docs/playtest-script.md`).

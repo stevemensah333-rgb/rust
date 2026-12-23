@@ -3437,3 +3437,45 @@ Chromium-only C13 tests on Firefox and Edge.
   docs/fieldscan-model-v1.md §8.
 - **CI for 1850944** (C15) passed: 453 passed and 28 skipped. That is the
   22 known skips plus the 2 real-pack tests on each of 3 browsers.
+
+## Field Scan — final experimental integration audit (23 Dec 2026)
+
+**Done:**
+- `scripts/fieldscan/ui-audit.mjs` drives the built PWA and the `file://`
+  build with the real private pack. Nothing is mocked: the pack goes in
+  through the Your data import, the images go in through the Field Scan
+  photo input, and the real Ask button is used. 64 of 64 checks passed.
+  - The interface showed the same decision as native ONNX at 0.98 for 12
+    of 12 inputs, in both builds. The inputs were PNG, JPEG and EXIF-6
+    JPEG files: the 3 fixtures plus 9 seeded textures from
+    `make_audit_images.py`.
+  - The app's own modules give the same score as native to within
+    1.13 × 10⁻⁶.
+  - No request left the device and no request carried a body. No answer,
+    score or photo was saved: notes keep `photo: null` and
+    `classification: null`, and the demo database holds only the 4 pack
+    files.
+  - The demo works offline after a reload. A pack with one flipped bit is
+    refused. Removing the demo leaves 0 files.
+  - On `file://` with the demo off, a manual note is saved and progress
+    stays 0 of 6.
+  - Latency: session start 139–149 ms, one model run about 5.5 ms, and
+    from Ask to answer a median of 228 ms.
+- New unit test `src/classroom/fieldScanIsolation.test.ts`: field notes
+  never change 6/6 or the teacher results file, and a saved AI answer is
+  refused.
+- Updated AGENTS.md, CLAUDE.md, the submission docs and
+  docs/release-handoff.md. They now state that C11 failed, that only a
+  private opt-in demo exists, and that it is not validated recognition.
+- Suites: typecheck passed; Vitest 901 of 901 in 81 files; build passed.
+  Playwright found 171 tests in 28 files: 171 passed, 0 skipped, 0 failed
+  (with the pack).
+
+**Open or pending:**
+- The "Possible corrosion" line was not reached by real inference. The
+  highest non-private input scored 0.54.
+- Real-model tests on Firefox, Edge and Safari have not been run.
+- Physical Android and iPhone tests have not been done.
+- C11's failed gate stands. The model is not released.
+
+**Next:** the owner checklist in docs/release-handoff.md.

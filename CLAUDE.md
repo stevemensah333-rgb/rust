@@ -4,9 +4,10 @@ The current development source of truth is [Rust Coast V3.1 Project Proposal](do
 
 See [Field Scan & Ama implementation playbook](docs/Rust_Coast_Field_Scan_and_Ama_Playbook.md) for the approved offline intelligence expansion and model gates.
 
-## Current implementation status (C01 audit, 22 Dec 2026)
+## Current implementation status (final Field Scan audit, 23 Dec 2026)
 - Six official labs are built and playable. Since C04 (22 Dec 2026) official completion comes from the per-experiment evidence rules in `src/content/experimentDefs.ts` via `evaluateCompletion` (src/sim/completion.ts), not from one trial plus explanation.
-- The C16 task contract (src/tasks) and the A03 student shell (Explore, Tasks, Notebook; src/app/AppShell.tsx) are implemented; Tasks is a projection of canonical evidence. Field Scan is planned, not implemented (its shell tab is hidden until it exists). Ama is currently fixed town dialogue ("Engineer Ama"), not the contextual tutor. Zustand was removed (commit 972c374) and is not part of the stack.
+- The C16 task contract (src/tasks) and the A03 student shell (Explore, Tasks, Field Scan, Notebook; src/app/AppShell.tsx) are implemented; Tasks is a projection of canonical evidence. Manual Field Scan is built (A15/C08): description, optional on-screen-only photo (camera or file) and curated alternative; notes save `photo: null, classification: null`, never change 6/6 and are not in teacher results. Ama is the deterministic on-request guide (A16, src/app/ama), not an LLM. Zustand was removed (commit 972c374) and is not part of the stack.
+- Field Scan model v1: NOT released. The C11 independent evaluation failed (2/32 corrosion photos suggested at the locked 0.98; all release criteria fail) and every gate in `src/fieldscan/contract.ts` stays false. Only a private, opt-in experimental demonstration exists: a person imports the private 13.19 MB pack (over the 10 MB target) in Your data; it is verified by SHA-256, stored in its own IndexedDB, never shipped, committed, backed up or exported. It is not public validated recognition. Do not retrain, replace or retune the model or its 0.98 threshold. Audit evidence: docs/fieldscan-model-v1.md §6–9.
 
 ## V3.1 game-first refinement (supersedes conflicting presentation guidance)
 

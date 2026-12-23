@@ -10,10 +10,11 @@ Instructions for Codex and any other coding agent working in this repository.
 - Read [README.md](README.md) and [docs/progress.md](docs/progress.md) before implementing. The original December 13 design is a historical reference; V3.1 takes precedence on conflicting product decisions.
 - Inspect the existing implementation before making changes. Ask the owner when a material product decision is not specified.
 
-## Current implementation status (C01 audit, 22 Dec 2026)
+## Current implementation status (final Field Scan audit, 23 Dec 2026)
 
-- Six official labs are built and playable; none is claimed complete until its C04 per-experiment validator passes (the shared rule currently completes after one trial plus explanation).
-- Field Scan and the unified task list are planned, not implemented. Ama is currently fixed town dialogue ("Engineer Ama"), not the contextual tutor. Zustand was removed (commit 972c374) and is not part of the stack.
+- Six official labs are built and playable; official completion comes only from each lab's C04 per-experiment evidence rules (`evaluateCompletion`, src/sim/completion.ts).
+- The C16 task contract, the student shell (Explore, Tasks, Field Scan, Notebook) and manual Field Scan are implemented. Field notes save `photo: null, classification: null`, never change 6/6 and are not in teacher results. Ama is the deterministic on-request guide (A16), not an LLM. Zustand was removed (commit 972c374) and is not part of the stack.
+- Field Scan model v1 is NOT released: the C11 independent evaluation failed (2/32 corrosion photos at the locked 0.98) and every release gate stays false. Only a private, opt-in experimental demonstration exists, run from a locally imported, hash-verified 13.19 MB pack (over the 10 MB target) that is never shipped, committed, backed up or exported. It is not public validated recognition. Do not retrain, replace or retune the model or threshold. See docs/fieldscan-model-v1.md §6–9.
 
 ## Product priorities
 

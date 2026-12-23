@@ -41,8 +41,9 @@ notes link each lab to real corrosion jobs.
 - **Field Scan (manual):** optional field tasks such as "spot visible
   corrosion" or "compare coated and uncoated", done by writing a short
   description or by choosing a clearly labelled curated example. Safety
-  comes first on screen. A photo is optional and stays on screen only:
-  it is never stored, backed up or exported. Field notes never change
+  comes first on screen. A photo is optional: the learner can take
+  one with the in-page camera or choose a file. It stays on screen only
+  and is never stored, backed up or exported. Field notes never change
   the six.
 - **Notebook** of real evidence: predictions, what each condition
   showed, the learner's own notes, field notes, and what is left to do.
@@ -110,9 +111,18 @@ yet. There are no consumables, reagents or disposal.
 - Manual Field Scan field tasks.
 
 **Not claimed:**
-- Photo corrosion recognition. A local model exists, but it is switched
-  off and not shipped: its rights, validation and size gates are not
-  met (`docs/fieldscan-model-v1.md`).
+- Photo corrosion recognition.
+  - A local v1 model exists, but its independent evaluation (C11)
+    failed: it found 2 of 32 corrosion photos. Its rights and size gates
+    are also unmet, so it is not shipped.
+  - A private, opt-in "Experimental AI" demonstration can run it from
+    files imported on the owner's own device. This is a demo, not
+    validated recognition.
+  - Even then it shows only one of two lines, "Possible corrosion — look
+    for surface changes" or "I can't tell reliably". It never shows a
+    score and never says something is clean or safe.
+  - It never saves anything and never changes progress
+    (`docs/fieldscan-model-v1.md` §6–9).
 - A demo video (not produced).
 
 ## Honest status

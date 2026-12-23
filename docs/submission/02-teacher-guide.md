@@ -60,8 +60,11 @@ has no service worker.
    description, or by choosing a labelled curated example if the
    learner cannot go out. Safety comes first: look only at safe,
    reachable things and never touch rusty or sharp edges. A photo is
-   optional, stays on screen only and is never saved. Field notes never
-   change the investigation count and are not in results files.
+   optional (in-page camera or a chosen file), stays on screen only and
+   is never saved. Field notes never change the investigation count and
+   are not in results files. Classroom devices have no photo AI: an
+   "Experimental AI" demo exists only on a device where its private
+   files were imported by hand, and it is off by default.
 5. When done, **Save results file** in the Notebook (a few hundred
    bytes) and hand it back by the same file route.
 

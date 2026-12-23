@@ -340,3 +340,104 @@ fixture; scores of procedural images mean nothing about corrosion):
 - A real phone camera. The stub proves the code paths, not device
   hardware.
 - iOS Safari.
+
+## 9. Final integration audit (23 Dec 2026)
+
+**What this proves and what it does not.** The audit shows that the real
+v1 model runs correctly inside the real app. It says nothing new about
+whether the model recognises corrosion. That question was answered by C11
+(§6), and the answer was no: the model is not ready for release. The
+build contains a **private experimental demonstration**: a person who has
+the private files can import them on their own device. It is **not public,
+validated corrosion recognition**. Every release gate stays `false`.
+
+**Method.** `scripts/fieldscan/ui-audit.mjs` drives the *built* app in
+Chromium 160 with nothing mocked:
+- the real pack is imported through the real Your data panel;
+- the real image files go through the real Field Scan photo input;
+- the real "Yes, it is metal" and "Ask for a suggestion" controls are
+  used.
+
+For each input it checks two things:
+1. **The line on screen.** It must equal the decision that the locked 0.98
+   policy gives for the native `onnxruntime-node` score of the Pillow
+   reference tensor.
+2. **The browser score.** The app's own modules (`packStore`,
+   `ortEngine`, `pipeline`, `preprocess`) read the pack back from the
+   app's IndexedDB and compute a score. That score must match native.
+
+The harness is served beside `dist/`, never inside it. The weights stay
+outside the repository.
+
+**Inputs.** 12 files, all procedural (no photographs). Of these:
+- 3 are the committed fixtures, `e2e/fixtures/fieldscan`: PNG, JPEG, and a
+  JPEG with EXIF orientation 6.
+- 9 are seeded steel and rust textures from
+  `scripts/fieldscan/make_audit_images.py`: PNG, JPEG and EXIF-6 JPEG
+  copies of each.
+
+**Results** (log kept outside the repository; 64 of 64 checks passed):
+
+| Check | Result |
+|---|---|
+| Line on screen = native policy decision | 12/12 (PWA) and 12/12 (`file://`) |
+| Browser score vs native | max \|Δ\| 1.13 × 10⁻⁶ (EXIF-6 JPEG); PNG 3 × 10⁻⁸ |
+| EXIF orientation 6 | Turned upright before resizing; matches Pillow `exif_transpose` |
+| Highest native score | 0.542, below 0.98. Every input abstained. |
+| No score, %, "clean" or "safe" on screen | 12/12 |
+| Requests that left the origin (PWA) | 0 of 65; no request had a body |
+| Non-local requests (`file://`) | 0 of 49 |
+| `rust-coast` database after a suggestion and a saved note | No AI answer, score or image. The note has `photo: null, classification: null` |
+| Demo database | Exactly the 4 allowlisted runtime and model files, plus an opt-in and install record. No photo. The manifest is checked, not stored |
+| Cache Storage, local/session storage | No pack file or photo; no keys |
+| Offline reload (service worker), then ask | Same answer: 317 ms for the first ask in a new page, 236 ms after |
+| One bit flipped in the stored model | Refused: "did not pass their check…"; the model does not run |
+| Remove the demo files | 0 stored files left |
+| `file://` with the demo off | No AI block; a manual note saves, shows in the Notebook, and progress stays 0 of 6 |
+
+**Latency** (Apple Silicon laptop, Chromium 160, 1 WASM thread):
+- import plus SHA-256 check of 13.2 MB: 91–120 ms;
+- re-verify of the stored pack: 24 ms;
+- session start: 139–149 ms;
+- decode and resize: 5–17 ms;
+- one model run: 5.2–6.0 ms median (first 5–15 ms);
+- in the interface, from "Ask" to answer: median 228 ms, maximum 320 ms
+  over 24 asks.
+
+Each ask re-verifies the pack and starts a fresh session. This is
+deliberate: nothing stays loaded after the learner leaves.
+
+**Sizes:**
+- Core app: `dist/` 3,414.7 KB, portable file 1,701.3 KB, first-screen
+  JS 232.2 KB gzip. The core contains 0 pack files, and the demo engine
+  chunk is 4.4 KB.
+- Optional pack: 13,185,249 bytes raw, plus an 843-byte manifest
+  (the four files are 4,613,122 bytes at gzip -9). This is over the 10 MB target, and it is
+  kept separate from the core.
+
+**Not reached or not tested:**
+- **The "Possible corrosion" line was never produced by real inference
+  in this audit.** None of the non-private inputs scored 0.98 or more;
+  a 40-texture sweep peaked at 0.80. The audit did not tune inputs
+  against the model, and it did not use anyone's personal photos.
+  Unit tests (`policy.test.ts`, `demo.test.ts`) cover the positive branch
+  with synthetic scores.
+- **Other browsers.** Firefox, Edge and Safari were not run with the
+  real pack. Firefox and Edge do not start locally. CI runs Firefox and
+  Edge without the private pack, so those tests skip.
+- **Physical devices.** Android and iPhone tests are **pending**: not
+  done. The camera was tested only with a stubbed stream
+  (`e2e/field-scan-camera.spec.ts`), which covers refused permission, no
+  camera and unsupported browsers.
+
+**Suites at this audit:**
+- `npm run typecheck` passed.
+- `npm test`: 901 of 901 passed, in 81 files. This includes the new
+  `src/classroom/fieldScanIsolation.test.ts`, which shows:
+  - field notes linked to all six labs, manual and photo, leave the
+    official count and every official task unchanged;
+  - the teacher results file is unchanged and carries no field data;
+  - a record that tries to save an AI answer is refused.
+- `npm run build` passed.
+- Playwright, with `FIELDSCAN_DEMO_PACK` set: 171 tests found in 28
+  files. 171 passed, 0 failed, 0 skipped.
