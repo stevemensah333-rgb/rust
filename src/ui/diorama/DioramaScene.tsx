@@ -13,7 +13,7 @@ import type * as THREE from 'three'
 import { strings } from '../../content/strings'
 import type { HubLocation } from '../../town/hub'
 import type { InvestigationLocationId } from '../../content/investigations'
-import { medianFrame } from '../../town/renderMode'
+import { MEASURE_MAX_MS, measuredMedian } from '../../town/renderMode'
 import { LocationPin } from '../townmap/LocationPin'
 import type { CoastWorld } from '../world/world'
 
@@ -232,14 +232,17 @@ export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onF
       let lastAt = 0
       let measuring = true
       let firstDrawAt = 0
+      let measureFrom = 0
       function frame(now: number) {
         raf = requestAnimationFrame(frame)
         if (measuring) {
           if (lastAt > 0) intervals.push(now - lastAt)
+          else measureFrom = now
           lastAt = now
-          if (intervals.length >= MEASURE_FRAMES) {
+          // Enough frames, or out of time: a very slow device must not keep the learner waiting to find out.
+          if (intervals.length >= MEASURE_FRAMES || (intervals.length >= 3 && now - measureFrom > MEASURE_MAX_MS)) {
             measuring = false
-            onPerfRef.current?.({ medianMs: medianFrame(intervals), frames: intervals.length, software, readyMs: Math.round(firstDrawAt - mountedAt) })
+            onPerfRef.current?.({ medianMs: measuredMedian(intervals), frames: intervals.length, software, readyMs: Math.round(firstDrawAt - mountedAt) })
           }
         } else if (reducedNow) {
           if (!dirty) return

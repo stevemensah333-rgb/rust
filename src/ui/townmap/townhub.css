@@ -146,7 +146,7 @@
   cursor: pointer;
   transform: translate(-50%, calc(-100% - 9px));
   box-shadow: 0 3px 10px rgb(16 42 60 / 0.28);
-  transition: background-color var(--motion-fast, 0.12s) linear, color var(--motion-fast, 0.12s) linear;
+  /* Selection changes colour at once: a fade passes through low-contrast in-between colours. */
 }
 
 /* The stem: a short line down to the exact spot. */
@@ -242,7 +242,7 @@
 /* 3D pins are placed each frame; keep them out of sight until placed. */
 .town-diorama-hotspots .th-pin {
   pointer-events: auto;
-  transition: opacity 0.15s linear, background-color 0.12s linear;
+  transition: opacity 0.15s linear;
 }
 
 /* ---- The panel ---- */

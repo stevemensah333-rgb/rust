@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterMeasure, decideRender, medianFrame, type DeviceSignals } from './renderMode'
+import { afterMeasure, decideRender, measuredMedian, medianFrame, type DeviceSignals } from './renderMode'
 
 const laptop: DeviceSignals = { webgl: true, softwareRenderer: false, deviceMemory: 8, cores: 8, saveData: false, coarsePointer: false, viewport: 'full' }
 
@@ -57,5 +57,16 @@ describe('frame measurement', () => {
     expect(afterMeasure(null, false)).toBe('keep')
     expect(afterMeasure(80, false)).toBe('fall-back')
     expect(afterMeasure(80, true)).toBe('keep')
+  })
+})
+
+describe('measuredMedian', () => {
+  it('uses the usual warm-up when there were plenty of frames', () => {
+    expect(measuredMedian([...Array(10).fill(500), ...Array(60).fill(16)])).toBe(16)
+  })
+  it('measures a device too slow to give 20 frames in time on what it gave', () => {
+    expect(measuredMedian([900, 700, 400, 420, 410, 430])).toBe(420)
+    expect(afterMeasure(measuredMedian([900, 700, 400, 420, 410, 430]), false)).toBe('fall-back')
+    expect(measuredMedian([400, 400, 400])).toBeNull()
   })
 })

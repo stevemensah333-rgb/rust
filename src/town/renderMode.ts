@@ -68,10 +68,10 @@ export function decideRender(signals: DeviceSignals, preference: TownRender | nu
   return { offer3d, render, lite, capable }
 }
 
-/** The median of measured frame intervals (ms), ignoring the first `warmup` frames. */
-export function medianFrame(intervals: readonly number[], warmup = 10): number | null {
+/** The median of measured frame intervals (ms), ignoring the first `warmup` frames; null with fewer than `minKept` left. */
+export function medianFrame(intervals: readonly number[], warmup = 10, minKept = 10): number | null {
   const kept = intervals.slice(warmup).filter((ms) => Number.isFinite(ms) && ms > 0)
-  if (kept.length < 10) return null
+  if (kept.length < minKept) return null
   const sorted = [...kept].sort((a, b) => a - b)
   return sorted[Math.floor(sorted.length / 2)]!
 }
@@ -80,6 +80,18 @@ export function medianFrame(intervals: readonly number[], warmup = 10): number |
  * What to do after the first 3D measurement: keep it, or (when 3D was the
  * device's own default, not the learner's choice) fall back to the map.
  */
+/** Game value: the longest the first measurement may take (ms); a device too slow to give enough frames in time is measured on what it gave. */
+export const MEASURE_MAX_MS = 5000
+
+/**
+ * The median for a finished measurement: the usual warm-up when there were
+ * plenty of frames; on a device so slow it ran out of time, skip only the
+ * first two and use what is left (at least three frames).
+ */
+export function measuredMedian(intervals: readonly number[]): number | null {
+  return intervals.length >= 20 ? medianFrame(intervals) : medianFrame(intervals, 2, 3)
+}
+
 export function afterMeasure(medianMs: number | null, chosenByLearner: boolean): 'keep' | 'fall-back' {
   if (medianMs === null || medianMs <= SLOW_FRAME_MS) return 'keep'
   return chosenByLearner ? 'keep' : 'fall-back'
