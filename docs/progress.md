@@ -3214,7 +3214,7 @@ low-end hardware; there is no GPU or phone measurement in this entry):
 **Not measured (honest gaps).** A hardware GPU, a physical low-end Android
 or iPad, Firefox/Safari frame times, and battery and thermal effects. The
 lab bench still defaults to Standard 3D on software GL; the learner can
-pick 2D/Lite there or in Your data. Whether to default it lower is open.
+pick 2D/Lite there or in Your data. **Owner decision (23 Dec): keep it; do not start the bench lower on software graphics.**
 
 **Verification (local).** `tsc -b` clean. Vitest 885/885 in 79 files.
 Build within budget (figures above). Playwright found 152 tests in 25 files
