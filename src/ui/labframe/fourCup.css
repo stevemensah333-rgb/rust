@@ -1,6 +1,9 @@
 /* Exp1 four-cup comparison and Break the ACME. Uses the existing tokens only. */
 .fourcup {
   display: grid;
+  /* minmax(0, 1fr): the wide side-by-side table scrolls inside its own box
+     instead of stretching the page sideways on phones. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 .fourcup h2,
@@ -122,8 +125,154 @@
   background: var(--paper);
   text-align: center;
 }
+.fourcup-cup-head {
+  /* Two lines tall, so the four drawings line up even when a name wraps. */
+  min-height: 3.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
 .fourcup-cup-title {
   font-weight: 700;
+  line-height: 1.25;
+}
+/* The printed cup number: a non-colour cue that matches the guide's "label the cups 1 through 4". */
+.fourcup-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-full);
+  background: var(--paper);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+}
+.fourcup-role {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.fourcup-contents,
+.fourcup-status {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+/* Where a line comes from: guide example or your note. */
+.fourcup-source {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.fourcup-prediction {
+  margin: var(--space-3) 0 0;
+  padding: 0.6rem 0.8rem;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+.fourcup-prediction span {
+  color: var(--ink-soft);
+}
+.fourcup-key {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-soft);
+}
+.fourcup-key summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 0.6rem 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fourcup-key ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.fourcup-closer {
+  width: 100%;
+  margin-top: auto;
+}
+.fourcup-note + .fourcup-closer {
+  margin-top: var(--space-1);
+}
+.fourcup-cup[data-open] {
+  border-color: var(--ink);
+}
+.fourcup-detail {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.fourcup-detail h3 {
+  margin: 0;
+}
+.fourcup-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.fourcup-detail-body {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  margin-top: var(--space-3);
+}
+.fourcup-detail-figure {
+  text-align: center;
+}
+.fourcup-detail dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.fourcup-detail dl > div {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.fourcup-detail dt {
+  font-weight: 700;
+}
+.fourcup-detail dd {
+  margin: 0;
+}
+.fourcup-detail dd .fourcup-source {
+  display: inline;
+}
+.fourcup-fair {
+  padding: var(--space-3);
+  border-left: 4px solid var(--ocean);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface-sunken);
+}
+.fourcup-fair p,
+.fourcup-fair ul {
+  margin: 0;
+}
+.fourcup-fair ul {
+  margin: var(--space-1) 0 var(--space-2);
+  padding-left: 1.2rem;
+}
+.fourcup-fair-title {
+  font-weight: 700;
+}
+.labframe-table th .fourcup-source {
+  font-weight: 400;
 }
 .fourcup-pour {
   padding: 0;
@@ -161,6 +310,8 @@ button.fourcup-pour:hover {
   cursor: pointer;
 }
 .fourcup-look {
+  display: grid;
+  gap: var(--space-1);
   padding-top: var(--space-2);
   border-top: 1px solid var(--line);
 }
@@ -168,7 +319,10 @@ button.fourcup-pour:hover {
   color: var(--ink-soft);
 }
 .fourcup-note {
+  display: grid;
+  gap: var(--space-1);
   margin-top: auto;
+  text-align: left;
 }
 .fourcup-note textarea {
   width: 100%;
@@ -183,6 +337,11 @@ button.fourcup-pour:hover {
 }
 .fourcup-table-wrap table {
   min-width: 40rem;
+}
+.fourcup-closer,
+.fourcup-key summary {
+  font: inherit;
+  font-weight: 700;
 }
 .exp1-activities {
   display: flex;
@@ -255,6 +414,7 @@ button.fourcup-pour:hover {
 .acme button:focus-visible,
 .exp1-activities button:focus-visible,
 .fourcup textarea:focus-visible,
+.fourcup-key summary:focus-visible,
 .fourcup-table-wrap:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
@@ -289,8 +449,26 @@ button.fourcup-pour:hover {
   .fourcup-clock li {
     flex-basis: 40%;
   }
+  /* Phones: the two activity tabs share a row; the bench switch sits under them. */
+  .exp1-activities {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .exp1-mode {
+    grid-column: 1 / -1;
     margin-left: 0;
+  }
+  .fourcup-actions > button {
+    flex: 1 1 100%;
+  }
+  .fourcup-head .fourcup-actions > button {
+    flex: 1 1 0;
+  }
+  .fourcup-detail-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fourcup-detail-figure svg {
+    max-width: 12rem;
   }
 }
 @media (max-width: 30rem) {

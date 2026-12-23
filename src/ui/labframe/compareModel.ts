@@ -126,3 +126,31 @@ export function applyAll(
   }
   return state
 }
+
+export type CompareDoNow =
+  | { kind: 'mix' }
+  | { kind: 'predict' }
+  | { kind: 'note'; lookId: string }
+  | { kind: 'move'; lookId: string }
+  | { kind: 'save' }
+
+/**
+ * What the learner should do next on the four-cup bench, from the bench state
+ * alone. The strip above the bench and the bench itself both read this, so
+ * they cannot disagree.
+ */
+export function compareDoNow(
+  def: ExperimentDefinition,
+  step: 'mix' | 'predict' | 'watch',
+  reached: number,
+  notes: CompareNotes,
+): CompareDoNow {
+  if (step !== 'watch') return { kind: step }
+  const looks = def.looks ?? []
+  const look = looks[reached]
+  if (!look) return { kind: 'save' }
+  if (look.noReference && missingNotes(def, notes, look.minutes).some((g) => g.lookId === look.id)) return { kind: 'note', lookId: look.id }
+  const next = looks[reached + 1]
+  if (look.minutes < firstGuideLookMinutes(def) && next) return { kind: 'move', lookId: next.id }
+  return { kind: 'save' }
+}

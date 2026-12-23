@@ -1,12 +1,26 @@
 // Experiment 1's main bench: mix four cups, predict once, then move one clock
 // and compare the cups side by side. Looks come from the domain through
 // compareModel; nothing is recorded until the learner saves the comparison.
-import { useEffect, useId, useRef } from 'react'
+//
+// Three kinds of information stay visibly apart: the bench drawing (the
+// domain's picture of the guide's example), the guide example text (cKit
+// teacher guide), and the learner's own notes. The prediction is shown on
+// its own, never inside a cup or the table.
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ExperimentDefinition } from '../../content/types'
-import { compareText as c, guideCups, lookCues, reagents, type ReagentId } from '../../content/exp1Compare'
+import { compareText as c, cupRole, fairTest, guideCups, lookCues, reagents, type ReagentId } from '../../content/exp1Compare'
 import { strings } from '../../content/strings'
 import { observationValueText } from './format'
-import { codeAt, firstGuideLookMinutes, missingNotes, mixOf, readyMedia, type Cup, type CompareNotes } from './compareModel'
+import {
+  codeAt,
+  compareDoNow,
+  firstGuideLookMinutes,
+  missingNotes,
+  mixOf,
+  readyMedia,
+  type Cup,
+  type CompareNotes,
+} from './compareModel'
 import { WoolVessel } from './SteelWoolBench'
 import { steelWoolTraits, type SteelWoolMedium } from './steelWoolView'
 import './fourCup.css'
@@ -68,6 +82,33 @@ export function loadCompare(profileId: string, lookCount: number): CompareState 
   }
 }
 
+/** The "what to do now" line for the strip above the bench, from the same state the bench shows. */
+export function compareStripText(def: ExperimentDefinition, value: CompareState): string {
+  const now = compareDoNow(def, value.step, value.reached, value.notes)
+  const label = (id: string) => def.looks?.find((l) => l.id === id)?.label ?? id
+  switch (now.kind) {
+    case 'mix':
+      return c.doNow.mix
+    case 'predict':
+      return c.doNow.predict
+    case 'note':
+      return c.doNow.note(label(now.lookId))
+    case 'move':
+      return c.doNow.move(label(now.lookId))
+    case 'save':
+      return c.doNow.save
+  }
+}
+
+const liquid = (m: SteelWoolMedium) => (strings.lab.options as Record<string, string>)[m] ?? m
+/** Contents in formula form, the liquid first and salt last (H₂O₂ + NaCl). */
+const formulas = (cup: Cup) =>
+  reagents
+    .filter((r) => cup.includes(r.id))
+    .sort((a, b) => Number(a.id === 'salt') - Number(b.id === 'salt'))
+    .map((r) => r.formula)
+    .join(' + ')
+
 export function FourCupLab({
   def,
   value,
@@ -84,6 +125,8 @@ export function FourCupLab({
   const uid = useId().replace(/:/g, '')
   const { step, cups, reagent, choiceId, lookIndex, reached, notes } = value
   const set = (patch: Partial<CompareState>) => onChange({ ...value, ...patch })
+  // Which cup is open for a closer look. Display only: not saved anywhere.
+  const [closer, setCloser] = useState<number | null>(null)
   // Changing step replaces the buttons, so move keyboard focus to the new heading.
   const headRef = useRef<HTMLHeadingElement>(null)
   const lastStep = useRef(step)
@@ -98,9 +141,9 @@ export function FourCupLab({
   const media = readyMedia(cups)
   const readyCount = new Set(mixes.flatMap((m) => (m.kind === 'medium' ? [m.medium] : []))).size
   const picked = reagents.find((r) => r.id === reagent)!
-  const liquid = (m: SteelWoolMedium) => (strings.lab.options as Record<string, string>)[m] ?? m
   const noteRow = notes[look.id] ?? [null, null, null, null]
   const notesDone = (i: number) => looks[i]?.noReference !== true || (notes[looks[i]!.id] ?? []).filter((n) => n !== null).length === 4
+  const prediction = def.prediction.choices.find((o) => o.id === choiceId)
 
   const lastMinutes = looks[reached]!.minutes
   const canSave = lastMinutes >= firstGuideLookMinutes(def)
@@ -133,6 +176,14 @@ export function FourCupLab({
     return twin >= 0 ? c.cupRepeat(twin + 1) : c.cupReady
   }
 
+  /** One look for one cup, labelled by where it comes from: the guide, or the learner. */
+  const lookRecord = (medium: SteelWoolMedium, cup: number, j: number) => {
+    const l = looks[j]!
+    if (j > reached) return { source: null, text: c.notYet }
+    if (l.noReference) return { source: c.yourNote, text: notes[l.id]?.[cup] || c.notedAsUnknown }
+    return { source: c.guideExample, text: observationValueText(codeAt(def, medium, l.minutes) ?? '') }
+  }
+
   const cupCard = (cup: Cup, i: number) => {
     const m = mixes[i]!
     const medium = m.kind === 'medium' ? m.medium : null
@@ -140,9 +191,23 @@ export function FourCupLab({
     const wet = cup.includes('water') || cup.includes('peroxide')
     const vessel = <WoolVessel traits={steelWoolTraits(code)} filled={wet} />
     const cue = code !== undefined && look.id === 'fifteen-twenty' && medium ? lookCues[medium] : undefined
+    const role = medium ? cupRole[medium] : undefined
+    const held = formulas(cup)
     return (
-      <li key={i} className="fourcup-cup" data-cup={i + 1} data-code={code ?? 'none'}>
-        <p className="fourcup-cup-title">{c.cup(i + 1)}</p>
+      <li key={i} className="fourcup-cup" data-cup={i + 1} data-code={code ?? 'none'} data-open={closer === i || undefined}>
+        <div className="fourcup-cup-head">
+          <span className="fourcup-badge" aria-hidden="true">
+            {i + 1}
+          </span>
+          <p className="fourcup-cup-title">
+            <span className="rc-visually-hidden">{c.cup(i + 1)}: </span>
+            {medium ? liquid(medium) : c.cup(i + 1)}
+          </p>
+        </div>
+        <p className="fourcup-contents">
+          {held ? c.contents(held) : c.cupEmpty}
+          {role && <span className="fourcup-role">{role}</span>}
+        </p>
         {step === 'mix' ? (
           <button
             type="button"
@@ -155,10 +220,9 @@ export function FourCupLab({
         ) : (
           <div className="fourcup-pour">{vessel}</div>
         )}
-        <p className="labframe-exp1-name">{medium ? liquid(medium) : mixStatus(i)}</p>
         {step === 'mix' && (
           <>
-            {medium && <p className="labframe-exp1-status">{mixStatus(i)}</p>}
+            <p className="fourcup-status">{mixStatus(i)}</p>
             <div className="fourcup-chips" role="group" aria-label={c.cup(i + 1)}>
               {reagents.map((r) => (
                 <button
@@ -176,13 +240,17 @@ export function FourCupLab({
           </>
         )}
         {step === 'watch' && code !== undefined && (
-          <>
-            <p className="fourcup-look">{observationValueText(code)}</p>
+          <div className="fourcup-look">
+            <p className="fourcup-source">{c.guideExample}</p>
+            <p>{observationValueText(code)}</p>
             {cue && <p className="fourcup-cue">{cue}</p>}
-          </>
+          </div>
         )}
         {step === 'watch' && look.noReference && (
           <label className="fourcup-note">
+            <span className="fourcup-source" aria-hidden="true">
+              {c.yourNote}
+            </span>
             <span className="rc-visually-hidden">{c.noteLabel(i + 1, look.label)}</span>
             <textarea
               rows={2}
@@ -193,16 +261,32 @@ export function FourCupLab({
             />
           </label>
         )}
+        {step === 'watch' && medium && (
+          <button
+            type="button"
+            className="labframe-step fourcup-closer"
+            aria-expanded={closer === i}
+            aria-controls={`${uid}-closer`}
+            onClick={() => setCloser(closer === i ? null : i)}
+          >
+            {c.lookCloser}
+            <span className="rc-visually-hidden"> {c.atCup(i + 1)}</span>
+          </button>
+        )}
       </li>
     )
   }
+
+  const closerMedium = closer !== null && media ? media[closer] : undefined
 
   return (
     <div className="fourcup" data-step={step}>
       <section className="labframe-bench fourcup-bench" aria-labelledby={`${uid}-bench`}>
         <div className="fourcup-head">
           <div>
-            <h2 id={`${uid}-bench`} ref={step === 'predict' ? undefined : headRef} tabIndex={-1}>{step === 'watch' ? c.watchTitle : c.mixTitle}</h2>
+            <h2 id={`${uid}-bench`} ref={step === 'predict' ? undefined : headRef} tabIndex={-1}>
+              {step === 'watch' ? c.watchTitle : c.mixTitle}
+            </h2>
             <p className="labframe-panel-hint">{step === 'watch' ? strings.lab.lookNow(look.label) : c.mixHint}</p>
           </div>
           {step === 'mix' && (
@@ -238,24 +322,70 @@ export function FourCupLab({
         )}
 
         {step === 'watch' && (
-          <ol className="fourcup-clock" aria-label={c.clock}>
-            {looks.map((l, i) => (
-              <li key={l.id}>
-                <button
-                  type="button"
-                  aria-current={i === lookIndex ? 'step' : undefined}
-                  className={i <= reached ? 'is-reached' : undefined}
-                  disabled={i > reached + 1}
-                  onClick={() => goTo(i)}
-                >
-                  {l.label}
-                </button>
-              </li>
-            ))}
-          </ol>
+          <>
+            {prediction && (
+              <p className="fourcup-prediction">
+                <strong>{c.yourPrediction}:</strong> {prediction.text}. <span>{c.predictionApart}</span>
+              </p>
+            )}
+            <ol className="fourcup-clock" aria-label={c.clock}>
+              {looks.map((l, i) => (
+                <li key={l.id}>
+                  <button
+                    type="button"
+                    aria-current={i === lookIndex ? 'step' : undefined}
+                    className={i <= reached ? 'is-reached' : undefined}
+                    disabled={i > reached + 1}
+                    onClick={() => goTo(i)}
+                  >
+                    {l.label}
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <details className="fourcup-key">
+              <summary>{c.sourceKey}</summary>
+              <ul>
+                <li>{c.sourceDrawing}</li>
+                <li>{c.sourceGuide}</li>
+                <li>{c.sourceNote}</li>
+              </ul>
+            </details>
+          </>
         )}
 
         <ol className="fourcup-grid">{cups.map(cupCard)}</ol>
+
+        {step === 'watch' && closer !== null && closerMedium && (
+          <section id={`${uid}-closer`} className="fourcup-detail" aria-labelledby={`${uid}-closer-title`}>
+            <div className="fourcup-detail-head">
+              <h3 id={`${uid}-closer-title`}>{c.upClose(closer + 1, liquid(closerMedium))}</h3>
+              <button type="button" className="labframe-step" onClick={() => setCloser(null)}>
+                {c.closeLook}
+              </button>
+            </div>
+            <div className="fourcup-detail-body">
+              <div className="fourcup-detail-figure">
+                <WoolVessel traits={steelWoolTraits(codeAt(def, closerMedium, look.minutes))} />
+                <p className="fourcup-source">{strings.lab.lookNow(look.label)}</p>
+              </div>
+              <dl>
+                {looks.map((l, j) => {
+                  const r = lookRecord(closerMedium, closer, j)
+                  return (
+                    <div key={l.id}>
+                      <dt>{l.label}</dt>
+                      <dd>
+                        {r.source && <span className="fourcup-source">{r.source}: </span>}
+                        {r.text}
+                      </dd>
+                    </div>
+                  )
+                })}
+              </dl>
+            </div>
+          </section>
+        )}
 
         {step === 'watch' && look.noReference && (
           <div className="fourcup-noref">
@@ -288,7 +418,19 @@ export function FourCupLab({
             )}
           </div>
         )}
-        {step === 'mix' && <p className="labframe-exp1-note">{c.virtual}</p>}
+        {step === 'mix' && (
+          <div className="fourcup-fair">
+            <p className="fourcup-fair-title">{fairTest.title}</p>
+            <ul>
+              {fairTest.same.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <p>
+              <strong>{fairTest.changes}</strong> {c.virtual}
+            </p>
+          </div>
+        )}
       </section>
 
       {step === 'watch' && canSave && media && (
@@ -302,6 +444,7 @@ export function FourCupLab({
                   {looks.map((l) => (
                     <th key={l.id} scope="col">
                       {l.label}
+                      <span className="fourcup-source">{l.noReference ? c.yourNote : c.guideExample}</span>
                     </th>
                   ))}
                 </tr>
@@ -313,13 +456,7 @@ export function FourCupLab({
                       {i + 1}. {liquid(m)}
                     </th>
                     {looks.map((l, j) => (
-                      <td key={l.id}>
-                        {j > reached
-                          ? c.notYet
-                          : l.noReference
-                            ? notes[l.id]?.[i] || c.notedAsUnknown
-                            : observationValueText(codeAt(def, m, l.minutes) ?? '')}
-                      </td>
+                      <td key={l.id}>{lookRecord(m, i, j).text}</td>
                     ))}
                   </tr>
                 ))}
@@ -330,7 +467,7 @@ export function FourCupLab({
       )}
 
       {step === 'mix' && (
-        <section className="labframe-panel fourcup-next">
+        <section className="labframe-panel fourcup-next" aria-label={c.toPredict}>
           <p className="labframe-needed" role="status">
             {c.needFour(readyCount)}
           </p>
@@ -346,7 +483,9 @@ export function FourCupLab({
 
       {step === 'predict' && (
         <section className="labframe-panel" aria-labelledby={`${uid}-predict`}>
-          <h2 id={`${uid}-predict`} ref={headRef} tabIndex={-1}>{c.predictTitle}</h2>
+          <h2 id={`${uid}-predict`} ref={headRef} tabIndex={-1}>
+            {c.predictTitle}
+          </h2>
           <fieldset className="labframe-var">
             <legend>{def.prediction.prompt}</legend>
             <div className="labframe-options">

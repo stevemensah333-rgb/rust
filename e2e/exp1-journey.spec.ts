@@ -203,3 +203,140 @@ test('Exp1 four-cup comparison: mix, predict once, compare, save, explain, then 
   await page.getByRole('button', { name: /^Zinc coat/ }).click()
   await expect(page.getByText('You stopped corrosion in all three scenarios.')).toBeVisible()
 })
+
+/** Four guide cups, one prediction, clock started at the initial look. */
+async function startComparison(page: Page) {
+  await page.goto('#/experiment/corrosion-exposure')
+  await page.getByRole('button', { name: 'Fill the guide’s four cups' }).click()
+  await page.getByRole('button', { name: 'Continue to prediction' }).click()
+  await page.getByLabel('Water', { exact: true }).check()
+  await page.getByRole('button', { name: 'Start the clock for all four cups' }).click()
+}
+
+/** Notes "could not tell" for every cup at the initial and 5-minute looks, then the 15–20-minute look. */
+async function toGuideLook(page: Page) {
+  for (const look of ['5-minute look', '15–20-minute look']) {
+    await page.getByRole('button', { name: 'I could not tell for the blank cups' }).click()
+    await page.getByRole('button', { name: `Move the clock to ${look}` }).click()
+  }
+}
+
+/** The saved Exp1 session checkpoint exactly as IndexedDB holds it (null before the first save). */
+async function storedExp1(page: Page): Promise<string | null> {
+  return page.evaluate(
+    () =>
+      new Promise<string | null>((resolve, reject) => {
+        const open = indexedDB.open('rust-coast')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const get = open.result.transaction('meta').objectStore('meta').get('experimentSession:explore:corrosion-exposure')
+          get.onsuccess = () => resolve(get.result ? JSON.stringify(get.result.value) : null)
+          get.onerror = () => reject(get.error)
+        }
+      }),
+  )
+}
+
+/** All five stages sit fully inside the charcoal HUD, clear of its rounded corners, with no label cut off. */
+async function expectStageTrackFits(page: Page, label: string) {
+  await expect(page.locator('.labframe-stages')).toBeVisible()
+  const m = await page.evaluate(() => {
+    const hud = document.querySelector('.labframe-hud')!.getBoundingClientRect()
+    const track = document.querySelector('.labframe-stages') as HTMLElement
+    const radius = parseFloat(getComputedStyle(document.querySelector('.labframe-hud')!).borderBottomLeftRadius)
+    return {
+      radius,
+      overflow: track.scrollWidth - track.clientWidth,
+      stages: [...track.querySelectorAll<HTMLElement>('.labframe-stage-btn')].map((b) => {
+        const r = b.getBoundingClientRect()
+        return {
+          name: b.textContent,
+          left: r.left - hud.left,
+          right: hud.right - r.right,
+          below: hud.bottom - r.bottom,
+          clipped: b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1,
+        }
+      }),
+    }
+  })
+  expect(m.stages, label).toHaveLength(5)
+  expect(m.overflow, `${label}: stage track scrolls sideways`).toBeLessThanOrEqual(0)
+  for (const s of m.stages) {
+    expect(s.clipped, `${label}: ${s.name} label cut off`).toBe(false)
+    expect(s.below, `${label}: ${s.name} sits on the HUD's bottom edge`).toBeGreaterThanOrEqual(6)
+  }
+  // The outer stages keep clear of the rounded corners (their rails would be cut).
+  expect(m.stages[0]!.left, `${label}: first stage`).toBeGreaterThanOrEqual(m.radius / 2)
+  expect(m.stages[4]!.right, `${label}: last stage`).toBeGreaterThanOrEqual(m.radius / 2)
+}
+
+async function expectNoSidewaysScroll(page: Page, label: string) {
+  const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(extra, `${label}: page wider than the screen`).toBeLessThanOrEqual(0)
+}
+
+for (const [width, height] of [[1280, 900], [768, 1024], [390, 844]] as const) {
+  test(`Exp1 four-cup layout at ${width}×${height}: whole stage track, one progress story, no sideways scroll [regression]`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('#/experiment/corrosion-exposure')
+    await expectStageTrackFits(page, 'mix')
+
+    // The strip above and the count below the cups tell the same story.
+    const strip = page.locator('.labframe-objective-strip')
+    const below = page.locator('.fourcup-next [role="status"]')
+    await page.getByRole('button', { name: 'Cup 1: add Water' }).click()
+    await page.getByRole('button', { name: 'Continue to prediction' }).click()
+    await expect(strip).toContainText('1 of 4 different guide mixes ready.')
+    await page.getByRole('button', { name: 'Fill the guide’s four cups' }).click()
+    await expect(below).toHaveText('4 of 4 different guide mixes ready.')
+    await expect(strip).not.toContainText(/[0-3] of 4/)
+    await expect(strip).not.toContainText('Set up the apparatus')
+    await expectNoSidewaysScroll(page, 'mix')
+
+    await page.getByRole('button', { name: 'Continue to prediction' }).click()
+    await expectStageTrackFits(page, 'predict')
+    await page.getByLabel('Water', { exact: true }).check()
+    await page.getByRole('button', { name: 'Start the clock for all four cups' }).click()
+    // Nothing has run or been saved yet: the strip must not say a trial ran.
+    await expect(strip).not.toContainText('The trial has run')
+    await toGuideLook(page)
+    await expectStageTrackFits(page, 'compare')
+    await expectNoSidewaysScroll(page, 'compare with the side-by-side table')
+  })
+}
+
+test('Exp1 four-cup evidence: a cleared note blocks the save, and Break the ACME changes nothing saved [regression]', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await startComparison(page)
+  await page.getByLabel('Cup 2 note, Initial look').fill('TEST: grey wool')
+  await toGuideLook(page)
+  // Go back to the initial look and clear cup 2's note.
+  await page.locator('.fourcup-clock').getByRole('button', { name: 'Initial look' }).click()
+  await page.getByLabel('Cup 2 note, Initial look').fill('')
+  await page.locator('.fourcup-clock').getByRole('button', { name: '15–20-minute look' }).click()
+  const before = await storedExp1(page)
+  await page.getByRole('button', { name: 'Save this comparison as evidence' }).click()
+  await expect(page.locator('.labframe-feedback')).toHaveText('Cup 2 still needs a note at the Initial look.')
+  await expect(page.locator('.fourcup-clock [aria-current="step"]')).toHaveText('Initial look')
+  expect(await storedExp1(page), 'nothing saved').toEqual(before)
+
+  await page.getByLabel('Cup 2 note, Initial look').fill('TEST: grey again')
+  await page.locator('.fourcup-clock').getByRole('button', { name: '15–20-minute look' }).click()
+  await page.getByRole('button', { name: 'Save this comparison as evidence' }).click()
+  await expect(page.locator('.labframe-requirements li')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Save this comparison as evidence' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Explain your results' }).click()
+  await answerAll(page)
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  await expect.poll(() => storedExp1(page)).toContain('"complete"')
+  const done = await storedExp1(page)
+
+  await page.getByRole('button', { name: /^2\. Break the ACME/ }).click()
+  await page.getByRole('button', { name: /^Extra salt/ }).click()
+  await page.getByRole('button', { name: /^Barrier coating/ }).click()
+  await page.getByRole('button', { name: 'Next scenario' }).click()
+  await page.getByRole('button', { name: /^Insulating washer/ }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  expect(await storedExp1(page), 'Break the ACME saves nothing').toEqual(done)
+})

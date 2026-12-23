@@ -55,7 +55,7 @@ import type { LabBenchStats } from '../labbench/labbenchScene'
 import { galvanicBenchFor, galvanicReading } from './benchMapping'
 import { SIM_TIME_STEPS, formatReadingValue, formatSimulatedMinutes, observationValueText } from './format'
 import { acmeScenarios, compareText } from '../../content/exp1Compare'
-import { FourCupLab, initialCompare, loadCompare, storeCompare, type CompareState } from './FourCupLab'
+import { FourCupLab, compareStripText, initialCompare, loadCompare, storeCompare, type CompareState } from './FourCupLab'
 import { BreakAcme } from './BreakAcme'
 import { saveComparison as comparisonEvidence, type CompareNotes } from './compareModel'
 import type { SteelWoolMedium } from './steelWoolView'
@@ -203,6 +203,14 @@ export function LabFrame({
   const comparing = isExp1 && state.phase === 'setup' && !oneCup
   const showAcme = isExp1 && activity === 'acme' && state.explainDone
   const shownPhase: ExperimentPhase = comparing && compare.step !== 'mix' ? (compare.step === 'predict' ? 'predict' : 'run') : state.phase
+  // The strip's "do now" line and the bench read the same comparison state.
+  // Any change on the bench clears the last one-off message, so the strip
+  // never repeats a count or a warning the bench has moved past.
+  const changeCompare = (next: CompareState) => {
+    if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
+    setFeedback('')
+    setCompare(next)
+  }
   const saveComparison = (media: SteelWoolMedium[], choiceId: string, notes: CompareNotes, lastMinutes: number) => {
     // Saved whole or not at all: an unfinished or repeated comparison records nothing.
     const next = comparisonEvidence(def, state, media, choiceId, notes, lastMinutes)
@@ -294,7 +302,7 @@ export function LabFrame({
 
         <StageNav api={api} phase={shownPhase} comparing={comparing} />
       </div>
-      {briefing && state.phase === 'setup' && state.checkpoints.length === 0 && (
+      {briefing && state.phase === 'setup' && state.checkpoints.length === 0 && !(comparing && compare.step !== 'mix') && (
         <aside className="labframe-briefing" aria-labelledby={`${frameId}-briefing`}>
           <h2 id={`${frameId}-briefing`}>{t.briefingTitle}</h2>
           <p>{briefing}</p>
@@ -310,7 +318,7 @@ export function LabFrame({
       )}
       {/* Objective strip: what to do now, then the latest response to the learner's action. */}
       <div className="labframe-objective-strip">
-        <p className="labframe-stage-hint">{t.stageHint[shownPhase]}</p>
+        <p className="labframe-stage-hint">{comparing && !showAcme ? compareStripText(def, compare) : t.stageHint[shownPhase]}</p>
         <p className="labframe-feedback" role="status">
           {feedback}
         </p>
@@ -370,7 +378,7 @@ export function LabFrame({
           {showAcme ? (
             <BreakAcme won={acmeWon} onWin={(id) => setAcmeWon((w) => (w.includes(id) ? w : [...w, id]))} />
           ) : comparing ? (
-            <FourCupLab def={def} value={compare} onChange={setCompare} onSave={saveComparison} say={say} />
+            <FourCupLab def={def} value={compare} onChange={changeCompare} onSave={saveComparison} say={say} />
           ) : (
             <>
               <BenchStage api={api} />

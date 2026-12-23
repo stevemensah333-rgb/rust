@@ -3,7 +3,7 @@ import { experimentDefFor } from '../../content/experimentDefs'
 import { acmeDefences, acmeScenarios, guideCups } from '../../content/exp1Compare'
 import { evaluateCompletion } from '../../sim/completion'
 import { fromSessionCheckpoint, initialExperimentState, toSessionCheckpoint } from '../../sim/experiment'
-import { applyAll, codeAt, comparisonActions, missingNotes, mixOf, readyMedia, saveComparison } from './compareModel'
+import { applyAll, codeAt, compareDoNow, comparisonActions, missingNotes, mixOf, readyMedia, saveComparison } from './compareModel'
 import { recordedSteelWoolLooks, steelWoolTraits, STEEL_WOOL_MEDIA } from './steelWoolView'
 
 const def = experimentDefFor('corrosion-exposure')!
@@ -79,6 +79,16 @@ describe('Exp1 four-cup comparison', () => {
     const once = saveComparison(def, initialExperimentState(def), STEEL_WOOL_MEDIA, 'water', notes, 15)!
     expect(saveComparison(def, once, STEEL_WOOL_MEDIA, 'water', notes, 15)).toBeNull()
     expect(once.checkpoints.filter((c) => c.kind === 'trial')).toHaveLength(4 * 3)
+  })
+
+  it('says one next step from the bench state: notes first, then the clock, then save', () => {
+    expect(compareDoNow(def, 'mix', 0, {})).toEqual({ kind: 'mix' })
+    expect(compareDoNow(def, 'predict', 0, {})).toEqual({ kind: 'predict' })
+    expect(compareDoNow(def, 'watch', 0, {})).toEqual({ kind: 'note', lookId: 'initial' })
+    expect(compareDoNow(def, 'watch', 0, notes)).toEqual({ kind: 'move', lookId: 'five-minutes' })
+    expect(compareDoNow(def, 'watch', 1, notes)).toEqual({ kind: 'move', lookId: 'fifteen-twenty' })
+    expect(compareDoNow(def, 'watch', 2, notes)).toEqual({ kind: 'save' })
+    expect(compareDoNow(def, 'watch', 3, notes)).toEqual({ kind: 'save' })
   })
 
   it('every scenario can be solved, needs a real choice, and explains wrong picks', () => {

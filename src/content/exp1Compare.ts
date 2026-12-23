@@ -21,7 +21,35 @@ export const guideCups: readonly (readonly ReagentId[])[] = [
   ['peroxide', 'salt'],
 ]
 
-/** Extra cue for a look, in the guide's words. Source: cKit Experiment 1 teacher guide, Cup 4 at 15–20 minutes. */
+/**
+ * What every cup shares, so only the liquid changes (a fair test).
+ * Source: cKit Exp. 1 materials list and procedure steps 1–4, p. 4: cups
+ * labelled 1–4, 50 mL of liquid each, ½ tablespoon of salt in cups 2 and 4,
+ * one piece of steel wool about the size of a sugar cube per cup, and the
+ * same look times (procedure steps 5–7).
+ */
+export const fairTest = {
+  title: 'Kept the same in every cup',
+  same: [
+    'One piece of steel wool, about the size of a sugar cube',
+    '50 mL of liquid in the same kind of cup',
+    'Cups 2 and 4 get the same amount of salt (½ tablespoon)',
+    'The same clock and the same look times',
+  ],
+  changes: 'Only the liquid changes.',
+} as const
+
+/** A short role for each guide cup, from the owner's brief (24 Dec 2026): cup 1 is the comparison point. */
+export const cupRole: Partial<Record<SteelWoolMedium, string>> = {
+  water: 'Control',
+}
+
+/**
+ * Extra cue shown with the guide example for Cup 4 once the 15–20-minute look
+ * is reached. Source: cKit Experiment 1 teacher notes, p. 5 ("gaseous bubbles
+ * observed in cup #4"; "the cup will feel noticeably warmer than the other
+ * three"). The guide does not give a time for these notes or any temperature.
+ */
 export const lookCues: Partial<Record<SteelWoolMedium, string>> = {
   peroxideSalt: 'Bubbling, and noticeably warmer than the other cups',
 }
@@ -60,6 +88,28 @@ export const compareText = {
   tableCup: 'Cup',
   notYet: 'Not reached yet',
   finishHere: 'Finish this step on the bench first.',
+  // What to do now, for the strip above the bench. Derived from the bench state.
+  doNow: {
+    mix: 'Mix the four guide cups, then continue to your prediction.',
+    predict: 'Predict which cup will change most, before you see any result.',
+    note: (look: string) => `Write what you notice in each cup at the ${look}.`,
+    move: (look: string) => `Move the clock to the ${look}.`,
+    save: 'Compare the four cups, then save the comparison as evidence.',
+  },
+  yourPrediction: 'Your prediction',
+  predictionApart: 'This stays separate from what you see.',
+  sourceKey: 'How to read the cups',
+  sourceDrawing: 'Drawing: the bench’s picture of the guide’s example. Not a real photo.',
+  sourceGuide: 'Guide example: what students saw in the cKit teacher guide.',
+  sourceNote: 'Your note: what you wrote yourself.',
+  guideExample: 'Guide example',
+  yourNote: 'Your note',
+  noGuideExample: 'No guide example for this look',
+  lookCloser: 'Look closer',
+  atCup: (n: number) => `at cup ${n}`,
+  closeLook: 'Close',
+  upClose: (n: number, name: string) => `Cup ${n} up close: ${name}`,
+  contents: (formulas: string) => `Holds ${formulas}`,
   ama: {
     mix: ['Mix four different cups, so you can see what each ingredient changes.', 'Try water, water with salt, peroxide, and peroxide with salt. “Fill the guide’s four cups” does it for you.'],
     predict: ['Pick the cup you expect to change most by 24 hours. A wrong prediction is fine.'],
