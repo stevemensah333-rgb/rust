@@ -147,7 +147,8 @@ export async function completeExp1(page: Page): Promise<void> {
     await expect(page.locator('.labframe-look-now', { hasText: 'Now: 15–20-minute look' })).toBeVisible()
     // Rules version 2: a note at 15–20 minutes, written before the guide example appears.
     await page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ }).fill('TEST NOTE: the wool after 15 minutes')
-    await page.getByRole('button', { name: 'Record observation' }).click()
+    await page.getByRole('button', { name: 'Show the guide example' }).click()
+    await expect(page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ })).not.toBeEditable()
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
     if (i === 0) {
       await page.getByRole('button', { name: 'Explain your results' }).click()

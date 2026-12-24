@@ -72,13 +72,18 @@ async function earlyLooks(page: Page, medium: string, fiveMinute: 'seen' | 'coul
   await expect(page.getByRole('cell', { name: 'Write your 15–20-minute note first. Then the guide example appears.' })).toBeVisible()
   const held = 'Early look (15–20 min): Write your 15–20-minute note first.'
   await expect(page.locator('.labframe-exp1-list')).toContainText(held)
+  const note = page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ })
   if (late === 'could-not-tell') {
     await page.getByLabel('I could not tell').check()
   } else {
-    await page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ }).fill('TEST: the wool looks different now')
+    await note.fill('TEST: the wool looks different now')
   }
-  await page.getByRole('button', { name: 'Record observation' }).click()
+  // Writing alone shows nothing; "Show the guide example" saves and locks the note, then reveals it.
+  await expect(page.locator('tr[data-guide="hidden"]')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Show the guide example' }).click()
   await expect(page.locator('tr[data-guide="hidden"]')).toHaveCount(0)
+  await expect(page.locator('.labframe-guide-example')).toBeFocused()
+  await expect(note).not.toBeEditable()
   await expect(page.locator('.labframe-exp1-list')).not.toContainText(held)
 }
 
@@ -197,7 +202,7 @@ test('Exp1 four-cup comparison: mix, predict once, compare, save, explain, then 
   // The drawings show what there is to see; each cup's guide example waits for its own note (rules version 2).
   expect(await codes()).toEqual(['wool-little-early-change', 'wool-murky-early', 'wool-peroxide-early', 'wool-extensive-early'])
   const guide = page.locator('.fourcup-cup [data-guide]')
-  await expect(guide).toHaveText(Array(4).fill(/Guide example\s*Write your note first/))
+  await expect(guide).toHaveText(Array(4).fill(/Guide example\s*Write your note, then press “Show the guide example”/))
   await expect(page.locator('.fourcup-grid')).not.toContainText('Extensive visible reaction')
   await expect(page.locator('.fourcup-table-wrap')).not.toContainText('Extensive visible reaction')
   await expect(page.locator('.fourcup-table-wrap')).toContainText('TEST: grey wool')
@@ -206,11 +211,35 @@ test('Exp1 four-cup comparison: mix, predict once, compare, save, explain, then 
   await expect(page.locator('.labframe-feedback')).toHaveText('Cup 1 still needs a note at the 15–20-minute look.')
   await page.getByRole('button', { name: 'Move the clock to 24-hour look (optional)' }).click()
   await expect(page.locator('.labframe-feedback')).toHaveText('Add a note for every cup before you move the clock on.')
-  await page.getByLabel('Cup 4 note, 15–20-minute look').fill('TEST: orange and fizzing')
-  await expect(page.locator('.fourcup-cup[data-cup="4"] [data-guide]')).toHaveAttribute('data-guide', 'shown')
+  // "Show the guide example" is not available before the note.
+  const reveal4 = page.getByRole('button', { name: 'Show the guide example for cup 4' })
+  await expect(reveal4).toHaveAttribute('aria-disabled', 'true')
+  await reveal4.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.labframe-feedback')).toHaveText('Write a note for cup 4, or choose “I could not tell”, before you see the guide example.')
+  await expect(page.locator('.fourcup-cup[data-cup="4"] [data-guide]')).toHaveAttribute('data-guide', 'hidden')
+  // Typing a note is not enough to see the example.
+  const note4 = page.getByLabel('Cup 4 note, 15–20-minute look')
+  await note4.fill('TEST: orange and fizzing')
+  await expect(page.locator('.fourcup-cup[data-cup="4"] [data-guide]')).toHaveAttribute('data-guide', 'hidden')
+  await expect(page.locator('.fourcup-cup[data-cup="4"]')).not.toContainText('Extensive visible reaction')
+  // Confirming by keyboard locks the note and moves focus to the example.
+  await reveal4.focus()
+  await page.keyboard.press('Enter')
+  const guide4 = page.locator('.fourcup-cup[data-cup="4"] [data-guide]')
+  await expect(guide4).toHaveAttribute('data-guide', 'shown')
+  await expect(guide4).toBeFocused()
   await expect(page.locator('.fourcup-cup[data-cup="4"]')).toContainText('Extensive visible reaction and disintegration in the example')
+  await expect(page.locator('.fourcup-cup[data-cup="4"]')).toContainText('You have seen the guide example, so this note is locked.')
+  await expect(note4).not.toBeEditable()
+  await expect(note4).toHaveValue('TEST: orange and fizzing')
   await expect(page.locator('.fourcup-cup[data-cup="1"] [data-guide]')).toHaveAttribute('data-guide', 'hidden')
+  // "I could not tell" fills the blank notes but shows no example by itself.
   await page.getByRole('button', { name: 'I could not tell for the blank cups' }).click()
+  await expect(page.locator('.fourcup-cup [data-guide="shown"]')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Move the clock to 24-hour look (optional)' }).click()
+  await expect(page.locator('.labframe-feedback')).toHaveText('Show the guide example for every cup before you move on.')
+  for (const n of [1, 2, 3]) await page.getByRole('button', { name: `Show the guide example for cup ${n}` }).click()
   await expect(page.locator('.fourcup-cup [data-guide="shown"]')).toHaveCount(4)
   await expect(page.locator('.fourcup-table-wrap')).toContainText('Your note: TEST: orange and fizzing · Guide example: Extensive visible reaction')
   await page.getByRole('button', { name: 'Move the clock to 24-hour look (optional)' }).click()
@@ -248,13 +277,14 @@ async function startComparison(page: Page) {
   await page.getByRole('button', { name: 'Start the clock for all four cups' }).click()
 }
 
-/** Notes "could not tell" for every blank cup at the initial, 5-minute and 15–20-minute looks. */
+/** Notes "could not tell" for every blank cup at the initial, 5-minute and 15–20-minute looks, then shows each 15–20 guide example. */
 async function toGuideLook(page: Page) {
   for (const look of ['5-minute look', '15–20-minute look']) {
     await page.getByRole('button', { name: 'I could not tell for the blank cups' }).click()
     await page.getByRole('button', { name: `Move the clock to ${look}` }).click()
   }
   await page.getByRole('button', { name: 'I could not tell for the blank cups' }).click()
+  for (const n of [1, 2, 3, 4]) await page.getByRole('button', { name: `Show the guide example for cup ${n}` }).click()
 }
 
 /** The saved Exp1 session checkpoint exactly as IndexedDB holds it (null before the first save). */

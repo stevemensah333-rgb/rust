@@ -267,8 +267,16 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   await expect(page.locator('.labframe-checkpoints')).toContainText('Write your 15–20-minute note first.')
   await expect(page.locator('.labframe-checkpoints')).not.toContainText('Extensive visible reaction')
   await page.getByRole('button', { name: 'Bench', exact: true }).click()
-  await page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ }).fill('TEST: orange and fizzing')
-  await page.getByRole('button', { name: 'Record observation' }).click()
+  const note = page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ })
+  await note.fill('TEST: orange and fizzing')
+  // Typing is not enough: the example waits for "Show the guide example", which locks the note.
+  await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toHaveCount(0)
+  await note.press('Enter')
+  await expect(page.locator('.labframe-guide-example')).toBeFocused()
+  await expect(page.locator('.labframe-guide-example')).toContainText('Extensive visible reaction and disintegration in the example')
+  await expect(note).not.toBeEditable()
+  await expect(note).toHaveValue('TEST: orange and fizzing')
+  await expect(page.getByText('You have seen the guide example, so this note is locked.')).toBeVisible()
   // Then the guide's extensive reaction shows, while the 24-hour look is
   // honestly unavailable (not yet) — never a zero, never a rate.
   await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toBeVisible()
