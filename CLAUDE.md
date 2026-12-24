@@ -1,5 +1,7 @@
 # Rust Coast: notes for Claude Code
 
+@AGENTS.md
+
 **[AGENTS.md](AGENTS.md) is binding.** It holds every project rule: the
 non-negotiables (offline, privacy, budgets, both builds, `.rustcoast`
 compatibility, content as data, pure `src/sim`, no invented science

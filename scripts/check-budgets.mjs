@@ -1,4 +1,4 @@
-// Fails the build if a budget from CLAUDE.md is broken:
+// Fails the build if a budget from AGENTS.md is broken:
 //   whole app under 5 MB; first-screen JS under 500 KB gzipped.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'

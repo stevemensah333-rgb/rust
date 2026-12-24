@@ -106,9 +106,8 @@ export const simulation: SimulationValues = {
       placeholder: false,
     },
     // Secondary: same table, zinc C1 ≤0.1 µm first year (science-sources.md §3). This is an upper
-    // bound. The engine scales it by the steel environment ladder, which makes zinc 0.1× steel
-    // everywhere. That ratio is a modelling assumption: the same table gives zinc CX 8.4–25 µm against
-    // steel CX 200–700 µm (≈0.04×), so in severe marine air the model wears zinc out early.
+    // bound. For reference, the same table gives zinc CX 8.4–25 µm against steel CX 200–700 µm (≈0.04×).
+    // The zinc-coating model that used this value was retired on 24 Dec 2026 (docs/archive/simulation-model.md).
     Zn: {
       value: 0.1,
       unit: 'µm/y',

@@ -1,4 +1,4 @@
-/* Bundled locally (design §9, CLAUDE.md: nothing loads from the internet).
+/* Bundled locally (design §9, AGENTS.md: nothing loads from the internet).
    Latin subset only, to keep the single-file build small. Both fonts are OFL;
    see CREDITS.md. */
 @font-face {

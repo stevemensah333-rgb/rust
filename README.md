@@ -136,7 +136,9 @@ npm run build && npm run test:e2e         # end-to-end tests (Playwright) agains
 The end-to-end suite covers every lab journey, offline use after the first
 visit, the portable file from `file://`, backup and restore, the teacher
 pack and results exchange in separate browser contexts, and the update
-prompt. Every test fails if the app requests anything from another site.
+prompt. Every spec built on the shared helper (`e2e/helpers.ts`, used by all specs
+except `fieldscan-pipeline.spec.ts`) fails if the app requests anything
+from another site.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs typecheck, unit tests,
 build and end-to-end tests in Chromium, Firefox and Edge on every push and

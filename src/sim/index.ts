@@ -1,4 +1,4 @@
-// The simulation engine: plain TypeScript, no React or DOM (CLAUDE.md).
+// The simulation engine: plain TypeScript, no React or DOM (AGENTS.md).
 export * from './values'
 export * from './potentials'
 export * from './environment'

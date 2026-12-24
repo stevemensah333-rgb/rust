@@ -58,4 +58,4 @@ and [release-handoff.md](release-handoff.md).
 | 23 Dec | Field Scan v1: scaffolding, C11 evaluation failed, opt-in private demo, camera and photo checks |
 | 23–24 Dec | V3.2 Tasks 1–6 and 9–10: route states and soft lock, per-learner application records (backup v7), route rendering, achievements, ranks and marks, expedition profile, careers audit, cinematic landing, roadmap |
 | 24 Dec | Explore empty-scroll fix; Exp1 four-cup comparison and rules version 2 merged (85ae17f) |
-| 24 Dec | Repository cleanup: README rewritten; product-spec.md, architecture.md; AGENTS.md canonical; historical plans and superseded documents moved to `docs/archive/` |
+| 24 Dec | Repository cleanup: README rewritten; product-spec.md, architecture.md; AGENTS.md canonical; historical plans and superseded documents moved to `docs/archive/`; long-term sim model retired to the archive; unused `motion` dependency and sky layer removed; dead strings, CSS and helpers removed |

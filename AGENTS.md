@@ -162,14 +162,17 @@ change is explicitly justified and approved.
    first visit, and the single file from `file://`). Check save and restore
    when affected. Show the evidence. Report skipped or failing checks
    honestly.
-4. For rendering changes, check budgets, accessibility and performance.
+4. For rendering changes, check budgets, accessibility and real-device
+   performance.
 5. When a milestone finishes, update `docs/progress.md` with what's done,
    what's next and any open questions. Keep it short; long logs go to
    `docs/archive/development-history.md`.
 6. Do not claim completion from an Arena preview, screenshots, a
    successful compile or an earlier test run.
 
-Arena prototypes stay inside bounded components, keep the real domain
+Prototype UI in Arena first (Arena.ai is the primary prototyping tool),
+then integrate and verify the real code. Arena prototypes stay inside
+bounded components, keep the real domain
 contracts, and use no mock state or fake controls. Coding agents own
 integration, migrations, validation, rollback and commits.
 
