@@ -219,7 +219,8 @@ The pier is rusty, painted, galvanised or fitted with zinc anodes, from
 the plan that completed the pier decision; the shipyard shows its zinc
 anodes only after the shipyard decision; the materials workshop shows a
 sample display after Exp2; the market shows a coating demo stall after
-Exp4. A later check that does not fit never draws a wrong plan. The 3D
+Exp4. A done decision keeps its winning plan when a later check does not
+fit (owner ruling, 24 Dec 2026), so the town never draws a wrong plan. The 3D
 town and the illustrated map draw the same variants, the selected place
 names the change in words, and a caption says the town is a model and
 does not show a real structure. Rules: progression-rules.md "Town

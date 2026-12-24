@@ -94,6 +94,17 @@ for student marks, route state, ranks or achievements.
   `src/town/challenge.ts`, tables in `src/content/challenges.ts`).
 - Records are per learner (`townChallenge:<scope>:<id>`) and travel in
   `.rustcoast` file version 7.
+- Owner ruling (24 Dec 2026, "keep the winning plan", both decisions):
+  once a decision is done, a later check with a pair that does not fit
+  keeps the saved completing pair (`choiceId`, `justificationId`). The
+  check still counts: `attempts` and `updatedAt` go up. The page shows the
+  outcome of that wrong check for this visit only; after a reload the
+  decision page and the town show the winning plan. A later check that
+  fits saves its own pair. Before the decision is done, every check saves
+  its own pair. The rule is `nextChallengeRecord` in
+  `src/town/challenge.ts`. The record format, its validator, backup
+  version 7 and teacher files do not change, and the town never writes
+  evidence.
 
 ## Town restoration (Task 8)
 
@@ -109,12 +120,13 @@ writes evidence.
 | Materials workshop | A display of metal samples in a blue tray | Exp2 officially completed |
 | Market | A stall with coated and bare aluminium pans | Exp4 officially completed |
 
-- A decision record keeps the latest pair checked, while "done" latches.
-  The town draws the saved pair's plan only if that pair still grades as
-  complete; for the shipyard, the only accepted plan. If a done pier
-  decision's latest check does not fit, the pier stays rusty and the
-  harbour panel says to check a plan that fits to show it again. A wrong
-  plan is never drawn.
+- The town draws the saved pair's plan, which is the winning plan (see
+  "keep the winning plan" above). Records saved before that ruling can
+  hold a later pair that does not fit while "done" latches. For those the
+  town draws the saved pair only if it still grades as complete, else the
+  shipyard's only accepted plan; a done pier decision in that state stays
+  rusty and the harbour panel says to check a plan that fits to show it
+  again. A wrong plan is never drawn.
 - Painted and galvanised legs carry no old rust (cleaned back to bare
   steel, or new). Zinc anodes leave the splash-zone rust, which they
   cannot protect, and the shipyard's rust stays too.

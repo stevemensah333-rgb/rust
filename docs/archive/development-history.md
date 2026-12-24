@@ -3881,3 +3881,4 @@ decision for Exp3.
 - **Screenshots**: `.superpowers/sdd/2026-12-23-v3.2-progression/task-8-shots/`
   (private): each pier state in 3D and 2D at 1366×768, 390×844 and
   844×390, close-ups of the four places, comparison sheets.
+- **Review fixes** (24 Dec): owner ruling "keep the winning plan": a done pier or shipyard decision checked again with a pair that does not fit keeps its completing pair, attempts still go up, and the wrong outcome shows for that visit only (`nextChallengeRecord`; record format unchanged; the `pierPlanUnknown` fallback stays for older records). Also: plural "zinc blocks" strings, `townVisualKey` without `pierPlanUnknown`, and `loadTaskView` shared by Tasks and the town hub.
