@@ -561,7 +561,7 @@ a.shell-objective-go:hover {
 }
 
 /* Screens under the bar other than the town get a page margin. */
-.app-bar ~ main:not(.town-screen):not(.th):not(.coast-page) {
+.app-bar ~ main:not(.th):not(.coast-page) {
   padding: 1rem 16px;
 }
 

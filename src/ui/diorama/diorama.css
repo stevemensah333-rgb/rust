@@ -67,21 +67,6 @@
   transition: opacity 0.15s linear;
 }
 
-.town-diorama-hotspot-name {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.85rem;
-  line-height: 1.15;
-  white-space: nowrap;
-}
-
-.town-diorama-hotspot-status {
-  font-size: 0.68rem;
-  line-height: 1.2;
-  white-space: nowrap;
-  color: var(--harbour-left);
-}
-
 .town-diorama-hotspot.is-restored {
   border-color: var(--harbour-left);
 }

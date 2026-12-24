@@ -172,7 +172,6 @@
    status mark on its corner, then the facts, then status and the action.
    Only the official experiment number counts the rows. */
 
-.tasks-intro,
 .tasks-assign {
   margin: 0.75rem 0 0;
   color: var(--ink-soft);
