@@ -3652,8 +3652,22 @@ append here).
   file and class/explore isolation (`src/data/backupSessions.test.ts`),
   teacher results (`compareEvidence.test.ts`), and e2e on the four-cup and
   one-cup paths (`e2e/exp1-journey.spec.ts`, `e2e/labframe.spec.ts`).
-- **Open:** the "I could not tell" button still fills every blank cup at
-  once (owner item, unchanged). At 15–20 minutes it opens every remaining
-  guide example. A note can still be edited until the clock moves on, after
-  its guide example is visible.
+- **Open (resolved in round 2B):** a note could still be edited after its
+  guide example was visible.
+
+### Round 2B: "Show the guide example" locks the note (24 Dec 2026, branch `v1`)
+
+- Observe before reveal: at 15–20 minutes a note with text no longer shows
+  the guide example. Each cup (four-cup) or trial (one-cup) has a "Show the
+  guide example" step, available once the note is written or "I could not
+  tell" is chosen. Pressing it locks the note as read-only with a line
+  saying why, then shows the guide example and moves focus to it. The
+  four-cup bench will not move on or save until every cup's example was
+  shown, so the saved notes are the locked ones; the domain refuses a second
+  15–20-minute note in the same trial.
+- Unchanged: the drawing stays visible, the notebook gating, and the "I
+  could not tell" fill-all (owner item; it now shows no example by itself).
+- Tests: `compareModel.test.ts` (hidden while typed but not confirmed; note
+  locked after the reveal; save needs every reveal), `rulesVersion.test.ts`
+  (second note refused), e2e on both benches.
 

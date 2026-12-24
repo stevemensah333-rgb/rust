@@ -97,7 +97,11 @@ guide example waits for the trial's own note (`guideExampleOpen`,
 `hiddenGuideChannels` in `src/sim/completion.ts`): the one-cup bench, the
 lab's Notebook tab and the student notebook show "Write your 15–20-minute
 note first" in place of the guide words (or leave them out) until the note
-(or "I could not tell") is recorded. The drawing stays, because it is
+(or "I could not tell") is recorded. On the one-cup bench the learner writes
+the note and presses "Show the guide example": that records the note, shows
+it read-only with a line saying it is locked, and moves focus to the guide
+example. The domain refuses a second 15–20-minute note in the same trial, so
+a note cannot be rewritten after the reveal. The drawing stays, because it is
 what the learner observes. Unstamped (older) trials are not held back, and
 no other experiment has a look where a note comes before a guide example.
 
@@ -109,9 +113,15 @@ the session is at set up, the four guide liquids differ, the prediction is
 one the definition offers, every cup has a note at each look with a
 learner-recorded channel (`noteLooks`, `missingNotes`: initial, 5 minutes
 and 15–20 minutes), and the clock reached the 15–20-minute look. At the
-15–20-minute look each cup's guide example and cue stay hidden until that
-cup's own note, or "I could not tell", is in (`cupExampleOpen`); the
-close-up and side-by-side table show the note, then the guide example. A
+15–20-minute look each cup's guide example and cue stay hidden until the
+learner has written that cup's note (or chosen "I could not tell") and then
+pressed "Show the guide example" for it (`canReveal`, `cupExampleOpen`).
+Text alone shows nothing. Pressing it locks that cup's note as read-only,
+with a line saying why, and moves focus to the example
+(`noteLockedByReveal`). The clock cannot move on and the comparison cannot
+be saved until every cup's example was shown (`unrevealed`), so the saved
+notes are the locked ones. The close-up and side-by-side table show the
+note, then the guide example. A
 saved comparison is always new trials, so every one is stamped with the
 current rules version. A saved comparison leaves set up, so the same comparison cannot be
 saved twice. Like the one-cup bench, time only moves forward: once the
