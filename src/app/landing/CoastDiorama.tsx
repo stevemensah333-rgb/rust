@@ -10,7 +10,7 @@
 // on software WebGL), and it must never hold up Load saved progress.
 import { Suspense, lazy, useEffect, useState, type ComponentType } from 'react'
 import { strings } from '../../content/strings'
-import { useReducedMotion } from '../../ui/sky/SkyLayer'
+import { useReducedMotion } from '../../ui/useReducedMotion'
 import { CoastFallback } from './CoastFallback'
 import { CoastPoster } from './CoastPoster'
 import { deviceWideDefaults } from '../../ui/render/quality'

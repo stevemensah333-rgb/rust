@@ -36,7 +36,7 @@ import {
   restoreBackup,
   type BackupFile,
 } from '../../data/backup'
-import { useReducedMotion } from '../../ui/sky/SkyLayer'
+import { useReducedMotion } from '../../ui/useReducedMotion'
 import type { StorageStatus } from '../useStorageState'
 import { exploreHref, parseRestored, routeHref } from '../router'
 import { investigationHref } from '../investigationRoute'

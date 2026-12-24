@@ -8,7 +8,7 @@
 // decoration: inventory, slots, clips and reading are real HTML in BenchControls.
 import { useEffect, useRef, useState } from 'react'
 import type * as THREE from 'three'
-import { useReducedMotion } from '../sky/SkyLayer'
+import { useReducedMotion } from '../useReducedMotion'
 import { effectivePixelRatio, type FallbackReason, type QualitySettings } from '../render/quality'
 import { buildLabBench, type LabBenchBuild, type LabBenchStats } from './labbenchScene'
 import type { BenchPresentationProps } from './benchModel'

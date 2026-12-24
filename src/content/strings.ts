@@ -884,11 +884,6 @@ export const strings = {
     announceReading: (v: string) => `The voltmeter reads ${v} volts.`,
     rustNote: (metal: string, percent: number) => `${metal} strip: ${percent} percent of the safety margin is used up`,
   },
-  time: {
-    day: { one: 'day', other: 'days' },
-    month: { one: 'month', other: 'months' },
-    year: { one: 'year', other: 'years' },
-  },
   student: {
     title: 'Notebook',
     intro: 'What you have found so far, saved on this device.',
