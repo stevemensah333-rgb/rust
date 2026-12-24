@@ -20,6 +20,22 @@ test('opens from file:// and every route renders', async ({ page }) => {
   }
 })
 
+test('the landing hero still decodes from its inlined data: URL under file://', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('rust-coast:landing-view', '3d')
+    // The 3D scene waits for an idle moment; never giving one keeps the still on screen to read.
+    ;(window as Window & { requestIdleCallback?: unknown }).requestIdleCallback = () => 0
+  })
+  await page.goto(url)
+  const poster = page.getByTestId('coast-poster').locator('img')
+  const decoded = await poster.evaluate(async (img: HTMLImageElement) => {
+    await img.decode()
+    return { width: img.naturalWidth, src: img.currentSrc.slice(0, 22) }
+  })
+  expect(decoded.width).toBeGreaterThan(0)
+  expect(decoded.src).toBe('data:image/webp;base64')
+})
+
 test('the optional shipyard challenge, a lazy chunk, opens from file://', async ({ page }) => {
   await page.goto(url + '#/challenge/shipyard-anode')
   await expect(page.getByRole('heading', { name: 'The shipyard challenge' })).toBeVisible()
