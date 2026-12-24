@@ -15,6 +15,7 @@ reproduce handout material).
 |---|---|
 | `01-project-summary.md` | One-page summary (concept, scale, learning value, feasibility/accessibility/engagement/creativity/cost, truthful bonus claims). Content is structured to drop into the supplied template's summary fields. |
 | `02-teacher-guide.md` | Classroom setup, offline/PWA + USB standalone use, student/teacher workflow, the six labs, assessment model, `.rustcoast` backup, troubleshooting, safety. |
+| `03-roadmap.md` | Future development in three tiers: implemented and tested, under development, proposed. Proposed items are not part of the prototype. |
 | `00-index-and-evidence.md` (this file) | Requirements confirmation, reproducible build, attribution, measured cost/bandwidth, limitations, test evidence, owner checklist, delivery steps, outstanding items. |
 | Repository `src/` + `docs/` | Full source and design record (see §3). |
 
