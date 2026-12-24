@@ -158,9 +158,9 @@ Opportunities, largest first (none applied yet):
    tick and the student hub import them. A small completion summary loaded
    on demand (or the C16 task loader behind a dynamic import) would let the
    landing page skip about 35 KB gzip.
-3. In `MissionScreen`, use Motion's `LazyMotion` + `domAnimation` (or `m`
-   components) instead of the full `motion` bundle. Typically this halves
-   the framer-motion cost (about 25 KB gzip on that route).
+3. *(Done differently: `MissionScreen` was retired and the `motion`
+   dependency was removed on 24 December 2026, so this saving no longer
+   applies.)*
 4. The single file inlines three.js (about 130 KB gzip of its 2 MB). If the
    single-file budget gets tight, a 2D-only standalone (3D stays in the PWA)
    is the largest saving. That is a product decision; ask before doing it.

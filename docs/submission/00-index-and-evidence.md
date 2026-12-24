@@ -90,7 +90,7 @@ copy) and `dist-single/rust-coast.html` (the USB file).
 
 **Attribution:** `CREDITS.md` lists every asset/library with source
 and licence (fonts OFL-1.1 via `@fontsource`, Phosphor/MIT, Three.js
-MIT, React/Motion/Workbox MIT, Dexie **Apache-2.0**); project code is
+MIT, React/Workbox MIT, Dexie **Apache-2.0**); project code is
 MIT (`LICENSE`). Whether Apache-2.0 is acceptable under contest asset
 rules is an owner-confirmation item (§7), flagged in
 `docs/privacy-security-audit.md`.

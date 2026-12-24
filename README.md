@@ -144,7 +144,7 @@ pull request.
 
 ## How it is built
 
-React 19, strict TypeScript, Vite, Dexie (IndexedDB), Motion, Three.js
+React 19, strict TypeScript, Vite, Dexie (IndexedDB), Three.js
 (optional 3D only), vite-plugin-pwa and vite-plugin-singlefile; Vitest and
 Playwright with axe for tests. Fonts (Bricolage Grotesque, Atkinson
 Hyperlegible) and icons (Phosphor) are bundled; nothing is loaded from the

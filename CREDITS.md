@@ -17,7 +17,6 @@ nothing is fetched from a font CDN or any other external host at runtime.
 | Three.js 0.180.0 (`three`), loaded only for the landing page's 3D miniature; all geometry is procedural code in `src/app/landing/CoastScene3D.tsx`, with no model or texture files | Three.js Authors, https://threejs.org (source: https://github.com/mrdoob/three.js) | MIT |
 | React and ReactDOM 19.3.1 (`react`, `react-dom`) | Meta Open Source, https://github.com/facebook/react | MIT |
 | Dexie 4.4.7 (`dexie`) — the IndexedDB wrapper behind all on-device storage | Dexie.js contributors, https://github.com/dexie/Dexie.js | Apache-2.0 |
-| Motion 15.0.3 (`motion/react`, used by the dive transition) | Motion (Framer) contributors, https://github.com/motiondivision/motion | MIT |
 | Workbox Window 7.4.1 (`workbox-window`, pulled in by `vite-plugin-pwa`'s register module for the service-worker update prompt) | GoogleChromeLabs, https://github.com/GoogleChrome/workbox | MIT |
 
 ## Not shipped: optional Field Scan model (experimental, switched off)

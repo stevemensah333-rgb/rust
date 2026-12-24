@@ -144,7 +144,7 @@ Claude-specific notes and defers to this file.
 
 ## Stack
 
-Vite, React 19, TypeScript (strict), Dexie, Motion, Three.js (optional 3D,
+Vite, React 19, TypeScript (strict), Dexie, Three.js (optional 3D,
 used directly), vite-plugin-pwa, vite-plugin-singlefile, Vitest, Playwright
 (with axe). Node 24 or newer (`.nvmrc`). Do not add a dependency without
 explaining why and getting approval where needed. Keep this stack unless a
