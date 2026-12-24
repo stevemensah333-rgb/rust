@@ -79,8 +79,16 @@ export async function loadAssignedExperimentIds(scope: string, database: RustCoa
   }
 }
 
+/**
+ * The learner's evidence and its task projection, read once (the town also
+ * works out its look from the same evidence, V3.2 Task 8).
+ */
+export async function loadTaskView(scope: string, database: RustCoastDb = db): Promise<{ evidence: TaskEvidenceInput; projection: TaskProjection }> {
+  const [evidence, preference] = await Promise.all([loadTaskEvidence(scope, database), loadTaskPreference(scope, database)])
+  return { evidence, projection: projectTasks(evidence, preference) }
+}
+
 /** The learner's task projection: evidence and preference for this scope, projected. */
 export async function loadTaskProjection(scope: string, database: RustCoastDb = db): Promise<TaskProjection> {
-  const [evidence, preference] = await Promise.all([loadTaskEvidence(scope, database), loadTaskPreference(scope, database)])
-  return projectTasks(evidence, preference)
+  return (await loadTaskView(scope, database)).projection
 }

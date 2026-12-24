@@ -160,11 +160,11 @@ function useHubModel(storage: ReturnType<typeof useStorageState>, scope: string)
     let live = true
     setState({ status: 'loading' })
     // Loaded with the data layer, not on the first screen.
-    Promise.all([import('../../data/tasks'), import('../../tasks/projection'), import('../../town/restoration')])
-      .then(([data, tasks, restoration]) =>
-        Promise.all([data.loadTaskEvidence(scope), data.loadTaskPreference(scope), data.loadAssignedExperimentIds(scope)]).then(([evidence, preference, assignedIds]) => {
+    Promise.all([import('../../data/tasks'), import('../../town/restoration')])
+      .then(([data, restoration]) =>
+        Promise.all([data.loadTaskView(scope), data.loadAssignedExperimentIds(scope)]).then(([{ evidence, projection }, assignedIds]) => {
           const visual = restoration.townVisualState(evidence)
-          return { model: hubModel(tasks.projectTasks(evidence, preference), { assignedIds, visual }), visual }
+          return { model: hubModel(projection, { assignedIds, visual }), visual }
         }),
       )
       .then(({ model, visual }) => live && setState({ status: 'ready', model, visual }))

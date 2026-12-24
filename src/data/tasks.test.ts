@@ -137,3 +137,12 @@ describe('task preference', () => {
     expect(await exportBackup()).not.toContain('taskPreference')
   })
 })
+
+describe('loadTaskView (V3.2 Task 8)', () => {
+  it('returns the same evidence and projection as the separate loaders', async () => {
+    const { loadTaskView, loadTaskEvidence, loadTaskProjection } = await import('./tasks')
+    const view = await loadTaskView('explore')
+    expect(view.evidence).toEqual(await loadTaskEvidence('explore'))
+    expect(view.projection).toEqual(await loadTaskProjection('explore'))
+  })
+})
