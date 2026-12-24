@@ -93,9 +93,11 @@ each student's **latest** file per investigation. Per student and
 investigation you see:
 
 - status: not started, started or complete;
-- how many evidence checks are done (for Experiment 1, results saved
-  before the 15–20-minute note update read "of 12" and later ones read
-  "of 16"; completed and mastered mean the same in both);
+- how many evidence checks are done (for Experiment 1, result files
+  exported before the 15–20-minute note update read "of 12" and later ones
+  read "of 16"; a record exported again now reads "of 16", with notes from
+  before the update counted as met; completed and mastered mean the same in
+  both);
 - first-try predictions and explanations;
 - missed explanation items and the learner's optional reflection;
 - a **What to follow up** column, which separates missing evidence

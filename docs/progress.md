@@ -3699,3 +3699,20 @@ append here).
   `e2e/exp1-journey.spec.ts`, and `e2e/teacher-core-gate.spec.ts` writes
   and reveals the note for its partial Exp1.
 
+### Round 4: an old session past the look is not stuck (24 Dec 2026, branch `v1`)
+
+- A session saved before round 3 could sit at 24 hours in the run stage
+  with a stamped trial and no 15–20-minute note: round 3 then refused
+  Continue, and the note could no longer be written. `pendingLookNote` now
+  only owes a look whose window has not passed; `missedLookNote` names one
+  that has. Continue reaches observe and "Try again"; the explanation stays
+  closed for that trial, its guide example stays hidden, and it earns no
+  credit (the condition still needs the note). A new trial can earn it.
+  New trials cannot reach this state: the clock never passes an owed look,
+  and Exp1 refuses `setSimulatedMinutes` (tests).
+- Before the 15–20-minute look, Continue now says to move the clock there
+  first; a missed note says the trial does not count and to start a new
+  one (bench and Ama).
+- Teacher guide wording: result files exported before the update read
+  "of 12"; a record exported again now reads "of 16".
+

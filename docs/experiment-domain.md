@@ -105,7 +105,10 @@ a note cannot be rewritten after the reveal. Until then the trial owes the
 note (`pendingLookNote`): the reducer refuses run → observe, the explanation
 (`explanationOpen`) and moving the clock past 15–20 minutes, and the bench,
 the explanation recap and Ama say the note comes first instead of showing
-the guide words. The drawing stays, because it is
+the guide words. A trial from an older session that is already past the
+look without its note (`missedLookNote`) may continue and be tried again,
+but it keeps the guide example hidden, cannot open the explanation and
+earns no credit. The drawing stays, because it is
 what the learner observes. Unstamped (older) trials are not held back, and
 no other experiment has a look where a note comes before a guide example.
 
