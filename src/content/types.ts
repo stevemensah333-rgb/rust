@@ -4,9 +4,6 @@
 /** The six cKit metals plus iron/steel, which the town's structures are made of (spec §6). */
 export type MetalId = 'Mg' | 'Al' | 'Zn' | 'Sn' | 'Pb' | 'Cu' | 'Fe'
 
-/** Character expressions (spec §7). */
-export type Expression = 'neutral' | 'happy' | 'worried' | 'surprised' | 'thinking'
-
 /**
  * A number used by the simulation, with where it came from.
  * `source` is a citation, or starts with "PLACEHOLDER:" when `placeholder` is true.

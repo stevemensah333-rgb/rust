@@ -3,7 +3,6 @@ import { db, type RustCoastDb } from '../data/db'
 import { putRecord } from '../data/records'
 import { SCHEMA_VERSION } from '../data/schema'
 import {
-  classPackFromRecord,
   createResultText,
   isResultData,
   resultDataFrom,
@@ -161,8 +160,4 @@ function createResultId(now: number): string {
   const randomUUID = globalThis.crypto?.randomUUID
   const suffix = randomUUID ? randomUUID.call(globalThis.crypto) : Math.random().toString(36).slice(2, 12)
   return `result-${now.toString(36)}-${suffix}`
-}
-
-export function asClassRecord(data: ClassPackData): Omit<ClassRecord, 'schemaVersion'> {
-  return classPackFromRecord({ ...data, schemaVersion: SCHEMA_VERSION })
 }

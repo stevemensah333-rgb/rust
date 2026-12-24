@@ -43,6 +43,7 @@ import { investigationHref } from '../investigationRoute'
 import { CoastDiorama } from './CoastDiorama'
 import { backupCounts, continueHref } from './landingProgress'
 import { Wordmark } from './Wordmark'
+import { downloadJsonText } from '../download'
 import './landing.css'
 
 /**
@@ -65,15 +66,6 @@ function useInvestigationStarted(refreshKey: number): boolean {
     }
   }, [refreshKey])
   return started
-}
-
-function downloadText(text: string, fileName: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export function LandingScreen({ storage }: { storage: StorageStatus }) {
@@ -144,7 +136,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
       return
     }
     try {
-      downloadText(await exportBackup(), backupFileName(new Date()))
+      downloadJsonText(await exportBackup(), backupFileName(new Date()))
       setMessage(t.saveDone)
     } catch {
       setMessage(strings.backup.backupFailed)

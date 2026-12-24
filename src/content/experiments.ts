@@ -95,3 +95,8 @@ export const experiments: Experiment[] = [
     statusLine: 'Complete lab · specialist bench ready',
   },
 ]
+
+/** An official experiment's title, or the id itself if it is not in the catalogue. */
+export function experimentTitle(id: string): string {
+  return experiments.find((e) => e.id === id)?.title ?? id
+}

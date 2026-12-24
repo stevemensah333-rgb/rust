@@ -23,6 +23,7 @@ import { useSwReadiness } from '../landing/useSwReadiness'
 import { confirmKeyDown } from '../../ui/confirmTrap'
 import type { StorageStatus } from '../useStorageState'
 import { PageLayout } from '../PageLayout'
+import { downloadJsonText } from '../download'
 
 const t = strings.backup
 
@@ -40,15 +41,6 @@ function suggestInstall(): boolean {
     maxTouchPoints: navigator.maxTouchPoints,
     standalone: window.matchMedia('(display-mode: standalone)').matches,
   })
-}
-
-function download(text: string, fileName: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export function DataScreen({ storage }: { storage: StorageStatus }) {
@@ -135,7 +127,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
 
   async function onBackUp() {
     try {
-      download(await exportBackup(), backupFileName(new Date()))
+      downloadJsonText(await exportBackup(), backupFileName(new Date()))
       { setMessage(t.backupSaved); setMessageTone('ok') }
     } catch {
       { setMessage(t.backupFailed); setMessageTone('error') }

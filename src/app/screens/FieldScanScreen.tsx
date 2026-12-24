@@ -13,7 +13,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { strings } from '../../content/strings'
 import { fieldTasks, type FieldObservationTag, type FieldTaskDef, type FieldTaskId } from '../../content/tasks'
 import { curatedExampleFor } from '../../content/fieldExamples'
-import { experiments } from '../../content/experiments'
+import { experimentTitle } from '../../content/experiments'
 import { db } from '../../data/db'
 import { deleteFieldObservation, loadFieldObservations, saveFieldObservation } from '../../data/fieldObservations'
 import { FIELD_TAGS, type FieldObservationRecord, type FieldProvenance } from '../../tasks/fieldObservation'
@@ -38,7 +38,6 @@ const newId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-const titleOfLab = (id: string) => experiments.find((e) => e.id === id)?.title ?? id
 
 /** The learner scope in the address; changes when only the ?profile= part of the hash changes. */
 function useFieldScanScope(): string {
@@ -404,7 +403,7 @@ function FieldScanForLearner({ storage }: { storage: StorageStatus }) {
                     {relatedLabs.map((id) => (
                       <li key={id}>
                         <a className="coast-link" href={investigationHref(id, scope, 'field-scan')}>
-                          {titleOfLab(id)}
+                          {experimentTitle(id)}
                         </a>
                       </li>
                     ))}

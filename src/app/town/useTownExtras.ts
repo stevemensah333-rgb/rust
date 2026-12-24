@@ -4,7 +4,6 @@
 // new attempt after finishing keeps the tick) and town-challenge records. The town never writes
 // either — it only reflects them, so a tick can never appear for work that
 // was not actually recorded. Failures degrade to "not completed yet".
-import { useEffect, useState } from 'react'
 import { experimentDefFor } from '../../content/experimentDefs'
 import { loadExperimentSession } from '../../data/experimentSessions'
 import { isOfficiallyComplete } from '../../sim/completion'
@@ -20,8 +19,6 @@ export interface TownExtras {
   completedChallenges: Set<string>
   completedLabs: Set<string>
 }
-
-const EMPTY_EXTRAS: TownExtras = { completedChallenges: new Set(), completedLabs: new Set() }
 
 /** Recorded completions for one learner scope (the explore town's by default). Never throws. */
 export async function loadTownExtras(database: RustCoastDb = db, scope: string = EXPLORE_PROFILE_ID): Promise<TownExtras> {
@@ -46,23 +43,4 @@ export async function loadTownExtras(database: RustCoastDb = db, scope: string =
     }),
   )
   return { completedChallenges, completedLabs }
-}
-
-/**
- * The extras while they load are empty sets, so lab and challenge links
- * render immediately and only their completion marks arrive late — the
- * same tolerance the town shows lab progress.
- */
-export function useTownExtras(refreshKey?: unknown): TownExtras {
-  const [extras, setExtras] = useState<TownExtras>(EMPTY_EXTRAS)
-  useEffect(() => {
-    let live = true
-    void loadTownExtras().then((next) => {
-      if (live) setExtras(next)
-    })
-    return () => {
-      live = false
-    }
-  }, [refreshKey])
-  return extras
 }

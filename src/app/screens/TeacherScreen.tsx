@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { strings } from '../../content/strings'
 import { confirmKeyDown } from '../../ui/confirmTrap'
 import { lessonPlans } from '../../content/lessonPlans'
-import { experiments } from '../../content/experiments'
+import { experimentTitle, experiments } from '../../content/experiments'
 import { experimentDefs } from '../../content/experimentDefs'
 import type { LessonPlan } from '../../content/types'
 import { classroomDemo } from '../../content/classroomDemo'
@@ -30,21 +30,12 @@ import { createLocalClassId, importClassPack, importResultData } from '../../cla
 import { isTeacherUnlocked, lockTeacher, markTeacherUnlocked, saveTeacherPin, teacherPinIsSet, validTeacherPin, verifyTeacherPin } from '../../classroom/pin'
 import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
+import { downloadJsonText } from '../download'
 
 const t = strings.teacher
 
 type PinMode = 'checking' | 'setup' | 'locked' | 'ready' | 'storage'
 
-function download(text: string, name: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = name
-  anchor.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-const titleOf = (id: string) => experiments.find((e) => e.id === id)?.title ?? id
 
 /** A student's status in one lab, from their latest result file. */
 function labStatusOf(record: ExperimentResult | undefined): string {
@@ -330,7 +321,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
 
   function exportPack(classroom: ClassRecord) {
     try {
-      download(createClassPackText(classroom), `rust-coast-class-${classroom.id}.rustcoast`)
+      downloadJsonText(createClassPackText(classroom), `rust-coast-class-${classroom.id}.rustcoast`)
       setStatusMessage(t.packSaved)
     } catch {
       setWorkspaceError(t.classSaveFailed)
@@ -510,7 +501,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                 <p>{t.rosterCount(selectedClass.nicknames.length)} · {selectedClass.hintsEnabled ? t.hintsOn : t.hintsOff}</p>
                 <h3>{t.assignedInvestigations}</h3>
                 <ul className="coast-list">
-                  {selectedClass.experimentIds.map((id) => <li key={id}>{titleOf(id)}</li>)}
+                  {selectedClass.experimentIds.map((id) => <li key={id}>{experimentTitle(id)}</li>)}
                 </ul>
                 <h3>{t.rosterTitle}</h3>
                 <ul className="coast-list">{rosterLines}</ul>
@@ -552,7 +543,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                         {selectedClass.nicknames.flatMap((nickname) => selectedClass.experimentIds.map((id) => {
                           const record = latestByStudentLab.get(`${nickname.toLocaleLowerCase()}:${id}`)
                           const followUp = followUpOf(record)
-                          return <tr key={`${nickname}:${id}`} data-follow-up={followUp.kind}><th scope="row">{nickname}</th><td>{titleOf(id)}</td><td>{labStatusOf(record)}</td><td>{followUpLabel(followUp)}</td><td>{record ? predictionOutcomeLabel(record.predictionGrade) : '—'}</td></tr>
+                          return <tr key={`${nickname}:${id}`} data-follow-up={followUp.kind}><th scope="row">{nickname}</th><td>{experimentTitle(id)}</td><td>{labStatusOf(record)}</td><td>{followUpLabel(followUp)}</td><td>{record ? predictionOutcomeLabel(record.predictionGrade) : '—'}</td></tr>
                         }))}
                       </tbody>
                     </table>
@@ -727,7 +718,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
       {pendingImportKind && (
         <section className="coast-card coast-card--sand" aria-labelledby="teacher-import-review-title" onKeyDown={(e) => confirmKeyDown(e, cancelPendingImport)}>
           <h2 id="teacher-import-review-title">{pendingImportKind === 'result' ? t.resultReviewTitle : t.classPackReviewTitle}</h2>
-          {pendingPack && <p>{pendingPack.name} · {t.rosterCount(pendingPack.nicknames.length)} · {pendingPack.experimentIds.map(titleOf).join(', ')}</p>}
+          {pendingPack && <p>{pendingPack.name} · {t.rosterCount(pendingPack.nicknames.length)} · {pendingPack.experimentIds.map(experimentTitle).join(', ')}</p>}
           {pendingResult && <p>{t.resultPreview(pendingResult.nickname, pendingResult.experiments.length)}</p>}
           <div className="coast-actions">
             <button type="button" className="coast-btn" disabled={busy} onClick={() => void confirmPendingImport()}>{pendingResult ? t.confirmImportResults : t.importClassPack}</button>
@@ -879,7 +870,7 @@ function AnswerKey({ experimentId }: { experimentId: string }) {
 }
 
 function DemoDashboard({ onBack }: { onBack: () => void }) {
-  const title = titleOf(classroomDemo.experimentId)
+  const title = experimentTitle(classroomDemo.experimentId)
   return (
     <PageLayout title={strings.teacher.demoLabel} intro={strings.teacher.demoIntro(classroomDemo.className)} className="teacher-page teacher-page--demo">
       <section className="coast-card coast-card--sand" aria-labelledby="demo-note-title">

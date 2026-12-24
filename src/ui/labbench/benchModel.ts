@@ -1,6 +1,6 @@
 // The reusable bench's functional core: the mission bench's own state machine
-// (src/ui/labbench/benchState — pick, drop, clip), the wider inventory (kit metals plus a
-// battery and a coated sample to inspect), and the voltmeter reading. Both
+// (src/ui/labbench/benchState — pick, drop, clip), the kit metals and their
+// colours, and the voltmeter reading. Both
 // presentations (3D and flat) drive this one model through the same controls, so
 // behaviour and readings can never drift apart.
 //
@@ -8,18 +8,12 @@
 // the sim's voltmeterReading (jittered, clamped to the published source range)
 // with an RNG seeded by the metal pair — stable for a pair across re-renders,
 // and exactly the model the labs use. Open circuit reads null ("no reading").
-import { strings } from '../../content/strings'
 import type { MetalId } from '../../content/types'
 import { benchPair, circuitClosed, type BenchState } from './benchState'
 import { voltmeterReading } from '../../sim/potentials'
 
 export type BenchItemId = MetalId | 'battery' | 'coated'
 export type BenchSlotId = 0 | 1
-
-export type BenchItemDef =
-  | { id: MetalId; kind: 'metal' }
-  | { id: 'battery'; kind: 'battery' }
-  | { id: 'coated'; kind: 'coated' }
 
 /** The kit metals, in tray order. */
 export const BENCH_METALS: readonly MetalId[] = ['Mg', 'Al', 'Zn', 'Sn', 'Pb', 'Cu', 'Fe']
@@ -35,33 +29,11 @@ export const METAL_HEX: Record<MetalId, { mid: string; top: string }> = {
   Fe: { mid: '#8fa3b0', top: '#b8c7d0' },
 }
 
-export const INVENTORY: readonly BenchItemDef[] = [
-  ...BENCH_METALS.map((m): BenchItemDef => ({ id: m, kind: 'metal' })),
-  { id: 'battery', kind: 'battery' },
-  { id: 'coated', kind: 'coated' },
-]
-
-export const metalName = (m: MetalId): string => strings.bench.metals[m]
-
-export function itemLabel(id: BenchItemId): string {
-  if (id === 'battery') return strings.labbench.battery
-  if (id === 'coated') return strings.labbench.coated
-  return metalName(id)
-}
-
 /** Which slot a metal is standing in, or null (in the tray / in the hand). */
 export function slotOfMetal(state: BenchState, metal: MetalId): BenchSlotId | null {
   if (state.slots[0] === metal) return 0
   if (state.slots[1] === metal) return 1
   return null
-}
-
-export function sideWord(slot: BenchSlotId): 'left' | 'right' {
-  return slot === 0 ? 'left' : 'right'
-}
-
-export function sideName(slot: BenchSlotId): string {
-  return strings.bench.sides[slot]
 }
 
 function pairSeed(a: MetalId, b: MetalId): number {

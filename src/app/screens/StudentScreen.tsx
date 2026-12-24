@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle'
 import { strings } from '../../content/strings'
 import { confirmKeyDown } from '../../ui/confirmTrap'
-import { experiments } from '../../content/experiments'
+import { experimentTitle, experiments } from '../../content/experiments'
 import { experimentDefFor } from '../../content/experimentDefs'
 import { db } from '../../data/db'
 import { EXPLORE_PROFILE_ID } from '../../data/records'
@@ -23,21 +23,12 @@ import { fieldTasks } from '../../content/tasks'
 import { formatSimulatedMinutes, summaryValueText } from '../../ui/labframe/format'
 import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
+import { downloadJsonText } from '../download'
 import './student-hub.css'
 
 const t = strings.student
 const h = strings.hub
 
-function download(text: string, name: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = name
-  anchor.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-const titleOf = (id: string) => experiments.find((e) => e.id === id)?.title ?? id
 
 function importErrorMessage(error: ClassroomFileError): string {
   if (error === 'wrongType') return strings.teacher.packBadType
@@ -261,7 +252,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
       const text = await buildStudentResultText(selectedProfile.id)
       const date = new Date()
       const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-      download(text, `rust-coast-results-${day}.rustcoast`)
+      downloadJsonText(text, `rust-coast-results-${day}.rustcoast`)
       setStatusMessage(t.resultsSaved)
     } catch {
       setErrorMessage(t.importFailed)
@@ -349,12 +340,12 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
                   return (
                     <li key={id} className="hub-row" data-experiment={id}>
                       <div className="hub-row-main">
-                        <h3>{titleOf(id)}</h3>
+                        <h3>{experimentTitle(id)}</h3>
                         <p className="hub-row-status">{h.labStatus[status]}</p>
                       </div>
                       <a className="rc-btn rc-btn--primary rc-btn--sm" href={investigationHref(id, hubProfileId, 'student-hub')}>
                         {status === 'not-started' ? h.startLab : h.openLab}
-                        <span className="sr-only"> {titleOf(id)}</span>
+                        <span className="sr-only"> {experimentTitle(id)}</span>
                       </a>
                     </li>
                   )
@@ -434,7 +425,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
         <section className="coast-card coast-card--sand" aria-labelledby="student-import-title" onKeyDown={(e) => confirmKeyDown(e, () => setPendingPack(null))}>
           <h2 id="student-import-title">{pendingPack.name}</h2>
           <p>{t.importReady(pendingPack.name, pendingPack.nicknames.length)}</p>
-          <p>{pendingPack.experimentIds.map(titleOf).join(', ')}</p>
+          <p>{pendingPack.experimentIds.map(experimentTitle).join(', ')}</p>
           <div className="coast-actions">
             <button type="button" className="coast-btn" disabled={busy} onClick={() => void loadClassPack()}>{t.importButton}</button>
             <button type="button" className="coast-btn coast-btn--quiet" disabled={busy} onClick={() => setPendingPack(null)}>{strings.backup.cancel}</button>
