@@ -91,6 +91,14 @@ describe('Ama (A16): deterministic, on request, from reviewed text only', () => 
     }
   })
 
+  it('Exp1: a trial past 15–20 minutes without its note (old session) gets a way-out line, not the explanation', () => {
+    const exp1 = defOf('corrosion-exposure')
+    const s = step(exp1, initialExperimentState(exp1), { type: 'setVariable', id: 'medium', value: 'water' }, { type: 'next' },
+      { type: 'predict', choiceId: exp1.prediction.choices[0]!.id }, { type: 'next' }, { type: 'advanceTime', minutes: 15 })
+    const past: ExperimentSessionState = { ...s, phase: 'observe', simulatedMinutes: 1440 }
+    expect(amaForLab(exp1, past, 2).text).toBe(strings.ama.observeNoteMissed)
+  })
+
   it('Exp2: in observe, Ama never states the activity order', () => {
     const exp2 = defOf('mr-copper-miss-sulfate')
     const cond = exp2.completion.conditions[0]!

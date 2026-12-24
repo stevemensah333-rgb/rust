@@ -16,7 +16,7 @@
 import { strings } from '../../content/strings'
 import { compareText } from '../../content/exp1Compare'
 import type { ExperimentDefinition } from '../../content/types'
-import { evaluateCompletion, explanationOpen, pendingLookNote } from '../../sim/completion'
+import { evaluateCompletion, explanationOpen, missedLookNote, pendingLookNote } from '../../sim/completion'
 import { apparatusStatus, type ExperimentSessionState } from '../../sim/experiment'
 
 const a = strings.ama
@@ -67,6 +67,7 @@ export function amaForLab(def: ExperimentDefinition, state: ExperimentSessionSta
       const lines: string[] = [a.observeLook]
       // Exp1 15–20 minutes: the learner's own note comes before anything else.
       if (pendingLookNote(def, state)) lines.push(a.observeNoteFirst)
+      else if (missedLookNote(def, state)) lines.push(a.observeNoteMissed)
       else if (next) lines.push(a.observeNext(next))
       else if (!state.explainDone) lines.push(explanationOpen(def, state) ? a.observeExplain : a.observeAllFirst)
       if (def.assumptions[0]) lines.push(a.observeModel(def.assumptions[0]))

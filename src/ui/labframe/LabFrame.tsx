@@ -36,6 +36,7 @@ import {
   explanationOpen,
   hiddenGuideChannels,
   lookAt,
+  missedLookNote,
   noteBeforeExampleChannel,
   pendingLookNote,
   type RequirementResult,
@@ -498,6 +499,17 @@ function StagePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElement
   }
 }
 
+/**
+ * Exp1 15–20 minutes (rules version 2): what the trial still needs before it
+ * may move on or explain, in words, or null when nothing is owed.
+ */
+function owedNoteMessage(def: ExperimentDefinition, state: ExperimentSessionState): string | null {
+  const owed = pendingLookNote(def, state)
+  if (owed) return state.simulatedMinutes < owed.minutes ? t.lookMoveFirst(owed.label) : t.lookNoteOwed(owed.label)
+  const missed = missedLookNote(def, state)
+  return missed ? t.lookNoteMissed(missed.label) : null
+}
+
 /** Advances one legal domain transition, or says why advancing is not yet possible. */
 function advance(api: FrameApi): void {
   const { def, state, dispatch, say } = api
@@ -513,8 +525,8 @@ function advance(api: FrameApi): void {
     say(t.predictFirst)
   } else {
     // Exp1 15–20 minutes: the note (and its reveal) comes before moving on or explaining.
-    const owed = pendingLookNote(def, state)
-    if (owed) say(t.lookNoteOwed(owed.label))
+    const why = owedNoteMessage(def, state)
+    if (why) say(why)
   }
 }
 
@@ -737,7 +749,6 @@ function ObservePanel({ api }: { api: FrameApi }) {
   const hidden = hiddenGuideChannels(def, state, state.attempt)
   const evaluation = evaluateCompletion(def, state)
   const canExplain = explanationOpen(def, state)
-  const owed = pendingLookNote(def, state)
   const nextCondition = () => {
     if (dispatch({ type: 'retry' })) say(t.stageHint.setup)
   }
@@ -842,7 +853,7 @@ function ObservePanel({ api }: { api: FrameApi }) {
             </button>
           ) : (
             <span className="labframe-note" data-testid="explain-locked">
-              {owed ? t.lookNoteOwed(owed.label) : t.explainAfterAll}
+              {owedNoteMessage(def, state) ?? t.explainAfterAll}
             </span>
           )
         ) : evaluation.complete ? (
@@ -907,7 +918,7 @@ function LookStepper({ api }: { api: FrameApi }) {
           aria-disabled={blocked || undefined}
           onClick={() => {
             if (dispatch({ type: 'advanceTime', minutes: nextLook.minutes })) say(t.lookNow(nextLook.label))
-            else if (owed) say(t.lookNoteOwed(owed.label))
+            else if (owed) say(owedNoteMessage(def, state) ?? t.lookNoteOwed(owed.label))
           }}
         >
           {t.lookAdvance(nextLook.label)}
