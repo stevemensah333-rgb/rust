@@ -444,3 +444,48 @@ test('Exp1 four-cup: no bench switch after mixing, water + peroxide + salt is no
   await expect(page.getByRole('button', { name: 'Save this comparison as evidence' })).toBeVisible()
   await expect(oneCup).toHaveCount(0)
 })
+
+test('Exp1 one-cup: without the 15–20-minute note, Continue, Explain and the 24-hour look are refused in words [regression]', async ({ page }) => {
+  const owed = 'Write your note for the 15–20-minute look and press “Show the guide example” first. Then you can move on.'
+  const guide = 'Extensive visible reaction and disintegration in the example'
+  await page.goto('#/experiment/corrosion-exposure')
+  await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
+  await openOneCupBench(page)
+  await runLiquid(page, 'peroxideSalt', 'Hydrogen peroxide + salt')
+  await page.getByRole('button', { name: 'Record observation' }).click()
+  await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
+  await page.getByLabel('I could not tell').check()
+  await page.getByRole('button', { name: 'Record observation' }).click()
+  await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
+  await expect(page.locator('.labframe-look-now', { hasText: 'Now: 15–20-minute look' })).toBeVisible()
+
+  // Continue is refused and says what is missing; there is no route to Explain.
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.locator('.labframe-feedback')).toHaveText(owed)
+  await expect(page.getByRole('button', { name: 'Explain your results' })).toHaveCount(0)
+  await expect(page.locator('.labframe-recap')).toHaveCount(0)
+
+  // The clock cannot pass the 15–20-minute look either.
+  const later = page.getByRole('button', { name: 'Move the clock to 24-hour look (optional)' })
+  await expect(later).toHaveAttribute('aria-disabled', 'true')
+  await later.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.labframe-feedback')).toHaveText(owed)
+  await expect(page.locator('.labframe-look-now', { hasText: 'Now: 15–20-minute look' })).toBeVisible()
+
+  // The guide example is nowhere on the page: not the bench table, the evidence drawer or Ama.
+  await expect(page.getByText(guide)).toHaveCount(0)
+  const drawer = page.getByRole('button', { name: 'Show evidence', exact: true })
+  if (await drawer.count()) await drawer.click()
+  await expect(page.locator('.labframe-checkpoints')).not.toContainText(guide)
+  await expect(page.locator('body')).not.toContainText(guide)
+
+  // After the note and the reveal, Continue and Explain work.
+  await page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ }).fill('TEST: the wool is falling apart')
+  await page.getByRole('button', { name: 'Show the guide example' }).click()
+  await expect(page.getByRole('cell', { name: guide })).toBeVisible()
+  await expect(later).not.toHaveAttribute('aria-disabled', 'true')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: 'Explain your results' }).click()
+  await expect(page.locator('.labframe-recap')).toContainText(guide)
+})

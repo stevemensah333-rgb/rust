@@ -225,6 +225,8 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
     await student.getByLabel('Not sure').check()
     await student.getByRole('button', { name: 'Record observation' }).click()
     await student.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
+    await student.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ }).fill('Gate note: the wool is darker')
+    await student.getByRole('button', { name: 'Show the guide example' }).click()
     await student.getByLabel(/Your reflection/).fill('Gate evidence: peroxide and salt darkened the wool.')
     await student.getByRole('button', { name: 'Continue', exact: true }).click()
     await student.getByRole('button', { name: 'Explain your results' }).click()
