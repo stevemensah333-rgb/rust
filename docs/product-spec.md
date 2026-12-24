@@ -191,7 +191,9 @@ of 23 December 2026:
 3. **Exp1 pier protection decision** (V3.2 Task 7, built 24 Dec): an
    optional, qualitative application that reuses sources already cited for
    Exp1 and the shipyard decision, marked "needs educator review". It opens
-   after Exp1 is completed; coat, galvanise and zinc anodes are each
+   after Exp1 is completed (and, by the owner's "gate both" ruling of
+   24 Dec, the shipyard decision opens after Exp3; saved decisions stay
+   valid and visible); coat, galvanise and zinc anodes are each
    accepted with the right reason, and no plan is called best for every
    pier (science-sources.md "Town challenge (pier)").
 4. **Backup v7, per learner.** Application records are per learner
@@ -363,7 +365,8 @@ completed with every explanation item right first time; teacher-only).
   current. Distinguish voltage from current.
 - Series-cell and LED extensions are not modelled. If ever added, they are
   labelled extensions and never delay the core.
-- Application: the shipyard sacrificial-anode decision. It needs
+- Application: the shipyard sacrificial-anode decision, opening after Exp3
+  is completed (owner ruling, 24 Dec). It needs
   electrical contact and a shared electrolyte, uses its own seawater
   ordering, and never reuses fruit-cell numbers for ships.
 

@@ -45,10 +45,10 @@ not kinetics* (`docs/science-sources.md` Topic 8 area / def `sources`).
 | 1.9 | Explanation: bubbles in peroxide are not proof of rusting | Observation discipline | ☐ |
 | 1.10 | Explanation: protection choice — dry + barrier (not shinier, not more salt) | Transfer to town/missions | ☐ |
 | 1.11 | Explanation: limits — qualitative only, no rates or times beyond the two checkpoints | Guide basis stated in-app | ☐ |
-| 1.12 | **Needs educator review (V3.2 Task 7).** Optional pier decision after Exp1 (`#/challenge/pier-protection`): steel legs in the sea with a wet-and-dry splash zone; plans paint/coat, galvanise, zinc anodes and a seawater-hosing distractor | science-sources.md "Town challenge (pier)"; qualitative only, no numbers | ☐ |
+| 1.12 | **Needs educator review (V3.2 Task 7).** Optional pier decision after Exp1 (`#/challenge/pier-protection`): steel legs in the sea with a wet-and-dry splash zone; plans paint/coat (after cleaning back to bare steel), galvanise, zinc anodes and a seawater-hosing distractor | science-sources.md "Town challenge (pier)"; qualitative only, no numbers | ☐ |
 | 1.13 | Pier: galvanise accepted with either reason (keeps water off, or zinc corrodes instead) | Exp1 guide Q14 (barrier) vs AGA (sacrificial at a scratch); Topic 5 | ☐ |
 | 1.14 | Pier: zinc anodes alone complete the decision, while the outcome says they cannot protect the splash zone | Topic 3 (Michels & Powell: CP does not work in the splash zone); Topic 4 | ☐ |
-| 1.15 | Pier: "no one best plan for every pier; real piers often use a coat and zinc blocks together" | Topic 4b (DNV designs anodes for coated steel); frequency not sourced | ☐ |
+| 1.15 | Pier: "no one best plan for every pier; real structures in the sea can use a coat and anodes together" | Topic 4b (DNV designs anodes for coated steel, offshore); frequency not sourced | ☐ |
 | 1.16 | Pier: seawater hosing modelled as feeding rust, tied to the Exp1 salt-water observation | §7 guide example; Exp1 `protect-more-salt` | ☐ |
 
 ## Experiment 3 — Fruit Juice Objective (`fruit-juice-objective`)

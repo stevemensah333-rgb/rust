@@ -17,8 +17,8 @@ or the history file.
   practice (merged 85ae17f).
 - Expedition hub with the six places as an ordered route and a map-only
   soft lock; Tasks with the six-lab catalogue, three field tasks and two
-  application decisions (shipyard for Exp3; the pier for Exp1, opening
-  after Exp1 and needing educator review); marks, six ranks and eight
+  application decisions, each opening after its lab (shipyard for Exp3;
+  the pier for Exp1, needing educator review); marks, six ranks and eight
   achievements, all derived from evidence.
 - Notebook with "Your expedition"; manual Field Scan; Ama on-request
   hints; career cards after Exp1, 2, 3, 4 and 6.
@@ -61,3 +61,4 @@ and [release-handoff.md](release-handoff.md).
 | 24 Dec | Explore empty-scroll fix; Exp1 four-cup comparison and rules version 2 merged (85ae17f); one-cup note gate follow-up merged (57cc0e6) |
 | 24 Dec | Repository cleanup: README rewritten; product-spec.md, architecture.md; AGENTS.md canonical; historical plans and superseded documents moved to `docs/archive/`; long-term sim model retired to the archive; unused `motion` dependency and sky layer removed; dead strings, CSS and helpers removed |
 | 24 Dec | V3.2 Task 7: optional Exp1 pier protection decision (coat, galvanise or zinc anodes, each with its reason; shared grader with the shipyard); opens after Exp1; Exp1 can reach Mastered and Harbour protector is earnable; backup stays v7; needs educator review |
+| 24 Dec | V3.2 Task 7 fix round 1: owner ruling "gate both" (the shipyard now also opens after its lab; saved decisions stay); pier coat plan cleans back to bare steel; sourced trade-off wording; "already done" note |

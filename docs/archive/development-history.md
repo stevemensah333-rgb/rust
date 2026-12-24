@@ -3799,3 +3799,27 @@ decision for Exp3.
   additions to projection, progression, route, hub, data tasks, backup and
   route-return tests; `e2e/pier-decision.spec.ts` (added to `testMatch`),
   plus single-file and offline checks that the pier page opens.
+
+### Task 7 fix round 1 (24 Dec 2026)
+
+- Owner ruling "gate both": the shipyard decision now also opens only after
+  its lab (Exp3) is completed (`opensAfterLinkedLab: true`). Saved decisions
+  stay valid, visible and counted (unit tests for both). Shipyard wording
+  updated: no more "open now, with or without the lab"; it has its own
+  waiting text. E2E: the shipyard journey completes Exp3 through the real
+  lab first (new `completeExp3` helper in `e2e/labRun.ts`); the single-file,
+  offline and class-learner checks assert the waiting page; the Tasks skip
+  test uses a field task.
+- Pier content: the coat plan is now "Clean the legs back to bare steel,
+  then paint them with a thick coat" (DNV gives unprepared coatings no
+  credit; the shipyard rejects paint over rust); its diagram no longer draws
+  old rust under the coat. Trade-off line: "Real structures in the sea can
+  use a coat and anodes together" (DNV, offshore; still for educator
+  review). Zinc anodes: "That part needs another kind of protection, such
+  as a coat."
+- Screen: waiting text comes from each decision's own words; a completed
+  decision checked again with another pair shows "Your decision here is
+  already done", so the page never contradicts Tasks or the town.
+- New e2e: the latched-completion check, and a pier decision saved and
+  reloaded under file:// after completing Exp1.
+

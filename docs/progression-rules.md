@@ -79,12 +79,13 @@ for student marks, route state, ranks or achievements.
 | Lab | Decision | Route | Opens |
 | --- | --- | --- | --- |
 | Exp1 | Protect the Rusting Pier (`application:pier-protection`) | `#/challenge/pier-protection` | After Exp1 is completed |
-| Exp3 | Protect Kojo’s boat (`application:shipyard-anode`) | `#/challenge/shipyard-anode` | Always (unchanged) |
+| Exp3 | Protect Kojo’s boat (`application:shipyard-anode`) | `#/challenge/shipyard-anode` | After Exp3 is completed |
 
-- A decision that opens after its lab (`opensAfterLinkedLab` in
-  `src/content/tasks.ts`) is worked out from evidence each time: it is open
-  when the linked lab is Completed, or once a decision for it is recorded
-  (recorded work is never hidden). Until then the town place and Tasks do
+- Owner ruling (24 Dec 2026, "gate both"): every decision opens after its
+  own lab (`opensAfterLinkedLab` in `src/content/tasks.ts`). This is worked
+  out from evidence each time: it is open when the linked lab is Completed,
+  or once a decision for it is recorded. Saved decisions, marks and
+  achievements are never hidden or taken away. Until then the town place and Tasks do
   not offer it, it is never suggested as the next step, and its own page
   says to finish the lab first, with a link to the lab.
 - The pier accepts more than one plan (coat, galvanise, zinc anodes), each
