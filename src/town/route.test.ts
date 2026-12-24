@@ -76,8 +76,10 @@ describe('routeStates', () => {
     expect(states({ labSessions: labs }, { applied: new Set([E3]) })[2]).toBe('mastered')
     // Applied without completing stays as the lab's own state.
     expect(states({}, { applied: new Set([E3]) })[2]).toBe('locked')
-    // Exp1 has no application yet: applied cannot make it mastered.
-    expect(states({ labSessions: { [E1]: done(E1) } }, { applied: new Set([E1]) })[0]).toBe('completed')
+    // Exp1 has the pier decision (Task 7): completed and applied is mastered.
+    expect(states({ labSessions: { [E1]: done(E1) } }, { applied: new Set([E1]) })[0]).toBe('mastered')
+    // Exp2 has no application: applied cannot make it mastered.
+    expect(states({ labSessions: { [E2]: done(E2) } }, { applied: new Set([E2]) })[1]).toBe('completed')
   })
 
   it('a mastered stop counts as finished for isNext and unlocking', () => {

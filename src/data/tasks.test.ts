@@ -53,6 +53,17 @@ describe('loadTaskProjection', () => {
     expect((await loadTaskProjection('explore')).official.completed).toBe(0)
   })
 
+  it('keeps the pier decision per learner, and opens it only where Exp1 is completed (V3.2 Task 7)', async () => {
+    const task = async (scope: string) => (await loadTaskProjection(scope)).tasks.find((t) => t.id === 'application:pier-protection')!
+    await saveExperimentSession('explore', completeOfficially(exp1))
+    expect(await task('explore')).toMatchObject({ status: 'not-started', available: true })
+    expect(await task(CLASS)).toMatchObject({ status: 'not-started', available: false })
+    await saveTownChallenge('explore', { version: 1, challengeId: 'pier-protection', completed: true, firstTryComplete: true, choiceId: 'paint-coat', justificationId: 'keeps-water-off', attempts: 1, updatedAt: 1 })
+    expect((await task('explore')).status).toBe('done')
+    expect(await task(CLASS)).toMatchObject({ status: 'not-started', available: false })
+    expect((await loadTaskProjection('explore')).official.completed).toBe(1)
+  })
+
   it('saving the same session twice gives the same projection (idempotent)', async () => {
     const done = completeOfficially(exp1)
     await saveExperimentSession('explore', done)

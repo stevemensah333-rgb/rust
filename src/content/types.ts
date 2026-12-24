@@ -332,6 +332,8 @@ export type ExplanationItemDef =
 export interface ApplicationChallengeLink {
   /** Town challenge id (route #/challenge/<id>). */
   challengeId: string
+  /** The link's visible label on the lab's complete panel. */
+  openLabel: string
   relationship: string
   /** Assumptions that belong to the challenge alone (story values, budgets, design life). */
   separateAssumptions: string[]

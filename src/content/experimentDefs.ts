@@ -342,6 +342,16 @@ export const experimentDefs: ExperimentDefinition[] = [
       'ACME is a simplified model: on corroding steel, anode and cathode sites are distributed across the surface.',
       'The protective-choice question applies the model to a fictional coastal fitting (reduce wetting or keep an intact barrier). It is a classroom simplification, not engineering advice for real steelwork.',
     ],
+    challengeLink: {
+      challengeId: 'pier-protection',
+      openLabel: 'Try the pier decision',
+      relationship:
+        'The pier decision in the town uses this lab’s idea: rust needs water and air touching the steel. You choose how to protect the steel legs of the Rusting Pier in the sea. It uses no numbers from this lab.',
+      separateAssumptions: [
+        'The decision is a simplified classroom model of protecting steel in seawater (docs/science-sources.md §7 and Topics 3–5). It shows no real corrosion rates, sizes or costs, and it needs educator review.',
+        'The decision’s result is recorded on its own and never changes this lab’s observations or completion.',
+      ],
+    },
   },
   {
     experimentId: 'mr-copper-miss-sulfate',
@@ -894,6 +904,7 @@ export const experimentDefs: ExperimentDefinition[] = [
     ],
     challengeLink: {
       challengeId: 'shipyard-anode',
+      openLabel: 'Try the shipyard challenge',
       relationship:
         'The shipyard challenge in the town uses this cell’s idea: when two metals touch in a liquid, the more reactive one corrodes first. You choose how to protect Kojo’s steel boat in seawater. It uses no numbers from this lab.',
       separateAssumptions: [

@@ -1,23 +1,26 @@
 // The town challenge route (#/challenge/<id>): an optional, fictional
-// decision model at one town place. Only the shipyard anode challenge is
-// built; unknown ids get an honest not-found page. Completion is recorded
-// separately from labs and missions (src/data/townChallenges.ts) and only
-// changes town dressing — the shipyard's zinc block — never a lab result,
-// a mission star, or the rust already drawn on the hull.
-import { useEffect, useState } from 'react'
+// decision model at one town place. Two are built, on one shared screen and
+// grader: the shipyard anode decision (Exp3) and the pier protection
+// decision (Exp1, V3.2 Task 7). Unknown ids get an honest not-found page.
+// Completion is recorded separately from labs (src/data/townChallenges.ts)
+// and never changes a lab result, the 6/6 count or the rust already drawn.
+// The pier opens only after Exp1 is officially completed (or once a decision
+// is recorded); the shipyard has always been open.
+import { useEffect, useState, type ReactElement } from 'react'
 import { sound } from '../../audio/sound'
 import { characters } from '../../content/characters'
 import { townMentor } from '../../content/dialogue'
+import type { OfficialExperimentId } from '../../content/investigations'
 import { strings } from '../../content/strings'
+import { applicationTasks } from '../../content/tasks'
 import { loadTownChallenge, saveTownChallenge } from '../../data/townChallenges'
 import {
+  PIER_PROTECTION_CHALLENGE_ID,
   SHIPYARD_ANODE_CHALLENGE_ID,
-  SHIPYARD_CHOICES,
-  SHIPYARD_JUSTIFICATIONS,
-  gradeShipyardChallenge,
-  type ShipyardChoiceId,
-  type ShipyardJustificationId,
-  type ShipyardOutcomeKind,
+  decisionFor,
+  gradeDecision,
+  isCompleteOutcome,
+  type AnyDecisionTable,
   type TownChallengeRecord,
 } from '../../town/challenge'
 import { Bust } from '../../ui/characters/Bust'
@@ -28,14 +31,61 @@ import { loadTownExtras } from '../town/useTownExtras'
 import './challenge.css'
 
 const ama = characters.find((c) => c.id === townMentor.characterId)!
-const GALVANIC_LAB_ID = 'fruit-juice-objective'
 
 /** The way back from a challenge: the town hub, in the same learner scope (V3.2: class learners have their own town). */
 export const challengeLeaveHref = (scope: string) => townHref(scope)
 
+/** The words one decision needs (the shared screen words are in strings.challenge). */
+interface DecisionText {
+  title: string
+  intro: string
+  modelNote: string
+  dialogueLines: readonly string[]
+  problemTitle: string
+  problem: string
+  choiceLegend: string
+  choices: Readonly<Record<string, string>>
+  whyLegend: string
+  justifications: Readonly<Record<string, string>>
+  outcomes: Readonly<Record<string, string>>
+  retryHint: string
+  labTitle: string
+  labBefore: string
+  labAfter: string
+  labLink: string
+}
+
+interface DecisionConfig {
+  table: AnyDecisionTable
+  text: DecisionText
+  /** Lines shown under a completing outcome. */
+  doneLines: readonly string[]
+  /** The outcome to show for a completed record whose latest check was another pair (shipyard). */
+  latchedOutcome?: string
+  Diagram: (props: { outcome: string | null }) => ReactElement
+}
+
+const CONFIGS: Record<string, DecisionConfig> = {
+  [SHIPYARD_ANODE_CHALLENGE_ID]: {
+    table: decisionFor(SHIPYARD_ANODE_CHALLENGE_ID)!,
+    text: strings.challenge,
+    doneLines: [strings.challenge.townChange],
+    latchedOutcome: 'complete',
+    Diagram: ShipyardDiagram,
+  },
+  [PIER_PROTECTION_CHALLENGE_ID]: {
+    table: decisionFor(PIER_PROTECTION_CHALLENGE_ID)!,
+    text: strings.pierChallenge,
+    doneLines: [strings.pierChallenge.tradeOff, strings.pierChallenge.decisionSaved],
+    Diagram: PierDiagram,
+  },
+}
+
 export function ChallengeScreen({ challengeId }: { challengeId: string }) {
   const t = strings.challenge
-  if (challengeId !== SHIPYARD_ANODE_CHALLENGE_ID) {
+  const config = Object.prototype.hasOwnProperty.call(CONFIGS, challengeId) ? CONFIGS[challengeId] : undefined
+  const task = applicationTasks.find((a) => a.challengeId === challengeId)
+  if (!config || !task) {
     return (
       <main className="challenge-screen">
         <h1>{t.notFound}</h1>
@@ -45,61 +95,89 @@ export function ChallengeScreen({ challengeId }: { challengeId: string }) {
       </main>
     )
   }
-  return <ShipyardChallenge />
+  return <DecisionChallenge key={challengeId} config={config} labId={task.linkedExperimentId} opensAfterLab={task.opensAfterLinkedLab} />
 }
 
-function ShipyardChallenge() {
+/** The outcome to show for a saved record on load: only for a completed decision. */
+function restoredOutcome(config: DecisionConfig, record: TownChallengeRecord | null): string | null {
+  if (!record?.completed) return null
+  const last =
+    record.choiceId !== null && record.justificationId !== null ? gradeDecision(config.table, record.choiceId, record.justificationId) : null
+  if (last?.complete) return last.outcome
+  return config.latchedOutcome ?? last?.outcome ?? null
+}
+
+function DecisionChallenge({ config, labId, opensAfterLab }: { config: DecisionConfig; labId: OfficialExperimentId; opensAfterLab: boolean }) {
   const t = strings.challenge
+  const { table, text, Diagram } = config
+  const challengeId = table.challengeId
   // The learner this decision belongs to: the route's class profile, else Explore.
   const [scope] = useState(() => parseChallengeProfileId(window.location.hash))
   const [loaded, setLoaded] = useState(false)
   const [record, setRecord] = useState<TownChallengeRecord | null>(null)
   const [labCompleted, setLabCompleted] = useState(false)
   const [showDialogue, setShowDialogue] = useState(true)
-  const [choice, setChoice] = useState<ShipyardChoiceId | null>(null)
-  const [justification, setJustification] = useState<ShipyardJustificationId | null>(null)
-  const [outcome, setOutcome] = useState<ShipyardOutcomeKind | null>(null)
+  const [choice, setChoice] = useState<string | null>(null)
+  const [justification, setJustification] = useState<string | null>(null)
+  const [outcome, setOutcome] = useState<string | null>(null)
 
   useEffect(() => {
     let live = true
-    void loadTownChallenge(scope, SHIPYARD_ANODE_CHALLENGE_ID).then((rec) => {
+    void Promise.all([
+      loadTownChallenge(scope, challengeId),
+      loadTownExtras(undefined, scope).then((extras) => extras.completedLabs.has(labId)),
+    ]).then(([rec, labDone]) => {
       if (!live) return
       setRecord(rec)
+      setLabCompleted(labDone)
+      if (rec?.choiceId && table.choices.includes(rec.choiceId)) setChoice(rec.choiceId)
+      if (rec?.justificationId && table.justifications.includes(rec.justificationId)) setJustification(rec.justificationId)
+      setOutcome(restoredOutcome(config, rec))
       setLoaded(true)
-      if (rec?.choiceId && SHIPYARD_CHOICES.includes(rec.choiceId as ShipyardChoiceId)) {
-        setChoice(rec.choiceId as ShipyardChoiceId)
-      }
-      if (rec?.justificationId && SHIPYARD_JUSTIFICATIONS.includes(rec.justificationId as ShipyardJustificationId)) {
-        setJustification(rec.justificationId as ShipyardJustificationId)
-      }
-      if (rec?.completed) setOutcome('complete')
-    })
-    void loadTownExtras(undefined, scope).then((extras) => {
-      if (live) setLabCompleted(extras.completedLabs.has(GALVANIC_LAB_ID))
     })
     // Opened before any hub visit: record what was already earned, silently (V3.2 G04).
     void import('../../data/announcements').then((m) => m.seedAnnouncements(scope))
     return () => {
       live = false
     }
-  }, [scope])
+  }, [scope, challengeId, labId, table, config])
 
   if (!loaded) {
     return (
-      <PageLayout title={t.title} intro={t.intro}>
+      <PageLayout title={text.title} intro={text.intro}>
         <p role="status">{t.loading}</p>
+      </PageLayout>
+    )
+  }
+
+  // Same rule as the task projection: open when the lab is completed, or once a decision is recorded.
+  const waiting = opensAfterLab && !labCompleted && !(record && (record.completed || record.attempts > 0))
+  if (waiting) {
+    return (
+      <PageLayout title={text.title} intro={text.intro} className="challenge-page">
+        <main data-challenge={challengeId} data-waiting="">
+          <section className="coast-card" aria-labelledby="challenge-waiting-title">
+            <h2 id="challenge-waiting-title">{strings.pierChallenge.waitingTitle}</h2>
+            <p>{strings.pierChallenge.waitingBody}</p>
+            <p>
+              <a className="coast-btn coast-btn--primary" href={investigationHref(labId, scope, 'challenge')}>
+                {text.labLink}
+              </a>
+            </p>
+          </section>
+        </main>
       </PageLayout>
     )
   }
 
   const onCheck = () => {
     if (!choice || !justification) return
-    const grade = gradeShipyardChallenge(choice, justification)
+    const grade = gradeDecision(table, choice, justification)
     const attempts = (record?.attempts ?? 0) + 1
     const completed = (record?.completed ?? false) || grade.complete
     const next: TownChallengeRecord = {
       version: 1,
-      challengeId: SHIPYARD_ANODE_CHALLENGE_ID,
+      challengeId,
       completed,
       firstTryComplete: record?.firstTryComplete ?? (grade.complete && attempts === 1),
       choiceId: choice,
@@ -113,11 +191,13 @@ function ShipyardChallenge() {
     void saveTownChallenge(scope, next)
   }
 
+  const done = outcome !== null && (isCompleteOutcome(table, outcome) || outcome === config.latchedOutcome)
+
   return (
-    <PageLayout title={t.title} intro={t.intro} className="challenge-page">
-      <main data-challenge={SHIPYARD_ANODE_CHALLENGE_ID}>
+    <PageLayout title={text.title} intro={text.intro} className="challenge-page">
+      <main data-challenge={challengeId}>
         <p className="challenge-model-note" role="note">
-          {t.modelNote}
+          {text.modelNote}
         </p>
 
         {showDialogue && (
@@ -126,7 +206,7 @@ function ShipyardChallenge() {
               <Bust expression="thinking" title={ama.name} skin={ama.skin} size={56} />
             </span>
             <div className="challenge-ama-body">
-              {t.dialogueLines.map((line, i) => (
+              {text.dialogueLines.map((line, i) => (
                 <p key={i}>{line}</p>
               ))}
               <button type="button" className="coast-btn coast-btn--quiet" onClick={() => setShowDialogue(false)}>
@@ -137,9 +217,9 @@ function ShipyardChallenge() {
         )}
 
         <section className="coast-card" aria-labelledby="challenge-problem-title">
-          <h2 id="challenge-problem-title">{t.problemTitle}</h2>
-          <p>{t.problem}</p>
-          <ShipyardDiagram outcome={outcome} />
+          <h2 id="challenge-problem-title">{text.problemTitle}</h2>
+          <p>{text.problem}</p>
+          <Diagram outcome={outcome} />
         </section>
 
         <form
@@ -150,9 +230,9 @@ function ShipyardChallenge() {
           }}
         >
           <fieldset>
-            <legend>{t.choiceLegend}</legend>
+            <legend>{text.choiceLegend}</legend>
             <div className="coast-choice-list">
-              {SHIPYARD_CHOICES.map((id) => (
+              {table.choices.map((id) => (
                 <label className="coast-choice" key={id}>
                   <input
                     type="radio"
@@ -161,15 +241,15 @@ function ShipyardChallenge() {
                     checked={choice === id}
                     onChange={() => setChoice(id)}
                   />
-                  <span>{t.choices[id]}</span>
+                  <span>{text.choices[id]}</span>
                 </label>
               ))}
             </div>
           </fieldset>
           <fieldset>
-            <legend>{t.whyLegend}</legend>
+            <legend>{text.whyLegend}</legend>
             <div className="coast-choice-list">
-              {SHIPYARD_JUSTIFICATIONS.map((id) => (
+              {table.justifications.map((id) => (
                 <label className="coast-choice" key={id}>
                   <input
                     type="radio"
@@ -178,7 +258,7 @@ function ShipyardChallenge() {
                     checked={justification === id}
                     onChange={() => setJustification(id)}
                   />
-                  <span>{t.justifications[id]}</span>
+                  <span>{text.justifications[id]}</span>
                 </label>
               ))}
             </div>
@@ -194,25 +274,27 @@ function ShipyardChallenge() {
         {outcome && (
           <section className="coast-card challenge-outcome" aria-labelledby="challenge-outcome-title" data-outcome={outcome} aria-live="polite">
             <h2 id="challenge-outcome-title">{t.outcomeTitle}</h2>
-            <p>{t.outcomes[outcome]}</p>
-            {outcome === 'complete' ? (
+            <p>{text.outcomes[outcome]}</p>
+            {done ? (
               <>
-                <p>{t.townChange}</p>
+                {config.doneLines.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
                 <p>
                   <a className="back-link" href={challengeLeaveHref(scope)}>{t.leave}</a>
                 </p>
               </>
             ) : (
-              <p className="coast-help">{t.retryHint}</p>
+              <p className="coast-help">{text.retryHint}</p>
             )}
           </section>
         )}
 
         <section className="coast-card" aria-labelledby="challenge-lab-title">
-          <h2 id="challenge-lab-title">{t.labTitle}</h2>
-          <p>{labCompleted ? t.labAfter : t.labBefore}</p>
+          <h2 id="challenge-lab-title">{text.labTitle}</h2>
+          <p>{labCompleted ? text.labAfter : text.labBefore}</p>
           <p>
-            <a href={investigationHref(GALVANIC_LAB_ID, scope, 'challenge')}>{t.labLink}</a>
+            <a href={investigationHref(labId, scope, 'challenge')}>{text.labLink}</a>
           </p>
         </section>
       </main>
@@ -224,7 +306,7 @@ function ShipyardChallenge() {
  * zinc block wasting in place of the steel, paint over spreading rust, or
  * a copper plate making the steel rust faster. The existing rust patch is
  * drawn in every state — protection never un-rusts steel. */
-function ShipyardDiagram({ outcome }: { outcome: ShipyardOutcomeKind | null }) {
+function ShipyardDiagram({ outcome }: { outcome: string | null }) {
   const t = strings.challenge
   const d = t.diagram
   const legend: string[] = [d.steelHull, d.copperFitting, d.seawater]
@@ -278,6 +360,89 @@ function ShipyardDiagram({ outcome }: { outcome: ShipyardOutcomeKind | null }) {
               stroke="var(--rust-4)"
               strokeWidth={1.2}
             />
+          </g>
+        )}
+      </svg>
+      <ul className="challenge-legend">
+        {legend.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </figure>
+  )
+}
+
+/** The pier legs in the sea: always under water at the bottom, the splash
+ * zone just above the water, salty air on top. The drawing follows the
+ * latest check: a coat over the legs, galvanised (zinc-coated) legs, zinc
+ * blocks under the water that leave the splash zone unprotected, or rust
+ * spreading after a seawater hosing. The rust already there is drawn in
+ * every state but galvanise (that plan is new legs) — protection never
+ * un-rusts steel. */
+function PierDiagram({ outcome }: { outcome: string | null }) {
+  const p = strings.pierChallenge
+  const d = p.diagram
+  const legend: string[] = [d.steelLegs, d.splashZone, d.underSea]
+  if (outcome === 'paint-coat') legend.push(d.existingRustStays, d.coat)
+  else if (outcome === 'galvanise') legend.push(d.zincCoat)
+  else if (outcome === 'zinc-anodes') legend.push(d.existingRustStays, d.zincBlocks, d.splashUnprotected)
+  else if (outcome === 'seawater-rinse') legend.push(d.rustFaster)
+  else legend.push(d.existingRust)
+
+  const legs = [110, 210]
+  const legFill = outcome === 'galvanise' ? 'var(--zinc-left)' : 'var(--steel-left)'
+  return (
+    <figure className="challenge-diagram">
+      <svg viewBox="0 0 340 200" role="img" aria-label={p.diagramLabel} data-diagram={outcome ?? 'before'}>
+        {/* Splash zone band above the water, then the sea. */}
+        <rect x={0} y={92} width={340} height={30} fill="var(--spray)" opacity={0.7} />
+        <rect x={0} y={122} width={340} height={78} fill="var(--harbour-left)" opacity={0.85} />
+        <line x1={0} y1={122} x2={340} y2={122} stroke="var(--ink)" strokeWidth={1.5} strokeDasharray="6 5" />
+        <line x1={0} y1={92} x2={340} y2={92} stroke="var(--ink)" strokeWidth={1} strokeDasharray="2 4" />
+        <text x={8} y={111} fontSize={11} fill="var(--ink)">{p.svgSplash}</text>
+        <text x={8} y={190} fontSize={11} fill="var(--ink)">{p.svgSea}</text>
+        {/* Deck and steel legs. */}
+        <rect x={90} y={40} width={160} height={10} fill="var(--steel-top)" stroke="var(--ink)" strokeWidth={1.5} />
+        {legs.map((x) => (
+          <rect key={x} x={x} y={50} width={20} height={150} fill={legFill} stroke="var(--ink)" strokeWidth={2} />
+        ))}
+        {outcome === 'paint-coat' && (
+          <g data-part="diagram-coat">
+            {legs.map((x) => (
+              <rect key={x} x={x - 3} y={50} width={26} height={150} fill="var(--paint-violet-left)" opacity={0.55} stroke="var(--ink)" strokeWidth={1.5} />
+            ))}
+          </g>
+        )}
+        {/* Rust already on the legs in the splash zone (galvanised legs are new). */}
+        {outcome !== 'galvanise' &&
+          legs.map((x) => (
+            <path
+              key={x}
+              d={`M${x + 2},100 q8,-6 16,0 q3,7 -2,12 q-8,4 -13,-1 q-4,-5 -1,-11 Z`}
+              fill="var(--rust-2)"
+              stroke="var(--rust-4)"
+              strokeWidth={1.2}
+            />
+          ))}
+        {outcome === 'zinc-anodes' && (
+          <g data-part="diagram-zinc-blocks">
+            {legs.map((x) => (
+              <rect key={x} x={x + 20} y={150} width={16} height={20} fill="var(--zinc-left)" stroke="var(--ink)" strokeWidth={1.5} />
+            ))}
+            {legs.map((x) => (
+              <path key={`s${x}`} d={`M${x + 4},114 q6,-3 12,1`} fill="none" stroke="var(--rust-3)" strokeWidth={2.5} />
+            ))}
+          </g>
+        )}
+        {outcome === 'seawater-rinse' && (
+          <g data-part="diagram-rust-faster">
+            {legs.map((x) => (
+              <g key={x}>
+                <circle cx={x + 6} cy={130} r={3.4} fill="var(--rust-2)" />
+                <circle cx={x + 14} cy={84} r={3} fill="var(--rust-3)" />
+                <circle cx={x + 10} cy={150} r={2.8} fill="var(--rust-2)" />
+              </g>
+            ))}
           </g>
         )}
       </svg>

@@ -8,7 +8,7 @@ import { investigationHref } from '../app/investigationRoute'
 import { evaluateCompletion } from '../sim/completion'
 import { initialExperimentState, type ExperimentSessionState } from '../sim/experiment'
 import { completeOfficially } from '../test/completionKit'
-import type { TownChallengeRecord } from '../town/challenge'
+import { decisionFor, type TownChallengeRecord } from '../town/challenge'
 import { validFieldObservation, type FieldObservationRecord } from './fieldObservation'
 import { activeObjective, projectTasks, sanitisePreference, type TaskEvidenceInput } from './projection'
 import { taskListProps } from './view'
@@ -72,9 +72,17 @@ describe('task definitions', () => {
     }
   })
 
-  it('the application task links an existing challenge to an official investigation', () => {
-    expect(applicationTasks).toHaveLength(1)
-    expect(experimentDefFor(applicationTasks[0]!.linkedExperimentId)).toBeDefined()
+  it('each application task links an existing challenge to an official investigation', () => {
+    expect(applicationTasks.map((t) => t.id)).toEqual(['application:shipyard-anode', 'application:pier-protection'])
+    for (const t of applicationTasks) {
+      expect(experimentDefFor(t.linkedExperimentId)).toBeDefined()
+      expect(decisionFor(t.challengeId)?.challengeId).toBe(t.challengeId)
+    }
+    // The shipyard has always been open; the pier (Exp1) opens after its lab.
+    expect(applicationTasks.map((t) => [t.challengeId, t.linkedExperimentId, t.opensAfterLinkedLab])).toEqual([
+      ['shipyard-anode', 'fruit-juice-objective', false],
+      ['pier-protection', 'corrosion-exposure', true],
+    ])
   })
 })
 
@@ -251,5 +259,56 @@ describe('view props for the Tasks view (A19)', () => {
     const card = taskListProps(p).groups[0]!.tasks.find((c) => c.id === 'official:silver-pennies')!
     expect(card.statusLabel).toBe('Done — every explanation answer right first time')
     expect(card.actionLabel).toBe('Review investigation')
+  })
+})
+
+describe('the pier decision opens after Exp1 (V3.2 Task 7)', () => {
+  const pier = (over: Partial<TownChallengeRecord> = {}): TownChallengeRecord => ({
+    version: 1, challengeId: 'pier-protection', completed: true, firstTryComplete: true,
+    choiceId: 'galvanise', justificationId: 'keeps-water-off', attempts: 1, updatedAt: 1, ...over,
+  })
+  const exp1Done = { 'corrosion-exposure': completeOfficially(def('corrosion-exposure')) }
+
+  it('waits while Exp1 is not completed, and opens once it is', () => {
+    expect(task(projectTasks(input()), 'application:pier-protection').available).toBe(false)
+    const started = { 'corrosion-exposure': completeOfficially(def('corrosion-exposure'), { only: ['water'] }) }
+    expect(task(projectTasks(input({ labSessions: started })), 'application:pier-protection').available).toBe(false)
+    expect(task(projectTasks(input({ labSessions: exp1Done })), 'application:pier-protection').available).toBe(true)
+    // The shipyard has always been open.
+    expect(task(projectTasks(input()), 'application:shipyard-anode').available).toBe(true)
+  })
+
+  it('never hides a recorded decision, and never changes the official count', () => {
+    const p = projectTasks(input({ applications: { 'pier-protection': pier() } }))
+    expect(task(p, 'application:pier-protection')).toMatchObject({ status: 'done', available: true })
+    expect(p.official.completed).toBe(0)
+    const tried = projectTasks(input({ applications: { 'pier-protection': pier({ completed: false, firstTryComplete: false, choiceId: 'seawater-rinse', attempts: 1 }) } }))
+    expect(task(tried, 'application:pier-protection')).toMatchObject({ status: 'in-progress', available: true })
+    const withLab = projectTasks(input({ labSessions: exp1Done, applications: { 'pier-protection': pier() } }))
+    expect(withLab.official.completed).toBe(1)
+  })
+
+  it('is never suggested as the next step while it waits, even when chosen', () => {
+    const pref = { version: 1, activeTaskId: 'application:pier-protection', skipped: [] }
+    expect(projectTasks(input(), pref).active).toBe('official:corrosion-exposure')
+    expect(projectTasks(input({ labSessions: exp1Done }), pref).active).toBe('application:pier-protection')
+  })
+
+  it('its task card has no link until Exp1 is completed (so Tasks does not list it); then opens in the learner’s scope', () => {
+    const waiting = taskListProps(projectTasks(input())).groups[2]!.tasks.find((c) => c.id === 'application:pier-protection')!
+    expect(waiting.href).toBeNull()
+    expect(waiting.optional).toBe(true)
+    expect(taskListProps(projectTasks(input())).active?.id).not.toBe('application:pier-protection')
+    const open = taskListProps(projectTasks(input({ labSessions: exp1Done }))).groups[2]!.tasks.find((c) => c.id === 'application:pier-protection')!
+    expect(open.href).toBe('#/challenge/pier-protection')
+    expect(open.statusLabel).toBe('Not started')
+    expect(open.actionLabel).toBe('Open the challenge')
+    const klass = taskListProps(projectTasks(input({ scope: 'student:c1:ama', labSessions: exp1Done }))).groups[2]!.tasks.find((c) => c.id === 'application:pier-protection')!
+    expect(klass.href).toBe('#/challenge/pier-protection?profile=student%3Ac1%3Aama')
+  })
+
+  it('a repeated or re-imported record projects identically', () => {
+    const e = input({ labSessions: exp1Done, applications: { 'pier-protection': pier() } })
+    expect(JSON.stringify(projectTasks(structuredClone(e)))).toBe(JSON.stringify(projectTasks(e)))
   })
 })

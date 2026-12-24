@@ -86,6 +86,15 @@ describe('hubModel', () => {
     expect(klass.locations.find((l) => l.experimentId === 'fruit-juice-objective')!.applications[0]!.href).toBe('#/challenge/shipyard-anode?profile=student%3Aclass-1%3Akofi')
   })
 
+  it('shows the pier decision at the harbour only once Exp1 is completed, in the learner’s own scope (V3.2 Task 7)', () => {
+    expect(hubModel(projectTasks(input())).locations[0]!.applications).toEqual([])
+    const exp1 = { 'corrosion-exposure': completeOfficially(experimentDefFor('corrosion-exposure')!) }
+    const harbour = hubModel(projectTasks(input({ labSessions: exp1 }))).locations[0]!
+    expect(harbour.applications.map((a) => [a.title, a.href, a.statusLabel])).toEqual([['Protect the Rusting Pier', '#/challenge/pier-protection', 'Not started']])
+    const klass = hubModel(projectTasks(input({ scope: 'student:class-1:kofi', labSessions: exp1 }))).locations[0]!
+    expect(klass.applications[0]!.href).toBe('#/challenge/pier-protection?profile=student%3Aclass-1%3Akofi')
+  })
+
   it('recognises location IDs', () => {
     expect(isLocationId('harbour')).toBe(true)
     expect(isLocationId('pier')).toBe(false)

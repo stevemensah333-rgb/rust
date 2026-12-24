@@ -146,6 +146,73 @@ export const strings = {
     labAfter: 'You have completed the galvanic lab. This challenge is extra practice either way — it does not change your lab result.',
     labLink: 'Open the Fruit Juice Objective lab',
   },
+  // The optional pier decision (V3.2 Task 7; table in content/challenges.ts).
+  // Shared screen words (loading, check, skip, leave) are in `challenge`.
+  // Qualitative only; needs educator review (docs/science-sources.md).
+  pierChallenge: {
+    title: 'The pier decision',
+    intro: 'An optional decision at the harbour, with Engineer Ama. It uses what you found in the Rusting Pier lab, and it does not change that lab.',
+    modelNote:
+      'Decision model: a simplified classroom model of protecting steel in the sea. Real piers need qualified corrosion advice and proper inspection. No real corrosion rates, sizes or costs are shown here.',
+    dialogueLines: [
+      'This is the Rusting Pier. Its legs are steel, and the sea is eating at them.',
+      'In the lab you saw that salty water helps rust along. Choose how to protect the legs, then say why your plan should work.',
+    ],
+    problemTitle: 'The problem',
+    problem:
+      'The pier’s legs are steel. The bottom of each leg is always under the sea. Above that is the splash zone, where waves wet the steel and then it dries, again and again. Rust is already on the legs. What will help protect the steel?',
+    choiceLegend: 'Choose a protection plan',
+    choices: {
+      'paint-coat': 'Clean off the loose rust, then paint the legs with a thick coat.',
+      galvanise: 'Use galvanised steel (steel with a coat of zinc) for new legs.',
+      'zinc-anodes': 'Bolt zinc blocks to the legs under the water, touching the steel.',
+      'seawater-rinse': 'Hose the legs with seawater every day to wash the rust off.',
+    },
+    whyLegend: 'Why should your plan protect the steel?',
+    justifications: {
+      'keeps-water-off': 'It keeps seawater and air off the steel, so the rust cell cannot work.',
+      'zinc-corrodes-instead': 'Zinc is more reactive than steel. Where zinc touches the steel in seawater, the zinc corrodes instead.',
+      'harder-surface': 'It makes the steel harder and shinier, so rust cannot get in.',
+    },
+    outcomes: {
+      'paint-coat':
+        'The coat keeps seawater and air off the steel, so rust cannot start under it. But it only works while it stays whole. Waves and spray in the splash zone wear it, and a scratch lets rust start again. The coat needs checking and fixing.',
+      galvanise:
+        'The zinc coat keeps water off the steel. Where the coat gets scratched, the zinc next to the scratch corrodes first, so the bare steel is spared. Both reasons fit this plan. Over time the zinc gets used up, so the legs still need checking.',
+      'zinc-anodes':
+        'Under the water, the zinc blocks slowly corrode in place of the steel. But in the splash zone the steel is not always in the water, so the blocks cannot protect it there. That part still needs a coat. One day the worn blocks need replacing.',
+      'right-move-wrong-reason':
+        'Good plan, but that is not why it works. A coat works by keeping seawater and air off the steel. Zinc works because it is more reactive than steel, so it corrodes first. Choose the reason that fits your plan and check again.',
+      'seawater-rinse':
+        'The model shows the rust spreading faster. In the lab, the wool in salt water changed sooner than the wool in plain water: salt helps the rust cell. Hosing with seawater gives the steel more of what rusts it.',
+    },
+    tradeOff: 'There is no one best plan for every pier. Each plan has a weak spot, and real piers often use a coat and zinc blocks together.',
+    retryHint: 'Change your choices and check again. Your decision counts when the plan and its reason both fit the model.',
+    decisionSaved:
+      'Your decision is saved, and the Rusting Pier lab gets its Applied in town mark. The rust already on the pier is still there: protection stops new rust, it does not undo old rust.',
+    diagramLabel: 'Model diagram: a steel pier leg standing in the sea, with the splash zone just above the water.',
+    diagram: {
+      steelLegs: 'Steel pier legs',
+      splashZone: 'Splash zone: wet, then dry',
+      underSea: 'Always under the sea',
+      existingRust: 'Rust already there',
+      existingRustStays: 'Rust already there: still rust',
+      coat: 'Paint coat over cleaned steel',
+      zincCoat: 'Galvanised legs with a zinc coat',
+      zincBlocks: 'Zinc blocks, wasting away in place of the steel',
+      splashUnprotected: 'Splash zone: the blocks cannot reach it',
+      rustFaster: 'Rust spreading faster',
+    },
+    svgSplash: 'Splash zone',
+    svgSea: 'Sea',
+    labTitle: 'The lab behind this decision',
+    labBefore: 'For evidence first, the Rusting Pier lab compares steel wool in four liquids.',
+    labAfter: 'You have completed the Rusting Pier lab. This decision is extra practice. It does not change your lab result.',
+    labLink: 'Open the Rusting Pier lab',
+    waitingTitle: 'Finish the lab first',
+    waitingBody:
+      'This decision opens after you complete the Rusting Pier lab (Experiment 1: Corrosion Exposure). It uses what you find there.',
+  },
   diorama: {
     modeLabel: 'Town view',
     use3d: '3D model',
@@ -206,7 +273,7 @@ export const strings = {
     nextCondition: (label: string) => `Next: ${label}`,
     nextExplain: 'Next: answer the explanation questions',
     provenance: { 'field-photo': 'Your observation, with a photo', 'field-manual': 'Your description', 'curated-example': 'Curated example' },
-    applicationNote: 'A practice decision about a made-up boat. It does not count as a lab and does not judge a real structure.',
+    applicationNote: 'A practice decision about a made-up place. It does not count as a lab and does not judge a real structure.',
     fieldNote: 'Optional. It never changes your investigation count.',
     // The Tasks page (A03 layout; A19 refines the interface).
     page: {
@@ -777,7 +844,6 @@ export const strings = {
     summarySimTime: (when: string) => `Simulated time on the final attempt: ${when}`,
     challengeLinkNote: 'Optional challenge',
     challengeLinkBody: 'It is optional and does not change this lab. Its choices and limits belong to the challenge, not to this lab.',
-    openChallenge: 'Try the shipyard challenge',
     env: { dryAir: 'Dry indoor air', soil: 'Soil', freshWater: 'Fresh water', seawater: 'Salt water', splash: 'Splash zone' },
     options: {
       water: 'Water',

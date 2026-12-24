@@ -20,7 +20,7 @@ import { OFFICIAL_EXPERIMENT_IDS, type OfficialExperimentId } from './investigat
 export type TaskCategory = 'official' | 'field' | 'application'
 
 export type FieldAssignmentId = 'visible-corrosion' | 'protective-coating' | 'coated-vs-uncoated'
-export type ApplicationTaskId = 'shipyard-anode'
+export type ApplicationTaskId = 'shipyard-anode' | 'pier-protection'
 
 export type OfficialTaskId = `official:${OfficialExperimentId}`
 export type FieldTaskId = `field:${FieldAssignmentId}`
@@ -62,6 +62,12 @@ export interface ApplicationTaskDef {
   challengeId: ApplicationTaskId
   /** The official investigation whose evidence the decision draws on. */
   linkedExperimentId: OfficialExperimentId
+  /**
+   * True when the decision opens only once the linked investigation is
+   * officially completed (or a decision is already recorded). Derived every
+   * time from evidence, never stored. The shipyard has always been open.
+   */
+  opensAfterLinkedLab: boolean
 }
 
 export type TaskDef = OfficialTaskDef | FieldTaskDef | ApplicationTaskDef
@@ -106,8 +112,10 @@ export const fieldTasks: readonly FieldTaskDef[] = [
   },
 ]
 
-// The only application decision that exists today: the shipyard challenge
-// (src/town/challenge.ts), which applies the Exp3 cell's anode/cathode idea.
+// The application decisions (src/town/challenge.ts, tables in
+// src/content/challenges.ts): the shipyard applies the Exp3 cell's
+// anode/cathode idea; the pier (V3.2 Task 7) applies Exp1's rust cell to the
+// Rusting Pier's steel legs and opens once Exp1 is completed.
 export const applicationTasks: readonly ApplicationTaskDef[] = [
   {
     id: 'application:shipyard-anode',
@@ -116,15 +124,26 @@ export const applicationTasks: readonly ApplicationTaskDef[] = [
     brief: 'Choose how to protect the steel hull and say why your plan should work.',
     challengeId: 'shipyard-anode',
     linkedExperimentId: 'fruit-juice-objective',
+    opensAfterLinkedLab: false,
+  },
+  {
+    id: 'application:pier-protection',
+    category: 'application',
+    title: 'Protect the Rusting Pier',
+    brief: 'Choose how to protect the pier’s steel legs and say why your plan should work.',
+    challengeId: 'pier-protection',
+    linkedExperimentId: 'corrosion-exposure',
+    opensAfterLinkedLab: true,
   },
 ]
 
 /**
  * Which optional application decision belongs to which official lab (V3.2).
  * Labs not listed have no application, so they top out at "completed" on the
- * route and never read "mastered". Exp1's pier decision is added in a later task.
+ * route and never read "mastered".
  */
 export const APPLICATION_FOR_EXPERIMENT: Readonly<Partial<Record<OfficialExperimentId, ApplicationTaskIdFull>>> = {
+  'corrosion-exposure': 'application:pier-protection',
   'fruit-juice-objective': 'application:shipyard-anode',
 }
 

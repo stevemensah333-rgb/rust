@@ -18,6 +18,7 @@ import {
   type OfficialExperimentId,
 } from '../content/investigations'
 import { experimentSessionKey } from '../data/sessionKey'
+import { applicationTasks } from '../content/tasks'
 import { SHIPYARD_ANODE_CHALLENGE_ID } from '../town/challenge'
 import { challengeHref, experimentHref, fieldScanHref, routeHref, studentHref, tasksHref, townHref, type EntryOrigin } from './router'
 
@@ -73,9 +74,10 @@ export interface LabReturn {
 /**
  * Where "back" goes from a lab. Without a recorded origin this keeps the
  * pre-C02 behaviour (landing for Explore, the hub for a class profile), so
- * old bookmarks and links behave as before.
+ * old bookmarks and links behave as before. From a challenge, "back" is the
+ * challenge linked to this lab (Exp1: the pier), else the shipyard.
  */
-export function labReturnFor(origin: EntryOrigin | null, scope: LearnerScope): LabReturn {
+export function labReturnFor(origin: EntryOrigin | null, scope: LearnerScope, experimentId?: string | null): LabReturn {
   const t = strings.lab.leaveTo
   const hub: LabReturn = { href: scope === 'explore' ? routeHref('student') : studentHref(scope), label: t.hub }
   const landing: LabReturn = { href: routeHref('home'), label: t.landing }
@@ -84,8 +86,10 @@ export function labReturnFor(origin: EntryOrigin | null, scope: LearnerScope): L
       return { href: townHref(scope), label: t.town }
     case 'teacher-preview':
       return { href: routeHref('teacher'), label: t.teacher }
-    case 'challenge':
-      return { href: challengeHref(SHIPYARD_ANODE_CHALLENGE_ID, scope), label: t.challenge }
+    case 'challenge': {
+      const linked = applicationTasks.find((a) => a.linkedExperimentId === experimentId)
+      return { href: challengeHref(linked?.challengeId ?? SHIPYARD_ANODE_CHALLENGE_ID, scope), label: t.challenge }
+    }
     case 'tasks':
       return { href: tasksHref(scope), label: t.tasks }
     case 'student-hub':

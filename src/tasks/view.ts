@@ -1,7 +1,7 @@
 // Typed props for the Tasks view and hub objective (V3.1 C16 → Arena A19,
 // wired in C05/C08). Built only from the real projection: no fixture state,
-// no fake controls. A task with no route (an application decision outside
-// the explore town) has `href: null` and says so — never a dead button.
+// no fake controls. A task with no route yet (an application decision that
+// waits for its lab) has `href: null` and is not offered — never a dead button.
 // Official links come from the one route resolver, so a task opens the same
 // saved attempt as the town, catalogue and hub.
 import { experiments } from '../content/experiments'
@@ -125,7 +125,8 @@ export function taskCardProps(task: ProjectedTask, projection: TaskProjection): 
     detail: def.brief,
     statusLabel: task.skipped ? t.skipped : t.status[task.status],
     actionLabel: task.status === 'done' ? t.action.applicationReview : t.action.applicationStart,
-    href: challengeHref(def.challengeId, projection.scope),
+    // Waiting for its lab (V3.2 pier): no link yet, so Tasks does not list it.
+    href: task.available === false ? null : challengeHref(def.challengeId, projection.scope),
     note: t.applicationNote,
     safety: null,
     official: null,

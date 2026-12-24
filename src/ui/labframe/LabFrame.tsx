@@ -1410,7 +1410,7 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
           <p>{link.relationship}</p>
           <p>{t.challengeLinkBody}</p>
           <p>
-            <a href={challengeHref(link.challengeId, parseExperimentProfileId(window.location.hash))}>{t.openChallenge}</a>
+            <a href={challengeHref(link.challengeId, parseExperimentProfileId(window.location.hash))}>{link.openLabel}</a>
           </p>
         </div>
       )}

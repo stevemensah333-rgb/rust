@@ -71,7 +71,7 @@ export default function App() {
   const storage = useStorageState()
   const experimentProfileId = parseExperimentProfileId(window.location.hash)
   // Back from a lab follows how the learner arrived (C02); the lab and its saved attempt do not depend on it.
-  const experimentReturn = labReturnFor(parseExperimentOrigin(window.location.hash), experimentProfileId)
+  const experimentReturn = labReturnFor(parseExperimentOrigin(window.location.hash), experimentProfileId, experimentId)
   const rootRef = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
   // The lab is likewise its own screen with its own way back.

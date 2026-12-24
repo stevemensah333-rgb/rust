@@ -74,8 +74,11 @@ export function hubModel(projection: TaskProjection, opts: RouteOptions = {}): H
     const task = byExperiment.get(inv.experimentId)
     const status: TaskStatus = task?.status ?? 'not-started'
     const card = task ? taskCardProps(task, projection) : null
+    // A decision waiting for its lab (the pier before Exp1 is completed) is
+    // not shown at its place yet: the place's one action is the lab itself.
     const applications = applicationTasks
       .filter((def) => def.linkedExperimentId === inv.experimentId)
+      .filter((def) => projection.tasks.find((p) => p.id === def.id)?.available !== false)
       .map((def): HubApplication => {
         const projected = projection.tasks.find((p) => p.id === def.id)
         const appCard = projected ? taskCardProps(projected, projection) : null

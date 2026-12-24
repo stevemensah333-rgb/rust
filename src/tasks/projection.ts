@@ -66,6 +66,11 @@ export interface ProjectedTask {
   nextConditionLabel?: string | null
   /** Field only: which provenance kinds back it (so the view can label manual/curated honestly). */
   provenances?: FieldProvenance[]
+  /**
+   * Application only: false while the decision waits for its linked
+   * investigation to be officially completed (V3.2 pier). Derived, never stored.
+   */
+  available?: boolean
   experimentId?: OfficialExperimentId
 }
 
@@ -136,10 +141,14 @@ function projectField(input: TaskEvidenceInput, skipped: ReadonlySet<string>): P
   })
 }
 
-function projectApplications(input: TaskEvidenceInput, skipped: ReadonlySet<string>): ProjectedTask[] {
+function projectApplications(input: TaskEvidenceInput, skipped: ReadonlySet<string>, official: readonly ProjectedTask[]): ProjectedTask[] {
   return applicationTasks.map((task) => {
     const record = input.applications[task.challengeId]
     const status: TaskStatus = record?.completed ? 'done' : record && record.attempts > 0 ? 'in-progress' : 'not-started'
+    // A decision that waits for its lab opens when the lab is officially
+    // completed. Recorded work is never hidden, whatever the lab's state.
+    const labDone = official.some((t) => t.experimentId === task.linkedExperimentId && t.status === 'done')
+    const available = !task.opensAfterLinkedLab || labDone || status !== 'not-started'
     return {
       id: task.id,
       category: 'application',
@@ -147,6 +156,7 @@ function projectApplications(input: TaskEvidenceInput, skipped: ReadonlySet<stri
       status,
       skipped: status !== 'done' && skipped.has(task.id),
       evidence: record ? [{ kind: 'application-record', scope: input.scope, challengeId: task.challengeId }] : [],
+      available,
       experimentId: task.linkedExperimentId,
     }
   })
@@ -168,10 +178,11 @@ export function sanitisePreference(value: unknown): TaskPreference {
  * The one suggested objective: the learner's chosen task while it is still
  * open and not skipped; otherwise the first official investigation already
  * under way, then the first not started; then the first open optional task.
- * Null when everything is done or skipped. Nothing is ever locked.
+ * Null when everything is done or skipped. No investigation is ever locked;
+ * an application waiting for its lab is simply not suggested yet.
  */
 export function activeObjective(tasks: readonly ProjectedTask[], preference: TaskPreference): TaskId | null {
-  const open = (t: ProjectedTask) => t.status !== 'done' && !t.skipped
+  const open = (t: ProjectedTask) => t.status !== 'done' && !t.skipped && t.available !== false
   const chosen = tasks.find((t) => t.id === preference.activeTaskId)
   if (chosen && open(chosen)) return chosen.id
   const official = tasks.filter((t) => t.category === 'official')
@@ -186,7 +197,8 @@ export function activeObjective(tasks: readonly ProjectedTask[], preference: Tas
 export function projectTasks(input: TaskEvidenceInput, preferenceValue: unknown = EMPTY_TASK_PREFERENCE): TaskProjection {
   const preference = sanitisePreference(preferenceValue)
   const skipped = new Set<string>(preference.skipped)
-  const tasks = [...projectOfficial(input), ...projectField(input, skipped), ...projectApplications(input, skipped)]
+  const projectedOfficial = projectOfficial(input)
+  const tasks = [...projectedOfficial, ...projectField(input, skipped), ...projectApplications(input, skipped, projectedOfficial)]
   const official = tasks.filter((t) => t.category === 'official')
   return {
     scope: input.scope,

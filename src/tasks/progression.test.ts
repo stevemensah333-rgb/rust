@@ -11,6 +11,7 @@ import type { TownChallengeRecord } from '../town/challenge'
 import type { FieldObservationRecord } from './fieldObservation'
 import { achievementsFor, marksFor, rankFor } from './progression'
 import { projectTasks, type TaskEvidenceInput } from './projection'
+import { appliedExperiments, routeStates } from '../town/route'
 
 const def = (id: OfficialExperimentId) => experimentDefFor(id)!
 const input = (over: Partial<TaskEvidenceInput> = {}): TaskEvidenceInput => ({ scope: 'explore', labSessions: {}, fieldObservations: [], applications: {}, ...over })
@@ -204,4 +205,47 @@ describe('achievements', () => {
     expect(first).toEqual(expect.arrayContaining(['corrosion-detective']))
     expect(missed).toContain('corrosion-detective')
   })
+})
+
+describe('the pier decision (V3.2 Task 7)', () => {
+  const pier = (over: Partial<TownChallengeRecord> = {}): TownChallengeRecord => ({
+    version: 1, challengeId: 'pier-protection', completed: true, firstTryComplete: false,
+    choiceId: 'zinc-anodes', justificationId: 'zinc-corrodes-instead', attempts: 2, updatedAt: 1, ...over,
+  })
+
+  it('Harbour protector: earned by a completed pier decision, with any defensible plan', () => {
+    const lab = { 'corrosion-exposure': done('corrosion-exposure') }
+    expect(ids(input({ labSessions: lab, applications: { 'pier-protection': pier() } }))).toContain('harbour-protector')
+    expect(ids(input({ labSessions: lab, applications: { 'pier-protection': pier({ choiceId: 'paint-coat', justificationId: 'keeps-water-off' }) } }))).toContain('harbour-protector')
+    // An unfinished decision does not earn it; extra attempts never cost it.
+    expect(ids(input({ labSessions: lab, applications: { 'pier-protection': pier({ completed: false }) } }))).not.toContain('harbour-protector')
+    expect(ids(input({ labSessions: lab, applications: { 'pier-protection': pier({ attempts: 9 }) } }))).toContain('harbour-protector')
+    // It is also a protection decision.
+    expect(ids(input({ applications: { 'pier-protection': pier() } }))).toContain('protection-specialist')
+  })
+
+  it('Exp1 marks: Completed and Applied in town; the route reads Mastered only with both', () => {
+    const lab = { 'corrosion-exposure': done('corrosion-exposure') }
+    expect(marksFor(input())['corrosion-exposure']).toEqual({ completed: false, applied: false })
+    expect(marksFor(input({ labSessions: lab }))['corrosion-exposure']).toEqual({ completed: true, applied: false })
+    const both = input({ labSessions: lab, applications: { 'pier-protection': pier() } })
+    expect(marksFor(both)['corrosion-exposure']).toEqual({ completed: true, applied: true })
+    const route = (e: TaskEvidenceInput) => {
+      const p = projectTasks(e)
+      return routeStates(p, { applied: appliedExperiments(p) })[0]!.state
+    }
+    expect(route(input({ labSessions: lab }))).toBe('completed')
+    expect(route(both)).toBe('mastered')
+    // Labs without an application still top out at Completed.
+    expect(marksFor(both)['poly-coat'].applied).toBeNull()
+  })
+
+  it('never changes 6/6 or the rank', () => {
+    const lab = { 'corrosion-exposure': done('corrosion-exposure') }
+    const without = input({ labSessions: lab })
+    const withPier = input({ labSessions: lab, applications: { 'pier-protection': pier() } })
+    expect(projectTasks(withPier).official).toEqual(projectTasks(without).official)
+    expect(rankFor(withPier)).toEqual(rankFor(without))
+  })
+
 })

@@ -9,8 +9,8 @@ import { loadExperimentSession } from '../../data/experimentSessions'
 import { isOfficiallyComplete } from '../../sim/completion'
 import { db, type RustCoastDb } from '../../data/db'
 import { EXPLORE_PROFILE_ID } from '../../data/records'
+import { applicationTasks } from '../../content/tasks'
 import { loadTownChallenge } from '../../data/townChallenges'
-import { SHIPYARD_ANODE_CHALLENGE_ID } from '../../town/challenge'
 
 /** The three core labs linked from the town (Exp1, Exp3, Exp4). */
 export const CORE_TOWN_LAB_IDS: readonly string[] = ['corrosion-exposure', 'fruit-juice-objective', 'poly-coat']
@@ -24,11 +24,13 @@ export interface TownExtras {
 export async function loadTownExtras(database: RustCoastDb = db, scope: string = EXPLORE_PROFILE_ID): Promise<TownExtras> {
   const completedChallenges = new Set<string>()
   const completedLabs = new Set<string>()
-  try {
-    const challenge = await loadTownChallenge(scope, SHIPYARD_ANODE_CHALLENGE_ID, database)
-    if (challenge?.completed) completedChallenges.add(challenge.challengeId)
-  } catch {
-    // Not recorded yet; the town simply shows the challenge as open.
+  for (const task of applicationTasks) {
+    try {
+      const challenge = await loadTownChallenge(scope, task.challengeId, database)
+      if (challenge?.completed) completedChallenges.add(challenge.challengeId)
+    } catch {
+      // Not recorded yet; the town simply shows the challenge as open.
+    }
   }
   await Promise.all(
     CORE_TOWN_LAB_IDS.map(async (id) => {

@@ -5,9 +5,9 @@
 //   this scope only (the same keys the labs and backups use).
 // - Field observations: the learner's saved Field Scan notes in this scope
 //   (src/data/fieldObservations.ts, A15). Only confirmed ones count.
-// - Application decisions: the shipyard challenge record belongs to the
-//   explore town (it is not scoped per profile), so it is read for the
-//   explore learner only and never leaks into a class learner's tasks.
+// - Application decisions: each learner's own town-challenge records (the
+//   shipyard and the pier), keyed by scope (src/data/townChallenges.ts, V3.2),
+//   so one learner's decision never appears in another's tasks.
 // - Preference (`taskPreference:<scope>` in meta): which task to suggest
 //   and which optional tasks were skipped. A suggestion, never evidence; not
 //   carried in backups (losing it only loses a suggestion).

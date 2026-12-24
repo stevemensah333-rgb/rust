@@ -7,7 +7,7 @@ import { db } from './db'
 import { putRecord } from './records'
 import { loadTaskEvidence, loadTaskProjection } from './tasks'
 import { loadTownChallenge, saveTownChallenge } from './townChallenges'
-import { SHIPYARD_ANODE_CHALLENGE_ID, type TownChallengeRecord } from '../town/challenge'
+import { PIER_PROTECTION_CHALLENGE_ID, SHIPYARD_ANODE_CHALLENGE_ID, type TownChallengeRecord } from '../town/challenge'
 
 const CLASS_PROFILE = 'student:c1:ama'
 const ID = SHIPYARD_ANODE_CHALLENGE_ID
@@ -110,5 +110,60 @@ describe('.rustcoast v7 carries application decisions (ruling 4)', () => {
     expect(parseBackup(withApps([{ ...good, profileId: 'student:other:x' }])).ok).toBe(false)
     expect(parseBackup(withApps([good], 6)).ok).toBe(false)
     expect(parseBackup(withApps('nope')).ok).toBe(false)
+  })
+})
+
+describe('the pier decision travels in the same v7 format (V3.2 Task 7)', () => {
+  const pier = (over: Partial<TownChallengeRecord> = {}): TownChallengeRecord => ({
+    version: 1, challengeId: PIER_PROTECTION_CHALLENGE_ID, completed: true, firstTryComplete: false,
+    choiceId: 'galvanise', justificationId: 'zinc-corrodes-instead', attempts: 2, updatedAt: 9, ...over,
+  })
+
+  it('round-trips both decisions per learner, in file version 7, each in its own scope', async () => {
+    await seedLearners()
+    await saveTownChallenge('explore', pier())
+    await saveTownChallenge('explore', decision())
+    await saveTownChallenge(CLASS_PROFILE, pier({ completed: false, choiceId: 'seawater-rinse', justificationId: 'harder-surface', attempts: 1 }))
+    const text = await exportBackup()
+    const file = JSON.parse(text) as BackupFile
+    expect(file.schemaVersion).toBe(7)
+    expect(file.data.townChallenges?.map((a) => `${a.profileId}:${a.record.challengeId}`)).toEqual([
+      'explore:pier-protection',
+      'explore:shipyard-anode',
+      `${CLASS_PROFILE}:pier-protection`,
+    ])
+
+    await db.delete()
+    await db.open()
+    await restoreBackup(parsed(text))
+    expect(await loadTownChallenge('explore', PIER_PROTECTION_CHALLENGE_ID)).toEqual(pier())
+    expect((await loadTownChallenge(CLASS_PROFILE, PIER_PROTECTION_CHALLENGE_ID))?.choiceId).toBe('seawater-rinse')
+    expect((await loadTownChallenge(CLASS_PROFILE, ID))).toBeNull()
+    expect(backupPreview(parsed(text)).applications).toBe(3)
+    // The class learner's unfinished pier attempt never shows as the explore learner's, or the reverse.
+    expect((await loadTaskEvidence('explore')).applications['pier-protection']?.completed).toBe(true)
+    expect((await loadTaskEvidence(CLASS_PROFILE)).applications['pier-protection']?.completed).toBe(false)
+  })
+
+  it('re-importing the same file twice leaves one record and an identical projection', async () => {
+    await seedLearners()
+    await saveTownChallenge('explore', pier())
+    const backup = parsed(await exportBackup())
+    await restoreBackup(backup)
+    const once = JSON.stringify(await loadTaskProjection('explore'))
+    await restoreBackup(backup)
+    expect(JSON.stringify(await loadTaskProjection('explore'))).toBe(once)
+    const rows = await db.meta.where('key').startsWith('townChallenge:').toArray()
+    expect(rows.map((r) => r.key)).toEqual([`townChallenge:explore:${PIER_PROTECTION_CHALLENGE_ID}`])
+  })
+
+  it('refuses a pier record with shipyard ids or an unaccepted one-attempt completion', async () => {
+    await seedLearners()
+    const current = JSON.parse(await exportBackup()) as BackupFile
+    const withApps = (townChallenges: unknown) =>
+      signed({ ...current, data: { ...current.data, townChallenges } } as unknown as BackupFile)
+    expect(parseBackup(withApps([{ profileId: 'explore', record: pier() }])).ok).toBe(true)
+    expect(parseBackup(withApps([{ profileId: 'explore', record: pier({ choiceId: 'zinc-anode' }) }])).ok).toBe(false)
+    expect(parseBackup(withApps([{ profileId: 'explore', record: pier({ attempts: 1, choiceId: 'seawater-rinse' }) }])).ok).toBe(false)
   })
 })

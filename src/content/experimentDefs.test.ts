@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { experimentDefs } from './experimentDefs'
 import { experiments } from './experiments'
-import { SHIPYARD_ANODE_CHALLENGE_ID } from '../town/challenge'
+import { PIER_PROTECTION_CHALLENGE_ID, SHIPYARD_ANODE_CHALLENGE_ID } from '../town/challenge'
+import { applicationTasks } from './tasks'
 import { simulation } from './simulation'
 import { strings } from './strings'
 import { deriveAllObservations } from '../sim/experiment'
@@ -127,9 +128,20 @@ describe('application challenges stay separate linked content', () => {
     expect(link.separateAssumptions.length).toBeGreaterThan(0)
   })
 
-  it('no other definition claims an application challenge', () => {
+  it('the corrosion-exposure experiment links the optional pier decision with its own assumptions (V3.2 Task 7)', () => {
+    const link = defOf('corrosion-exposure').challengeLink
+    if (!link) throw new Error('expected a challenge link')
+    expect(link.challengeId).toBe(PIER_PROTECTION_CHALLENGE_ID)
+    expect(link.openLabel).toBe('Try the pier decision')
+    expect(link.relationship.trim()).not.toBe('')
+    expect(link.separateAssumptions.join(' ')).toMatch(/educator review/)
+  })
+
+  it('every link names its application task’s own lab, and no other definition claims a challenge', () => {
     for (const d of experimentDefs) {
-      if (d.experimentId !== 'fruit-juice-objective') expect(d.challengeLink).toBeUndefined()
+      const task = applicationTasks.find((a) => a.linkedExperimentId === d.experimentId)
+      if (task) expect(d.challengeLink?.challengeId).toBe(task.challengeId)
+      else expect(d.challengeLink).toBeUndefined()
     }
   })
 })

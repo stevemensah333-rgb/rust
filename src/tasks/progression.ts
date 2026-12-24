@@ -76,8 +76,7 @@ export function achievementsFor(evidence: TaskEvidenceInput): Set<AchievementId>
   if (sessions.some(({ state }) => state.predictionHistory.length > 0 && answeredCorrectly(state, OBSERVATION_FIRST_ITEMS))) {
     earned.add('scientific-thinker')
   }
-  // The pier decision is added in a later task; until Exp1 has an application
-  // this is never earned.
+  // The pier decision (V3.2 Task 7): Exp1's linked application is done.
   const pierApplication = APPLICATION_FOR_EXPERIMENT['corrosion-exposure']
   if (pierApplication !== undefined && appliedExperiments(projection).has('corrosion-exposure')) earned.add('harbour-protector')
 
