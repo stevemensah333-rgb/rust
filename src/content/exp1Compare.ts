@@ -86,6 +86,7 @@ export const compareText = {
   notePlaceholder: 'What do you notice?',
   couldNotTell: 'I could not tell for the blank cups',
   notedAsUnknown: 'Could not tell',
+  lockedLook: (look: string) => `The clock has moved past the ${look}, so these notes are locked. You can read them but not change them.`,
   notesNeeded: 'Add a note for every cup before you move the clock on.',
   tableTitle: 'Side by side',
   tableCup: 'Cup',

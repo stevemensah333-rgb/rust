@@ -307,22 +307,17 @@ for (const [width, height] of [[1280, 900], [768, 1024], [390, 844]] as const) {
   })
 }
 
-test('Exp1 four-cup evidence: a cleared note blocks the save, and Break the ACME changes nothing saved [regression]', async ({ page }) => {
+test('Exp1 four-cup evidence: past looks are locked, and Break the ACME changes nothing saved [regression]', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await startComparison(page)
   await page.getByLabel('Cup 2 note, Initial look').fill('TEST: grey wool')
   await toGuideLook(page)
-  // Go back to the initial look and clear cup 2's note.
+  // Back at the initial look the notes can be read but not changed, and the page says why.
   await page.locator('.fourcup-clock').getByRole('button', { name: 'Initial look' }).click()
-  await page.getByLabel('Cup 2 note, Initial look').fill('')
-  await page.locator('.fourcup-clock').getByRole('button', { name: '15–20-minute look' }).click()
-  const before = await storedExp1(page)
-  await page.getByRole('button', { name: 'Save this comparison as evidence' }).click()
-  await expect(page.locator('.labframe-feedback')).toHaveText('Cup 2 still needs a note at the Initial look.')
-  await expect(page.locator('.fourcup-clock [aria-current="step"]')).toHaveText('Initial look')
-  expect(await storedExp1(page), 'nothing saved').toEqual(before)
-
-  await page.getByLabel('Cup 2 note, Initial look').fill('TEST: grey again')
+  await expect(page.getByText('The clock has moved past the Initial look, so these notes are locked.', { exact: false })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Cup 2 note, Initial look' })).toHaveCount(0)
+  await expect(page.locator('.fourcup-cup[data-cup="2"] .fourcup-note')).toContainText('TEST: grey wool')
+  await expect(page.getByRole('button', { name: 'I could not tell for the blank cups' })).toHaveCount(0)
   await page.locator('.fourcup-clock').getByRole('button', { name: '15–20-minute look' }).click()
   await page.getByRole('button', { name: 'Save this comparison as evidence' }).click()
   await expect(page.locator('.labframe-requirements li')).toHaveCount(1)

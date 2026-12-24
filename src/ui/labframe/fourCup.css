@@ -332,6 +332,21 @@ button.fourcup-pour:hover {
   font: inherit;
   resize: vertical;
 }
+.fourcup-note.is-locked p {
+  margin: 0;
+  padding: 0.4rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+.fourcup-locked {
+  margin: 0 0 var(--space-3);
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid var(--ink);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface-sunken);
+  font-weight: 700;
+}
 .fourcup-table-wrap {
   overflow-x: auto;
 }

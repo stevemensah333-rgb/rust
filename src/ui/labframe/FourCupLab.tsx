@@ -160,6 +160,8 @@ export function FourCupLab({
   const readyCount = new Set(mixes.flatMap((m) => (m.kind === 'medium' ? [m.medium] : []))).size
   const picked = reagents.find((r) => r.id === reagent)!
   const noteRow = notes[look.id] ?? [null, null, null, null]
+  // Time only moves forward: once the clock has passed a look, its notes are read-only (as on the one-cup bench).
+  const pastLook = lookIndex < reached
   const notesDone = (i: number) => looks[i]?.noReference !== true || (notes[looks[i]!.id] ?? []).filter((n) => n !== null).length === 4
   const prediction = def.prediction.choices.find((o) => o.id === choiceId)
 
@@ -177,8 +179,10 @@ export function FourCupLab({
     const has = cups[cup]!.includes(id)
     set({ cups: cups.map((x, i) => (i !== cup ? x : has ? x.filter((r) => r !== id) : [...x, id])) })
   }
-  const setNote = (cup: number, text: string | null) =>
+  const setNote = (cup: number, text: string | null) => {
+    if (pastLook) return
     set({ notes: { ...notes, [look.id]: noteRow.map((n, i) => (i === cup ? text : n)) } })
+  }
   const goTo = (i: number) => {
     if (i > reached && !notesDone(reached)) return say(c.notesNeeded)
     set({ lookIndex: i, reached: Math.max(reached, i) })
@@ -264,7 +268,18 @@ export function FourCupLab({
             {cue && <p className="fourcup-cue">{cue}</p>}
           </div>
         )}
-        {step === 'watch' && look.noReference && (
+        {step === 'watch' && look.noReference && pastLook && (
+          <div className="fourcup-note is-locked">
+            <span className="fourcup-source" aria-hidden="true">
+              {c.yourNote}
+            </span>
+            <p>
+              <span className="rc-visually-hidden">{c.noteLabel(i + 1, look.label)}: </span>
+              {noteRow[i] || c.notedAsUnknown}
+            </p>
+          </div>
+        )}
+        {step === 'watch' && look.noReference && !pastLook && (
           <label className="fourcup-note">
             <span className="fourcup-source" aria-hidden="true">
               {c.yourNote}
@@ -410,7 +425,10 @@ export function FourCupLab({
           </section>
         )}
 
-        {step === 'watch' && look.noReference && (
+        {step === 'watch' && look.noReference && pastLook && (
+          <p className="fourcup-locked">{c.lockedLook(look.label)}</p>
+        )}
+        {step === 'watch' && look.noReference && !pastLook && (
           <div className="fourcup-noref">
             <p>{c.noReference}</p>
             <button
