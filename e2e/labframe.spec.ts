@@ -262,11 +262,19 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   // the guide example is held back until it is recorded.
   await expect(page.getByRole('cell', { name: 'Write your 15–20-minute note first. Then the guide example appears.' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toHaveCount(0)
+  // The lab notebook holds it back too.
+  await page.getByRole('button', { name: 'Notebook', exact: true }).click()
+  await expect(page.locator('.labframe-checkpoints')).toContainText('Write your 15–20-minute note first.')
+  await expect(page.locator('.labframe-checkpoints')).not.toContainText('Extensive visible reaction')
+  await page.getByRole('button', { name: 'Bench', exact: true }).click()
   await page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ }).fill('TEST: orange and fizzing')
   await page.getByRole('button', { name: 'Record observation' }).click()
   // Then the guide's extensive reaction shows, while the 24-hour look is
   // honestly unavailable (not yet) — never a zero, never a rate.
   await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toBeVisible()
+  await page.getByRole('button', { name: 'Notebook', exact: true }).click()
+  await expect(page.locator('.labframe-checkpoints')).toContainText('Extensive visible reaction and disintegration in the example')
+  await page.getByRole('button', { name: 'Bench', exact: true }).click()
   await expect(page.getByRole('cell', { name: /Not yet — this look comes later/ })).toBeVisible()
 })
 

@@ -1428,6 +1428,7 @@ function SchematicBench({ def, state }: { def: ExperimentDefinition; state: Expe
 
 function NotebookPanel({ def, state }: { def: ExperimentDefinition; state: ExperimentSessionState }) {
   const channelLabel = (id: string) => def.channels.find((c) => c.id === id)?.label ?? id
+  const hidden = (attempt: number) => hiddenGuideChannels(def, state, attempt)
   return (
     <div className="labframe-notebook-body">
       {state.checkpoints.length === 0 ? (
@@ -1442,15 +1443,21 @@ function NotebookPanel({ def, state }: { def: ExperimentDefinition; state: Exper
               </strong>
               {c.observations.length > 0 && (
                 <ul>
-                  {c.observations.map((o, i) => (
-                    <li key={i}>
-                      {channelLabel(o.channelId)}:{' '}
-                      {o.status === 'reading'
-                        ? `${observationValueText(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''}`
-                        : t.unavailable[o.reason ?? 'invalid']}
-                      <span className="labframe-source">{o.source}</span>
-                    </li>
-                  ))}
+                  {c.observations.map((o, i) => {
+                    // Exp1 15–20 minutes: the guide example waits for that trial's own note here too.
+                    const held = o.status === 'reading' && hidden(c.attempt).has(o.channelId)
+                    return (
+                      <li key={i} data-guide={held ? 'hidden' : undefined}>
+                        {channelLabel(o.channelId)}:{' '}
+                        {held
+                          ? t.steelNoteFirst
+                          : o.status === 'reading'
+                            ? `${observationValueText(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''}`
+                            : t.unavailable[o.reason ?? 'invalid']}
+                        {!held && <span className="labframe-source">{o.source}</span>}
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
             </li>

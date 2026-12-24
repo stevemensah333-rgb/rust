@@ -4,7 +4,7 @@
 // No React, no DOM. Nothing here is a score: it repeats what was recorded.
 import type { Experiment } from '../../content/experiments'
 import type { ExperimentDefinition, ObservationDerivationKind } from '../../content/types'
-import { evaluateCompletion, trialsForCondition, type InvestigationStatus } from '../../sim/completion'
+import { evaluateCompletion, hiddenGuideChannels, trialsForCondition, type InvestigationStatus } from '../../sim/completion'
 import type { ExperimentSessionState, LearnerObservation, ObservationSummary } from '../../sim/experiment'
 
 /**
@@ -81,6 +81,8 @@ export function labNotebookEntry(
       simulatedMinutes: latest.simulatedMinutes,
       bench: latest.observations.flatMap((o) => {
         const channel = def.channels.find((c) => c.id === o.channelId)
+        // Exp1 15–20 minutes: a guide example still waiting for its trial's note is left out (rules version 2).
+        if (hiddenGuideChannels(def, state, latest.attempt).has(o.channelId)) return []
         return channel && OBSERVED_DERIVATIONS.has(channel.derivation) ? [{ ...o, label: channel.label }] : []
       }),
       notes: state.learnerObservations
