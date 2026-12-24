@@ -89,7 +89,7 @@ export const strings = {
       },
       pierPlanUnknown:
         'Your pier decision is done. Your last check did not fit, so the model pier shows no plan. Check a plan that fits to show it here.',
-      shipyardAnode: 'In the town, a zinc block sits on the hull, as in your shipyard decision. The rust at the waterline is still there.',
+      shipyardAnode: 'In the town, zinc blocks sit on the hull, as in your shipyard decision. The rust at the waterline is still there.',
       workshopSamples: 'In the town, the workshop yard has a display of metal samples, because you completed this lab.',
       marketCoatingStall: 'In the town, the market has a stall that shows coated and bare aluminium, because you completed this lab.',
     },
@@ -144,7 +144,7 @@ export const strings = {
     },
     retryHint: 'Change your choices and check again — the town only changes when the plan and its reason both fit the model.',
     alreadyDone: 'Your decision here is already done. Trying other plans does not change it.',
-    townChange: 'Back in town, the shipyard now shows its zinc block on the hull. The patch of rust at the waterline is still there: protection, not magic.',
+    townChange: 'Back in town, the shipyard now shows zinc blocks on the hull. The patch of rust at the waterline is still there: protection, not magic.',
     diagramLabel: 'Model diagram: a steel hull and a copper fitting sharing the same seawater.',
     diagram: {
       steelHull: 'Steel hull',
