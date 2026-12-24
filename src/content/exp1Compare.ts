@@ -82,6 +82,11 @@ export const compareText = {
   watchTitle: 'Compare the cups as time passes',
   clock: 'Clock for all four cups',
   noReference: 'The guide gives no example result for this look, so the bench shows none. Write what you notice, or say you could not tell.',
+  // Rules version 2 (owner ruling, 23 Dec 2026; cKit Exp. 1 student question 1, p. 7): at the
+  // 15–20-minute look the learner writes a note before the guide example is shown.
+  noteFirst: 'Look at each cup and write what you see. A cup’s guide example appears after you write its note, or say you could not tell.',
+  exampleAfterNote: 'Write your note first. Then the guide example appears.',
+  noteThenGuide: 'Your note, then the guide example',
   noteLabel: (n: number, look: string) => `Cup ${n} note, ${look}`,
   notePlaceholder: 'What do you notice?',
   couldNotTell: 'I could not tell for the blank cups',

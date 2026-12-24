@@ -203,7 +203,8 @@
   width: 100%;
   margin-top: auto;
 }
-.fourcup-note + .fourcup-closer {
+.fourcup-note + .fourcup-closer,
+.fourcup-note + .fourcup-look + .fourcup-closer {
   margin-top: var(--space-1);
 }
 .fourcup-cup[data-open] {
@@ -502,4 +503,9 @@ button.fourcup-pour:hover {
   .acme-cell .acme-state {
     font-size: 20px;
   }
+}
+/* 15–20 minutes (rules version 2): the guide example waits for the cup's own note. */
+.fourcup-look.is-waiting p:last-child {
+  color: var(--ink-soft);
+  font-style: italic;
 }

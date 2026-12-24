@@ -14,7 +14,9 @@ import { observationValueText } from './format'
 import {
   codeAt,
   compareDoNow,
+  cupExampleOpen,
   firstGuideLookMinutes,
+  looksForNote,
   missingNotes,
   mixOf,
   readyMedia,
@@ -162,7 +164,9 @@ export function FourCupLab({
   const noteRow = notes[look.id] ?? [null, null, null, null]
   // Time only moves forward: once the clock has passed a look, its notes are read-only (as on the one-cup bench).
   const pastLook = lookIndex < reached
-  const notesDone = (i: number) => looks[i]?.noReference !== true || (notes[looks[i]!.id] ?? []).filter((n) => n !== null).length === 4
+  // Looks where every cup needs the learner's own note: initial, 5 minutes and 15–20 minutes (rules version 2).
+  const noteHere = looksForNote(def, look.id)
+  const notesDone = (i: number) => !looksForNote(def, looks[i]!.id) || (notes[looks[i]!.id] ?? []).filter((n) => n !== null).length === 4
   const prediction = def.prediction.choices.find((o) => o.id === choiceId)
 
   const lastMinutes = looks[reached]!.minutes
@@ -198,13 +202,29 @@ export function FourCupLab({
     return twin >= 0 ? c.cupRepeat(twin + 1) : c.cupReady
   }
 
-  /** One look for one cup, labelled by where it comes from: the guide, or the learner. */
-  const lookRecord = (medium: SteelWoolMedium, cup: number, j: number) => {
+  /**
+   * One look for one cup, each part labelled by where it comes from: the
+   * learner's note, the guide example, or both (15–20 minutes: the note comes
+   * first, and the guide example stays hidden until it is in).
+   */
+  const lookRecord = (medium: SteelWoolMedium, cup: number, j: number): { source: string | null; text: string }[] => {
     const l = looks[j]!
-    if (j > reached) return { source: null, text: c.notYet }
-    if (l.noReference) return { source: c.yourNote, text: notes[l.id]?.[cup] || c.notedAsUnknown }
-    return { source: c.guideExample, text: observationValueText(codeAt(def, medium, l.minutes) ?? '') }
+    if (j > reached) return [{ source: null, text: c.notYet }]
+    const parts: { source: string | null; text: string }[] = []
+    if (looksForNote(def, l.id)) {
+      const note = notes[l.id]?.[cup]
+      parts.push({ source: c.yourNote, text: typeof note === 'string' ? note || c.notedAsUnknown : c.notYet })
+    }
+    if (!l.noReference) {
+      parts.push({
+        source: c.guideExample,
+        text: cupExampleOpen(def, notes, l.id, cup) ? observationValueText(codeAt(def, medium, l.minutes) ?? '') : c.exampleAfterNote,
+      })
+    }
+    return parts
   }
+  const recordText = (parts: { source: string | null; text: string }[]) =>
+    parts.map((p) => (p.source && parts.length > 1 ? `${p.source}: ${p.text}` : p.text)).join(' · ')
 
   const cupCard = (cup: Cup, i: number) => {
     const m = mixes[i]!
@@ -212,6 +232,7 @@ export function FourCupLab({
     const code = step === 'watch' && medium ? codeAt(def, medium, look.minutes) : undefined
     const wet = cup.includes('water') || cup.includes('peroxide')
     const vessel = <WoolVessel traits={steelWoolTraits(code)} filled={wet} />
+    const exampleOpen = cupExampleOpen(def, notes, look.id, i)
     const cue = code !== undefined && look.id === 'fifteen-twenty' && medium ? lookCues[medium] : undefined
     const role = medium ? cupRole[medium] : undefined
     const held = formulas(cup)
@@ -261,14 +282,7 @@ export function FourCupLab({
             </div>
           </>
         )}
-        {step === 'watch' && code !== undefined && (
-          <div className="fourcup-look">
-            <p className="fourcup-source">{c.guideExample}</p>
-            <p>{observationValueText(code)}</p>
-            {cue && <p className="fourcup-cue">{cue}</p>}
-          </div>
-        )}
-        {step === 'watch' && look.noReference && pastLook && (
+        {step === 'watch' && noteHere && pastLook && (
           <div className="fourcup-note is-locked">
             <span className="fourcup-source" aria-hidden="true">
               {c.yourNote}
@@ -279,7 +293,7 @@ export function FourCupLab({
             </p>
           </div>
         )}
-        {step === 'watch' && look.noReference && !pastLook && (
+        {step === 'watch' && noteHere && !pastLook && (
           <label className="fourcup-note">
             <span className="fourcup-source" aria-hidden="true">
               {c.yourNote}
@@ -293,6 +307,14 @@ export function FourCupLab({
               onChange={(e) => setNote(i, e.target.value.trim() === '' ? null : e.target.value)}
             />
           </label>
+        )}
+        {/* The guide example comes after the note: at 15–20 minutes it waits for this cup's note (rules version 2). */}
+        {step === 'watch' && code !== undefined && (
+          <div className={exampleOpen ? 'fourcup-look' : 'fourcup-look is-waiting'} data-guide={exampleOpen ? 'shown' : 'hidden'}>
+            <p className="fourcup-source">{c.guideExample}</p>
+            <p>{exampleOpen ? observationValueText(code) : c.exampleAfterNote}</p>
+            {exampleOpen && cue && <p className="fourcup-cue">{cue}</p>}
+          </div>
         )}
         {step === 'watch' && medium && (
           <button
@@ -408,29 +430,28 @@ export function FourCupLab({
                 <p className="fourcup-source">{strings.lab.lookNow(look.label)}</p>
               </div>
               <dl>
-                {looks.map((l, j) => {
-                  const r = lookRecord(closerMedium, closer, j)
-                  return (
-                    <div key={l.id}>
-                      <dt>{l.label}</dt>
-                      <dd>
+                {looks.map((l, j) => (
+                  <div key={l.id}>
+                    <dt>{l.label}</dt>
+                    {lookRecord(closerMedium, closer, j).map((r, k) => (
+                      <dd key={k}>
                         {r.source && <span className="fourcup-source">{r.source}: </span>}
                         {r.text}
                       </dd>
-                    </div>
-                  )
-                })}
+                    ))}
+                  </div>
+                ))}
               </dl>
             </div>
           </section>
         )}
 
-        {step === 'watch' && look.noReference && pastLook && (
+        {step === 'watch' && noteHere && pastLook && (
           <p className="fourcup-locked">{c.lockedLook(look.label)}</p>
         )}
-        {step === 'watch' && look.noReference && !pastLook && (
+        {step === 'watch' && noteHere && !pastLook && (
           <div className="fourcup-noref">
-            <p>{c.noReference}</p>
+            <p>{look.noReference ? c.noReference : c.noteFirst}</p>
             <button
               type="button"
               className="labframe-step"
@@ -485,7 +506,9 @@ export function FourCupLab({
                   {looks.map((l) => (
                     <th key={l.id} scope="col">
                       {l.label}
-                      <span className="fourcup-source">{l.noReference ? c.yourNote : c.guideExample}</span>
+                      <span className="fourcup-source">
+                        {l.noReference ? c.yourNote : looksForNote(def, l.id) ? c.noteThenGuide : c.guideExample}
+                      </span>
                     </th>
                   ))}
                 </tr>
@@ -497,7 +520,7 @@ export function FourCupLab({
                       {i + 1}. {liquid(m)}
                     </th>
                     {looks.map((l, j) => (
-                      <td key={l.id}>{lookRecord(m, i, j).text}</td>
+                      <td key={l.id}>{recordText(lookRecord(m, i, j))}</td>
                     ))}
                   </tr>
                 ))}
