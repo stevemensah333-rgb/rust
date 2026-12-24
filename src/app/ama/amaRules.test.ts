@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { experimentDefs } from '../../content/experimentDefs'
+import { strings } from '../../content/strings'
 import type { ExperimentDefinition } from '../../content/types'
 import { experimentReducer, initialExperimentState, type ExperimentSessionState } from '../../sim/experiment'
 import { completeOfficially, correctAnswer, runCondition, wrongAnswer } from '../../test/completionKit'
@@ -68,6 +69,26 @@ describe('Ama (A16): deterministic, on request, from reviewed text only', () => 
     const s = runCondition(exp3, initialExperimentState(exp3), cond)
     const next = exp3.completion.conditions.find((c) => !c.optional && c.id !== cond.id)!
     expect(amaForLab(exp3, s, 2).text).toContain(next.label)
+  })
+
+  it('Exp1: at 15–20 minutes without the note, Ama asks for the note and never gives the guide example', () => {
+    const exp1 = defOf('corrosion-exposure')
+    const cond = exp1.completion.conditions.find((c) => !c.optional)!
+    let s = initialExperimentState(exp1)
+    for (const v of exp1.variables) {
+      const want = cond.match[v.id]
+      if (want !== undefined) s = step(exp1, s, { type: 'setVariable', id: v.id, value: (Array.isArray(want) ? want[0] : want) as never })
+    }
+    s = step(exp1, s, { type: 'next' }, { type: 'predict', choiceId: exp1.prediction.choices[0]!.id }, { type: 'next' }, { type: 'advanceTime', minutes: 15 })
+    expect(s.phase).toBe('run')
+    const guide = Object.entries(strings.lab.observationValues)
+      .filter(([k]) => k.startsWith('wool-'))
+      .map(([, v]) => v)
+    for (let level = 1; level <= 3; level++) {
+      const line = amaForLab(exp1, s, level).text
+      if (level === 2) expect(line).toContain('Show the guide example')
+      for (const g of guide) expect(line).not.toContain(g)
+    }
   })
 
   it('Exp2: in observe, Ama never states the activity order', () => {
