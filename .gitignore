@@ -14,5 +14,4 @@ scripts/perf/out
 *.ort
 *.wasm
 *.zip
-*.md
 fieldscan-pack/
