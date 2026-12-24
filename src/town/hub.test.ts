@@ -7,6 +7,8 @@ import { resolveInvestigation } from '../app/investigationRoute'
 import { completeOfficially } from '../test/completionKit'
 import { projectTasks, type TaskEvidenceInput } from '../tasks/projection'
 import { hubModel, initialSelection, isLocationId } from './hub'
+import { strings } from '../content/strings'
+import { DEFAULT_TOWN_VISUAL, type TownVisualState } from './townLook'
 
 const def = (id: OfficialExperimentId) => experimentDefFor(id)!
 const input = (over: Partial<TaskEvidenceInput> = {}): TaskEvidenceInput => ({ scope: 'explore', labSessions: {}, fieldObservations: [], applications: {}, ...over })
@@ -107,5 +109,40 @@ describe('hubModel', () => {
     expect(isLocationId('harbour')).toBe(true)
     expect(isLocationId('pier')).toBe(false)
     expect(isLocationId(null)).toBe(false)
+  })
+})
+
+describe('hubModel town changes (V3.2 Task 8)', () => {
+  const changes = (visual: Partial<TownVisualState> = {}) =>
+    Object.fromEntries(hubModel(projectTasks(input()), { visual: { ...DEFAULT_TOWN_VISUAL, ...visual } }).locations.map((l) => [l.locationId, l.townChange]))
+  const w = strings.townHub.townChange
+
+  it('names nothing for the default town', () => {
+    expect(Object.values(changes()).every((c) => c === null)).toBe(true)
+    expect(hubModel(projectTasks(input())).locations.every((l) => l.townChange === null)).toBe(true)
+  })
+
+  it('names each pier look at the harbour, in words', () => {
+    expect(changes({ pier: 'painted' }).harbour).toBe(w.pier.painted)
+    expect(changes({ pier: 'galvanised' }).harbour).toBe(w.pier.galvanised)
+    expect(changes({ pier: 'anode' }).harbour).toBe(w.pier.anode)
+    expect(changes({ pierPlanUnknown: true }).harbour).toBe(w.pierPlanUnknown)
+  })
+
+  it('names the anode, the display and the stall at their own places only', () => {
+    const all = changes({ shipyardAnode: true, workshopSamples: true, marketCoatingStall: true })
+    expect(all.shipyard).toBe(w.shipyardAnode)
+    expect(all['materials-workshop']).toBe(w.workshopSamples)
+    expect(all.market).toBe(w.marketCoatingStall)
+    expect(all.harbour).toBeNull()
+    expect(all['restoration-studio']).toBeNull()
+    expect(all['plating-facility']).toBeNull()
+  })
+
+  it('town changes never alter route state, status or the count', () => {
+    const plain = hubModel(projectTasks(input()))
+    const changed = hubModel(projectTasks(input()), { visual: { pier: 'painted', pierPlanUnknown: false, shipyardAnode: true, workshopSamples: true, marketCoatingStall: true } })
+    expect(changed.locations.map((l) => [l.routeState, l.status])).toEqual(plain.locations.map((l) => [l.routeState, l.status]))
+    expect(changed.official).toEqual(plain.official)
   })
 })

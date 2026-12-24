@@ -15,6 +15,7 @@ import { investigationHref } from '../app/investigationRoute'
 import type { TaskProjection, TaskStatus } from '../tasks/projection'
 import { taskCardProps } from '../tasks/view'
 import { appliedExperiments, routeStates, type RouteOptions, type RouteState } from './route'
+import { DEFAULT_TOWN_VISUAL, type TownVisualState } from './townLook'
 
 const t = strings.tasks
 
@@ -55,6 +56,8 @@ export interface HubLocation {
   /** Locked only: the previous stop to finish first. */
   lockedBy: OfficialExperimentId | null
   applications: HubApplication[]
+  /** What the town draws here because of the learner's own work, in words; null when nothing changed (Task 8). */
+  townChange: string | null
 }
 
 export interface HubModel {
@@ -64,8 +67,32 @@ export interface HubModel {
   objective: InvestigationLocationId | null
 }
 
+export interface HubOptions extends RouteOptions {
+  /** The town's look for this learner (src/town/restoration.ts); the default town when missing. */
+  visual?: TownVisualState
+}
+
+/** The words for what the town draws at one place, or null when it shows nothing new. */
+export function townChangeAt(locationId: InvestigationLocationId, visual: TownVisualState): string | null {
+  const w = strings.townHub.townChange
+  switch (locationId) {
+    case 'harbour':
+      if (visual.pier !== 'corroded') return w.pier[visual.pier]
+      return visual.pierPlanUnknown ? w.pierPlanUnknown : null
+    case 'shipyard':
+      return visual.shipyardAnode ? w.shipyardAnode : null
+    case 'materials-workshop':
+      return visual.workshopSamples ? w.workshopSamples : null
+    case 'market':
+      return visual.marketCoatingStall ? w.marketCoatingStall : null
+    default:
+      return null
+  }
+}
+
 /** The six locations, in official experiment order, from the real projection. */
-export function hubModel(projection: TaskProjection, opts: RouteOptions = {}): HubModel {
+export function hubModel(projection: TaskProjection, opts: HubOptions = {}): HubModel {
+  const visual = opts.visual ?? DEFAULT_TOWN_VISUAL
   const route = new Map(routeStates(projection, { assignedIds: opts.assignedIds, applied: opts.applied ?? appliedExperiments(projection) }).map((r) => [r.experimentId, r]))
   const byExperiment = new Map(projection.tasks.filter((task) => task.category === 'official').map((task) => [task.experimentId, task]))
   const sorted = [...investigations].sort((a, b) => a.number - b.number)
@@ -111,6 +138,7 @@ export function hubModel(projection: TaskProjection, opts: RouteOptions = {}): H
       isNext: stop.isNext,
       lockedBy: stop.lockedBy ?? null,
       applications,
+      townChange: townChangeAt(inv.locationId, visual),
     }
   })
   return {

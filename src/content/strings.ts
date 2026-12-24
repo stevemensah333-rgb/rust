@@ -77,6 +77,22 @@ export const strings = {
     // Map key for the route lines (decorative: each pin also says its state).
     legendWalked: 'Route walked',
     legendAhead: 'Route ahead',
+    // V3.2 Task 8: what the town draws from the learner's own work
+    // (src/town/restoration.ts). The panel says each change in words, so it
+    // never relies on the drawing or on colour.
+    modelCaption: 'This town is a model. It does not show a real structure.',
+    townChange: {
+      pier: {
+        painted: 'In the town, the pier legs are cleaned back to bare steel and painted with a thick coat, as in your pier decision.',
+        galvanised: 'In the town, the pier stands on new galvanised legs with a zinc coat, as in your pier decision.',
+        anode: 'In the town, zinc blocks sit on the pier legs under the water, as in your pier decision. The rust in the splash zone is still there.',
+      },
+      pierPlanUnknown:
+        'Your pier decision is done. Your last check did not fit, so the model pier shows no plan. Check a plan that fits to show it here.',
+      shipyardAnode: 'In the town, a zinc block sits on the hull, as in your shipyard decision. The rust at the waterline is still there.',
+      workshopSamples: 'In the town, the workshop yard has a display of metal samples, because you completed this lab.',
+      marketCoatingStall: 'In the town, the market has a stall that shows coated and bare aluminium, because you completed this lab.',
+    },
   },
   challenge: {
     // The optional town challenge (src/app/screens/ChallengeScreen.tsx): a

@@ -1,0 +1,72 @@
+// Visual town restoration (V3.2 Task 8, G06): what the town draws at four
+// places, worked out from canonical evidence every time and never stored.
+// Pure TypeScript, no React or DOM. The town only reads this; it never
+// writes evidence.
+//
+// - The pier: rusty, or the plan of the learner's done pier decision
+//   (painted, galvanised or zinc anodes).
+// - The shipyard: its zinc block on the hull only when the done shipyard
+//   decision chose the anode.
+// - The materials workshop: a sample display once Experiment 2 is officially
+//   complete.
+// - The market: a coating demo stall once Experiment 4 is officially complete.
+//
+// A decision record holds the latest pair the learner checked, while
+// "completed" latches (src/town/challenge.ts). So the town draws the plan
+// that completed the decision: the saved pair when it still grades as
+// complete, or the decision's only accepted plan when there is just one (the
+// shipyard). It never draws a plan after a later check that does not fit.
+import { experimentDefFor } from '../content/experimentDefs'
+import type { PierChoiceId } from '../content/challenges'
+import type { ApplicationTaskId } from '../content/tasks'
+import { isOfficiallyComplete } from '../sim/completion'
+import type { TaskEvidenceInput } from '../tasks/projection'
+import { decisionFor, gradeDecision, type TownChallengeRecord } from './challenge'
+import type { PierLook, TownVisualState } from './townLook'
+
+export { DEFAULT_TOWN_VISUAL, townVisualKey, type PierLook, type TownVisualState } from './townLook'
+
+const PIER: ApplicationTaskId = 'pier-protection'
+const SHIPYARD: ApplicationTaskId = 'shipyard-anode'
+
+/** Each accepted pier plan's look. */
+const PIER_LOOK: Readonly<Record<PierChoiceId, PierLook>> = {
+  'paint-coat': 'painted',
+  galvanise: 'galvanised',
+  'zinc-anodes': 'anode',
+  'seawater-rinse': 'corroded',
+}
+
+/**
+ * The plan that completed a decision, or null when it is not done or the
+ * plan cannot be known (see the file comment).
+ */
+export function completingPlan(challengeId: ApplicationTaskId, record: TownChallengeRecord | null | undefined): string | null {
+  const table = decisionFor(challengeId)
+  if (!table || !record?.completed) return null
+  if (record.choiceId !== null && record.justificationId !== null && gradeDecision(table, record.choiceId, record.justificationId).complete) {
+    return record.choiceId
+  }
+  const accepted = Object.keys(table.accepted)
+  return accepted.length === 1 ? accepted[0]! : null
+}
+
+function labComplete(evidence: Pick<TaskEvidenceInput, 'labSessions'>, id: 'mr-copper-miss-sulfate' | 'poly-coat'): boolean {
+  const def = experimentDefFor(id)
+  const state = evidence.labSessions[id]
+  return def !== undefined && state !== undefined && isOfficiallyComplete(def, state)
+}
+
+/** The town's look for one learner, from that learner's evidence only. */
+export function townVisualState(evidence: Pick<TaskEvidenceInput, 'labSessions' | 'applications'>): TownVisualState {
+  const pierRecord = evidence.applications[PIER]
+  const pierPlan = completingPlan(PIER, pierRecord)
+  const shipyardPlan = completingPlan(SHIPYARD, evidence.applications[SHIPYARD])
+  return {
+    pier: pierPlan === null ? 'corroded' : (PIER_LOOK[pierPlan as PierChoiceId] ?? 'corroded'),
+    pierPlanUnknown: pierRecord?.completed === true && pierPlan === null,
+    shipyardAnode: shipyardPlan === 'zinc-anode',
+    workshopSamples: labComplete(evidence, 'mr-copper-miss-sulfate'),
+    marketCoatingStall: labComplete(evidence, 'poly-coat'),
+  }
+}
