@@ -3614,3 +3614,20 @@ append here).
 
 **Next:** owner review of `v1`; controller merges with `main`.
 
+### Fix rounds 1 and 2 (24 Dec 2026, branch `v1`)
+
+- Round 1 (independent review): no one-cup switch after mixing (a learner
+  could predict after seeing results); water + peroxide + salt is no longer
+  cup 4; the guide's rust drawn at 15–20 minutes (cups 2 and 4); prediction
+  asks about the 15–20-minute look; neutral ingredient notes; undo after
+  saving keeps notes; Load saved progress clears an unfinished comparison;
+  focus moves into "Look closer". `origin/main` (80917b5) merged into `v1`;
+  main's `completeExp1` driver now opens the one-cup bench first.
+- Round 2 (owner rulings, 23 Dec): cup 4 shown as "Hydrogen peroxide +
+  salt"; notes on past looks are read-only and say why; `*.md` is no longer
+  ignored (a normal commit, no history rewrite).
+- **Open:** the owner's ruling on a required learner note at 15–20 minutes
+  is not built. Keeping old completed work complete needs a change to the
+  completion engine (`src/sim/completion.ts`), so it is waiting for a
+  decision on the approach.
+

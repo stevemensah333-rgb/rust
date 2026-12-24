@@ -86,7 +86,11 @@ the session is at set up, the four guide liquids differ, the prediction is
 one the definition offers, every cup has a note at each look without a
 guide example (`missingNotes`), and the clock reached the 15–20-minute
 look. A saved comparison leaves set up, so the same comparison cannot be
-saved twice. The one prediction is copied into each of the four trials;
+saved twice. Like the one-cup bench, time only moves forward: once the
+clock has passed a look, that look's notes are shown read-only with a line
+saying why. Any water with peroxide is not a guide cup (`mixOf`). The
+one-cup switch is offered only while mixing, so a learner cannot predict
+on the one-cup bench after seeing four-cup results. The one prediction is copied into each of the four trials;
 the notebook and teacher results read the first, as before. An unfinished
 comparison lives only in the tab's sessionStorage and is never evidence,
 backed up or exported. Break the ACME keeps its state in memory only.
