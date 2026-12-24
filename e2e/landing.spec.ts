@@ -265,6 +265,9 @@ test('in 2D the headline never sits over the illustration at 1280px and up', asy
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
     await expect(page.locator('.coast-fallback')).toBeVisible()
+    // The bundled fonts use font-display: swap, so measure the headline only once
+    // they are in (a wider fallback face briefly overhangs; seen once on CI Edge).
+    await page.evaluate(() => document.fonts.ready.then(() => undefined))
     const { textRight, pictureLeft } = await page.evaluate(() => {
       const range = document.createRange()
       const rights = [...document.querySelectorAll('.landing-h1-line')].map((line) => {
