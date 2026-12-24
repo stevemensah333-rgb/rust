@@ -3671,3 +3671,31 @@ append here).
   locked after the reveal; save needs every reveal), `rulesVersion.test.ts`
   (second note refused), e2e on both benches.
 
+### Round 3: no route past the owed 15–20-minute note (24 Dec 2026, branch `v1`)
+
+- Fixed: on the one-cup bench a learner could press Continue at 15–20
+  minutes without the note, then Explain, and see the guide example (and
+  the explanation choices) before writing the "before the reveal" note.
+  The domain now owes the note (`pendingLookNote`): while a stamped trial
+  has no revealed 15–20-minute note, `next` from run, the explanation
+  (`explanationOpen`) and moving the clock past 15–20 minutes are refused.
+  Moving within the 15–20 window is still allowed. Continue, the Explain
+  slot and the "24-hour look (optional)" step say "Write your note for the
+  15–20-minute look and press “Show the guide example” first."
+- The explanation recap skips readings still held for a note, and Ama asks
+  for the note instead of pointing at the explanation. The evidence drawer
+  (Notebook tab) was already filtered.
+- Four-cup bench: no route into Explain before every cup is revealed. The
+  session stays at set up until `saveComparison`, which needs every reveal,
+  and the stage navigation does not jump ahead.
+- Teacher guide: Exp1 results saved before this update read "of 12"
+  evidence checks and later ones "of 16"; completed and mastered mean the
+  same in both.
+- Unstamped trials and the other five experiments owe nothing (tests).
+- Tests: `rulesVersion.test.ts` (Round 3 block), helpers in
+  `experiment.test.ts`, `exp1CompletionAudit.test.ts`,
+  `completion.test.ts` and `compareModel.test.ts` write the note where the
+  path needs it; `amaRules.test.ts`; e2e one-cup regression in
+  `e2e/exp1-journey.spec.ts`, and `e2e/teacher-core-gate.spec.ts` writes
+  and reveals the note for its partial Exp1.
+

@@ -101,7 +101,11 @@ note first" in place of the guide words (or leave them out) until the note
 the note and presses "Show the guide example": that records the note, shows
 it read-only with a line saying it is locked, and moves focus to the guide
 example. The domain refuses a second 15–20-minute note in the same trial, so
-a note cannot be rewritten after the reveal. The drawing stays, because it is
+a note cannot be rewritten after the reveal. Until then the trial owes the
+note (`pendingLookNote`): the reducer refuses run → observe, the explanation
+(`explanationOpen`) and moving the clock past 15–20 minutes, and the bench,
+the explanation recap and Ama say the note comes first instead of showing
+the guide words. The drawing stays, because it is
 what the learner observes. Unstamped (older) trials are not held back, and
 no other experiment has a look where a note comes before a guide example.
 
