@@ -3,11 +3,27 @@ import { experimentDefFor } from '../../content/experimentDefs'
 import { acmeDefences, acmeScenarios, guideCups } from '../../content/exp1Compare'
 import { evaluateCompletion } from '../../sim/completion'
 import { fromSessionCheckpoint, initialExperimentState, toSessionCheckpoint } from '../../sim/experiment'
-import { applyAll, codeAt, compareDoNow, comparisonActions, missingNotes, mixOf, readyMedia, saveComparison } from './compareModel'
+import {
+  applyAll,
+  codeAt,
+  compareDoNow,
+  comparisonActions,
+  cupExampleOpen,
+  missingNotes,
+  mixOf,
+  noteLooks,
+  readyMedia,
+  saveComparison,
+} from './compareModel'
 import { recordedSteelWoolLooks, steelWoolTraits, STEEL_WOOL_MEDIA } from './steelWoolView'
 
 const def = experimentDefFor('corrosion-exposure')!
-const notes = { initial: ['grey', 'grey', 'grey', 'grey'], 'five-minutes': ['', '', '', 'fizz'] }
+const notes = {
+  initial: ['grey', 'grey', 'grey', 'grey'],
+  'five-minutes': ['', '', '', 'fizz'],
+  'fifteen-twenty': ['TEST: same', 'TEST: cloudy', '', 'TEST: orange'],
+}
+const { 'fifteen-twenty': _late, ...earlyNotes } = notes
 
 describe('Exp1 four-cup comparison', () => {
   it('maps the guide cups to the four guide liquids and nothing else', () => {
@@ -48,7 +64,34 @@ describe('Exp1 four-cup comparison', () => {
     const short = applyAll(def, start, comparisonActions(def, STEEL_WOOL_MEDIA, 'water', notes, 15))!
     expect(evaluateCompletion(def, short).missing).toEqual([])
     const noNotes = applyAll(def, start, comparisonActions(def, STEEL_WOOL_MEDIA, 'water', {}, 15))!
-    expect(evaluateCompletion(def, noNotes).missing.length).toBe(8)
+    // Three notes per cup (initial, 5 minutes, 15–20 minutes) are still missing.
+    expect(evaluateCompletion(def, noNotes).missing.length).toBe(12)
+  })
+
+  it('every cup needs its own 15–20-minute note before the comparison saves (rules version 2)', () => {
+    expect(noteLooks(def).map((l) => l.id)).toEqual(['initial', 'five-minutes', 'fifteen-twenty'])
+    expect(missingNotes(def, earlyNotes, 15)).toEqual([0, 1, 2, 3].map((cup) => ({ lookId: 'fifteen-twenty', cup })))
+    const start = initialExperimentState(def)
+    expect(saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', earlyNotes, 15)).toBeNull()
+    const saved = saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', notes, 15)!
+    // Each cup's note is in its own attempt, and "could not tell" (cup 3) is kept as not-observed.
+    const late = saved.learnerObservations.filter((o) => o.channelId === 'fifteen-twenty-look')
+    expect(late.map((o) => [o.attempt, o.text, o.certainty])).toEqual([
+      [1, 'TEST: same', 'observed'],
+      [2, 'TEST: cloudy', 'observed'],
+      [3, '', 'not-observed'],
+      [4, 'TEST: orange', 'observed'],
+    ])
+    // Every saved trial is new, so every trial is stamped with the current rules version.
+    expect(saved.checkpoints.filter((c) => c.kind === 'trial').every((c) => c.rulesVersion === 2)).toBe(true)
+  })
+
+  it('hides a cup’s 15–20-minute guide example until that cup’s own note or "could not tell" is in', () => {
+    const partial = { ...earlyNotes, 'fifteen-twenty': ['TEST: same', null, '', null] }
+    expect([0, 1, 2, 3].map((cup) => cupExampleOpen(def, partial, 'fifteen-twenty', cup))).toEqual([true, false, true, false])
+    expect([0, 1, 2, 3].map((cup) => cupExampleOpen(def, earlyNotes, 'fifteen-twenty', cup))).toEqual([false, false, false, false])
+    // The optional 24-hour look asks for no note first, so its guide example is never held back.
+    expect(cupExampleOpen(def, earlyNotes, 'overnight', 0)).toBe(true)
   })
 
   it('lists every required note still missing, cup by cup, up to the look reached', () => {
@@ -91,6 +134,7 @@ describe('Exp1 four-cup comparison', () => {
     expect(compareDoNow(def, 'watch', 0, {})).toEqual({ kind: 'note', lookId: 'initial' })
     expect(compareDoNow(def, 'watch', 0, notes)).toEqual({ kind: 'move', lookId: 'five-minutes' })
     expect(compareDoNow(def, 'watch', 1, notes)).toEqual({ kind: 'move', lookId: 'fifteen-twenty' })
+    expect(compareDoNow(def, 'watch', 2, earlyNotes)).toEqual({ kind: 'note', lookId: 'fifteen-twenty' })
     expect(compareDoNow(def, 'watch', 2, notes)).toEqual({ kind: 'save' })
     expect(compareDoNow(def, 'watch', 3, notes)).toEqual({ kind: 'save' })
   })

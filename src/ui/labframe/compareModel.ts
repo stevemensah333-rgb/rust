@@ -2,7 +2,7 @@
 // a finished comparison into ordinary session actions, one trial per cup. It
 // adds no state, chemistry or completion rule of its own, so saves, the
 // notebook, teacher results and the C04 validator work exactly as before.
-import type { ExperimentDefinition } from '../../content/types'
+import type { ExperimentDefinition, ObservationLookDef } from '../../content/types'
 import type { ReagentId } from '../../content/exp1Compare'
 import {
   deriveAllObservations,
@@ -11,6 +11,7 @@ import {
   type ExperimentSessionState,
 } from '../../sim/experiment'
 import { simulation } from '../../content/simulation'
+import { noteBeforeExampleChannel } from '../../sim/completion'
 import type { SteelWoolMedium } from './steelWoolView'
 
 export type Cup = readonly ReagentId[]
@@ -78,10 +79,36 @@ export function comparisonActions(
   })
 }
 
-/** Required learner notes not yet written, cup by cup, for every no-reference look up to `lastMinutes`. */
+/**
+ * Looks where every cup needs the learner's own note: each look with a
+ * learner-recorded channel (Exp1: initial, 5 minutes and, from rules version
+ * 2, 15–20 minutes). A saved comparison is always new trials, so it follows
+ * the definition's current rules.
+ */
+export function noteLooks(def: ExperimentDefinition): ObservationLookDef[] {
+  return (def.looks ?? []).filter((l) => def.channels.some((c) => c.derivation === 'learner-recorded' && c.lookId === l.id))
+}
+
+/** Does this look ask for a note from every cup? */
+export function looksForNote(def: ExperimentDefinition, lookId: string): boolean {
+  return noteLooks(def).some((l) => l.id === lookId)
+}
+
+/**
+ * May a cup's guide example at this look be shown? At a look that has a guide
+ * example and a note of its own (Exp1's 15–20 minutes), only after that cup's
+ * note, or "I could not tell", is in. Other looks have no guide example to hide
+ * or need no note first.
+ */
+export function cupExampleOpen(def: ExperimentDefinition, notes: CompareNotes, lookId: string, cup: number): boolean {
+  if (noteBeforeExampleChannel(def, lookId) === undefined) return true
+  return typeof notes[lookId]?.[cup] === 'string'
+}
+
+/** Required learner notes not yet written, cup by cup, for every note look up to `lastMinutes`. */
 export function missingNotes(def: ExperimentDefinition, notes: CompareNotes, lastMinutes: number): { lookId: string; cup: number }[] {
-  return (def.looks ?? [])
-    .filter((l) => l.noReference === true && l.minutes <= lastMinutes)
+  return noteLooks(def)
+    .filter((l) => l.minutes <= lastMinutes)
     .flatMap((l) => [0, 1, 2, 3].filter((cup) => typeof notes[l.id]?.[cup] !== 'string').map((cup) => ({ lookId: l.id, cup })))
 }
 
@@ -94,7 +121,7 @@ export function firstGuideLookMinutes(def: ExperimentDefinition): number {
  * Turns a finished comparison into evidence, or returns null and records
  * nothing. A comparison is whole only from the session's set-up step, with
  * four different guide liquids, a prediction the definition offers, a note
- * for every cup at every look without a guide example, and the clock at a
+ * for every cup at every note look reached, and the clock at a
  * look at or after the first guide look. Because a saved comparison leaves
  * the session past set up, saving the same comparison twice is refused.
  */
@@ -151,7 +178,7 @@ export function compareDoNow(
   const looks = def.looks ?? []
   const look = looks[reached]
   if (!look) return { kind: 'save' }
-  if (look.noReference && missingNotes(def, notes, look.minutes).some((g) => g.lookId === look.id)) return { kind: 'note', lookId: look.id }
+  if (looksForNote(def, look.id) && missingNotes(def, notes, look.minutes).some((g) => g.lookId === look.id)) return { kind: 'note', lookId: look.id }
   const next = looks[reached + 1]
   if (look.minutes < firstGuideLookMinutes(def) && next) return { kind: 'move', lookId: next.id }
   return { kind: 'save' }

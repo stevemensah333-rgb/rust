@@ -18,7 +18,7 @@ import { parseResultFile } from '../../classroom/contracts'
 import { buildStudentResultText, createClassProfile } from '../../classroom/service'
 import { evaluateCompletion } from '../../sim/completion'
 import { initialExperimentState } from '../../sim/experiment'
-import { passExplanation } from '../../test/completionKit'
+import { completeOfficially, passExplanation } from '../../test/completionKit'
 import { saveComparison } from './compareModel'
 import { STEEL_WOOL_MEDIA } from './steelWoolView'
 
@@ -27,6 +27,7 @@ const exp = experiments.find((e) => e.id === 'corrosion-exposure')!
 const notes = {
   initial: ['TEST: cup 1 grey', 'TEST: cup 2 grey', 'TEST: cup 3 grey', ''],
   'five-minutes': ['TEST: cup 1 same', '', 'TEST: cup 3 same', 'TEST: cup 4 fizz'],
+  'fifteen-twenty': ['TEST: cup 1 clear', 'TEST: cup 2 cloudy', '', 'TEST: cup 4 orange'],
 }
 const saved = () => saveComparison(def, initialExperimentState(def), STEEL_WOOL_MEDIA, 'peroxideSalt', notes, 15)!
 
@@ -46,13 +47,14 @@ describe('a saved four-cup comparison is ordinary evidence', () => {
     expect(entry.prediction).toBe('Hydrogen peroxide + salt')
     expect(entry.conditions.map((c) => c.conditionId)).toEqual(['water', 'saltWater', 'peroxide', 'peroxideSalt'])
     expect(entry.conditions.map((c) => c.notes.map((n) => n.text))).toEqual([
-      ['TEST: cup 1 grey', 'TEST: cup 1 same'],
-      ['TEST: cup 2 grey'],
+      ['TEST: cup 1 grey', 'TEST: cup 1 same', 'TEST: cup 1 clear'],
+      ['TEST: cup 2 grey', 'TEST: cup 2 cloudy'],
       ['TEST: cup 3 grey', 'TEST: cup 3 same'],
-      ['TEST: cup 4 fizz'],
+      ['TEST: cup 4 fizz', 'TEST: cup 4 orange'],
     ])
+    // The 15–20-minute note (last in each cup) is listed exactly like the earlier notes.
     // "Could not tell" is kept as the learner's honest answer, not as invented text.
-    expect(entry.ownNotes).toBe(8)
+    expect(entry.ownNotes).toBe(12)
     expect(entry.stillNeeded).toEqual([])
     expect(entry.explanation).toBe('to-do')
   })
@@ -85,9 +87,31 @@ describe('a saved four-cup comparison is ordinary evidence', () => {
     const before = await result()
     expect(before).toMatchObject({ completed: false, predictionChoice: 'peroxideSalt' })
     expect(before?.evidence?.met).toBe(before?.evidence?.required)
+    // Four liquids × (three notes + the 15–20-minute reading): the new note counts like the others.
+    expect(before?.evidence).toEqual({ met: 16, required: 16 })
 
     await saveExperimentSession(profile.id, passExplanation(def, saved()), db)
     expect(await result()).toMatchObject({ completed: true, predictionChoice: 'peroxideSalt' })
+  })
+
+  it('teacher results: work completed before the 15–20-minute note keeps completed and every requirement met', async () => {
+    // Exp1 as it was before rules version 2 (no 15–20 note, no stamp): what older devices saved.
+    const oldDef = {
+      ...def,
+      channels: def.channels.filter((c) => c.id !== 'fifteen-twenty-look'),
+      completion: {
+        ...def.completion,
+        rulesVersion: undefined,
+        conditions: def.completion.conditions.map((c) => ({ ...c, evidence: c.evidence.filter((e) => e.channelId !== 'fifteen-twenty-look') })),
+      },
+    }
+    await putRecord('classes', classRecord)
+    const profile = await createClassProfile({ classroom: { ...classRecord, schemaVersion: 4 }, nickname: 'Ama', copyExploreProgress: false })
+    await saveExperimentSession(profile.id, completeOfficially(oldDef), db)
+    const parsed = parseResultFile(await buildStudentResultText(profile.id, db, 99))
+    expect(parsed.ok).toBe(true)
+    const exp1 = parsed.ok ? parsed.value.experiments.find((e) => e.experimentId === 'corrosion-exposure') : undefined
+    expect(exp1).toMatchObject({ completed: true, mastered: true, evidence: { met: 16, required: 16 } })
   })
 
   it('Load saved progress and clearing data remove an unfinished comparison, so it cannot reappear (regression)', async () => {
