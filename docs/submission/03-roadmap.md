@@ -1,7 +1,7 @@
 # Future development roadmap — Rust Coast
 
 Three tiers. Only the first describes things that exist on this branch.
-Everything in tiers 2 and 3 is not part of the submitted prototype.
+Nothing in tier 3 is part of the submitted prototype.
 
 ## 1. Implemented and tested
 
@@ -17,6 +17,10 @@ Everything in tiers 2 and 3 is not part of the submitted prototype.
 | `.rustcoast` backup file version 7 (per-learner town decisions); versions 1–6 still import | `src/data/backup.ts`, `backupTownChallenges.test.ts`, `docs/storage.md` |
 | Careers shown after a lab is completed; they award nothing | `src/content/careers.ts`, `careers.test.ts`, `docs/archive/development-history.md` (V3.2 Task 6) |
 | Landing page | `src/app/landing/`, `e2e/landing.spec.ts` |
+| Experiment 1 four-cup comparison (new trials use completion rules version 2; older trials keep version 1) | `src/ui/labframe/FourCupLab.tsx`, `src/sim/rulesVersion.test.ts`, `e2e/exp1-journey.spec.ts` |
+| Two optional town decisions, qualitative only: the pier (opens after Experiment 1) and the shipyard (opens after Experiment 3). Once done, a decision keeps the plan that completed it | `src/content/challenges.ts`, `src/town/pierChallenge.test.ts`, `e2e/pier-decision.spec.ts`, `e2e/town-challenge.spec.ts` |
+| Town restoration worked out from each learner's evidence: the pier, shipyard, workshop and market change in 3D, on the 2D map and in words. Nothing is stored | `src/town/restoration.ts`, `restoration.test.ts`, `e2e/town-restoration.spec.ts` |
+| Integration audit and full journey (G11, G12): backup, restore and re-import give the same progress; learners and classes stay separate; the whole expedition runs end to end, offline and from `file://` | `src/tasks/progression.integration.test.ts`, `e2e/expedition-journey.spec.ts`, `docs/regression-matrix.md` |
 
 Limits: no classroom trial with real learners, no educator review (issue
 #38), no real screen reader or low-end device test
@@ -24,17 +28,8 @@ Limits: no classroom trial with real learners, no educator review (issue
 
 ## 2. Under development (not finished, not claimed)
 
-- **Pier protection decision (Experiment 1).** An optional application for
-  the harbour stop, qualitative only. Until it exists, the Experiment 1
-  stop cannot reach "Mastered" and the Harbour protector achievement
-  cannot be earned.
-- **Visual town restoration.** The town responding to recorded decisions.
-  It needs the pier decision first.
-- **Experiment 1 four-cup refinement.** Built on a separate branch and
-  under review. It is not on this branch.
-- **Integration audit and final QA (G11, G12).** Checks for replay,
-  restore, learner and class separation, and a full end-to-end journey.
-  Not yet run.
+Nothing is in progress. The pier decision's science wording is flagged
+for educator review (`docs/science-sources.md`, issue #38).
 
 ## 3. Proposed (nothing here exists)
 
@@ -51,5 +46,5 @@ infrastructure, no data leaving the device.
 | New environments | More settings that reuse the same six labs (for example a pipeline or bridge scene). Same evidence rules, no new science without a source. |
 | Assessment and careers | Review the question bank with educators. Add careers only when a source supports the role. Rewards stay derived from evidence. |
 
-Order if time allows: finish tier 2, get educator review, then test in a
-real classroom, before any tier 3 work.
+Order if time allows: get educator review, then test in a real
+classroom, before any tier 3 work.
