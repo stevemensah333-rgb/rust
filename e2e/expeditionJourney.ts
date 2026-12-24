@@ -3,7 +3,8 @@
 // (expedition-journey-single.spec.ts). Every step goes through the real UI a
 // learner uses: links, buttons, the real lab (completeExp1), the pier
 // decision, Field Scan, the Notebook and the landing page's Save progress /
-// Load saved progress. Nothing is written behind the app. Assertions read
+// Load saved progress. No evidence is written behind the app; only the
+// flat-view preference is set before load, as helpers.ts does. Assertions read
 // what the learner sees: text, roles and the data-* attributes the app
 // already exposes.
 import AxeBuilder from '@axe-core/playwright'

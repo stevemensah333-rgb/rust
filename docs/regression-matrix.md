@@ -134,7 +134,8 @@ Chromium, Firefox and Edge. Automated checks are not human playtests.
 New: `e2e/expedition-journey.spec.ts` (pwa project),
 `e2e/expedition-journey-single.spec.ts` (single project) and the shared
 steps in `e2e/expeditionJourney.ts`. Everything goes through the real
-UI. Nothing is seeded behind the app.
+UI. No evidence is seeded behind the app; only the flat-view preference is
+set before load, as the other town tests do.
 
 | Journey step or check | Result | Where |
 |---|---|---|
@@ -150,9 +151,9 @@ UI. Nothing is seeded behind the app.
 | Reduced motion: no running animations on the hub, pier decision, Field Scan, Notebook, Tasks and landing; pins and notice do not move | PASS | `pwa-chromium` |
 | 2D map: five legs drawn ahead (dashed); check and flag on stop 1, number on stop 2, locks on 3–6; galvanised pier; states in words; no sideways scroll at 390 px | PASS | `pwa-chromium` |
 | Axe (WCAG 2.1 A/AA) on every journey screen: fresh hub, Exp1 complete panel, hub with notice, Notebook, pier outcome, changed town, Field Scan, landing with saved progress, restored hub, 2D map at 1366 and 390 px, class learner's town | PASS | journey and checks |
-| Teacher assignment override: a class made in the real teacher workspace with only Exp4; the class learner's town shows stop 4 open, 2, 3, 5 and 6 locked; Exp4 opens; the explore learner's stop 4 stays locked | PASS | every browser |
-| Direct links ungated: all six labs open by direct link (plain, `from=landing`, `from=tasks`); a Field Scan note links to Exp6; none of it is progress | PASS | every browser |
-| Keyboard only: landing → locked stop → Go to stop 1 → Exp1 → back to town → Field Scan note → Notebook → Your data backup → fresh device Load saved progress (focus on the preview and the result) → same Notebook | PASS | every browser |
+| Teacher assignment override: a class made in the real teacher workspace with only Exp4; the class learner's town shows stop 4 open, 2, 3, 5 and 6 locked; Exp4 opens; the explore learner's stop 4 stays locked | PASS | every CI browser (local run: Chromium only) |
+| Direct links ungated: all six labs open by direct link (plain, `from=landing`, `from=tasks`); a Field Scan note links to Exp6; none of it is progress | PASS | every CI browser (local run: Chromium only) |
+| Keyboard only: landing → locked stop → Go to stop 1 → Exp1 → back to town → Field Scan note → Notebook → Your data backup → fresh device Load saved progress (focus on the preview and the result) → same Notebook | PASS | every CI browser (local run: Chromium only) |
 
 Not feasible from `file://`: offline after the first visit (the single
 file has no service worker by design, so the file run is offline from the
