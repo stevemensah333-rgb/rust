@@ -9,9 +9,10 @@ import type { ExperimentDefinition } from '../../content/types'
 import { strings } from '../../content/strings'
 import type { ExperimentAction, ExperimentSessionState } from '../../sim/experiment'
 import { observationValueText } from './format'
-import { lookAt } from '../../sim/completion'
+import { hiddenGuideChannels, lookAt } from '../../sim/completion'
 import {
   recordedSteelWoolLooks,
+  steelWoolEarlyTextOpen,
   steelWoolTraits,
   STEEL_WOOL_MEDIA,
   type SteelWoolMedium,
@@ -145,6 +146,12 @@ export function SteelWoolBench({
   // the liquid on test says so instead of drawing an outcome.
   const onTest = state.phase === 'run' || state.phase === 'observe' ? selected : undefined
   const noReference = lookAt(def, state.simulatedMinutes)?.noReference === true
+  // Rules version 2: a liquid's 15–20-minute guide text waits for that trial's own note (the drawing stays).
+  const earlyOpen = useMemo(
+    () => steelWoolEarlyTextOpen(state, (attempt) => !hiddenGuideChannels(def, state, attempt).has('early-observation')),
+    [def, state],
+  )
+  const earlyText = (m: SteelWoolMedium, code: string) => (earlyOpen[m] ? observationValueText(code) : t.steelNoteFirst)
 
   const liquidName = (m: SteelWoolMedium): string =>
     (t.options as Record<string, string>)[m] ?? m
@@ -153,12 +160,13 @@ export function SteelWoolBench({
     const l = looks[m]
     if (l.early === undefined && l.late === undefined) return t.steelNotTested
     const code = look === 'early' ? l.early : l.late
-    return code !== undefined ? observationValueText(code) : t.steelNotRecorded
+    if (code === undefined) return t.steelNotRecorded
+    return look === 'early' ? earlyText(m, code) : observationValueText(code)
   }
   const listText = (m: SteelWoolMedium): string => {
     const l = looks[m]
     if (l.early === undefined && l.late === undefined) return t.steelNotTested
-    const early = l.early !== undefined ? observationValueText(l.early) : t.steelNotRecorded
+    const early = l.early !== undefined ? earlyText(m, l.early) : t.steelNotRecorded
     const late = l.late !== undefined ? observationValueText(l.late) : t.steelNotRecorded
     return `${t.steelLookEarly}: ${early} · ${t.steelLookLate}: ${late}`
   }

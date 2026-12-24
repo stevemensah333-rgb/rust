@@ -44,6 +44,26 @@ export function recordedSteelWoolLooks(state: ExperimentSessionState): Record<St
   return looks
 }
 
+/**
+ * Which liquids may show their recorded 15–20-minute guide text: those with at
+ * least one trial whose guide example is open (Exp1 rules version 2: the
+ * trial's own 15–20-minute note is in, or the trial predates the rule). The
+ * drawing is the learner's observation and is never hidden; only the guide's
+ * words wait for the note.
+ */
+export function steelWoolEarlyTextOpen(
+  state: ExperimentSessionState,
+  isOpen: (attempt: number) => boolean,
+): Record<SteelWoolMedium, boolean> {
+  const open: Record<SteelWoolMedium, boolean> = { water: false, saltWater: false, peroxide: false, peroxideSalt: false }
+  for (const cp of state.checkpoints) {
+    const early = cp.observations.find((o) => o.channelId === 'early-observation' && o.status === 'reading')
+    const medium = early ? MEDIUM_BY_EARLY_CODE[String(early.value)] : undefined
+    if (medium && !open[medium] && isOpen(cp.attempt)) open[medium] = true
+  }
+  return open
+}
+
 export interface SteelWoolTraits {
   /** Orange-brown corrosion mask over the wool. */
   rust: boolean

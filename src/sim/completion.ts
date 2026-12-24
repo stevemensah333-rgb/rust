@@ -104,6 +104,23 @@ export function guideExampleOpen(def: ExperimentDefinition, state: ExperimentSes
   return state.learnerObservations.some((o) => o.channelId === channelId && o.attempt === attempt)
 }
 
+/**
+ * Reading channels whose guide example is still held back for this attempt:
+ * the channels a 'reading' requirement ties to a look whose note must come
+ * first (see guideExampleOpen). Empty for every experiment without such a
+ * look, so only Exp1's 15–20-minute guide example is ever hidden.
+ */
+export function hiddenGuideChannels(def: ExperimentDefinition, state: ExperimentSessionState, attempt: number): Set<string> {
+  const hidden = new Set<string>()
+  for (const look of def.looks ?? []) {
+    if (noteBeforeExampleChannel(def, look.id) === undefined || guideExampleOpen(def, state, attempt, look.id)) continue
+    for (const condition of def.completion.conditions) {
+      for (const e of condition.evidence) if (e.kind === 'reading' && e.lookId === look.id) hidden.add(e.channelId)
+    }
+  }
+  return hidden
+}
+
 function evidenceMet(
   def: ExperimentDefinition,
   state: ExperimentSessionState,

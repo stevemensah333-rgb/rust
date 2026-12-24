@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { experimentDefs } from '../content/experimentDefs'
 import type { ExperimentDefinition } from '../content/types'
 import { completeOfficially, passExplanation, runCondition } from '../test/completionKit'
-import { attemptRulesVersion, evaluateCompletion, guideExampleOpen, noteBeforeExampleChannel } from './completion'
+import { attemptRulesVersion, evaluateCompletion, guideExampleOpen, hiddenGuideChannels, noteBeforeExampleChannel } from './completion'
 import {
   experimentReducer,
   fromSessionCheckpoint,
@@ -243,8 +243,12 @@ describe('the guide example for the 15–20-minute look waits for the note (one-
       { type: 'advanceTime', minutes: 15 },
     ])
     expect(guideExampleOpen(exp1, s, 1, 'fifteen-twenty')).toBe(false)
+    expect([...hiddenGuideChannels(exp1, s, 1)]).toEqual(['early-observation'])
+    // Still hidden at 24 hours if the trial skipped its 15–20-minute note.
+    expect([...hiddenGuideChannels(exp1, run(exp1, s, [{ type: 'advanceTime', minutes: 1440 }]), 1)]).toEqual(['early-observation'])
     s = run(exp1, s, [{ type: 'recordObservation', channelId: NOTE, text: '', certainty: 'not-observed' }])
     expect(guideExampleOpen(exp1, s, 1, 'fifteen-twenty')).toBe(true)
+    expect(hiddenGuideChannels(exp1, s, 1).size).toBe(0)
     // Looks with no note first are never held back.
     expect(guideExampleOpen(exp1, initialExperimentState(exp1), 1, 'overnight')).toBe(true)
     const old = reload(completeOfficially(oldExp1, { only: ['water'] }))
@@ -272,6 +276,7 @@ describe('the other five experiments are untouched', () => {
       const loaded = fromSessionCheckpoint(JSON.parse(JSON.stringify(toSessionCheckpoint(stamped))), def)!
       expect(loaded).toEqual(stamped)
       for (const look of def.looks ?? []) expect(guideExampleOpen(def, stamped, 1, look.id)).toBe(true)
+      for (const c of stamped.checkpoints) expect(hiddenGuideChannels(def, stamped, c.attempt).size).toBe(0)
     }
   })
 })

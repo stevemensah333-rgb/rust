@@ -4,7 +4,7 @@
 // never a chemistry outcome (the domain owns those).
 import { describe, expect, it } from 'vitest'
 import type { EvidenceCheckpoint, ExperimentSessionState, ObservationSummary } from '../../sim/experiment'
-import { recordedSteelWoolLooks, steelWoolTraits, STEEL_WOOL_MEDIA } from './steelWoolView'
+import { recordedSteelWoolLooks, steelWoolEarlyTextOpen, steelWoolTraits, STEEL_WOOL_MEDIA } from './steelWoolView'
 
 const summary = (channelId: string, value: string | null): ObservationSummary => ({
   channelId,
@@ -61,6 +61,19 @@ describe('recordedSteelWoolLooks attributes recorded codes to the liquid actuall
       checkpoint(2, 'trial', null, 'wool-rust-late'),
     ]))
     for (const m of STEEL_WOOL_MEDIA) expect(looks[m]).toEqual({})
+  })
+})
+
+describe('steelWoolEarlyTextOpen holds back a liquid’s 15–20-minute guide text until a trial of it is open', () => {
+  it('opens a liquid only when one of its trials is open', () => {
+    const cps = [
+      { ...checkpoint(1, 'trial', 'wool-little-early-change', null), attempt: 1 },
+      { ...checkpoint(2, 'trial', 'wool-murky-early', null), attempt: 2 },
+      { ...checkpoint(3, 'trial', 'wool-murky-early', null), attempt: 3 },
+    ]
+    const open = steelWoolEarlyTextOpen(stateWith(cps), (attempt) => attempt === 3)
+    expect(open).toEqual({ water: false, saltWater: true, peroxide: false, peroxideSalt: false })
+    expect(steelWoolEarlyTextOpen(stateWith(cps), () => true)).toEqual({ water: true, saltWater: true, peroxide: false, peroxideSalt: false })
   })
 })
 

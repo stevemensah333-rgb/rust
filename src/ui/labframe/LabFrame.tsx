@@ -31,7 +31,7 @@ import {
   type Observation,
   type ObservationCertainty,
 } from '../../sim/experiment'
-import { evaluateCompletion, explanationOpen, lookAt, type RequirementResult } from '../../sim/completion'
+import { evaluateCompletion, explanationOpen, hiddenGuideChannels, lookAt, type RequirementResult } from '../../sim/completion'
 import { challengeHref, parseExperimentProfileId } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
 import { BENCH_RENDERERS, SETUP_CONTROLS } from './benchRegistry'
@@ -721,6 +721,8 @@ function ObservePanel({ api }: { api: FrameApi }) {
     (c) => c.derivation === 'learner-recorded' && (c.lookId === undefined || c.lookId === currentLook?.id),
   )
   const learnerNotes = state.learnerObservations
+  // Exp1 15–20 minutes (rules version 2): the guide example waits for this trial's own note. Empty for other labs.
+  const hidden = hiddenGuideChannels(def, state, state.attempt)
   const evaluation = evaluateCompletion(def, state)
   const canExplain = explanationOpen(def, state)
   const nextCondition = () => {
@@ -748,14 +750,15 @@ function ObservePanel({ api }: { api: FrameApi }) {
             <tbody>
               {state.observations.map((o) => {
                 const label = def.channels.find((c) => c.id === o.channelId)?.label ?? o.channelId
-                const isReading = o.status === 'reading'
-                const valueText = evidenceValueText(o)
+                const held = o.status === 'reading' && hidden.has(o.channelId)
+                const isReading = o.status === 'reading' && !held
+                const valueText = held ? t.steelNoteFirst : evidenceValueText(o)
                 return (
-                  <tr key={o.channelId}>
+                  <tr key={o.channelId} data-guide={held ? 'hidden' : undefined}>
                     <th scope="row">{label}</th>
                     <td>{valueText}</td>
                     <td>{isReading ? o.unit : '—'}</td>
-                    <td>{isReading ? o.provenance.source : t.readingFrom}</td>
+                    <td>{isReading ? o.provenance.source : held ? '—' : t.readingFrom}</td>
                   </tr>
                 )
               })}
