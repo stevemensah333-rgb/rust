@@ -94,9 +94,10 @@ only, to a minute inside a look's range); the free simulated clock
 (`setSimulatedMinutes`) is refused for definitions with looks. Notes on a
 look channel are accepted only at that look. At the 15–20-minute look the
 guide example waits for the trial's own note (`guideExampleOpen`,
-`hiddenGuideChannels` in `src/sim/completion.ts`): the one-cup bench shows
-"Write your 15–20-minute note first" in place of the guide words until the
-note (or "I could not tell") is recorded. The drawing stays, because it is
+`hiddenGuideChannels` in `src/sim/completion.ts`): the one-cup bench, the
+lab's Notebook tab and the student notebook show "Write your 15–20-minute
+note first" in place of the guide words (or leave them out) until the note
+(or "I could not tell") is recorded. The drawing stays, because it is
 what the learner observes. Unstamped (older) trials are not held back, and
 no other experiment has a look where a note comes before a guide example.
 

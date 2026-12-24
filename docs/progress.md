@@ -3642,8 +3642,9 @@ append here).
   version 5 and `.rustcoast` file version 7 are unchanged; the other five
   labs set no rules version and are provably unaffected (tests).
 - Both benches: a cup's 15–20-minute guide example (and the cup 4 cue)
-  appears only after that cup's own note or "I could not tell". The drawing
-  stays. Past looks stay locked. The notebook lists the new note like the
+  appears only after that cup's own note or "I could not tell"; the lab's
+  Notebook tab and the student notebook hold it back the same way. The
+  drawing stays. Past looks stay locked. The notebook lists the new note like the
   others; teacher results count it as one more requirement per liquid
   (16 instead of 12; old records show 16 of 16).
 - Tests: `src/sim/rulesVersion.test.ts` (stamping, grandfathering, mastered,
