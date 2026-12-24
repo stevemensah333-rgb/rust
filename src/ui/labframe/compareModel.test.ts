@@ -68,9 +68,11 @@ describe('Exp1 four-cup comparison', () => {
     const start = initialExperimentState(def)
     const short = applyAll(def, start, comparisonActions(def, STEEL_WOOL_MEDIA, 'water', notes, 15))!
     expect(evaluateCompletion(def, short).missing).toEqual([])
-    const noNotes = applyAll(def, start, comparisonActions(def, STEEL_WOOL_MEDIA, 'water', {}, 15))!
-    // Three notes per cup (initial, 5 minutes, 15–20 minutes) are still missing.
-    expect(evaluateCompletion(def, noNotes).missing.length).toBe(12)
+    // Without the 15–20-minute notes the domain refuses to move each trial on, so nothing is saved.
+    expect(applyAll(def, start, comparisonActions(def, STEEL_WOOL_MEDIA, 'water', {}, 15))).toBeNull()
+    // With only those notes, the initial and 5-minute notes are still missing: two per cup.
+    const lateOnly = applyAll(def, start, comparisonActions(def, STEEL_WOOL_MEDIA, 'water', { 'fifteen-twenty': notes['fifteen-twenty'] }, 15))!
+    expect(evaluateCompletion(def, lateOnly).missing.length).toBe(8)
   })
 
   it('every cup needs its own 15–20-minute note before the comparison saves (rules version 2)', () => {

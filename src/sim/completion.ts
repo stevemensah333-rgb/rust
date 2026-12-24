@@ -208,10 +208,25 @@ export function isOfficiallyComplete(def: ExperimentDefinition, state: Experimen
 }
 
 /**
+ * The look whose note the running trial still owes before it may move on
+ * (Exp1's 15–20 minutes under rules version 2), or undefined. Until that note
+ * is saved (which shows the guide example and locks the note), the trial may
+ * not pass the look, go on to observe or open the explanation, because each
+ * of those would show the guide's outcome first. Older, unstamped trials and
+ * the other experiments never owe one.
+ */
+export function pendingLookNote(def: ExperimentDefinition, state: ExperimentSessionState): ObservationLookDef | undefined {
+  if (state.phase !== 'run' && state.phase !== 'observe') return undefined
+  return def.looks?.find((l) => noteBeforeExampleChannel(def, l.id) !== undefined && !guideExampleOpen(def, state, state.attempt, l.id))
+}
+
+/**
  * C07: may the learner open the explanation yet? Always, unless the definition
  * asks for every required condition's evidence first (Exp2's ranking).
  */
 export function explanationOpen(def: ExperimentDefinition, state: ExperimentSessionState): boolean {
+  // Observe before reveal: the explanation describes outcomes, so it waits for an owed note.
+  if (pendingLookNote(def, state) !== undefined) return false
   if (!def.explainAfterAllConditions) return true
   return evaluateCompletion(def, state).missing.length === 0
 }

@@ -22,7 +22,7 @@
 // - Separate challenges: application challenges (missions) are linked from
 //   definitions as content only. Nothing here reads or writes mission state.
 import { simulation } from '../content/simulation'
-import { evaluateCompletion, explanationOpen, lookAt, noteBeforeExampleChannel } from './completion'
+import { evaluateCompletion, explanationOpen, lookAt, noteBeforeExampleChannel, pendingLookNote } from './completion'
 import type {
   ApparatusVariableDef,
   EnvironmentKind,
@@ -1008,6 +1008,9 @@ function advanceTime(state: ExperimentSessionState, minutes: number, def: Experi
   if (state.phase !== 'run' && state.phase !== 'observe') return state
   // Any minute inside a look's time range (e.g. 15 or 20 for the guide's 15–20-minute look), forward only.
   if (!Number.isInteger(minutes) || lookAt(def, minutes) === null || minutes <= state.simulatedMinutes) return state
+  // The clock cannot pass a look whose note is still owed (Exp1 15–20 minutes, rules version 2).
+  const owed = pendingLookNote(def, state)
+  if (owed && minutes > (owed.maxMinutes ?? owed.minutes)) return state
   const moved: ExperimentSessionState = {
     ...state,
     simulatedMinutes: minutes,
@@ -1023,7 +1026,8 @@ function next(state: ExperimentSessionState, def: ExperimentDefinition, values: 
     case 'predict':
       return runTrial(state, def, values)
     case 'run':
-      return { ...state, phase: 'observe' }
+      // An owed note before a guide example (Exp1 15–20 minutes) comes first.
+      return pendingLookNote(def, state) ? state : { ...state, phase: 'observe' }
     case 'observe': {
       if (!state.explainDone) return explanationOpen(def, state) ? { ...state, phase: 'explain' } : state
       return evaluateCompletion(def, state).complete ? completeSession(state) : state

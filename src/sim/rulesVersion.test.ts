@@ -9,7 +9,15 @@ import { describe, expect, it } from 'vitest'
 import { experimentDefs } from '../content/experimentDefs'
 import type { ExperimentDefinition } from '../content/types'
 import { completeOfficially, passExplanation, runCondition } from '../test/completionKit'
-import { attemptRulesVersion, evaluateCompletion, guideExampleOpen, hiddenGuideChannels, noteBeforeExampleChannel } from './completion'
+import {
+  attemptRulesVersion,
+  evaluateCompletion,
+  explanationOpen,
+  guideExampleOpen,
+  hiddenGuideChannels,
+  noteBeforeExampleChannel,
+  pendingLookNote,
+} from './completion'
 import {
   experimentReducer,
   fromSessionCheckpoint,
@@ -161,21 +169,21 @@ describe('grandfathering: no existing record goes down, and nothing new is award
       `peroxideSalt:learner-note:${NOTE}`,
       'peroxideSalt:reading:early-observation',
     ])
-    // After the update: the two new trials skip the 15–20 note.
+    // After the update: the two new trials skip the 15–20 note. Neither may move on or open the explanation.
     s = run(exp1, s, [{ type: 'next' }, { type: 'retry' }])
     s = newTrial(s, 'peroxide', 15)
+    expect(s.phase).toBe('run')
     s = run(exp1, s, [{ type: 'retry' }])
     s = newTrial(s, 'peroxideSalt', 20)
-    s = passExplanation(exp1, s)
+    expect(run(exp1, s, [{ type: 'next' }])).toBe(s)
     expect(evaluateCompletion(exp1, s).missing.map((r) => r.id)).toEqual([`peroxide:learner-note:${NOTE}`, `peroxideSalt:learner-note:${NOTE}`])
     expect(evaluateCompletion(exp1, s).complete).toBe(false)
-    expect(s.phase).toBe('observe')
     // Repeating them with the note (an honest "could not tell" counts) completes the investigation.
     s = run(exp1, s, [{ type: 'retry' }])
     s = newTrial(s, 'peroxide', 15, 'TEST NOTE')
     s = run(exp1, s, [{ type: 'retry' }])
     s = newTrial(s, 'peroxideSalt', 15, '')
-    s = run(exp1, s, [{ type: 'next' }])
+    s = passExplanation(exp1, s)
     expect(evaluateCompletion(exp1, s).complete).toBe(true)
     expect(s.phase).toBe('complete')
   })
@@ -288,6 +296,58 @@ describe('the 15–20-minute note is locked once saved (Round 2B: saving it show
       { type: 'recordObservation', channelId: 'five-minute-look', text: 'TEST: two' },
     ])
     expect(s.learnerObservations.filter((o) => o.channelId === 'five-minute-look')).toHaveLength(2)
+  })
+})
+
+describe('Round 3: a trial that owes its 15–20-minute note cannot reveal the guide outcome another way', () => {
+  const at = (minutes: number) =>
+    run(exp1, initialExperimentState(exp1), [
+      { type: 'setVariable', id: 'medium', value: 'water' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'water' },
+      { type: 'next' },
+      ...(minutes > 0 ? [{ type: 'advanceTime', minutes } as ExperimentAction] : []),
+    ])
+
+  it('Continue, the explanation and the 24-hour look all wait for the note; moving within the look is fine', () => {
+    const s = at(15)
+    expect(pendingLookNote(exp1, s)?.id).toBe('fifteen-twenty')
+    expect(run(exp1, s, [{ type: 'next' }])).toBe(s) // run → observe refused
+    expect(run(exp1, s, [{ type: 'advanceTime', minutes: 1440 }])).toBe(s) // past the look refused
+    expect(run(exp1, s, [{ type: 'advanceTime', minutes: 20 }]).simulatedMinutes).toBe(20) // still the same look
+    // Skipping straight from the 5-minute look past 15–20 is refused too.
+    expect(run(exp1, at(5), [{ type: 'advanceTime', minutes: 1440 }]).simulatedMinutes).toBe(5)
+    // A session already in observe (for example from an earlier build) cannot open the explanation.
+    const observing = { ...s, phase: 'observe' as const }
+    expect(explanationOpen(exp1, observing)).toBe(false)
+    expect(run(exp1, observing, [{ type: 'next' }])).toBe(observing)
+  })
+
+  it('once the note is saved (the reveal), Continue, the explanation and the 24-hour look open', () => {
+    const s = run(exp1, at(15), [{ type: 'recordObservation', channelId: NOTE, text: 'TEST NOTE', certainty: 'observed' }])
+    expect(pendingLookNote(exp1, s)).toBeUndefined()
+    expect(run(exp1, s, [{ type: 'advanceTime', minutes: 1440 }]).simulatedMinutes).toBe(1440)
+    const observing = run(exp1, s, [{ type: 'next' }])
+    expect(observing.phase).toBe('observe')
+    expect(explanationOpen(exp1, observing)).toBe(true)
+    expect(run(exp1, observing, [{ type: 'next' }]).phase).toBe('explain')
+  })
+
+  it('an older, unstamped trial owes nothing, and neither do the other five experiments', () => {
+    const old = reload(run(oldExp1, initialExperimentState(oldExp1), [
+      { type: 'setVariable', id: 'medium', value: 'water' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'water' },
+      { type: 'next' },
+      { type: 'advanceTime', minutes: 15 },
+    ]))
+    expect(pendingLookNote(exp1, old)).toBeUndefined()
+    expect(run(exp1, old, [{ type: 'next' }]).phase).toBe('observe')
+    for (const def of experimentDefs.filter((d) => d.experimentId !== exp1.experimentId)) {
+      const s = runCondition(def, initialExperimentState(def), def.completion.conditions[0]!)
+      expect(pendingLookNote(def, s), def.experimentId).toBeUndefined()
+      expect(pendingLookNote(def, { ...s, phase: 'run' }), def.experimentId).toBeUndefined()
+    }
   })
 })
 

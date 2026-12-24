@@ -890,7 +890,14 @@ describe('Experiment 1: steel-wool guide observations (qualitative, checkpoint-g
       { type: 'next' },
       { type: 'predict', choiceId },
       { type: 'next' },
-      ...(minutes > 0 ? [{ type: 'advanceTime', minutes } as ExperimentAction] : []),
+      // Rules version 2: a new trial writes its 15–20-minute note before it may pass that look.
+      ...(minutes >= 15
+        ? ([
+            { type: 'advanceTime', minutes: Math.min(minutes, 20) },
+            { type: 'recordObservation', channelId: 'fifteen-twenty-look', text: 'TEST NOTE', certainty: 'observed' },
+          ] as ExperimentAction[])
+        : []),
+      ...((minutes > 0 && minutes < 15) || minutes > 20 ? [{ type: 'advanceTime', minutes } as ExperimentAction] : []),
     ])
   const obsOf = (state: ExperimentSessionState, channelId: string) =>
     (state.observations ?? []).find((o) => o.channelId === channelId)
@@ -933,11 +940,13 @@ describe('Experiment 1: steel-wool guide observations (qualitative, checkpoint-g
       { type: 'next' },
       { type: 'predict', choiceId: 'water' },
       { type: 'next' },
+      { type: 'advanceTime', minutes: 15 },
+      { type: 'recordObservation', channelId: 'fifteen-twenty-look', text: 'TEST NOTE', certainty: 'observed' },
       { type: 'advanceTime', minutes: 1440 },
     ], retried)
     expect(val(obsOf(second, 'late-observation')!)).toBe('wool-rust-late')
     const restored = fromSessionCheckpoint(toSessionCheckpoint(second), def)
-    expect(restored?.checkpoints).toHaveLength(4)
+    expect(restored?.checkpoints).toHaveLength(5)
     expect(restored?.simulatedMinutes).toBe(1440)
     expect(restored?.observations).toEqual(second.observations)
   })

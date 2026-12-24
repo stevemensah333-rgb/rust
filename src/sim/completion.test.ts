@@ -231,6 +231,7 @@ describe('legacy and imported sessions never gain completion they did not earn',
       { type: 'predict', choiceId: 'peroxideSalt' },
       { type: 'next' },
       { type: 'advanceTime', minutes: 15 },
+      { type: 'recordObservation', channelId: 'fifteen-twenty-look', text: 'TEST NOTE', certainty: 'observed' },
       { type: 'next' },
     ])
     s = passExplanation(exp1, s)
