@@ -258,8 +258,14 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   await expect(page.locator('.labframe-look-now', { hasText: 'Now: Initial look' })).toBeVisible()
   await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
   await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
-  // At the 15–20-minute look the guide's extensive reaction shows, while the
-  // 24-hour look is honestly unavailable (not yet) — never a zero, never a rate.
+  // At the 15–20-minute look the learner's note comes first (rules version 2):
+  // the guide example is held back until it is recorded.
+  await expect(page.getByRole('cell', { name: 'Write your 15–20-minute note first. Then the guide example appears.' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toHaveCount(0)
+  await page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ }).fill('TEST: orange and fizzing')
+  await page.getByRole('button', { name: 'Record observation' }).click()
+  // Then the guide's extensive reaction shows, while the 24-hour look is
+  // honestly unavailable (not yet) — never a zero, never a rate.
   await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toBeVisible()
   await expect(page.getByRole('cell', { name: /Not yet — this look comes later/ })).toBeVisible()
 })

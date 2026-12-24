@@ -44,8 +44,12 @@ async function runLiquid(page: Page, medium: string, predictLabel: string) {
   await page.getByRole('button', { name: 'Run trial' }).click()
 }
 
-/** Initial and 5-minute notes (no reference shown), then the 15–20-minute look. */
-async function earlyLooks(page: Page, medium: string, fiveMinute: 'seen' | 'could-not-tell') {
+/**
+ * Initial and 5-minute notes (no reference shown), then the 15–20-minute look,
+ * where the learner's note comes first and the guide example appears only
+ * after it (rules version 2).
+ */
+async function earlyLooks(page: Page, medium: string, fiveMinute: 'seen' | 'could-not-tell', late: 'seen' | 'could-not-tell' = 'seen') {
   await expect(page.locator('.labframe-look-now', { hasText: 'Now: Initial look' })).toBeVisible()
   await expect(page.getByText(/gives no example result for this look/)).toBeVisible()
   await page.getByRole('textbox', { name: /What you noticed at the start/ }).fill('TEST: grey wool sitting in the liquid')
@@ -64,6 +68,18 @@ async function earlyLooks(page: Page, medium: string, fiveMinute: 'seen' | 'coul
   await page.getByRole('button', { name: 'Record observation' }).click()
   await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
   await expect(page.locator('.labframe-look-now', { hasText: 'Now: 15–20-minute look' })).toBeVisible()
+  // The guide example waits for this trial's own 15–20-minute note; the drawing is still there to observe.
+  await expect(page.getByRole('cell', { name: 'Write your 15–20-minute note first. Then the guide example appears.' })).toBeVisible()
+  const held = 'Early look (15–20 min): Write your 15–20-minute note first.'
+  await expect(page.locator('.labframe-exp1-list')).toContainText(held)
+  if (late === 'could-not-tell') {
+    await page.getByLabel('I could not tell').check()
+  } else {
+    await page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ }).fill('TEST: the wool looks different now')
+  }
+  await page.getByRole('button', { name: 'Record observation' }).click()
+  await expect(page.locator('tr[data-guide="hidden"]')).toHaveCount(0)
+  await expect(page.locator('.labframe-exp1-list')).not.toContainText(held)
 }
 
 async function nextCondition(page: Page) {
@@ -106,7 +122,7 @@ test('Exp1 journey: all four liquids at both checkpoints, ACME explanation, note
 
   // --- Liquid 2: plain water (5-minute look: could not tell). ---
   await runLiquid(page, 'water', 'Water')
-  await earlyLooks(page, 'water', 'could-not-tell')
+  await earlyLooks(page, 'water', 'could-not-tell', 'could-not-tell')
   await expect(page.getByRole('cell', { name: 'Little visible change' })).toBeVisible()
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   // The explanation belongs to the investigation; it is not asked again.
@@ -178,8 +194,25 @@ test('Exp1 four-cup comparison: mix, predict once, compare, save, explain, then 
   await page.reload()
   await expect(page.locator('.fourcup-clock [aria-current="step"]')).toHaveText('5-minute look')
   await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
+  // The drawings show what there is to see; each cup's guide example waits for its own note (rules version 2).
   expect(await codes()).toEqual(['wool-little-early-change', 'wool-murky-early', 'wool-peroxide-early', 'wool-extensive-early'])
+  const guide = page.locator('.fourcup-cup [data-guide]')
+  await expect(guide).toHaveText(Array(4).fill(/Guide example\s*Write your note first/))
+  await expect(page.locator('.fourcup-grid')).not.toContainText('Extensive visible reaction')
+  await expect(page.locator('.fourcup-table-wrap')).not.toContainText('Extensive visible reaction')
   await expect(page.locator('.fourcup-table-wrap')).toContainText('TEST: grey wool')
+  // Saving or moving on without the 15–20-minute notes is refused.
+  await page.getByRole('button', { name: 'Save this comparison as evidence' }).click()
+  await expect(page.locator('.labframe-feedback')).toHaveText('Cup 1 still needs a note at the 15–20-minute look.')
+  await page.getByRole('button', { name: 'Move the clock to 24-hour look (optional)' }).click()
+  await expect(page.locator('.labframe-feedback')).toHaveText('Add a note for every cup before you move the clock on.')
+  await page.getByLabel('Cup 4 note, 15–20-minute look').fill('TEST: orange and fizzing')
+  await expect(page.locator('.fourcup-cup[data-cup="4"] [data-guide]')).toHaveAttribute('data-guide', 'shown')
+  await expect(page.locator('.fourcup-cup[data-cup="4"]')).toContainText('Extensive visible reaction and disintegration in the example')
+  await expect(page.locator('.fourcup-cup[data-cup="1"] [data-guide]')).toHaveAttribute('data-guide', 'hidden')
+  await page.getByRole('button', { name: 'I could not tell for the blank cups' }).click()
+  await expect(page.locator('.fourcup-cup [data-guide="shown"]')).toHaveCount(4)
+  await expect(page.locator('.fourcup-table-wrap')).toContainText('Your note: TEST: orange and fizzing · Guide example: Extensive visible reaction')
   await page.getByRole('button', { name: 'Move the clock to 24-hour look (optional)' }).click()
   await expectAccessible(page, 'compare')
   await page.getByRole('button', { name: 'Save this comparison as evidence' }).click()
@@ -215,12 +248,13 @@ async function startComparison(page: Page) {
   await page.getByRole('button', { name: 'Start the clock for all four cups' }).click()
 }
 
-/** Notes "could not tell" for every cup at the initial and 5-minute looks, then the 15–20-minute look. */
+/** Notes "could not tell" for every blank cup at the initial, 5-minute and 15–20-minute looks. */
 async function toGuideLook(page: Page) {
   for (const look of ['5-minute look', '15–20-minute look']) {
     await page.getByRole('button', { name: 'I could not tell for the blank cups' }).click()
     await page.getByRole('button', { name: `Move the clock to ${look}` }).click()
   }
+  await page.getByRole('button', { name: 'I could not tell for the blank cups' }).click()
 }
 
 /** The saved Exp1 session checkpoint exactly as IndexedDB holds it (null before the first save). */
