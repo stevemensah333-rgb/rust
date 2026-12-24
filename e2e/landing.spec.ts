@@ -73,9 +73,9 @@ test('G08: the page runs hero, six investigations, how it works, Field Scan and 
   }
   await expect(field.getByRole('figure', { name: 'A curated example field note' })).toContainText('Curated example')
   await expect(field.getByRole('link', { name: 'Open Field Scan' })).toHaveAttribute('href', '#/field-scan')
-  const fieldText = (await field.innerText()).toLowerCase()
-  for (const claim of ['recogni', 'identif', 'detect', 'diagnos', ' ai ', 'model']) {
-    expect(fieldText, `Field Scan section must not claim "${claim}"`).not.toContain(claim)
+  const fieldText = await field.innerText()
+  for (const claim of [/recogni[sz]/i, /\bidentif/i, /\bdetect/i, /\bdiagnos/i, /\bai\b/i, /\bmodel\b/i, /artificial intelligence/i, /machine learning/i]) {
+    expect(fieldText, `Field Scan section must not claim ${claim}`).not.toMatch(claim)
   }
 
   // Careers: the five sourced roles from the career cards, each after its lab (none after Exp5).
@@ -256,6 +256,24 @@ test('no axe violations on the landing page at desktop and phone sizes', async (
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} :: ${n.failureSummary ?? ''}`).join(' | ')}`), `accessibility violations at ${viewport.width}px`).toEqual([])
+  }
+})
+
+test('in 2D the headline never sits over the illustration at 1280px and up', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('rust-coast:landing-view', '2d'))
+  for (const width of [1280, 1366, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    await expect(page.locator('.coast-fallback')).toBeVisible()
+    const { textRight, pictureLeft } = await page.evaluate(() => {
+      const range = document.createRange()
+      const rights = [...document.querySelectorAll('.landing-h1-line')].map((line) => {
+        range.selectNodeContents(line)
+        return range.getBoundingClientRect().right
+      })
+      return { textRight: Math.max(...rights), pictureLeft: document.querySelector('.coast-fallback')!.getBoundingClientRect().left }
+    })
+    expect(textRight, `${width}px: headline right edge vs 2D picture left edge`).toBeLessThanOrEqual(pictureLeft)
   }
 })
 

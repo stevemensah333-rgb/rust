@@ -99,6 +99,13 @@
 
 /* Hero: sky to warm white, with the coastal window on the right. */
 .landing-hero {
+  /* Shared measures for the headline and the 2D picture beside it (vw, so
+     they resolve the same on every element that uses them). */
+  --copy-left: max(1.25rem, 50vw - 39rem);
+  --h1-size: clamp(2.3rem, 1.1rem + 2.9vw, 3.9rem);
+  /* The headline's widest line is about 10.04em (measured); plus a gap. */
+  --h1-end: calc(var(--copy-left) + 10.2 * var(--h1-size) + 2.5rem);
+  --scene-start: max(36vw, calc(var(--copy-left) + 31rem));
   position: relative;
   isolation: isolate;
   display: flex;
@@ -130,6 +137,13 @@
   aspect-ratio: 1622 / 1000;
   transform: translateY(-50%);
 }
+/* The 2D picture fills its window edge to edge, so it starts after the
+   headline's widest line instead: the words never sit on the illustration. */
+.landing-scene .diorama-scene[data-view='2d'] {
+  left: max(0px, calc(var(--h1-end) - var(--scene-start)));
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 4rem);
+  mask-image: linear-gradient(90deg, transparent 0, #000 4rem);
+}
 .landing-hero-inner {
   padding-block: clamp(1.5rem, 4vh, 3rem);
 }
@@ -140,10 +154,8 @@
   /* Each sentence stays on one line where the sky allows it. */
   width: max-content;
   max-width: min(46rem, calc(100vw - 2.5rem));
-}
-.landing-hero h1 {
   margin: 0 0 1.25rem;
-  font-size: clamp(2.3rem, 1.1rem + 2.9vw, 3.9rem);
+  font-size: var(--h1-size);
   font-weight: 780;
   line-height: 0.98;
   letter-spacing: -0.035em;
@@ -701,6 +713,11 @@
     width: auto;
     aspect-ratio: auto;
     transform: none;
+  }
+  .landing-scene .diorama-scene[data-view='2d'] {
+    left: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   .field-split {
     grid-template-columns: 1fr;
