@@ -15,7 +15,7 @@ Claude-specific notes and defers to this file.
   the milestone record. The full history is in
   [docs/archive/development-history.md](docs/archive/development-history.md).
 - Active plan: [docs/superpowers/plans/2026-12-23-v3.2-progression.md](docs/superpowers/plans/2026-12-23-v3.2-progression.md)
-  (Tasks 7, 8, 11 and 12 still open) with
+  (Task 12 still open) with
   [docs/progression-rules.md](docs/progression-rules.md).
 - Supporting references: [docs/storage.md](docs/storage.md),
   [docs/experiment-domain.md](docs/experiment-domain.md),
