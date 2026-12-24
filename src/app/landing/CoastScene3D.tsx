@@ -17,19 +17,24 @@ export interface CoastScene3DProps {
   animated: boolean
   /** Called when WebGL is unavailable, so the page keeps the 2D illustration. */
   onFail: () => void
+  /** Called once the first frame is drawn, so the page can drop the still poster underneath. */
+  onReady?: () => void
 }
 
 /** The cut: centred on the town so all six places, the pier and the lighthouse sit inside. */
 const CLIP = { x: 160, z: 116, r: 168 } as const
 
-export default function CoastScene3D({ animated, onFail }: CoastScene3DProps) {
+export default function CoastScene3D({ animated, onFail, onReady }: CoastScene3DProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const failRef = useRef(onFail)
   failRef.current = onFail
+  const readyRef = useRef(onReady)
+  readyRef.current = onReady
 
   useEffect(() => {
-    const host = hostRef.current
-    if (!host) return
+    const maybeHost = hostRef.current
+    if (!maybeHost) return
+    const host: HTMLDivElement = maybeHost
 
     let renderer: THREE.WebGLRenderer
     try {
@@ -58,7 +63,10 @@ export default function CoastScene3D({ animated, onFail }: CoastScene3DProps) {
     }
     renderer.domElement.addEventListener('webglcontextlost', onContextLost)
 
-    // Sizing: fit the whole disc in the stage at any aspect.
+    // Sizing: fit the whole disc in the stage at any aspect. The still poster
+    // (CoastPoster, rendered from this scene by scripts/render-hero.mjs) is a
+    // frame at the break-even aspect 1.2 / 0.74, so `object-fit: contain`
+    // places it exactly where this camera draws the disc at any stage size.
     let disposed = false
     let half: number = CLIP.r
     const target = new THREE.Vector3(CLIP.x + 4, -6, CLIP.z + 12)
@@ -82,6 +90,7 @@ export default function CoastScene3D({ animated, onFail }: CoastScene3DProps) {
     host.addEventListener('pointermove', onPointer)
 
     const look = new THREE.Vector3()
+    let drawn = false
     function renderFrame(t: number) {
       if (animated) {
         for (const f of world.floaters) {
@@ -98,6 +107,11 @@ export default function CoastScene3D({ animated, onFail }: CoastScene3DProps) {
         aimCamera(camera, look, half)
       }
       renderer.render(scene, camera)
+      if (!drawn) {
+        drawn = true
+        host.dataset.ready = 'true'
+        readyRef.current?.()
+      }
     }
 
     let raf = 0

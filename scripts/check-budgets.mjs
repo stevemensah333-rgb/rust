@@ -37,6 +37,12 @@ let gz = 0
 for (const f of jsFiles) gz += gzipSync(readFileSync(join('dist', f.replace(/^\//, '')))).length
 check('first-screen JS (gzipped)', gz, KB500)
 
+// The landing hero stills (V3.2 G08): bundled WebP renders of the 3D coast,
+// each at most 200 KB (scripts/render-hero.mjs writes them).
+const heroes = readdirSync('dist/assets').filter((f) => /^hero-coast.*\.webp$/.test(f))
+if (heroes.length === 0) failures.push('landing hero stills missing from dist/assets')
+for (const f of heroes) check(`landing hero still ${f}`, statSync(join('dist/assets', f)).size, 200 * 1024 + 1)
+
 // The optional Field Scan model pack (weights, runtime JS, WASM) must never be
 // in the core outputs. The experimental demo (owner decision, 23 Dec 2026)
 // ships only its small engine adapter, and only as a lazily loaded chunk: it

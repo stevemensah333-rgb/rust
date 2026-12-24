@@ -9,6 +9,7 @@ nothing is fetched from a font CDN or any other external host at runtime.
 | Asset | Source | Licence |
 |---|---|---|
 | `public/icon.svg`, and its raster copies `public/icon-192.png` and `public/icon-512.png` (manifest icons) | Drawn for Rust Coast | MIT (project) |
+| `src/assets/landing/hero-coast.webp` and `src/assets/landing/hero-coast-mobile.webp` (landing hero stills) | Own render: frames of the project's own procedural 3D coast (`buildCoastWorld`), captured offline by `scripts/render-hero.mjs`; no third-party imagery | MIT (project) |
 | Bricolage Grotesque (variable, Latin subset), via `@fontsource-variable/bricolage-grotesque` 5.3.2 | The Bricolage Grotesque Project Authors, https://github.com/ateliertriay/bricolage | SIL Open Font License 1.1 |
 | Atkinson Hyperlegible (400 and 700, Latin subset), via `@fontsource/atkinson-hyperlegible` 5.3.1 | Braille Institute of America, https://www.brailleinstitute.org/freefont | SIL Open Font License 1.1 |
 | Phosphor Icons (List, SpeakerHigh, SpeakerSlash, CaretLeft, CaretRight, CaretUp, CaretDown, and the landing page's Anchor, ArrowRight, BatteryCharging, ChatCircleText, CheckCircle, Clock, Coins, DownloadSimple, Drop, FileArrowUp, Flask, GraduationCap, Lightbulb, Notebook, ShieldCheck, Sparkle, UploadSimple, WifiSlash; bold weight), via `@phosphor-icons/react` 2.1.10 | Phosphor Icons, https://phosphoricons.com (source: https://github.com/phosphor-icons/react) | MIT |

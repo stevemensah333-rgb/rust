@@ -1,8 +1,9 @@
-// Chooses between the 3D miniature and its 2D illustration. The illustration
-// is always there first (it is the poster while Three.js loads), the 3D scene
-// is a lazy chunk that never blocks the headline or navigation, and the
-// visitor's choice is remembered on this device. Reduced motion still gets a
-// still 3D frame; losing WebGL at any point falls back to the illustration.
+// Chooses between the 3D miniature and its 2D illustration. In 3D the bundled
+// still (CoastPoster, a render of the same scene) is on screen at once and
+// stays until the lazy 3D chunk has drawn its first frame; the 3D scene never
+// blocks the headline or navigation, and the visitor's choice is remembered
+// on this device. Reduced motion still gets a still 3D frame. The 2D view,
+// no WebGL, or losing WebGL at any point shows the SVG illustration.
 //
 // The scene waits until local storage has reported in and the browser is idle:
 // building it and compiling its shaders is one long main-thread task (seconds
@@ -11,6 +12,7 @@ import { Suspense, lazy, useEffect, useState, type ComponentType } from 'react'
 import { strings } from '../../content/strings'
 import { useReducedMotion } from '../../ui/sky/SkyLayer'
 import { CoastFallback } from './CoastFallback'
+import { CoastPoster } from './CoastPoster'
 import { deviceWideDefaults } from '../../ui/render/quality'
 import { probeWebgl } from '../town/deviceSignals'
 import type { CoastScene3DProps } from './CoastScene3D'
@@ -72,13 +74,15 @@ export function CoastDiorama({ ready = true }: { ready?: boolean }) {
   const reducedMotion = useReducedMotion()
   const [mode, setMode] = useState<ViewMode>(initialMode)
   const [failed, setFailed] = useState(false)
+  const [drawn, setDrawn] = useState(false)
   const settled = useIdleAfter(ready)
-  const show3d = mode === '3d' && !failed && settled
+  const show3d = mode === '3d' && !failed
   const t = strings.landing
 
   const choose = (next: ViewMode) => {
     setMode(next)
     setFailed(false)
+    setDrawn(false)
     try {
       localStorage.setItem(VIEW_KEY, next)
     } catch {
@@ -89,11 +93,16 @@ export function CoastDiorama({ ready = true }: { ready?: boolean }) {
   return (
     <figure className="diorama">
       <div className="diorama-stage">
-        <div className="diorama-scene" role="img" aria-label={`${t.captionTitle}. ${t.captionBody}`}>
+        <div className="diorama-scene" data-view={show3d ? '3d' : '2d'} role="img" aria-label={`${t.captionTitle}. ${t.captionBody}`}>
           {show3d ? (
-            <Suspense fallback={<CoastFallback />}>
-              <CoastScene3D animated={!reducedMotion} onFail={() => setFailed(true)} />
-            </Suspense>
+            <>
+              {!drawn && <CoastPoster />}
+              {settled && (
+                <Suspense fallback={null}>
+                  <CoastScene3D animated={!reducedMotion} onFail={() => setFailed(true)} onReady={() => setDrawn(true)} />
+                </Suspense>
+              )}
+            </>
           ) : (
             <CoastFallback />
           )}
