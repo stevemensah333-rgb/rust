@@ -3700,3 +3700,48 @@ append here).
   locked after the reveal; save needs every reveal), `rulesVersion.test.ts`
   (second note refused), e2e on both benches.
 
+### Round 3: no route past the owed 15–20-minute note (24 Dec 2026, branch `v1`)
+
+- Fixed: on the one-cup bench a learner could press Continue at 15–20
+  minutes without the note, then Explain, and see the guide example (and
+  the explanation choices) before writing the "before the reveal" note.
+  The domain now owes the note (`pendingLookNote`): while a stamped trial
+  has no revealed 15–20-minute note, `next` from run, the explanation
+  (`explanationOpen`) and moving the clock past 15–20 minutes are refused.
+  Moving within the 15–20 window is still allowed. Continue, the Explain
+  slot and the "24-hour look (optional)" step say "Write your note for the
+  15–20-minute look and press “Show the guide example” first."
+- The explanation recap skips readings still held for a note, and Ama asks
+  for the note instead of pointing at the explanation. The evidence drawer
+  (Notebook tab) was already filtered.
+- Four-cup bench: no route into Explain before every cup is revealed. The
+  session stays at set up until `saveComparison`, which needs every reveal,
+  and the stage navigation does not jump ahead.
+- Teacher guide: Exp1 results saved before this update read "of 12"
+  evidence checks and later ones "of 16"; completed and mastered mean the
+  same in both.
+- Unstamped trials and the other five experiments owe nothing (tests).
+- Tests: `rulesVersion.test.ts` (Round 3 block), helpers in
+  `experiment.test.ts`, `exp1CompletionAudit.test.ts`,
+  `completion.test.ts` and `compareModel.test.ts` write the note where the
+  path needs it; `amaRules.test.ts`; e2e one-cup regression in
+  `e2e/exp1-journey.spec.ts`, and `e2e/teacher-core-gate.spec.ts` writes
+  and reveals the note for its partial Exp1.
+
+### Round 4: an old session past the look is not stuck (24 Dec 2026, branch `v1`)
+
+- A session saved before round 3 could sit at 24 hours in the run stage
+  with a stamped trial and no 15–20-minute note: round 3 then refused
+  Continue, and the note could no longer be written. `pendingLookNote` now
+  only owes a look whose window has not passed; `missedLookNote` names one
+  that has. Continue reaches observe and "Try again"; the explanation stays
+  closed for that trial, its guide example stays hidden, and it earns no
+  credit (the condition still needs the note). A new trial can earn it.
+  New trials cannot reach this state: the clock never passes an owed look,
+  and Exp1 refuses `setSimulatedMinutes` (tests).
+- Before the 15–20-minute look, Continue now says to move the clock there
+  first; a missed note says the trial does not count and to start a new
+  one (bench and Ama).
+- Teacher guide wording: result files exported before the update read
+  "of 12"; a record exported again now reads "of 16".
+

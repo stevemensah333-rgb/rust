@@ -450,6 +450,10 @@ export const strings = {
     steelNoReference: 'No guide picture for this look — write what you see',
     // Exp1 rules version 2: at 15–20 minutes the learner's note comes before the guide example.
     steelNoteFirst: 'Write your 15–20-minute note first. Then the guide example appears.',
+    lookNoteOwed: (look: string) => `Write your note for the ${look} and press “Show the guide example” first. Then you can move on.`,
+    lookMoveFirst: (look: string) => `Move the clock to the ${look} first. Write your note there, then press “Show the guide example”.`,
+    lookNoteMissed: (look: string) =>
+      `This trial has no note for the ${look}, so it does not count. Start a new trial and write your note at that look.`,
     lookRevealButton: 'Show the guide example',
     lookRevealNeedsNote: 'Write what you noticed, or choose “I could not tell”, before you see the guide example.',
     lookRevealedLocked: 'You have seen the guide example, so this note is locked.',
@@ -939,6 +943,8 @@ export const strings = {
     observeNext: (label: string) => `Next, test this: ${label}.`,
     observeExplain: 'You have the evidence you need. Explain your results next.',
     observeAllFirst: 'Test every sample first. Then you can explain what you found.',
+    observeNoteFirst: 'Write what you notice at this look in your own words first. Then press “Show the guide example” to compare.',
+    observeNoteMissed: 'This trial missed a note it needs, so it does not count. Start a new trial and write the note at that look.',
     observeModel: (limit: string) => `Remember what this bench model can and cannot show: ${limit}`,
     explainEvidence: 'Open your notebook and look at what you recorded. Which observation fits this question?',
     explainTryFirst: 'Try an answer first. If it is not right, ask again and I will explain.',

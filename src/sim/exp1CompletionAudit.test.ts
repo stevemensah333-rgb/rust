@@ -34,6 +34,8 @@ function singleTrialThenExplain(medium: string, lookMinutes: number): Experiment
     { type: 'next' }, // predict → run (trial at the initial look)
   ])
   if (lookMinutes > 0) s = run(s, [{ type: 'advanceTime', minutes: lookMinutes }])
+  // Rules version 2: the 15–20-minute note comes before moving on (before it, Continue is refused).
+  if (lookMinutes >= 15) s = run(s, [{ type: 'recordObservation', channelId: 'fifteen-twenty-look', text: 'TEST NOTE', certainty: 'observed' }])
   s = run(s, [
     { type: 'next' }, // run → observe
     { type: 'next' }, // observe → explain

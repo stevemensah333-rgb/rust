@@ -208,10 +208,43 @@ export function isOfficiallyComplete(def: ExperimentDefinition, state: Experimen
 }
 
 /**
+ * The look whose note the running trial still owes before it may move on
+ * (Exp1's 15–20 minutes under rules version 2), or undefined. Until that note
+ * is saved (which shows the guide example and locks the note), the trial may
+ * not pass the look, go on to observe or open the explanation, because each
+ * of those would show the guide's outcome first. Older, unstamped trials and
+ * the other experiments never owe one.
+ */
+export function pendingLookNote(def: ExperimentDefinition, state: ExperimentSessionState): ObservationLookDef | undefined {
+  return unnotedLooks(def, state).find((l) => state.simulatedMinutes <= lookEnd(l))
+}
+
+/**
+ * The look whose note the running trial can no longer write, because its clock
+ * is already past the look (only a session saved before 24 Dec 2026 round 3
+ * can be there: since then the clock cannot pass an owed look). The trial just
+ * lacks the note, so it does not count for completion (see evidenceMet); the
+ * learner may continue to observe and start a new trial, but the explanation
+ * stays closed for this trial and its guide example stays hidden.
+ */
+export function missedLookNote(def: ExperimentDefinition, state: ExperimentSessionState): ObservationLookDef | undefined {
+  return unnotedLooks(def, state).find((l) => state.simulatedMinutes > lookEnd(l))
+}
+
+const lookEnd = (l: ObservationLookDef): number => l.maxMinutes ?? l.minutes
+
+function unnotedLooks(def: ExperimentDefinition, state: ExperimentSessionState): ObservationLookDef[] {
+  if (state.phase !== 'run' && state.phase !== 'observe') return []
+  return (def.looks ?? []).filter((l) => noteBeforeExampleChannel(def, l.id) !== undefined && !guideExampleOpen(def, state, state.attempt, l.id))
+}
+
+/**
  * C07: may the learner open the explanation yet? Always, unless the definition
  * asks for every required condition's evidence first (Exp2's ranking).
  */
 export function explanationOpen(def: ExperimentDefinition, state: ExperimentSessionState): boolean {
+  // Observe before reveal: the explanation describes outcomes, so it waits for an owed note.
+  if (pendingLookNote(def, state) !== undefined || missedLookNote(def, state) !== undefined) return false
   if (!def.explainAfterAllConditions) return true
   return evaluateCompletion(def, state).missing.length === 0
 }
