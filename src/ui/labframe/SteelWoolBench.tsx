@@ -9,9 +9,10 @@ import type { ExperimentDefinition } from '../../content/types'
 import { strings } from '../../content/strings'
 import type { ExperimentAction, ExperimentSessionState } from '../../sim/experiment'
 import { observationValueText } from './format'
-import { lookAt } from '../../sim/completion'
+import { hiddenGuideChannels, lookAt } from '../../sim/completion'
 import {
   recordedSteelWoolLooks,
+  steelWoolEarlyTextOpen,
   steelWoolTraits,
   STEEL_WOOL_MEDIA,
   type SteelWoolMedium,
@@ -48,6 +49,16 @@ const RUST_FLECKS: readonly [number, number][] = [
   [86, 123],
 ]
 
+/** Small spots along the strands, inside the wool mass. */
+const RUST_SPOTS: readonly [number, number][] = [
+  [31, 110],
+  [46, 104],
+  [61, 112],
+  [76, 106],
+  [89, 112],
+  [53, 118],
+]
+
 const BUBBLES: readonly [number, number, number][] = [
   [42, 90, 2.4],
   [56, 78, 3.2],
@@ -59,15 +70,17 @@ const BUBBLES: readonly [number, number, number][] = [
 ]
 
 /** One vessel. Traits come only from a recorded observation code. */
-function WoolVessel({ traits }: { traits: SteelWoolTraits }) {
+export function WoolVessel({ traits, filled = true }: { traits: SteelWoolTraits; filled?: boolean }) {
   const strands = traits.disintegrated ? STRANDS.filter((_, i) => i !== 2 && i !== 5 && i !== 6) : STRANDS
   const strandStroke = traits.darkened ? '#4d4239' : traits.bubbles ? '#77858e' : '#93a3ad'
   const blobFill = traits.darkened ? '#6b5d52' : '#aebbc2'
   return (
     <svg viewBox="0 0 120 140" aria-hidden="true" focusable="false" className="labframe-exp1-svg">
       {/* liquid */}
-      <path d="M27 50 L93 50 L90 126 Q60 133 30 126 Z" fill="#b7d0dc" opacity="0.5" />
+      {filled && <path d="M27 50 L93 50 L90 126 Q60 133 30 126 Z" fill="#b7d0dc" opacity="0.5" />}
       {traits.murk && <path d="M27 50 L93 50 L90 126 Q60 133 30 126 Z" fill="#ddd3bf" opacity="0.45" />}
+      {/* rust-coloured liquid (cKit Exp. 1 p. 4, cup 4 at 15–20 minutes) */}
+      {traits.rustLiquid && <path d="M27 50 L93 50 L90 126 Q60 133 30 126 Z" fill="var(--rust-2)" opacity="0.4" />}
       {/* wool mass */}
       <ellipse cx="60" cy="112" rx="33" ry="17" fill={blobFill} opacity="0.55" />
       <g
@@ -85,6 +98,9 @@ function WoolVessel({ traits }: { traits: SteelWoolTraits }) {
       </g>
       {traits.rust &&
         RUST_FLECKS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2" fill="var(--rust-3)" />)}
+      {/* minute rust spots on the strands (cKit Exp. 1 p. 4, cup 2 at 15–20 minutes) */}
+      {traits.rustSpots &&
+        RUST_SPOTS.map(([x, y], i) => <circle key={`spot-${i}`} cx={x} cy={y} r="1.2" fill="var(--rust-3)" />)}
       {traits.murk &&
         PARTICLES.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.7" fill="#8a7a63" />)}
       {traits.bubbles &&
@@ -130,6 +146,12 @@ export function SteelWoolBench({
   // the liquid on test says so instead of drawing an outcome.
   const onTest = state.phase === 'run' || state.phase === 'observe' ? selected : undefined
   const noReference = lookAt(def, state.simulatedMinutes)?.noReference === true
+  // Rules version 2: a liquid's 15–20-minute guide text waits for that trial's own note (the drawing stays).
+  const earlyOpen = useMemo(
+    () => steelWoolEarlyTextOpen(state, (attempt) => !hiddenGuideChannels(def, state, attempt).has('early-observation')),
+    [def, state],
+  )
+  const earlyText = (m: SteelWoolMedium, code: string) => (earlyOpen[m] ? observationValueText(code) : t.steelNoteFirst)
 
   const liquidName = (m: SteelWoolMedium): string =>
     (t.options as Record<string, string>)[m] ?? m
@@ -138,12 +160,13 @@ export function SteelWoolBench({
     const l = looks[m]
     if (l.early === undefined && l.late === undefined) return t.steelNotTested
     const code = look === 'early' ? l.early : l.late
-    return code !== undefined ? observationValueText(code) : t.steelNotRecorded
+    if (code === undefined) return t.steelNotRecorded
+    return look === 'early' ? earlyText(m, code) : observationValueText(code)
   }
   const listText = (m: SteelWoolMedium): string => {
     const l = looks[m]
     if (l.early === undefined && l.late === undefined) return t.steelNotTested
-    const early = l.early !== undefined ? observationValueText(l.early) : t.steelNotRecorded
+    const early = l.early !== undefined ? earlyText(m, l.early) : t.steelNotRecorded
     const late = l.late !== undefined ? observationValueText(l.late) : t.steelNotRecorded
     return `${t.steelLookEarly}: ${early} · ${t.steelLookLate}: ${late}`
   }

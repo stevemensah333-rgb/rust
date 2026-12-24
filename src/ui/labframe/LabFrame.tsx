@@ -31,7 +31,14 @@ import {
   type Observation,
   type ObservationCertainty,
 } from '../../sim/experiment'
-import { evaluateCompletion, explanationOpen, lookAt, type RequirementResult } from '../../sim/completion'
+import {
+  evaluateCompletion,
+  explanationOpen,
+  hiddenGuideChannels,
+  lookAt,
+  noteBeforeExampleChannel,
+  type RequirementResult,
+} from '../../sim/completion'
 import { challengeHref, parseExperimentProfileId } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
 import { BENCH_RENDERERS, SETUP_CONTROLS } from './benchRegistry'
@@ -54,8 +61,13 @@ import { QualitySettings } from '../render/QualitySettings'
 import type { LabBenchStats } from '../labbench/labbenchScene'
 import { galvanicBenchFor, galvanicReading } from './benchMapping'
 import { SIM_TIME_STEPS, formatReadingValue, formatSimulatedMinutes, observationValueText } from './format'
+import { acmeScenarios, compareText } from '../../content/exp1Compare'
+import { FourCupLab, compareStripText, initialCompare, loadCompare, storeCompare, type CompareState } from './FourCupLab'
+import { BreakAcme } from './BreakAcme'
+import { saveComparison as comparisonEvidence, type CompareNotes, type CompareRevealed } from './compareModel'
+import type { SteelWoolMedium } from './steelWoolView'
 import { AmaPanel } from '../ama/AmaPanel'
-import { amaForLab, amaLabContextKey } from '../../app/ama/amaRules'
+import { amaForCompare, amaForLab, amaLabContextKey } from '../../app/ama/amaRules'
 import '../labbench/labbench.css'
 import './labframe.css'
 
@@ -185,11 +197,53 @@ export function LabFrame({
   }
   const api: FrameApi = { def, state, dispatch, say }
 
+  // Exp1: the four-cup comparison replaces set up → run; saving it applies one
+  // ordinary trial per cup, as a single undo step.
+  const isExp1 = def.experimentId === 'corrosion-exposure'
+  const [compare, setCompare] = useState<CompareState>(() => (isExp1 ? loadCompare(profileId, def.looks?.length ?? 0) : initialCompare))
+  useEffect(() => {
+    if (isExp1) storeCompare(profileId, compare)
+  }, [isExp1, profileId, compare])
+  const [oneCup, setOneCup] = useState(false)
+  const [activity, setActivity] = useState<'compare' | 'acme'>('compare')
+  const [acmeWon, setAcmeWon] = useState<string[]>([])
+  const comparing = isExp1 && state.phase === 'setup' && !oneCup
+  const showAcme = isExp1 && activity === 'acme' && state.explainDone
+  const shownPhase: ExperimentPhase = comparing && compare.step !== 'mix' ? (compare.step === 'predict' ? 'predict' : 'run') : state.phase
+  // Switching activity starts a new context: the last message belonged to the other one.
+  const switchActivity = (next: 'compare' | 'acme') => {
+    if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
+    setFeedback('')
+    setActivity(next)
+  }
+  // The strip's "do now" line and the bench read the same comparison state.
+  // Any change on the bench clears the last one-off message, so the strip
+  // never repeats a count or a warning the bench has moved past.
+  const changeCompare = (next: CompareState) => {
+    if (sayFrame.current !== null) cancelAnimationFrame(sayFrame.current)
+    setFeedback('')
+    setCompare(next)
+  }
+  // Undoing a save brings back the comparison as it was, notes included.
+  const savedFrom = useRef<{ state: ExperimentSessionState; compare: CompareState } | null>(null)
+  const saveComparison = (media: SteelWoolMedium[], choiceId: string, notes: CompareNotes, lastMinutes: number, revealed: CompareRevealed) => {
+    // Saved whole or not at all: an unfinished or repeated comparison records nothing.
+    const next = comparisonEvidence(def, state, media, choiceId, notes, lastMinutes, revealed)
+    if (!next) return say(compareText.notSaved)
+    setPast((p) => [...p.slice(-49), state])
+    setState(next)
+    savedFrom.current = { state, compare }
+    setCompare(initialCompare)
+    setDrawerOpen(true)
+    say(compareText.saved)
+  }
+
   const undo = () => {
     const prev = past[past.length - 1]
     if (!prev) return
     setPast(past.slice(0, -1))
     setState(prev)
+    if (savedFrom.current?.state === prev) setCompare(savedFrom.current.compare)
     setFeedback('')
   }
   const openConfirm = (kind: 'reset' | 'retry', trigger: HTMLElement) => {
@@ -203,6 +257,8 @@ export function LabFrame({
   const confirmAction = () => {
     if (confirmKind === 'reset') dispatch({ type: 'restart' })
     else if (confirmKind === 'retry') dispatch({ type: 'retry' })
+    setCompare(initialCompare)
+    setActivity('compare')
     setConfirmKind(null)
     setPast([])
     triggerRef.current?.focus()
@@ -220,9 +276,9 @@ export function LabFrame({
   // the learner's situation changes (stage, attempt, question).
   const amaButtonRef = useRef<HTMLButtonElement>(null)
   const [ama, setAma] = useState<{ key: string; level: number } | null>(null)
-  const amaKey = amaLabContextKey(state)
+  const amaKey = comparing ? `compare:${compare.step}:${state.attempt}` : amaLabContextKey(state)
   const amaLevel = ama === null ? 0 : ama.key === amaKey ? ama.level : 1
-  const amaLine = amaLevel > 0 ? amaForLab(def, state, amaLevel) : null
+  const amaLine = amaLevel === 0 ? null : comparing ? amaForCompare(compare.step, amaLevel) : amaForLab(def, state, amaLevel)
 
   return (
     <main
@@ -261,9 +317,9 @@ export function LabFrame({
           </div>
         </header>
 
-        <StageNav api={api} />
+        <StageNav api={api} phase={shownPhase} comparing={comparing} />
       </div>
-      {briefing && state.phase === 'setup' && state.checkpoints.length === 0 && (
+      {briefing && state.phase === 'setup' && state.checkpoints.length === 0 && !(comparing && compare.step !== 'mix') && (
         <aside className="labframe-briefing" aria-labelledby={`${frameId}-briefing`}>
           <h2 id={`${frameId}-briefing`}>{t.briefingTitle}</h2>
           <p>{briefing}</p>
@@ -279,7 +335,7 @@ export function LabFrame({
       )}
       {/* Objective strip: what to do now, then the latest response to the learner's action. */}
       <div className="labframe-objective-strip">
-        <p className="labframe-stage-hint">{t.stageHint[state.phase]}</p>
+        <p className="labframe-stage-hint">{comparing && !showAcme ? compareStripText(def, compare) : t.stageHint[shownPhase]}</p>
         <p className="labframe-feedback" role="status">
           {feedback}
         </p>
@@ -315,8 +371,39 @@ export function LabFrame({
           <NotebookPanel def={def} state={state} />
         </aside>
         <div className="labframe-stage">
-          <BenchStage api={api} />
-          <StagePanel api={api} onRetry={(el) => openConfirm('retry', el)} />
+          {isExp1 && (
+            <div className="exp1-activities" role="group" aria-label={compareText.activities}>
+              <button type="button" className="labframe-step" aria-pressed={!showAcme} onClick={() => switchActivity('compare')}>
+                {compareText.compareTab}
+              </button>
+              <button
+                type="button"
+                className="labframe-step"
+                aria-pressed={showAcme}
+                aria-disabled={!state.explainDone || undefined}
+                onClick={() => (state.explainDone ? switchActivity('acme') : say(compareText.acmeLocked))}
+              >
+                {compareText.acmeTab(acmeWon.length, acmeScenarios.length)}
+              </button>
+              {/* Only before anything is predicted or shown on the four-cup bench: switching
+                  later would let a learner predict on the one-cup bench after seeing results. */}
+              {state.phase === 'setup' && !showAcme && (oneCup || compare.step === 'mix') && (
+                <button type="button" className="labframe-clear exp1-mode" onClick={() => setOneCup((o) => !o)}>
+                  {oneCup ? compareText.four : compareText.single}
+                </button>
+              )}
+            </div>
+          )}
+          {showAcme ? (
+            <BreakAcme won={acmeWon} onWin={(id) => setAcmeWon((w) => (w.includes(id) ? w : [...w, id]))} />
+          ) : comparing ? (
+            <FourCupLab def={def} value={compare} onChange={changeCompare} onSave={saveComparison} say={say} />
+          ) : (
+            <>
+              <BenchStage api={api} />
+              <StagePanel api={api} onRetry={(el) => openConfirm('retry', el)} />
+            </>
+          )}
           <AboutInvestigation def={def} />
         </div>
       </div>
@@ -342,16 +429,18 @@ function problemLabels(def: ExperimentDefinition, problems: string[]): string {
     .join(', ')
 }
 
-function StageNav({ api }: { api: FrameApi }) {
+function StageNav({ api, phase, comparing }: { api: FrameApi; phase: ExperimentPhase; comparing: boolean }) {
   const { def, state, say } = api
-  const current = stageIndexOf(state.phase)
+  const current = stageIndexOf(phase)
   const onPick = (idx: number) => {
     if (idx === current) return
     if (idx < current) {
       say(t.stageDoneNote)
       return
     }
-    if (state.phase === 'setup') {
+    if (comparing) {
+      say(compareText.finishHere)
+    } else if (state.phase === 'setup') {
       say(t.stillNeeded(problemLabels(def, apparatusStatus(def, state.apparatus).problems)))
     } else if (state.phase === 'predict') {
       say(t.predictFirst)
@@ -639,6 +728,8 @@ function ObservePanel({ api }: { api: FrameApi }) {
     (c) => c.derivation === 'learner-recorded' && (c.lookId === undefined || c.lookId === currentLook?.id),
   )
   const learnerNotes = state.learnerObservations
+  // Exp1 15–20 minutes (rules version 2): the guide example waits for this trial's own note. Empty for other labs.
+  const hidden = hiddenGuideChannels(def, state, state.attempt)
   const evaluation = evaluateCompletion(def, state)
   const canExplain = explanationOpen(def, state)
   const nextCondition = () => {
@@ -666,14 +757,15 @@ function ObservePanel({ api }: { api: FrameApi }) {
             <tbody>
               {state.observations.map((o) => {
                 const label = def.channels.find((c) => c.id === o.channelId)?.label ?? o.channelId
-                const isReading = o.status === 'reading'
-                const valueText = evidenceValueText(o)
+                const held = o.status === 'reading' && hidden.has(o.channelId)
+                const isReading = o.status === 'reading' && !held
+                const valueText = held ? t.steelNoteFirst : evidenceValueText(o)
                 return (
-                  <tr key={o.channelId}>
+                  <tr key={o.channelId} data-guide={held ? 'hidden' : undefined}>
                     <th scope="row">{label}</th>
                     <td>{valueText}</td>
                     <td>{isReading ? o.unit : '—'}</td>
-                    <td>{isReading ? o.provenance.source : t.readingFrom}</td>
+                    <td>{isReading ? o.provenance.source : held ? '—' : t.readingFrom}</td>
                   </tr>
                 )
               })}
@@ -713,7 +805,11 @@ function ObservePanel({ api }: { api: FrameApi }) {
         )}
       </div>
       {learnerChannels.map((ch) => (
-        <LearnerRecorder key={ch.id} api={api} channel={ch} uid={uid} />
+        ch.lookId !== undefined && noteBeforeExampleChannel(def, ch.lookId) === ch.id ? (
+          <NoteBeforeGuide key={ch.id} api={api} channel={ch} uid={uid} />
+        ) : (
+          <LearnerRecorder key={ch.id} api={api} channel={ch} uid={uid} />
+        )
       ))}
       <RequirementsList def={def} missing={evaluation.missing} explanationPassed={evaluation.explanationPassed} />
       <div className="labframe-reflection">
@@ -856,6 +952,110 @@ function RequirementsList({
         </ul>
       )}
     </div>
+  )
+}
+
+/**
+ * Exp1's 15–20-minute note (rules version 2): the learner writes what they
+ * noticed, then presses "Show the guide example". That saves the note once,
+ * locks it as read-only (the domain refuses a second note for this trial) and
+ * shows the guide example, with focus moved to it.
+ */
+function NoteBeforeGuide({ api, channel, uid }: { api: FrameApi; channel: ObservationChannelDef; uid: string }) {
+  const { def, state, dispatch, say } = api
+  const [text, setText] = useState('')
+  const [certainty, setCertainty] = useState<ObservationCertainty>('observed')
+  const [error, setError] = useState('')
+  const guideRef = useRef<HTMLDivElement>(null)
+  const justRevealed = useRef(false)
+  const saved = state.learnerObservations.find((o) => o.channelId === channel.id && o.attempt === state.attempt)
+  useEffect(() => {
+    if (saved && justRevealed.current) guideRef.current?.focus()
+    justRevealed.current = false
+  }, [saved])
+  const ready = text.trim() !== '' || certainty === 'not-observed'
+  // The guide words this note comes before: the readings tied to this look.
+  const guideChannels = new Set(
+    def.completion.conditions.flatMap((c) => c.evidence.flatMap((e) => (e.kind === 'reading' && e.lookId === channel.lookId ? [e.channelId] : []))),
+  )
+  const guide = (state.observations ?? []).filter((o) => o.status === 'reading' && guideChannels.has(o.channelId))
+  const reveal = (e: FormEvent) => {
+    e.preventDefault()
+    if (!ready) {
+      setError(t.lookRevealNeedsNote)
+      return
+    }
+    setError('')
+    justRevealed.current = true
+    if (dispatch({ type: 'recordObservation', channelId: channel.id, text: text.trim(), value: null, certainty })) say(t.lookRevealDone)
+    else justRevealed.current = false
+  }
+  const hintId = `${uid}-reveal-hint-${channel.id}`
+  return (
+    <form className="labframe-recorder" onSubmit={reveal} data-reveal={saved ? 'shown' : 'waiting'}>
+      <h3>{t.lookNoteTitle(channel.label)}</h3>
+      <label>
+        {channel.label} — {t.recordTextLabel}{' '}
+        <input
+          id={`${uid}-obs-${channel.id}`}
+          type="text"
+          value={saved ? (saved.text !== '' ? saved.text : learnerNoteText(saved)) : text}
+          readOnly={saved !== undefined}
+          aria-describedby={saved ? `${uid}-locked-${channel.id}` : hintId}
+          onChange={(e) => {
+            setText(e.target.value)
+            setError('')
+          }}
+          aria-invalid={error !== '' || undefined}
+        />
+      </label>
+      {saved ? (
+        <>
+          <p id={`${uid}-locked-${channel.id}`} className="labframe-locked-line">
+            {t.lookRevealedLocked}
+          </p>
+          <div ref={guideRef} tabIndex={-1} className="labframe-guide-example" data-guide="shown">
+            <p className="labframe-source">{t.lookGuideExample}</p>
+            {guide.map((o) => (
+              <p key={o.channelId}>{evidenceValueText(o)}</p>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <fieldset className="labframe-certainty">
+            <legend>{t.certaintyLegend}</legend>
+            {(['observed', 'unsure', 'not-observed'] as const).map((c) => (
+              <label key={c} className="labframe-option">
+                <input
+                  type="radio"
+                  name={`${uid}-certainty-${channel.id}`}
+                  value={c}
+                  checked={certainty === c}
+                  onChange={() => {
+                    setCertainty(c)
+                    setError('')
+                  }}
+                />{' '}
+                {t.certainty[c]}
+              </label>
+            ))}
+            {certainty === 'not-observed' && <p className="labframe-var-note">{t.certaintyNoteEmpty}</p>}
+          </fieldset>
+          <p id={hintId} className="labframe-var-note">
+            {t.lookRevealNeedsNote}
+          </p>
+          {error && (
+            <span className="labframe-error" role="alert">
+              {error}
+            </span>
+          )}
+          <button type="submit" className="labframe-tool" aria-disabled={!ready || undefined}>
+            {t.lookRevealButton}
+          </button>
+        </>
+      )}
+    </form>
   )
 }
 
@@ -1343,6 +1543,7 @@ function SchematicBench({ def, state }: { def: ExperimentDefinition; state: Expe
 
 function NotebookPanel({ def, state }: { def: ExperimentDefinition; state: ExperimentSessionState }) {
   const channelLabel = (id: string) => def.channels.find((c) => c.id === id)?.label ?? id
+  const hidden = (attempt: number) => hiddenGuideChannels(def, state, attempt)
   return (
     <div className="labframe-notebook-body">
       {state.checkpoints.length === 0 ? (
@@ -1357,15 +1558,21 @@ function NotebookPanel({ def, state }: { def: ExperimentDefinition; state: Exper
               </strong>
               {c.observations.length > 0 && (
                 <ul>
-                  {c.observations.map((o, i) => (
-                    <li key={i}>
-                      {channelLabel(o.channelId)}:{' '}
-                      {o.status === 'reading'
-                        ? `${observationValueText(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''}`
-                        : t.unavailable[o.reason ?? 'invalid']}
-                      <span className="labframe-source">{o.source}</span>
-                    </li>
-                  ))}
+                  {c.observations.map((o, i) => {
+                    // Exp1 15–20 minutes: the guide example waits for that trial's own note here too.
+                    const held = o.status === 'reading' && hidden(c.attempt).has(o.channelId)
+                    return (
+                      <li key={i} data-guide={held ? 'hidden' : undefined}>
+                        {channelLabel(o.channelId)}:{' '}
+                        {held
+                          ? t.steelNoteFirst
+                          : o.status === 'reading'
+                            ? `${observationValueText(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''}`
+                            : t.unavailable[o.reason ?? 'invalid']}
+                        {!held && <span className="labframe-source">{o.source}</span>}
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
             </li>

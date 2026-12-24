@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { experimentDefFor } from '../../content/experimentDefs'
 import { experiments } from '../../content/experiments'
-import { initialExperimentState } from '../../sim/experiment'
+import { experimentReducer, initialExperimentState, type ExperimentAction } from '../../sim/experiment'
 import { completeOfficially, runCondition } from '../../test/completionKit'
 import { labNotebookEntry } from './labNotebook'
 
@@ -63,6 +63,31 @@ describe('A14: the notebook repeats real evidence per condition', () => {
     const ran = runCondition(def, initialExperimentState(def), cond)
     const legacy = { ...ran, checkpoints: ran.checkpoints.map(({ apparatus: _a, ...c }) => c) }
     expect(labNotebookEntry(exp, def, legacy)?.conditions ?? []).toEqual([])
+  })
+})
+
+describe('Exp1 rules version 2: the 15–20-minute guide example waits for the trial’s note', () => {
+  const exp1 = experiments.find((e) => e.id === 'corrosion-exposure')!
+  const def1 = experimentDefFor('corrosion-exposure')!
+  const at15 = () =>
+    [
+      { type: 'setVariable', id: 'medium', value: 'water' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'water' },
+      { type: 'next' },
+      { type: 'advanceTime', minutes: 15 },
+    ].reduce((s, a) => experimentReducer(s, a as ExperimentAction, def1), initialExperimentState(def1))
+
+  it('leaves the guide observation out of the notebook until the note is in, then lists it with the note', () => {
+    const before = labNotebookEntry(exp1, def1, at15())!
+    expect(before.conditions[0]!.bench.map((b) => b.channelId)).not.toContain('early-observation')
+    const after = labNotebookEntry(
+      exp1,
+      def1,
+      experimentReducer(at15(), { type: 'recordObservation', channelId: 'fifteen-twenty-look', text: 'TEST: looks the same', certainty: 'observed' }, def1),
+    )!
+    expect(after.conditions[0]!.bench.map((b) => b.channelId)).toContain('early-observation')
+    expect(after.conditions[0]!.notes.map((n) => n.text)).toEqual(['TEST: looks the same'])
   })
 })
 

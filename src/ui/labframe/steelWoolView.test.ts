@@ -4,7 +4,7 @@
 // never a chemistry outcome (the domain owns those).
 import { describe, expect, it } from 'vitest'
 import type { EvidenceCheckpoint, ExperimentSessionState, ObservationSummary } from '../../sim/experiment'
-import { recordedSteelWoolLooks, steelWoolTraits, STEEL_WOOL_MEDIA } from './steelWoolView'
+import { recordedSteelWoolLooks, steelWoolEarlyTextOpen, steelWoolTraits, STEEL_WOOL_MEDIA } from './steelWoolView'
 
 const summary = (channelId: string, value: string | null): ObservationSummary => ({
   channelId,
@@ -64,19 +64,37 @@ describe('recordedSteelWoolLooks attributes recorded codes to the liquid actuall
   })
 })
 
+describe('steelWoolEarlyTextOpen holds back a liquid’s 15–20-minute guide text until a trial of it is open', () => {
+  it('opens a liquid only when one of its trials is open', () => {
+    const cps = [
+      { ...checkpoint(1, 'trial', 'wool-little-early-change', null), attempt: 1 },
+      { ...checkpoint(2, 'trial', 'wool-murky-early', null), attempt: 2 },
+      { ...checkpoint(3, 'trial', 'wool-murky-early', null), attempt: 3 },
+    ]
+    const open = steelWoolEarlyTextOpen(stateWith(cps), (attempt) => attempt === 3)
+    expect(open).toEqual({ water: false, saltWater: true, peroxide: false, peroxideSalt: false })
+    expect(steelWoolEarlyTextOpen(stateWith(cps), () => true)).toEqual({ water: true, saltWater: true, peroxide: false, peroxideSalt: false })
+  })
+})
+
 describe('steelWoolTraits maps recorded codes to visual vocabulary only', () => {
   it('maps each guide code to exactly its indicated appearance', () => {
-    expect(steelWoolTraits('wool-little-early-change')).toEqual({ rust: false, murk: false, bubbles: false, darkened: false, disintegrated: false })
-    expect(steelWoolTraits('wool-murky-early')).toEqual({ rust: false, murk: true, bubbles: false, darkened: false, disintegrated: false })
-    expect(steelWoolTraits('wool-extensive-early')).toEqual({ rust: false, murk: true, bubbles: true, darkened: false, disintegrated: true })
-    expect(steelWoolTraits('wool-rust-late')).toEqual({ rust: true, murk: false, bubbles: false, darkened: false, disintegrated: false })
-    expect(steelWoolTraits('wool-darkened-late')).toEqual({ rust: false, murk: false, bubbles: false, darkened: true, disintegrated: true })
+    const clean = { rust: false, rustSpots: false, rustLiquid: false, murk: false, bubbles: false, darkened: false, disintegrated: false }
+    expect(steelWoolTraits('wool-little-early-change')).toEqual(clean)
+    // cKit p. 4, cup 2 at 15–20 min: murky solution, minute rust spots on the wool.
+    expect(steelWoolTraits('wool-murky-early')).toEqual({ ...clean, murk: true, rustSpots: true })
+    // cKit p. 4, cup 4 at 15–20 min: wool and solution rust coloured, disintegrating; p. 5: oxygen bubbles.
+    expect(steelWoolTraits('wool-extensive-early')).toEqual({ ...clean, rust: true, rustLiquid: true, bubbles: true, disintegrated: true })
+    expect(steelWoolTraits('wool-rust-late')).toEqual({ ...clean, rust: true })
+    expect(steelWoolTraits('wool-darkened-late')).toEqual({ ...clean, darkened: true, disintegrated: true })
   })
 
   it('never draws the peroxide-alone sample as rusty, darkened, or fizzing', () => {
     for (const code of ['wool-peroxide-early', 'wool-peroxide-late']) {
       const traits = steelWoolTraits(code)
       expect(traits.rust).toBe(false)
+      expect(traits.rustSpots).toBe(false)
+      expect(traits.rustLiquid).toBe(false)
       expect(traits.darkened).toBe(false)
       expect(traits.bubbles).toBe(false)
       expect(traits.murk).toBe(false)
@@ -85,7 +103,7 @@ describe('steelWoolTraits maps recorded codes to visual vocabulary only', () => 
   })
 
   it('draws unrecorded and unknown codes as clean pristine wool', () => {
-    const clean = { rust: false, murk: false, bubbles: false, darkened: false, disintegrated: false }
+    const clean = { rust: false, rustSpots: false, rustLiquid: false, murk: false, bubbles: false, darkened: false, disintegrated: false }
     expect(steelWoolTraits(undefined)).toEqual(clean)
     expect(steelWoolTraits('wool-rust-late-typo')).toEqual(clean)
   })

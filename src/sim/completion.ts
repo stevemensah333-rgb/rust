@@ -56,6 +56,71 @@ function trialCheckpoints(state: ExperimentSessionState): (EvidenceCheckpoint & 
   )
 }
 
+const inLook = (minutes: number, look: ObservationLookDef): boolean => minutes >= look.minutes && minutes <= (look.maxMinutes ?? look.minutes)
+
+/** The timed look a learner-recorded channel belongs to, if any. */
+function noteLook(def: ExperimentDefinition, channelId: string): ObservationLookDef | undefined {
+  const lookId = def.channels.find((c) => c.id === channelId)?.lookId
+  return lookId === undefined ? undefined : def.looks?.find((l) => l.id === lookId)
+}
+
+/**
+ * The rules version an attempt's trial runs under: the stamp on its first
+ * trial checkpoint, 1 for an unstamped (older) trial, or the definition's
+ * current version for an attempt whose trial has not run yet.
+ */
+export function attemptRulesVersion(def: ExperimentDefinition, state: ExperimentSessionState, attempt: number): number {
+  const first = state.checkpoints.find((c) => c.kind === 'trial' && c.attempt === attempt)
+  if (first) return first.rulesVersion ?? 1
+  return def.completion.rulesVersion ?? 1
+}
+
+/**
+ * The learner-recorded channel whose note comes before a guide example at
+ * this look (Exp1's 15–20-minute note), or undefined. Only a look that has a
+ * guide example (not noReference) and a note channel of its own has one, so
+ * every other experiment and look is untouched.
+ */
+export function noteBeforeExampleChannel(def: ExperimentDefinition, lookId: string): string | undefined {
+  const look = def.looks?.find((l) => l.id === lookId)
+  if (!look || look.noReference) return undefined
+  return def.channels.find((c) => c.derivation === 'learner-recorded' && c.lookId === lookId)?.id
+}
+
+/**
+ * May the guide example at this look be shown for this attempt? Always, except
+ * where a note comes first (see noteBeforeExampleChannel) and this attempt runs
+ * under rules that ask for it: then only once the attempt has that note
+ * (an "I could not tell" note counts).
+ */
+export function guideExampleOpen(def: ExperimentDefinition, state: ExperimentSessionState, attempt: number, lookId: string): boolean {
+  const channelId = noteBeforeExampleChannel(def, lookId)
+  if (channelId === undefined) return true
+  const version = attemptRulesVersion(def, state, attempt)
+  const asked = def.completion.conditions.some((c) =>
+    c.evidence.some((e) => e.kind === 'learner-note' && e.channelId === channelId && version >= (e.fromRulesVersion ?? 1)),
+  )
+  if (!asked) return true
+  return state.learnerObservations.some((o) => o.channelId === channelId && o.attempt === attempt)
+}
+
+/**
+ * Reading channels whose guide example is still held back for this attempt:
+ * the channels a 'reading' requirement ties to a look whose note must come
+ * first (see guideExampleOpen). Empty for every experiment without such a
+ * look, so only Exp1's 15–20-minute guide example is ever hidden.
+ */
+export function hiddenGuideChannels(def: ExperimentDefinition, state: ExperimentSessionState, attempt: number): Set<string> {
+  const hidden = new Set<string>()
+  for (const look of def.looks ?? []) {
+    if (noteBeforeExampleChannel(def, look.id) === undefined || guideExampleOpen(def, state, attempt, look.id)) continue
+    for (const condition of def.completion.conditions) {
+      for (const e of condition.evidence) if (e.kind === 'reading' && e.lookId === look.id) hidden.add(e.channelId)
+    }
+  }
+  return hidden
+}
+
 function evidenceMet(
   def: ExperimentDefinition,
   state: ExperimentSessionState,
@@ -78,7 +143,19 @@ function evidenceMet(
         c.observations.some((o) => o.channelId === evidence.channelId && o.status === 'unavailable' && o.reason === evidence.reason),
       )
     case 'learner-note': {
-      const attempts = new Set(trials.map((c) => c.attempt))
+      const from = evidence.fromRulesVersion
+      if (from === undefined) {
+        const attempts = new Set(trials.map((c) => c.attempt))
+        return state.learnerObservations.some((o) => o.channelId === evidence.channelId && attempts.has(o.attempt))
+      }
+      // A note added by a rules change (Exp1's 15–20-minute note). A trial
+      // recorded under the older rules (no stamp) keeps them: reaching the
+      // note's look is enough, as before. Only stamped trials need the note,
+      // in their own attempt. Nothing is awarded that the old rule did not give.
+      const look = noteLook(def, evidence.channelId)
+      const old = trials.filter((c) => (c.rulesVersion ?? 1) < from)
+      if (old.some((c) => look === undefined || inLook(c.simulatedMinutes, look))) return true
+      const attempts = new Set(trials.filter((c) => (c.rulesVersion ?? 1) >= from).map((c) => c.attempt))
       return state.learnerObservations.some((o) => o.channelId === evidence.channelId && attempts.has(o.attempt))
     }
   }

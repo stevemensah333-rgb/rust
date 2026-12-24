@@ -243,8 +243,13 @@ export type CompletionEvidenceDef =
   | { kind: 'reading'; channelId: string; lookId?: string; minMinutes?: number; optional?: boolean }
   /** A frozen trial checkpoint where the channel honestly had no reading for this reason (a control). */
   | { kind: 'no-reading'; channelId: string; reason: string; optional?: boolean }
-  /** A note the learner recorded on this learner-recorded channel during a matching trial. */
-  | { kind: 'learner-note'; channelId: string; optional?: boolean }
+  /**
+   * A note the learner recorded on this learner-recorded channel during a matching trial.
+   * With `fromRulesVersion`, the note is needed only for trials stamped with that
+   * rules version or later (CompletionRuleDef.rulesVersion). A trial recorded under
+   * older rules, with no stamp, keeps the old rule: reaching the note's look is enough.
+   */
+  | { kind: 'learner-note'; channelId: string; optional?: boolean; fromRulesVersion?: number }
 
 /** One official condition (a liquid, a metal, an arrangement) and the evidence it needs. */
 export interface CompletionConditionDef {
@@ -269,6 +274,14 @@ export interface CompletionRuleDef {
   source: string
   /** Source steps the digital lab cannot yet evidence (audit gaps), stated rather than hidden. */
   gaps?: string[]
+  /**
+   * Optional rules version (whole number, 2 or more). When set, every new trial
+   * is stamped with it, so evidence that a later rules version added
+   * (`fromRulesVersion`) applies only to trials recorded under that version.
+   * Existing trials are never stamped: without a stamp a trial counts as
+   * version 1. Absent for experiments whose rules never changed.
+   */
+  rulesVersion?: number
 }
 
 /** How a prediction is graded against the sourced model. 'not-graded' only records the choice. */

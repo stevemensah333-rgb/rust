@@ -3582,3 +3582,121 @@ Chromium-only C13 tests on Firefox and Edge.
 - Verified: typecheck, Vitest, build within budget, Playwright (town, student hub,
   C13 QA, accessibility, explore layout, data, classroom, town challenge, field
   scan, new `e2e/expedition.spec.ts`).
+
+## Experiment 1 four-cup comparison and Break the ACME (23 Dec 2026, branch `v1`)
+
+**Done:** the owner approved a preview that brings the `ampp_v2` Experiment 1
+functionality into the lab. Learners mix four cups, predict once, move one
+clock and compare the cups side by side. Saving records four ordinary trials
+through the existing reducer, so the evidence rules, save format and teacher
+results are unchanged. "Break the ACME" is optional practice after the
+explanation. The one-cup bench is still available. Details, file list and undo
+steps: `docs/exp1-four-cup-changelog.md`.
+
+**Evidence (Node 22.23, Linux, system Chrome):** typecheck passed; Vitest 906
+of 906; build and budgets passed; Playwright (Chromium) 169 passed, 3 skipped
+(they need the private Field Scan pack), 0 failed. An earlier run of
+`c13-qa.spec.ts` failed three tests on a console 404; the unchanged `main` code
+failed the same way on that machine, and the later full run passed.
+
+**Not run:** Firefox, Edge, Node 24, real phones.
+
+**Open:** educator review of the Break the ACME wording (issue #38). `v1` starts
+from `46dd3e0` and does not include `46e12f8` from `origin/main`.
+
+**Next:** owner decides whether to merge `v1`.
+
+## Experiment 1 four-cup comparison: final refinement and validation (24 Dec 2026, branch `v1`)
+
+**Done (owner brief of 24 Dec; other five labs untouched):**
+- Evidence: `saveComparison` saves a comparison whole or not at all. Before,
+  a note cleared after going back to an earlier look was saved as a gap and
+  the comparison was reset. Repeated saves are refused. New tests check the
+  notebook entry, a `.rustcoast` round trip and teacher results for a saved
+  comparison (`src/ui/labframe/compareEvidence.test.ts`).
+- Visual: the stage track no longer sits on the HUD's rounded edge (first
+  and last stages were cut; shared lab-frame CSS). The strip above the bench
+  now reads the same state as the bench (`compareDoNow`), so it cannot keep
+  "1 of 4 guide mixes ready" while the bench says 4 of 4, or say "The trial
+  has run" before anything ran. On phones the side-by-side table no longer
+  makes the page 686 px wide. Regression tests at 1280×900, 768×1024 and
+  390×844 in `e2e/exp1-journey.spec.ts`.
+- Comparison: numbered cups with contents in formula form, cup 1 marked
+  "Control", a fair-test panel with the guide's quantities (cKit p. 4), the
+  prediction shown on its own, "Guide example" and "Your note" labels on
+  cups and table columns, a key for the drawings and a "Look closer" view per
+  cup. No new values, colours or animations.
+- Break the ACME: in the salty-peroxide case, "Take out the oxygen" and
+  "Drying pack" no longer count as working (the wool stays under the liquid
+  and peroxide gives off oxygen; cKit teacher notes p. 5). The activity now
+  says its cases are made-up practice, not results or AMPP material, and
+  not yet reviewed.
+- `RC_PORT` (default 4173) sets the preview and Playwright port.
+- Science review notes: `docs/science-sources.md` §7. Evidence rules:
+  `docs/experiment-domain.md`.
+
+**Open:** educator review (#38) of Break the ACME and of the open Exp1
+questions in `docs/science-sources.md` §7 (cup 4 name, cup 4 drawing at
+15–20 minutes, 24-hour prediction wording, no learner note at 15–20
+minutes). `docs/progress.md` will conflict with `main` when merged (both
+append here).
+
+**Next:** owner review of `v1`; controller merges with `main`.
+
+### Fix rounds 1 and 2 (24 Dec 2026, branch `v1`)
+
+- Round 1 (independent review): no one-cup switch after mixing (a learner
+  could predict after seeing results); water + peroxide + salt is no longer
+  cup 4; the guide's rust drawn at 15–20 minutes (cups 2 and 4); prediction
+  asks about the 15–20-minute look; neutral ingredient notes; undo after
+  saving keeps notes; Load saved progress clears an unfinished comparison;
+  focus moves into "Look closer". `origin/main` (80917b5) merged into `v1`;
+  main's `completeExp1` driver now opens the one-cup bench first.
+- Round 2 (owner rulings, 23 Dec): cup 4 shown as "Hydrogen peroxide +
+  salt"; notes on past looks are read-only and say why; `*.md` is no longer
+  ignored (a normal commit, no history rewrite).
+- **Open (resolved in round 2A below):** the owner's ruling on a required
+  learner note at 15–20 minutes was not built in round 2.
+
+### Round 2A: 15–20-minute learner note, rules version 2 (24 Dec 2026, branch `v1`)
+
+- **This is a rules-version change with grandfathering.** Exp1's completion
+  rule is now version 2: every new trial needs a learner note at the
+  15–20-minute look (cKit Exp. 1 student question 1, p. 7). New trial
+  checkpoints carry an optional `rulesVersion: 2` stamp; trials saved before
+  the change have no stamp and keep the version 1 rule. Completed and
+  mastered work stays completed or mastered, an old in-progress
+  investigation keeps its old trials, and nothing new is awarded. No stamp is
+  ever written on load, migration, import or restore. Session checkpoint
+  version 5 and `.rustcoast` file version 7 are unchanged; the other five
+  labs set no rules version and are provably unaffected (tests).
+- Both benches: a cup's 15–20-minute guide example (and the cup 4 cue)
+  appears only after that cup's own note or "I could not tell"; the lab's
+  Notebook tab and the student notebook hold it back the same way. The
+  drawing stays. Past looks stay locked. The notebook lists the new note like the
+  others; teacher results count it as one more requirement per liquid
+  (16 instead of 12; old records show 16 of 16).
+- Tests: `src/sim/rulesVersion.test.ts` (stamping, grandfathering, mastered,
+  isolation from the other five labs), backup round trips including a v6
+  file and class/explore isolation (`src/data/backupSessions.test.ts`),
+  teacher results (`compareEvidence.test.ts`), and e2e on the four-cup and
+  one-cup paths (`e2e/exp1-journey.spec.ts`, `e2e/labframe.spec.ts`).
+- **Open (resolved in round 2B):** a note could still be edited after its
+  guide example was visible.
+
+### Round 2B: "Show the guide example" locks the note (24 Dec 2026, branch `v1`)
+
+- Observe before reveal: at 15–20 minutes a note with text no longer shows
+  the guide example. Each cup (four-cup) or trial (one-cup) has a "Show the
+  guide example" step, available once the note is written or "I could not
+  tell" is chosen. Pressing it locks the note as read-only with a line
+  saying why, then shows the guide example and moves focus to it. The
+  four-cup bench will not move on or save until every cup's example was
+  shown, so the saved notes are the locked ones; the domain refuses a second
+  15–20-minute note in the same trial.
+- Unchanged: the drawing stays visible, the notebook gating, and the "I
+  could not tell" fill-all (owner item; it now shows no example by itself).
+- Tests: `compareModel.test.ts` (hidden while typed but not confirmed; note
+  locked after the reveal; save needs every reveal), `rulesVersion.test.ts`
+  (second note refused), e2e on both benches.
+

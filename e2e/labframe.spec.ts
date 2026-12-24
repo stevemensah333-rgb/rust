@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright'
 // undo, the reset confirmation, and resume after reload. All controls are
 // HTML; the bench drawings are decoration.
 import { expect, test, waitForServiceWorker } from './helpers.ts'
-import { finishRemaining, nextCondition, recordNotes, runCondition } from './labRun.ts'
+import { finishRemaining, nextCondition, recordNotes, runCondition, openOneCupBench } from './labRun.ts'
 
 const EXP3 = '#/experiment/fruit-juice-objective'
 
@@ -247,19 +247,42 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   await expect(page.getByRole('button', { name: 'Continue to prediction' })).toBeHidden()
 
   await page.getByRole('button', { name: 'Bench', exact: true }).click()
+  await openOneCupBench(page)
   await page.locator('[data-medium="peroxideSalt"]').click()
-  await expect(page.getByLabel('Hydrogen peroxide + salt water', { exact: true })).toBeChecked()
+  await expect(page.getByLabel('Hydrogen peroxide + salt', { exact: true })).toBeChecked()
   // The guide's checkpoints are stepped after the trial starts (no free clock in setup).
   await expect(page.getByRole('button', { name: 'Add 1 hour' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
-  await page.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
+  await page.getByLabel('Hydrogen peroxide + salt', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
   await expect(page.locator('.labframe-look-now', { hasText: 'Now: Initial look' })).toBeVisible()
   await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
   await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
-  // At the 15–20-minute look the guide's extensive reaction shows, while the
-  // 24-hour look is honestly unavailable (not yet) — never a zero, never a rate.
+  // At the 15–20-minute look the learner's note comes first (rules version 2):
+  // the guide example is held back until it is recorded.
+  await expect(page.getByRole('cell', { name: 'Write your 15–20-minute note first. Then the guide example appears.' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toHaveCount(0)
+  // The lab notebook holds it back too.
+  await page.getByRole('button', { name: 'Notebook', exact: true }).click()
+  await expect(page.locator('.labframe-checkpoints')).toContainText('Write your 15–20-minute note first.')
+  await expect(page.locator('.labframe-checkpoints')).not.toContainText('Extensive visible reaction')
+  await page.getByRole('button', { name: 'Bench', exact: true }).click()
+  const note = page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ })
+  await note.fill('TEST: orange and fizzing')
+  // Typing is not enough: the example waits for "Show the guide example", which locks the note.
+  await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toHaveCount(0)
+  await note.press('Enter')
+  await expect(page.locator('.labframe-guide-example')).toBeFocused()
+  await expect(page.locator('.labframe-guide-example')).toContainText('Extensive visible reaction and disintegration in the example')
+  await expect(note).not.toBeEditable()
+  await expect(note).toHaveValue('TEST: orange and fizzing')
+  await expect(page.getByText('You have seen the guide example, so this note is locked.')).toBeVisible()
+  // Then the guide's extensive reaction shows, while the 24-hour look is
+  // honestly unavailable (not yet) — never a zero, never a rate.
   await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toBeVisible()
+  await page.getByRole('button', { name: 'Notebook', exact: true }).click()
+  await expect(page.locator('.labframe-checkpoints')).toContainText('Extensive visible reaction and disintegration in the example')
+  await page.getByRole('button', { name: 'Bench', exact: true }).click()
   await expect(page.getByRole('cell', { name: /Not yet — this look comes later/ })).toBeVisible()
 })
 

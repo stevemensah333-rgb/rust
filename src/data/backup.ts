@@ -1,4 +1,5 @@
 import { strings } from '../content/strings'
+import { clearUnsavedComparisons } from './unsavedWork'
 import { classroomChecksum } from '../classroom/contracts'
 import { loadTier, parseTier, type QualityTier } from '../ui/render/quality'
 import { experimentDefFor } from '../content/experimentDefs'
@@ -497,6 +498,8 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
       )
     }
   })
+  // Restored lab sessions replace the device's: an unfinished comparison from before must not reappear on top.
+  if (sessions !== undefined) clearUnsavedComparisons()
 }
 
 export interface BackupPreview {
@@ -550,6 +553,7 @@ export async function clearAllData(database: RustCoastDb = db): Promise<void> {
   await database.transaction('rw', [profiles, classes, results, meta], async () => {
     await Promise.all([profiles.clear(), classes.clear(), results.clear(), meta.clear()])
   })
+  clearUnsavedComparisons()
   await ensureExploreProfile(database)
 }
 

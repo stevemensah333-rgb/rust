@@ -238,6 +238,64 @@ describe('.rustcoast v4 carries official lab sessions (C03)', () => {
     })
   })
 
+  describe('Exp1 rules version 2: the trial stamp just round-trips (no file version change)', () => {
+    const NOTE = 'fifteen-twenty-look'
+    /** Exp1 as it was before rules version 2: what a learner's device saved until now. */
+    const oldExp1 = {
+      ...exp1,
+      channels: exp1.channels.filter((c) => c.id !== NOTE),
+      completion: {
+        ...exp1.completion,
+        rulesVersion: undefined,
+        conditions: exp1.completion.conditions.map((c) => ({ ...c, evidence: c.evidence.filter((e) => e.channelId !== NOTE) })),
+      },
+    }
+    const stampsOf = (s: { checkpoints: { kind: string; rulesVersion?: number }[] }) =>
+      s.checkpoints.filter((c) => c.kind === 'trial').map((c) => c.rulesVersion)
+
+    it('the backup file version stays 7', () => {
+      expect(BACKUP_FILE_VERSION).toBe(7)
+    })
+
+    it('stamped and unstamped sessions restore exactly, each learner kept apart', async () => {
+      await seedLearners()
+      const old = completeOfficially(oldExp1) // explore: completed before the change
+      const fresh = completeOfficially(exp1, { only: ['water'] }) // class learner: a new, stamped trial
+      await saveExperimentSession('explore', old)
+      await saveExperimentSession(CLASS_PROFILE, fresh)
+      const text = await exportBackup()
+      await wipeDevice()
+      await restoreBackup(parsed(text))
+      const explore = (await loadExperimentSession('explore', exp1)).state
+      const cls = (await loadExperimentSession(CLASS_PROFILE, exp1)).state
+      expect(explore).toEqual(old)
+      expect(cls).toEqual(fresh)
+      expect(stampsOf(explore).every((v) => v === undefined)).toBe(true)
+      expect(stampsOf(cls).every((v) => v === 2)).toBe(true)
+      expect(evaluateCompletion(exp1, explore)).toMatchObject({ complete: true, status: 'mastered' })
+      // The class learner's stamped trial needed its own 15–20 note, which the kit wrote; the explore record's waiver never leaks to it.
+      expect(evaluateCompletion(exp1, cls).missing.every((r) => r.conditionId !== 'water')).toBe(true)
+      const withoutNote = { ...cls, learnerObservations: cls.learnerObservations.filter((o) => o.channelId !== NOTE) }
+      expect(evaluateCompletion(exp1, withoutNote).missing.map((r) => r.id)).toContain(`water:learner-note:${NOTE}`)
+    })
+
+    it('an older v6 file restores old completed work as completed, with no stamp added', async () => {
+      await seedLearners()
+      await saveExperimentSession('explore', completeOfficially(oldExp1, { missFirst: [exp1.explanation[0]!.id] }))
+      const file = JSON.parse(await exportBackup()) as BackupFile
+      file.schemaVersion = 6
+      delete file.data.townChallenges
+      await wipeDevice()
+      const backup = parsed(resigned(file))
+      expect(backup.schemaVersion).toBe(7)
+      await restoreBackup(backup)
+      const restored = (await loadExperimentSession('explore', exp1)).state
+      expect(stampsOf(restored).every((v) => v === undefined)).toBe(true)
+      expect(evaluateCompletion(exp1, restored)).toMatchObject({ complete: true, status: 'completed' })
+      expect(restored.phase).toBe('complete')
+    })
+  })
+
   it('exports at the current file version', async () => {
     const file = JSON.parse(await exportBackup()) as BackupFile
     expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)

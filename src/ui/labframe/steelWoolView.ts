@@ -44,9 +44,33 @@ export function recordedSteelWoolLooks(state: ExperimentSessionState): Record<St
   return looks
 }
 
+/**
+ * Which liquids may show their recorded 15–20-minute guide text: those with at
+ * least one trial whose guide example is open (Exp1 rules version 2: the
+ * trial's own 15–20-minute note is in, or the trial predates the rule). The
+ * drawing is the learner's observation and is never hidden; only the guide's
+ * words wait for the note.
+ */
+export function steelWoolEarlyTextOpen(
+  state: ExperimentSessionState,
+  isOpen: (attempt: number) => boolean,
+): Record<SteelWoolMedium, boolean> {
+  const open: Record<SteelWoolMedium, boolean> = { water: false, saltWater: false, peroxide: false, peroxideSalt: false }
+  for (const cp of state.checkpoints) {
+    const early = cp.observations.find((o) => o.channelId === 'early-observation' && o.status === 'reading')
+    const medium = early ? MEDIUM_BY_EARLY_CODE[String(early.value)] : undefined
+    if (medium && !open[medium] && isOpen(cp.attempt)) open[medium] = true
+  }
+  return open
+}
+
 export interface SteelWoolTraits {
   /** Orange-brown corrosion mask over the wool. */
   rust: boolean
+  /** Minute rust spots on the strands (smaller than full rust). */
+  rustSpots: boolean
+  /** Rust-coloured liquid. */
+  rustLiquid: boolean
   /** Cloudy liquid with settled particles. */
   murk: boolean
   /** Fizzing bubbles in the liquid. */
@@ -57,19 +81,37 @@ export interface SteelWoolTraits {
   disintegrated: boolean
 }
 
-const CLEAN: SteelWoolTraits = { rust: false, murk: false, bubbles: false, darkened: false, disintegrated: false }
+const CLEAN: SteelWoolTraits = {
+  rust: false,
+  rustSpots: false,
+  rustLiquid: false,
+  murk: false,
+  bubbles: false,
+  darkened: false,
+  disintegrated: false,
+}
 
 /**
- * Visual vocabulary for each recorded domain code. The peroxide-alone codes
- * stay clean by construction: that sample is never drawn rusty.
+ * Visual vocabulary for each recorded domain code, traced to the cKit
+ * Experiment 1 student observations (p. 4) and teacher notes (p. 5). Rust
+ * colours appear only where the guide reports iron rust. The peroxide-alone
+ * codes stay clean by construction: that sample is never drawn rusty.
  */
 const TRAITS_BY_CODE: Record<string, SteelWoolTraits> = {
+  // Cup 1, 15–20 min: "No visible change; may be a slight color change depending on the minerals in the local tap water".
   'wool-little-early-change': CLEAN,
-  'wool-murky-early': { ...CLEAN, murk: true },
+  // Cup 2, 15–20 min: "Slight color change; solution looks murky, minute rust spots on steel wool".
+  'wool-murky-early': { ...CLEAN, murk: true, rustSpots: true },
+  // Cup 3, 15–20 min: "No visible change".
   'wool-peroxide-early': CLEAN,
-  'wool-extensive-early': { ...CLEAN, murk: true, bubbles: true, disintegrated: true },
+  // Cup 4, 15–20 min: "Steel wool is disintegrating and both it and the solution are rust colored";
+  // teacher notes p. 5: "The gaseous bubbles observed in cup #4 are oxygen gas".
+  'wool-extensive-early': { ...CLEAN, rust: true, rustLiquid: true, bubbles: true, disintegrated: true },
+  // Cups 1 and 2, 24 h: "Red rust is visible on steel wool".
   'wool-rust-late': { ...CLEAN, rust: true },
+  // Cup 3, 24 h: "No visible change".
   'wool-peroxide-late': CLEAN,
+  // Cup 4, 24 h: "completely disintegrated and/or become very dark, indicating iron oxide and/or iron hydroxide".
   'wool-darkened-late': { ...CLEAN, darkened: true, disintegrated: true },
 }
 

@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, TOWN_VIEW_KEY, test, waitForServiceWorker } from './helpers.ts'
-import { finishRemaining } from './labRun.ts'
+import { finishRemaining, openOneCupBench } from './labRun.ts'
 
 const TIER_KEY = 'rust-coast:render-quality:v1'
 
@@ -139,6 +139,7 @@ async function openHubLab(page: import('@playwright/test').Page, title: string, 
   await expect(page.getByTestId('labbench-3d')).toHaveCount(0)
   } else if (bench === 'medium') {
     // Exp1 renders beaker/medium cards, not the galvanic bench adapters.
+    await openOneCupBench(page)
     await expect(page.locator('[data-medium="peroxideSalt"]')).toBeVisible({ timeout: 30_000 })
   } else {
     // Exp4 renders sample cards, not the galvanic bench adapters.
@@ -215,7 +216,7 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
     await openHubLab(student, 'Corrosion Exposure', 'Experiment 1: Corrosion Exposure', 'medium')
     await student.locator('[data-medium="peroxideSalt"]').click()
     await student.getByRole('button', { name: 'Continue to prediction' }).click()
-    await student.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
+    await student.getByLabel('Hydrogen peroxide + salt', { exact: true }).check()
     await student.getByRole('button', { name: 'Run trial' }).click()
     await student.getByLabel('I could not tell').check()
     await student.getByRole('button', { name: 'Record observation' }).click()
@@ -399,7 +400,7 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
       await expect(teacher.getByRole('heading', { name: title })).toBeVisible()
       await expect(teacher.getByText(new RegExp(`Ama — ${title}`))).toBeVisible()
     }
-    await expect(teacher.getByText(/first prediction: Hydrogen peroxide \+ salt water/)).toBeVisible()
+    await expect(teacher.getByText(/first prediction: Hydrogen peroxide \+ salt(?! water)/)).toBeVisible()
     await expect(teacher.getByText(/Ama — Corrosion Exposure \(started, not completed/)).toBeVisible()
     await expect(teacher.getByText(/Ama — Poly Coat \(completed in the lab/)).toBeVisible()
     // The wrong first Poly Coat prediction shows in its table row and in the evidence list.
