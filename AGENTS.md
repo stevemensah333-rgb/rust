@@ -64,8 +64,9 @@ Claude-specific notes and defers to this file.
   recognition. **Do not retrain, replace or retune the model or its 0.98
   threshold.** Evidence: docs/fieldscan-model-v1.md §6–9.
 - V3.2 progression: route soft lock, marks, ranks, achievements, careers
-  audit, landing, the Exp1 pier decision (Task 7) and visual town
-  restoration (Task 8) are built; Tasks 11 (G11) and 12 (G12) are open.
+  audit, landing, the Exp1 pier decision (Task 7), visual town
+  restoration (Task 8) and the G11 integration test (Task 11) are built;
+  Task 12 (G12) is open.
 
 ## Non-negotiables
 

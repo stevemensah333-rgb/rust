@@ -34,7 +34,7 @@ or the history file.
 **Not released / not done:**
 - Field Scan model v1: not released. C11 failed; all release gates false;
   only the private opt-in demo exists (docs/fieldscan-model-v1.md).
-- V3.2 Tasks 11 (G11 integration test) and 12 (G12 journey QA):
+- V3.2 Task 12 (G12 journey QA):
   [plan](superpowers/plans/2026-12-23-v3.2-progression.md).
 - No educator or AMPP review (issue #38), no classroom trial, no physical
   device or screen reader testing.
@@ -64,3 +64,26 @@ and [release-handoff.md](release-handoff.md).
 | 24 Dec | V3.2 Task 7: optional Exp1 pier protection decision (coat, galvanise or zinc anodes, each with its reason; shared grader with the shipyard); opens after Exp1; Exp1 can reach Mastered and Harbour protector is earnable; backup stays v7; needs educator review |
 | 24 Dec | V3.2 Task 7 fix round 1: owner ruling "gate both" (the shipyard now also opens after its lab; saved decisions stay); pier coat plan cleans back to bare steel; sourced trade-off wording; "already done" note |
 | 24 Dec | V3.2 Task 8: visual town restoration (G06): pier, shipyard anodes, workshop display and market stall drawn from evidence in 3D and on the map, named in words, never stored; roads and surf now face up; edge pins stay on the map at 390 px |
+| 24 Dec | V3.2 Task 11: G11 unified progression integration test (`src/tasks/progression.integration.test.ts`, 11 steps); no bugs found; checklist below |
+
+## G11 checklist (V3.2 Task 11, 24 December 2026)
+
+One fixture device, an explore learner and a class learner (real class
+pack), driven through the app's own storage, reducer and helper functions
+in `src/tasks/progression.integration.test.ts` (11 tests, all pass; full
+suite 89 files, 967 tests). Detail:
+[development history](archive/development-history.md#v32-task-11-g11-unified-progression-integration-test-24-dec-2026-branch-v32-progression).
+
+| Check | Evidence (test step) |
+|---|---|
+| Same evidence gives the same projection, route, marks, achievements, rank and town look; reading writes nothing | every step (`audit`: each learner loaded twice, meta keys unchanged) |
+| Exp1 new trials carry the rules version 2 stamp; wrong-then-right answers cost nothing | steps 2, 3, 7, 10 |
+| Gate both: pier after Exp1, shipyard after Exp3, per learner | steps 1, 2, 3, 7 |
+| Keep the winning plan: a wrong re-check after done keeps the pair, attempts go up, nothing visible changes | steps 5, 6 |
+| Optional tasks (field notes, decisions) never change 6/6, the official rows or the rank | steps 4–7 and every step (official count with optional evidence removed) |
+| Explore and class learners isolated (same note id in both scopes, class teacher override) | every step; steps 1, 7 |
+| Teacher results file text identical unless the class learner's labs change; only existing fields, no V3.2 data | every step; steps 7, 10, 11 |
+| Teacher dashboard input and summaries identical after restore | steps 8, 10, 11 |
+| Backup v7 carries sessions, notes and decisions only: no marks, ranks, achievements, announcements or preferences | step 8 |
+| Clear → restore → re-import twice: identical pictures, no duplicate records, re-export byte-identical | steps 9–11 |
+| Restored work is not announced again; announcing never writes evidence | step 11 |

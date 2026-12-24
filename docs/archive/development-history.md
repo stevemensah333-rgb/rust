@@ -3882,3 +3882,67 @@ decision for Exp3.
   (private): each pier state in 3D and 2D at 1366×768, 390×844 and
   844×390, close-ups of the four places, comparison sheets.
 - **Review fixes** (24 Dec): owner ruling "keep the winning plan": a done pier or shipyard decision checked again with a pair that does not fit keeps its completing pair, attempts still go up, and the wrong outcome shows for that visit only (`nextChallengeRecord`; record format unchanged; the `pierPlanUnknown` fallback stays for older records). Also: plural "zinc blocks" strings, `townVisualKey` without `pierPlanUnknown`, and `loadTaskView` shared by Tasks and the town hub.
+
+## V3.2 Task 11: G11 unified progression integration test (24 Dec 2026, branch `v3.2-progression`)
+
+- **File**: `src/tasks/progression.integration.test.ts`, 11 sequential
+  steps on one fake-indexeddb device (`src/test/setup.ts`). Test only; no
+  app code changed.
+- **Real write paths**: `ensureExploreProfile`; class pack text →
+  `parseClassPack` → `importClassPack` → `createClassProfile` (class
+  assigns Exp3 and Exp4 only); lab sessions from the real reducer through
+  `completeOfficially` (`src/test/completionKit.ts`, with `missFirst` for
+  wrong-then-right answers and `skipExplanation` for an in-progress lab)
+  saved with `saveExperimentSession`; field notes in the exact shape
+  `FieldScanScreen.save` builds (confirmed, `photo: null`,
+  `classification: null`; manual, photo-based and curated) saved with
+  `saveFieldObservation`; decisions as `ChallengeScreen.onCheck` makes
+  them (`loadTownChallenge` → `nextChallengeRecord` →
+  `saveTownChallenge`); `importResultData` for the teacher;
+  `syncAnnouncements`; `exportBackup` / `parseBackup` / `backupPreview` /
+  `restoreBackup` / `clearAllData`.
+- **Read paths**: `loadTaskView` + `loadAssignedExperimentIds` +
+  `townVisualState` + `hubModel` (as `TownScreen`), `routeStates`,
+  `marksFor` / `achievementsFor` / `rankFor` (as `ExpeditionBlock`),
+  `buildStudentResultText` (fixed time; `crypto.randomUUID` stubbed so the
+  whole text compares), and `experimentEvidenceSummaries` over the class's
+  result rows (teacher dashboard input).
+- **Journey**: (1) both learners empty; route `available, locked…` for
+  explore, class override opens Exp3 and Exp4; both decisions closed.
+  (2) Explore Exp1 with a wrong first `exposure-protect-choice`: four
+  trial attempts all stamped `rulesVersion: 2`; status `completed`;
+  Junior Investigator; Keen observer, Corrosion detective, Protection
+  specialist; pier opens, shipyard still closed; pier still rusty.
+  (3) Exp2, Exp3 (wrong first answer) done, Exp4 in progress: 3/6,
+  Materials Explorer, workshop display on, market stall off. (4) Three
+  field notes plus a repeated save: three records, three field tasks done,
+  Field researcher, official side unchanged. (5) Pier: seawater rinse
+  (in progress), galvanise + "zinc corrodes instead" (Mastered, Harbour
+  protector, galvanised legs), then paint + wrong reason: record keeps
+  galvanise, attempts 3, whole picture identical to before the re-check.
+  (6) Shipyard right first time, then copper plate: keeps zinc anode,
+  `firstTryComplete` true, attempts 2; Exp3 Mastered; still 3/6.
+  (7) Class learner: Exp3 with a wrong first answer (teacher file lists it
+  in `firstTryMisses`), a field note with the same id as explore's, a
+  wrong then right shipyard check: Mastered, anodes on, explore untouched,
+  teacher file unchanged by the note and decision. (8) Teacher imports
+  the file; announcements synced; backup v7 exported with 5 sessions, 4
+  notes, 3 decisions, 1 result and only the known data tables. (9) Clear:
+  no evidence, no class profile, no announcement record. (10) Restore:
+  identical pictures for both learners, teacher text, dashboard, evidence
+  keys and counts. (11) Two more imports of the same file: identical, no
+  duplicates; a new export is byte-identical; re-syncing announcements
+  announces nothing and writes no evidence.
+- **Every step** (`audit`): each learner loaded twice gives equal results
+  and no evidence key changes; official count equals the done official
+  tasks, the Completed marks and the projection with all field and
+  application evidence removed; rank equals `rankForCompleted`; hub and
+  `routeStates` agree; Mastered only where a decision exists and is done;
+  the learner not touched by the step is exactly as before; the teacher
+  file has only its existing keys and no V3.2 words or ids, and its text
+  changes only when the class learner's labs change.
+- **Mutation check**: with `nextChallengeRecord`'s keep-winning rule
+  disabled locally, steps 5, 6, 8, 10 and 11 fail (reverted).
+- **Audit result**: no bug found. Note: the backup's lab content text
+  contains ordinary words such as "ranking", so the no-progression check
+  on the backup looks at keys and ids, not prose.
