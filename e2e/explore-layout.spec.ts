@@ -18,7 +18,8 @@ const SIZES: [number, number][] = [
 async function measure(page: Page) {
   return page.evaluate(() => {
     const main = document.querySelector<HTMLElement>('main.th')!
-    const last = document.querySelector<HTMLElement>('.th-all')!
+    // The panel's last content: the "this town is a model" caption (V3.2 Task 8), under the tasks link.
+    const last = document.querySelector<HTMLElement>('.th-model-caption')!
     const tabs = document.querySelector<HTMLElement>('.shell-places')!
     const tabsFixed = getComputedStyle(tabs).position === 'fixed'
     return {
@@ -38,6 +39,7 @@ for (const [width, height] of SIZES) {
     await page.goto('/#/explore')
     await expect(page.locator('.th-list li')).toHaveCount(6)
     await expect(page.locator('.th-all')).toBeVisible()
+    await expect(page.locator('.th-model-caption')).toBeVisible()
     const m = await measure(page)
     // Nothing below the hub: the document ends where the town hub ends (plus
     // the space the fixed phone tab bar covers).
@@ -48,7 +50,7 @@ for (const [width, height] of SIZES) {
       expect(m.doc).toBeLessThanOrEqual(Math.max(m.vh, Math.ceil(m.mainBottom + m.tabBar)) + 1)
       expect(m.mainBottom).toBeLessThanOrEqual(m.vh + 1)
     } else {
-      // Stacked, the page may scroll, but only as far as the last link plus
+      // Stacked, the page may scroll, but only as far as the last content plus
       // the panel's own padding and the tab bar.
       expect(m.doc - (m.lastBottom + m.tabBar)).toBeLessThanOrEqual(40)
     }
