@@ -278,7 +278,8 @@ export const strings = {
   tasks: {
     categories: { official: 'Investigations', field: 'Field assignments', application: 'Apply what you found' },
     status: { 'not-started': 'Not started', 'in-progress': 'In progress', done: 'Done' },
-    mastered: 'Done — every explanation answer right first time',
+    // V3.2: learners never see first-try praise; that record is teacher-only.
+    mastered: 'Done',
     skipped: 'Skipped for now',
     officialProgress: (done: number, total: number) => `${done} of ${total} investigations complete`,
     action: {
@@ -541,7 +542,7 @@ export const strings = {
     nextCondition: 'Test the next condition',
     anotherTrial: 'Run another trial',
     finishInvestigation: 'Finish the investigation',
-    statusLabel: { completed: 'Completed', mastered: 'Completed — every explanation answer right first time' },
+    statusLabel: { completed: 'Completed', mastered: 'Completed' },
     // Exp2 displacement bench (guide pp. 9–16): six specimens in blue copper sulfate.
     dispCaption:
       'Six metal specimens, each in the same blue solution. Choose a specimen, commit a prediction before running, then test the next metal to compare.',
@@ -1107,7 +1108,7 @@ export const strings = {
     notebookIntro: 'What you recorded in each lab. A wrong prediction is evidence too — it tells you what to test next.',
     notebookEmpty: 'Nothing recorded yet. Run a trial in any lab and it is filed here.',
     labHeading: (n: number, title: string) => `Experiment ${n}: ${title}`,
-    labStatus: { 'not-started': 'Not started', attempted: 'Started', completed: 'Completed', mastered: 'Completed, every answer right first time' },
+    labStatus: { 'not-started': 'Not started', attempted: 'Started', completed: 'Completed', mastered: 'Completed' },
     labPrediction: (text: string) => `You predicted: ${text}`,
     labNoPrediction: 'No prediction made yet.',
     labReflection: (text: string) => `Your reflection: “${text}”`,

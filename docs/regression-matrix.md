@@ -164,7 +164,8 @@ Exp1 runs are Chromium-scoped (Chromium and Edge), like the other Exp1
 specs. The reduced-motion, offline and 2D map checks load the journey's
 saved file and skip when the journey did not run.
 
-No app bug found. One thing to note: the Notebook's lab entry still says
-"Completed, every answer right first time" (the pre-V3.2 lab status line,
-A14). It is not a mark, route state, rank or achievement, so it is left
-as it is.
+No app bug found. The Notebook's lab entry used to say "Completed, every
+answer right first time" (the pre-V3.2 lab status line, A14). On the
+owner's word (24 Dec 2026) learners now see plain "Completed" or "Done"
+in the Notebook, Tasks, the town panel and the lab; the first-try record
+stays teacher-only.

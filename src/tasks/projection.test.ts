@@ -256,10 +256,10 @@ describe('view props for the Tasks view (A19)', () => {
     expect(taskListProps(projectTasks(input())).groups[2]!.tasks[0]!.href).toBeNull()
   })
 
-  it('a mastered investigation says so', () => {
+  it('a first-try investigation reads plain Done: first-try praise is teacher-only (V3.2)', () => {
     const p = projectTasks(input({ labSessions: { 'silver-pennies': completeOfficially(def('silver-pennies')) } }))
     const card = taskListProps(p).groups[0]!.tasks.find((c) => c.id === 'official:silver-pennies')!
-    expect(card.statusLabel).toBe('Done — every explanation answer right first time')
+    expect(card.statusLabel).toBe('Done')
     expect(card.actionLabel).toBe('Review investigation')
   })
 })
