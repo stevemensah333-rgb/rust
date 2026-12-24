@@ -42,6 +42,13 @@ test('the optional shipyard challenge, a lazy chunk, opens from file://', async 
   await expect(page.getByText(/simplified classroom model of galvanic protection/)).toBeVisible()
 })
 
+test('the optional pier decision opens from file:// and waits for its lab (V3.2 Task 7)', async ({ page }) => {
+  await page.goto(url + '#/challenge/pier-protection')
+  await expect(page.getByRole('heading', { name: 'The pier decision' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Finish the lab first' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open the Rusting Pier lab' })).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=challenge')
+})
+
 test('storage works or the warning shows', async ({ page }, testInfo) => {
   await page.goto(url)
   const root = page.locator('[data-storage]')

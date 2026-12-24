@@ -47,6 +47,17 @@ test('the optional shipyard challenge opens offline, from the cached lazy chunk'
   await expect(fresh.getByText(/simplified classroom model of galvanic protection/)).toBeVisible()
 })
 
+test('the optional pier decision opens offline, from the same cached chunk (V3.2 Task 7)', async ({ page, context }) => {
+  await page.goto('/#/explore')
+  await waitForServiceWorker(page)
+  await context.setOffline(true)
+
+  const fresh = await context.newPage()
+  await fresh.goto('/#/challenge/pier-protection')
+  await expect(fresh.getByRole('heading', { name: 'The pier decision' })).toBeVisible()
+  await expect(fresh.getByRole('heading', { name: 'Finish the lab first' })).toBeVisible()
+})
+
 test('Field Scan opens offline from its cached lazy chunk and saves a field note (A15)', async ({ page, context }) => {
   await page.goto('/#/explore')
   await waitForServiceWorker(page)

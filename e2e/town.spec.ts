@@ -319,7 +319,7 @@ test.describe('the expedition route at 1366×768', () => {
     await expect(pin(page, 'materials-workshop')).toHaveAttribute('data-route-state', 'available')
     await expect(pin(page, 'materials-workshop')).toHaveAttribute('data-next', 'true')
     await expect(pin(page, 'shipyard')).toHaveAttribute('data-route-state', 'locked')
-    // Exp1 has no linked decision yet, so it tops out at Completed, never Mastered.
+    // Exp1 reads Completed, not Mastered, until its pier decision is made (V3.2 Task 7).
     await expect(page.locator('main .th-pin[data-route-state="mastered"]')).toHaveCount(0)
     await pin(page, 'materials-workshop').click()
     await expect(selectedCard(page).getByRole('link', { name: 'Start investigation', exact: true })).toHaveAttribute('href', '#/experiment/mr-copper-miss-sulfate?from=town')
