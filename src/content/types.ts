@@ -100,40 +100,14 @@ export interface SimulationValues {
   voltmeterJitterV: SourcedValue
   /** Below this potential difference there is no galvanic effect. */
   galvanicThresholdV: SourcedValue
-  /** At or above this potential difference the galvanic effect is at full strength. */
-  galvanicFullEffectV: SourcedValue
-  areaRatioExponent: SourcedValue
-  maxAreaRatio: SourcedValue
   /** Each metal's own corrosion rate in dry indoor air. */
   dryAirRateUmPerYear: Record<MetalId, SourcedValue>
   /** Carbon-steel corrosion rate in each environment. */
   environmentRateUmPerYear: Record<EnvironmentKind, Sourced>
   temperature: { referenceC: SourcedValue; doublingC: SourcedValue; minC: SourcedValue; maxC: SourcedValue }
   noElectrolyteIn: SourcedRule<EnvironmentKind[]>
-  zincCoatingThicknessUm: SourcedValue
-  /** Width of bare steel next to zinc that stays fully protected. */
-  zincProtectedWidthMm: Record<EnvironmentKind, SourcedValue>
-  steelProtectionPotentialV: SourcedValue
   anodes: Record<AnodeMetal, { potentialV: SourcedValue; capacityAhPerKg: SourcedValue }>
-  anodeUtilisation: SourcedValue
-  anodePassivatesIn: SourcedRule<{ metal: AnodeMetal; environments: EnvironmentKind[] }>[]
-  noCathodicProtectionIn: SourcedRule<EnvironmentKind[]>
-  /** Cathodic-protection current needed per m², by surface (DNV-RP-B401). */
-  currentDensity: {
-    /** Bare steel in seawater, mean design values, 0–30 m, by climatic region (surface water temperature). */
-    seawaterMeanAPerM2: Record<ClimaticRegion, SourcedValue>
-    /** Lower temperature bound of each region: tropical is above it, the others at or above it. */
-    regionLowerBoundC: Record<Exclude<ClimaticRegion, 'arctic'>, SourcedValue>
-    /** Bare steel in soil or fresh water (DNV covers seawater only). */
-    otherElectrolytesAPerM2: SourcedValue
-    /** Zinc-coated steel. */
-    zincCoatedAPerM2: SourcedValue
-  }
-  /** Paint coating breakdown factor f = a + b·t (t in years), capped at 1. */
-  paintBreakdown: { a: SourcedValue; b: SourcedValue }
 }
-
-export type ClimaticRegion = 'tropical' | 'subTropical' | 'temperate' | 'arctic'
 
 export type TownStructureId = 'shipyard' | 'bridge' | 'pipeline' | 'pier' | 'market'
 

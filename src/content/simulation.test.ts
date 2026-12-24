@@ -68,38 +68,4 @@ describe('simulation data file', () => {
     expect(mid('Zn')).toBeLessThan(mid('Al'))
     expect(mid('Al')).toBeLessThan(mid('Fe'))
   })
-
-  it('makes every sacrificial anode more negative than the steel protection potential', () => {
-    for (const a of Object.values(simulation.anodes)) {
-      expect(a.potentialV.value).toBeLessThan(simulation.steelProtectionPotentialV.value)
-    }
-  })
-
-  it('labels the 0.15 V full-effect point as a modelling choice, not as what its source measured', () => {
-    expect(simulation.galvanicFullEffectV.source).toMatch(/^Derived \(researcher modelling choice\)/)
-  })
-
-  it('takes bare-steel seawater current densities from DNV-RP-B401 Table 10-2 (mean, 0–30 m)', () => {
-    const d = simulation.currentDensity.seawaterMeanAPerM2
-    expect([d.tropical.value, d.subTropical.value, d.temperate.value, d.arctic.value]).toEqual([0.07, 0.08, 0.1, 0.12])
-    for (const v of Object.values(d)) expect(v.source).toContain('Table 10-2')
-    const r = simulation.currentDensity.regionLowerBoundC
-    expect([r.tropical.value, r.subTropical.value, r.temperate.value]).toEqual([20, 12, 7])
-  })
-
-  it('takes the zinc-coated current density from DNV-RP-B401 §6.3.11', () => {
-    expect(simulation.currentDensity.zincCoatedAPerM2.value).toBe(0.01)
-    expect(simulation.currentDensity.zincCoatedAPerM2.source).toContain('6.3.11')
-  })
-
-  it('keeps soil and fresh water current density as a placeholder (DNV covers seawater only)', () => {
-    expect(simulation.currentDensity.otherElectrolytesAPerM2.placeholder).toBe(true)
-  })
-
-  it('takes paint breakdown constants from DNV-RP-B401 Table 10-4, Category I, 0–30 m', () => {
-    expect(simulation.paintBreakdown.a.value).toBe(0.1)
-    expect(simulation.paintBreakdown.b.value).toBe(0.1)
-    expect(simulation.paintBreakdown.a.source).toContain('Table 10-4')
-    expect(simulation.paintBreakdown.b.source).toContain('Table 10-4')
-  })
 })

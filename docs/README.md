@@ -15,7 +15,6 @@ contributor and coding agent are in [AGENTS.md](../AGENTS.md).
 | [storage.md](storage.md) | IndexedDB, `.rustcoast` backups, class packs, results files, migrations, `file://` storage |
 | [experiment-domain.md](experiment-domain.md) | The lab session domain and completion rules |
 | [science-sources.md](science-sources.md) | Every scientific value and its source (read by a unit test) |
-| [simulation-model.md](simulation-model.md) | The model behind the simulation values, for science reviewers |
 | [fieldscan-model-v1.md](fieldscan-model-v1.md) | Field Scan model contract, C11 evaluation, experimental demo |
 
 ## Reviews and evidence
@@ -86,3 +85,6 @@ current documents win.
   December gate records for the retired mission-era UI.
 - [archive/audit/c01-screens/](archive/audit/c01-screens/): C01 baseline
   screenshots, 22 December 2026.
+- [archive/simulation-model.md](archive/simulation-model.md): the
+  long-term steel, coating and anode model, retired from the app on
+  24 December 2026.

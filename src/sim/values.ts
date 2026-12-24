@@ -4,7 +4,3 @@ import type { Sourced } from '../content/types'
 export function nominal(s: Sourced): number {
   return 'value' in s ? s.value : (s.low + s.high) / 2
 }
-
-export function rangeOf(s: Sourced): [number, number] {
-  return 'value' in s ? [s.value, s.value] : [s.low, s.high]
-}

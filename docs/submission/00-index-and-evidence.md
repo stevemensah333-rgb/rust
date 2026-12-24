@@ -62,7 +62,7 @@ template formatting is claimed here.
 - **Design/evidence:** `docs/progress.md` (status),
   `docs/archive/development-history.md` (full decision history),
   `docs/science-sources.md` (every value cited), `docs/storage.md`,
-  `docs/simulation-model.md`, `docs/experiment-domain.md`,
+  `docs/experiment-domain.md`,
   `docs/official-labs-review.md`, `docs/performance.md`,
   `docs/accessibility.md`, `docs/privacy-security-audit.md`,
   `docs/educational-review.md`, `docs/regression-matrix.md`,

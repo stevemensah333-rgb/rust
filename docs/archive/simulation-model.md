@@ -1,5 +1,7 @@
 # Rust Coast simulation model
 
+> **Archived.** This long-term steel, coating and anode model was retired from the app on 24 December 2026 by owner decision. Its code (`src/sim` simulate, demand, protection, coatings, galvanic and time modules and their tests) is in git history before the retirement commit. The values' sources stay in [docs/science-sources.md](../science-sources.md).
+
 This document is for reviewers checking the science. Rust Coast is a classroom model, not a lab. It is meant to be **correct in direction** (which metal corrodes, what speeds corrosion up, what protects) and honest about how sure each number is. It is not meant to be precise.
 
 - **Values:** `src/content/simulation.ts`. Every number carries a source and a confidence label from `docs/science-sources.md`. A test fails the build if a cited URL isn't in that document.

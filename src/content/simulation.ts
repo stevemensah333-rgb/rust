@@ -20,26 +20,11 @@ const KFUPM_ANODES = 'https://faculty.kfupm.edu.sa/ME/hussaini/Corrosion%20Engin
 const ENGINEERS_EDGE = 'https://www.engineersedge.com/galvanic_capatability.htm'
 const NPL =
   'https://www.npl.co.uk/getattachment/29dda13f-3434-4de4-9ac5-a03d4b3911aa/Corrosion-Guide-No-5.pdf?lang=en-US'
-const TOTAL_MATERIA = 'https://www.totalmateria.com/articles/galvanic-corrosion'
 const ISO_9223 = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8467660/table/materials-14-05219-t001'
 const EN_1993_5 = 'https://sheetpiling.arcelormittal.com/durability'
 const DOE = 'https://nuclearpowertraining.tpub.com/h1015v1/css/Factors-Affecting-General-Corrosion-Rate-115.htm'
-const AGA_TFM = 'https://galvanizeit.org/uploads/publications/Galvanized_Steel_Time_to_First_Maintenance.pdf'
-const AGA_BARE_SPOTS = 'https://galvanizeit.org/knowledgebase/article/cathodic-protection-on-bare-spots-of-galvanized-steel'
 const DNV = 'https://www.engr.mun.ca/~sbruneau/teaching/8751ocean/DNV%20cathode%20design.pdf'
 const FARWEST = 'https://www.farwestcorrosion.com/fw/downloads/mag-anode.pdf'
-const WIKI_ANODE = 'https://en.wikipedia.org/wiki/Galvanic_anode'
-const EXAM_PREP =
-  'https://open-exam-prep.com/study-guides/ampp-cp-1-tester/principles-of-cp/sacrificial-anode-materials'
-const MICHELS_POWELL = 'https://www.copper.org/applications/marine/cuni/pdf/splash_zone_michels_powell.pdf'
-
-/** A value read directly from DNV-RP-B401 (October 2010, amended April 2011). */
-const dnv = (value: number, unit: string, where: string) => ({
-  value,
-  unit,
-  source: `Verified primary: DNV-RP-B401 (2010, amended 2011) ${where} ${DNV}`,
-  placeholder: false,
-})
 
 const series = (low: number, high: number) => ({
   low,
@@ -64,22 +49,6 @@ const UNSOURCED_RATE = {
   unit: 'µm/y',
   source: 'PLACEHOLDER: no dry-air rate for this metal in science-sources.md; set equal to carbon steel',
   placeholder: true,
-}
-
-const PROTECTED_WIDTH_AIR = {
-  value: 2,
-  unit: 'mm',
-  // Verified primary: AGA, urban atmosphere. Immersion protects further but no number is given, so 2 mm is a floor.
-  source: `Verified primary: AGA Bare Spots, fully protected bare width in urban atmosphere; used as a floor where no figure exists ${AGA_BARE_SPOTS}`,
-  placeholder: false,
-}
-
-const PROTECTED_WIDTH_MARINE = {
-  value: 5,
-  unit: 'mm',
-  // Verified primary: AGA, industrial-marine climate (one study).
-  source: `Verified primary: AGA Bare Spots, fully protected bare width in industrial-marine climate ${AGA_BARE_SPOTS}`,
-  placeholder: false,
 }
 
 export const simulation: SimulationValues = {
@@ -128,29 +97,6 @@ export const simulation: SimulationValues = {
     source: `Verified primary: NPL Guide No. 5 §3.1, smallest problem potential difference ${NPL}`,
     placeholder: false,
   },
-  galvanicFullEffectV: {
-    value: 0.15,
-    unit: 'V',
-    // Derived (modelling choice): Engineers Edge gives 0.15 V as a compatibility limit on its
-    // anodic-index scale (not directly comparable to SCE); the model uses it as the point where
-    // the galvanic effect reaches full strength.
-    source: `Derived (researcher modelling choice): full-strength point set at the Engineers Edge 0.15 V harsh/salt-environment compatibility limit (secondary; anodic-index scale, not SCE) ${ENGINEERS_EDGE}`,
-    placeholder: false,
-  },
-  areaRatioExponent: {
-    value: 0.5,
-    unit: '',
-    // Derived: 1 + ratio^0.5 gives exactly 2× at 1:1 and 3× at 4:1.
-    source: `Derived (researcher calculation): fitted to NPL Guide No. 5 §5.6, about 2× at 1:1 and 3× at 4:1 (verified primary) ${NPL}`,
-    placeholder: false,
-  },
-  maxAreaRatio: {
-    value: 100,
-    unit: 'cathode:anode',
-    source: `PLACEHOLDER: modelling cap; cited studies reach 100:1 (Total Materia, secondary) ${TOTAL_MATERIA}`,
-    placeholder: true,
-  },
-
   dryAirRateUmPerYear: {
     // Secondary: ISO 9223 C1 (dry indoor), first year, low-carbon steel ≤1.3 µm; recommendation ≈1.
     Fe: {
@@ -235,31 +181,8 @@ export const simulation: SimulationValues = {
     source: `Verified primary: NPL Guide No. 5 §3.4, corrosion needs an electrolyte; §2 recommendation ${NPL}`,
   },
 
-  zincCoatingThicknessUm: {
-    value: 100,
-    unit: 'µm',
-    // Verified primary: typical hot-dip galvanizing 100–125 µm; TFM reference thickness 3.9 mils (100 µm).
-    source: `Verified primary: AGA Time to First Maintenance, 3.9 mils (100 µm) ${AGA_TFM}`,
-    placeholder: false,
-  },
-
-  zincProtectedWidthMm: {
-    // Not used in dry air: with no electrolyte there is no galvanic protection (noElectrolyteIn).
-    dryAir: PROTECTED_WIDTH_AIR,
-    soil: PROTECTED_WIDTH_AIR,
-    freshWater: PROTECTED_WIDTH_AIR,
-    seawater: PROTECTED_WIDTH_MARINE,
-    splash: PROTECTED_WIDTH_MARINE,
-  },
-
-  steelProtectionPotentialV: {
-    value: -0.8,
-    unit: 'V vs SCE',
-    // Verified primary: DNV design protective potential, Ag/AgCl/seawater (≈ SCE).
-    source: `Verified primary: DNV-RP-B401 design protective potential for carbon steel ${DNV}`,
-    placeholder: false,
-  },
-
+  // Sacrificial-anode values, kept by owner decision (24 Dec 2026) when the
+  // long-term steel model that computed with them was retired. No lab reads them.
   anodes: {
     Zn: {
       // Verified primary: DNV Table 10-6, closed-circuit design values in seawater.
@@ -282,59 +205,5 @@ export const simulation: SimulationValues = {
         placeholder: false,
       },
     },
-  },
-
-  anodeUtilisation: {
-    value: 0.85,
-    unit: '',
-    // Verified primary: DNV Table 10-8 utilisation factors 0.80–0.90; 0.85 for long flush / short slender stand-off.
-    source: `Verified primary: DNV-RP-B401 Table 10-8 utilisation factor ${DNV}`,
-    placeholder: false,
-  },
-
-  // Secondary: aluminium passivates below ~1,446 ppm chloride and is "not suitable for typical soils".
-  anodePassivatesIn: [
-    {
-      applies: { metal: 'Al', environments: ['freshWater', 'soil'] },
-      source: `Secondary: Wikipedia Galvanic anode (citing de Rincon et al., NACE 2010) and open-exam-prep ${WIKI_ANODE} ${EXAM_PREP}`,
-    },
-  ],
-
-  // Secondary: CP does not work in the splash zone (steel not continuously in electrolyte); none in dry air.
-  noCathodicProtectionIn: {
-    applies: ['splash', 'dryAir'],
-    source: `Secondary: Michels & Powell, CP does not work in the splash zone; NPL Guide No. 5 §3.4 (verified primary) for dry air ${MICHELS_POWELL} ${NPL}`,
-  },
-
-  // Verified primary: DNV-RP-B401 (October 2010, amended April 2011), read directly. Mean design
-  // current densities are used for anode life (DNV §6.3). Bare steel, seawater, 0–30 m depth.
-  currentDensity: {
-    seawaterMeanAPerM2: {
-      tropical: dnv(0.07, 'A/m²', 'Table 10-2, mean design current density, tropical (> 20 °C), 0–30 m'),
-      subTropical: dnv(0.08, 'A/m²', 'Table 10-2, mean design current density, sub-tropical (12–20 °C), 0–30 m'),
-      temperate: dnv(0.1, 'A/m²', 'Table 10-2, mean design current density, temperate (7–12 °C), 0–30 m'),
-      arctic: dnv(0.12, 'A/m²', 'Table 10-2, mean design current density, arctic (< 7 °C), 0–30 m'),
-    },
-    // Climatic regions by surface water temperature, Table 10-2 header.
-    regionLowerBoundC: {
-      tropical: dnv(20, '°C', 'Table 10-2 climatic regions: tropical is > 20 °C'),
-      subTropical: dnv(12, '°C', 'Table 10-2 climatic regions: sub-tropical is 12–20 °C'),
-      temperate: dnv(7, '°C', 'Table 10-2 climatic regions: temperate is 7–12 °C'),
-    },
-    otherElectrolytesAPerM2: {
-      value: 0.1,
-      unit: 'A/m²',
-      source:
-        'PLACEHOLDER: DNV-RP-B401 covers seawater only (its 0.020 A/m² §6.3.8 figure is for seabed sediments, not onshore soil); no soil or fresh-water figure in science-sources.md',
-      placeholder: true,
-    },
-    zincCoatedAPerM2: dnv(0.01, 'A/m²', '§6.3.11, components coated with zinc, initial/final and mean'),
-  },
-
-  // Verified primary: DNV-RP-B401 §6.4.2 f_c = a + b·t; Table 10-4 Category I (one layer of epoxy
-  // paint, min. 20 µm DFT), 0–30 m — the simplest paint system in the table.
-  paintBreakdown: {
-    a: dnv(0.1, '', 'Table 10-4, coating breakdown constant a, Category I'),
-    b: dnv(0.1, '1/year', 'Table 10-4, coating breakdown constant b, Category I, 0–30 m'),
   },
 }

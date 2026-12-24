@@ -4,6 +4,8 @@ The numbers Rust Coast needs exist and can be cited, but most come second-hand, 
 
 ## How to read this document
 
+**Status, 24 December 2026.** By owner decision, the long-term steel, coating and anode model (the old `src/sim` simulate, demand, protection, coatings, galvanic and time modules) was retired from the app. Its code is in git history before the retirement commit, and its reviewer notes are in [archive/simulation-model.md](archive/simulation-model.md). This document stays the source record for every value below, but the app no longer computes with the area-ratio model (Topic 2 recommendation), the anode mechanic (Topic 4 recommendation), the zinc protected width and coating thickness (Topic 5 recommendation) or the DNV current-demand and paint-breakdown values (section 4b). The anode potentials and capacities stay in `src/content/simulation.ts` as a sourced record only; no lab reads them. The values the labs still use are the galvanic series and fruit-cell guide values (Topic 1), the 50 mV galvanic threshold (Topic 2), the dry-air and environment rate ladder with its temperature factor (Topic 3) and the no-electrolyte rule.
+
 This file is the citation source for the simulation's data file. Every value has a source URL and one of three confidence labels:
 
 | Label | Meaning |
@@ -157,6 +159,8 @@ NPL's measured increases are **sublinear**: about 2× at 1:1 and about 3× at 4:
 
 ### Recommended simulation values (Topic 2)
 
+*Source record only: the model that used this recommendation was retired from the app on 24 December 2026 (see the status note at the top).*
+
 **Recommendation (a researcher modelling choice, not a sourced law):** anode rate = r_self × (1 + k × A_c/A_a), with k < 1 and a cap. Calibrate k so that 1:1 gives about 2× and 4:1 gives about 3× ([NPL §5.6](https://www.npl.co.uk/getattachment/29dda13f-3434-4de4-9ac5-a03d4b3911aa/Corrosion-Guide-No-5.pdf?lang=en-US)). Weight the cathode area by an effective radius tied to conductivity: large in seawater and small (near the joint only) in fresh water or condensation, following [Total Materia](https://www.totalmateria.com/articles/galvanic-corrosion) and NPL §3.4. In dry air there is no electrolyte, so set the galvanic current to about 0. An optional time-decay ("stifling") factor can follow NPL §3.8 (about 10× lower within a year). Never let a "mild" large-anode case reach zero (KFUPM anomaly).
 
 ## 3. Seawater immersion corrodes steel roughly 1.5–2.5× faster than fresh water, and dry air almost not at all
@@ -277,6 +281,8 @@ Design life is set by the owner. DNV says it is normal to "apply at least the sa
 
 ### Recommended simulation values (Topic 4)
 
+*Source record only: the model that used this recommendation was retired from the app on 24 December 2026 (see the status note at the top).*
+
 **Recommendation (one reference, Ag/AgCl/seawater ≈ SCE):** steel is protected at **≤ -0.80 V** (DNV); Zn anode **-1.00 to -1.05 V** (DNV -1.00); Al-Zn-In anode **-1.05 to -1.10 V** (DNV -1.05; the -1.10 upper end rests only on exam-prep); Mg anode **≈ -1.5 to -1.7 V** (Farwest -1.70 V SCE; ECS alloy -1.6 V CSE). Use these anode-alloy values for the anode mechanic and the Topic 1 galvanic-series values for bare-metal pairs, and explain the difference in a comment. Capacity per kg: **Al 2,000, Zn 780 (DNV), Mg ≈1,100 (derived from Farwest/KFUPM 500 A·h/lb)**. Efficiency: **Zn 90% (UFC), Al 85–90% (exam-prep), Mg 50% (Farwest)**. Consumption: **Zn ≈10.6–11.2, Al ≈4.4, Mg ≈8.0 kg/A·yr** (UFC plus derived values). An anode is "used up" at **80–90% mass loss** (DNV utilisation factors). Environment rules: Mg works in fresh water and soil, Al passivates in low-chloride water, and Zn reverses above ≈60 °C in fresh water.
 
 ### Town challenge (shipyard) — qualitative traceability
@@ -309,9 +315,13 @@ The numbers in Topic 1 support the explanation. In flowing seawater, zinc (-0.98
 
 ### Recommended simulation values (Topic 5)
 
+*Source record only: the model that used this recommendation was retired from the app on 24 December 2026 (see the status note at the top).*
+
 **Recommendation:** for galvanized steel, exposed steel within **2 mm** of zinc does not rust in normal air, rising to **5 mm** in industrial-marine air and further when immersed. Beyond that, the steel rusts progressively while the zinc is consumed (AGA Bare Spots; prefer these environment-specific figures to the ≈6 mm figure). For tinplate, exposed steel at a scratch corrodes **faster than bare steel**, and the rate rises with A_tin/A_steel using the Topic 2 area model; the tin itself does not corrode (INFLIBNET; Oxford VR). An optional "sealed food can" mode, deaerated and acidic, reverses polarity so that tin protects (INFLIBNET). The researchers suggest these classroom one-liners (their own wording, not cited): "Zinc is a bodyguard: it takes the hits so the steel doesn't." "Tin is a raincoat: perfect until it rips. Then the steel underneath rusts even faster."
 
 ## 4b. Cathodic protection current demand (DNV-RP-B401)
+
+*Source record only: the app stopped using these values when the long-term model was retired on 24 December 2026 (see the status note at the top).*
 
 Added 15 December 2026. Read directly from **DNV-RP-B401, October 2010, amended April 2011** ([hosted copy](https://www.engr.mun.ca/~sbruneau/teaching/8751ocean/DNV%20cathode%20design.pdf), verified primary). A secondary source quoted the 1993 edition as tropical 0–30 m initial 0.150, final 0.090, mean 0.070 A/m². The 2010 edition gives the same initial and mean values but a **final value of 0.100**, not 0.090.
 
