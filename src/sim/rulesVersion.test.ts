@@ -15,6 +15,7 @@ import {
   explanationOpen,
   guideExampleOpen,
   hiddenGuideChannels,
+  missedLookNote,
   noteBeforeExampleChannel,
   pendingLookNote,
 } from './completion'
@@ -347,6 +348,68 @@ describe('Round 3: a trial that owes its 15–20-minute note cannot reveal the g
       const s = runCondition(def, initialExperimentState(def), def.completion.conditions[0]!)
       expect(pendingLookNote(def, s), def.experimentId).toBeUndefined()
       expect(pendingLookNote(def, { ...s, phase: 'run' }), def.experimentId).toBeUndefined()
+    }
+  })
+})
+
+describe('Round 4: an old session already past the 15–20-minute look without the note is not stuck', () => {
+  it('a stamped run-phase checkpoint at 24 hours: Continue and Try again work, the guide stays hidden, the trial earns no credit', () => {
+    const note = (channelId: string): ExperimentAction => ({ type: 'recordObservation', channelId, text: `TEST NOTE ${channelId}`, certainty: 'observed' })
+    const at15 = run(exp1, initialExperimentState(exp1), [
+      { type: 'setVariable', id: 'medium', value: 'water' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'water' },
+      { type: 'next' },
+      note('initial-look'),
+      { type: 'advanceTime', minutes: 5 },
+      note('five-minute-look'),
+      { type: 'advanceTime', minutes: 15 },
+    ])
+    // The build before round 3 let the clock pass the owed note; the old definition stands in for it.
+    const past = run(oldExp1, at15, [{ type: 'advanceTime', minutes: 1440 }])
+    expect(past.simulatedMinutes).toBe(1440)
+    const loaded = fromSessionCheckpoint(JSON.parse(JSON.stringify(toSessionCheckpoint(past))), exp1)!
+    expect(loaded.phase).toBe('run')
+    expect(loaded.simulatedMinutes).toBe(1440)
+    expect(attemptRulesVersion(exp1, loaded, loaded.attempt)).toBe(2)
+    expect(pendingLookNote(exp1, loaded)).toBeUndefined()
+    expect(missedLookNote(exp1, loaded)?.id).toBe('fifteen-twenty')
+
+    // The note cannot be written at 24 hours, and the guide example stays hidden.
+    expect(run(exp1, loaded, [note(NOTE)]).learnerObservations).toHaveLength(loaded.learnerObservations.length)
+    expect([...hiddenGuideChannels(exp1, loaded, loaded.attempt)]).toEqual(['early-observation'])
+
+    // Continue reaches observe; the explanation stays closed for this trial.
+    const observing = run(exp1, loaded, [{ type: 'next' }])
+    expect(observing.phase).toBe('observe')
+    expect(explanationOpen(exp1, observing)).toBe(false)
+    expect(run(exp1, observing, [{ type: 'next' }]).phase).toBe('observe')
+    expect([...hiddenGuideChannels(exp1, observing, observing.attempt)]).toEqual(['early-observation'])
+
+    // No credit: water still needs exactly its 15–20-minute note.
+    const water = evaluateCompletion(exp1, observing).missing.filter((m) => m.conditionId === 'water')
+    expect(water.map((m) => m.evidence.channelId)).toEqual([NOTE])
+
+    // Try again starts a fresh trial that owes nothing yet and can earn the credit.
+    const again = run(exp1, observing, [{ type: 'retry' }])
+    expect(again.phase).toBe('setup')
+    expect(again.attempt).toBe(observing.attempt + 1)
+    const redone = runCondition(exp1, again, exp1.completion.conditions.find((c) => c.id === 'water')!)
+    expect(evaluateCompletion(exp1, redone).missing.filter((m) => m.conditionId === 'water')).toEqual([])
+  })
+
+  it('no new trial can reach that state: the clock never passes an owed look, from any earlier look', () => {
+    for (const from of [0, 5, 15, 20]) {
+      let s = run(exp1, initialExperimentState(exp1), [
+        { type: 'setVariable', id: 'medium', value: 'water' },
+        { type: 'next' },
+        { type: 'predict', choiceId: 'water' },
+        { type: 'next' },
+      ])
+      if (from > 0) s = run(exp1, s, [{ type: 'advanceTime', minutes: Math.min(from, 15) }, { type: 'advanceTime', minutes: from }])
+      expect(run(exp1, s, [{ type: 'advanceTime', minutes: 1440 }]).simulatedMinutes, `from ${from}`).toBe(s.simulatedMinutes)
+      expect(missedLookNote(exp1, s), `from ${from}`).toBeUndefined()
+      expect(run(exp1, s, [{ type: 'setSimulatedMinutes', minutes: 1440 }]).simulatedMinutes, `from ${from}`).toBe(s.simulatedMinutes)
     }
   })
 })
