@@ -343,8 +343,21 @@ test('keyboard only: landing, a locked stop, the lab, Field Scan, the Notebook, 
   const load = p2.getByRole('button', { name: /Load saved progress/ }).first()
   await expect(load).toBeEnabled()
   await tabTo(p2, load)
-  const [chooser] = await Promise.all([p2.waitForEvent('filechooser'), p2.keyboard.press('Enter')])
-  await chooser.setFiles({ name: 'keyboard.rustcoast', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  // Enter on the focused button must open the file picker. Headless Edge in
+  // CI never reports a picker opened from a key press (a mouse click works,
+  // see loadProgressOnLanding), so this proves the keyboard part directly: Enter
+  // clicks the hidden file input (its dialog is suppressed), then the file is
+  // given to that same input.
+  const fileInput = p2.locator('input[type=file][aria-label="Load saved progress"]').first()
+  await fileInput.evaluate((input) => {
+    input.addEventListener('click', (e) => {
+      e.preventDefault()
+      input.setAttribute('data-e2e-opened', 'true')
+    }, { once: true })
+  })
+  await p2.keyboard.press('Enter')
+  await expect(fileInput).toHaveAttribute('data-e2e-opened', 'true')
+  await fileInput.setInputFiles({ name: 'keyboard.rustcoast', mimeType: 'application/json', buffer: Buffer.from(backup) })
   await expect(p2.getByRole('heading', { level: 2, name: 'Load saved progress' })).toBeFocused()
   await tabTo(p2, p2.getByRole('button', { name: 'Replace with this backup' }))
   await p2.keyboard.press('Enter')

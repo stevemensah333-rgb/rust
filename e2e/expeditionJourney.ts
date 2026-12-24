@@ -45,14 +45,25 @@ export async function expectHub(page: Page) {
 
 /**
  * Presses Tab until `target` has keyboard focus, proving it is reachable by
- * keyboard in the page's own focus order. Fails if it never gets there.
+ * keyboard in the page's own focus order. A target earlier in the page than
+ * the focused element is reached with Shift+Tab, as a keyboard user would,
+ * so the walk never has to wrap past the end of the page (Firefox moves
+ * focus into its own toolbar there). Fails if it never gets there.
  */
 export async function tabTo(page: Page, target: Locator, max = 120) {
+  const before = await target
+    .evaluate((el) => {
+      const active = document.activeElement
+      if (!active || active === document.body) return false
+      return Boolean(el.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+    .catch(() => false)
+  const key = before ? 'Shift+Tab' : 'Tab'
   for (let i = 0; i < max; i++) {
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(key)
     if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) return
   }
-  throw new Error(`Tab never reached ${target}`)
+  throw new Error(`${key} never reached ${target}`)
 }
 
 /**
