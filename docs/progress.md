@@ -3626,8 +3626,33 @@ append here).
 - Round 2 (owner rulings, 23 Dec): cup 4 shown as "Hydrogen peroxide +
   salt"; notes on past looks are read-only and say why; `*.md` is no longer
   ignored (a normal commit, no history rewrite).
-- **Open:** the owner's ruling on a required learner note at 15–20 minutes
-  is not built. Keeping old completed work complete needs a change to the
-  completion engine (`src/sim/completion.ts`), so it is waiting for a
-  decision on the approach.
+- **Open (resolved in round 2A below):** the owner's ruling on a required
+  learner note at 15–20 minutes was not built in round 2.
+
+### Round 2A: 15–20-minute learner note, rules version 2 (24 Dec 2026, branch `v1`)
+
+- **This is a rules-version change with grandfathering.** Exp1's completion
+  rule is now version 2: every new trial needs a learner note at the
+  15–20-minute look (cKit Exp. 1 student question 1, p. 7). New trial
+  checkpoints carry an optional `rulesVersion: 2` stamp; trials saved before
+  the change have no stamp and keep the version 1 rule. Completed and
+  mastered work stays completed or mastered, an old in-progress
+  investigation keeps its old trials, and nothing new is awarded. No stamp is
+  ever written on load, migration, import or restore. Session checkpoint
+  version 5 and `.rustcoast` file version 7 are unchanged; the other five
+  labs set no rules version and are provably unaffected (tests).
+- Both benches: a cup's 15–20-minute guide example (and the cup 4 cue)
+  appears only after that cup's own note or "I could not tell". The drawing
+  stays. Past looks stay locked. The notebook lists the new note like the
+  others; teacher results count it as one more requirement per liquid
+  (16 instead of 12; old records show 16 of 16).
+- Tests: `src/sim/rulesVersion.test.ts` (stamping, grandfathering, mastered,
+  isolation from the other five labs), backup round trips including a v6
+  file and class/explore isolation (`src/data/backupSessions.test.ts`),
+  teacher results (`compareEvidence.test.ts`), and e2e on the four-cup and
+  one-cup paths (`e2e/exp1-journey.spec.ts`, `e2e/labframe.spec.ts`).
+- **Open:** the "I could not tell" button still fills every blank cup at
+  once (owner item, unchanged). At 15–20 minutes it opens every remaining
+  guide example. A note can still be edited until the clock moves on, after
+  its guide example is visible.
 

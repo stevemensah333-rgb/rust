@@ -64,9 +64,25 @@ only when every required condition has evidence. A legacy checkpoint saved
 as `complete` that does not meet the rule reloads in `observe` with its
 evidence kept.
 
+**Rules versions (grandfathering).** A definition may set
+`completion.rulesVersion` (only Exp1 does: version 2, since 24 Dec 2026).
+`runTrial` then stamps each new trial checkpoint with that number, and
+`advanceTime` copies the stamp of the attempt's first trial checkpoint, so a
+trial started under older rules keeps them to its end. A `learner-note`
+evidence item with `fromRulesVersion: n` applies only to trials stamped `n`
+or later; an unstamped trial counts as version 1 and meets the item if it
+reached the note's look (the old rule asked for no note there). A checkpoint
+without a stamp is never given one: not on load, migration, import or
+restore. The stamp is an optional field, so the session checkpoint version
+(5) and the `.rustcoast` file version (7) are unchanged and old files load
+as before. The result: completed and mastered records stay completed or
+mastered, an old in-progress investigation keeps its old trials valid, new
+trials need the new note, and nothing is awarded that the old rule did not
+give. Tests: `src/sim/rulesVersion.test.ts`, `src/data/backupSessions.test.ts`.
+
 | Exp | Required conditions (cKit procedure) | Optional | Known gaps |
 | --- | --- | --- | --- |
-| 1 Corrosion Exposure | water, salt water, peroxide, peroxide + salt: a note at the initial and 5-minute looks, the guide observation at the 15–20-minute look | 24-hour look | The guide prints no example for the initial or 5-minute looks; those are learner notes with certainty (`observed`, `unsure`, `not-observed`; empty text only with `not-observed`) and the bench shows no reference |
+| 1 Corrosion Exposure | water, salt water, peroxide, peroxide + salt: a note at the initial and 5-minute looks, the guide observation at the 15–20-minute look, and (rules version 2, new trials only) a note at the 15–20-minute look written before the guide example | 24-hour look | The guide prints no example for the initial or 5-minute looks; those are learner notes with certainty (`observed`, `unsure`, `not-observed`; empty text only with `not-observed`) and the bench shows no reference |
 | 2 Mr. Copper and Miss Sulfate | Mg, Al, Zn, Fe, Sn, Pb: displacement reading + observed-change note | — | — |
 | 3 Fruit Juice Objective | Cu paired with Mg, Al, Zn, Fe, Sn, Pb (clips on): potential difference; glass control: no reading (nonconductive) | — | Series and LED extensions not modelled |
 | 4 Poly Coat | water, cola, vinegar, strong acid, strong base, copper sulfate + salt (lined or bare): reaction observation | — | The guide's initial look is not separately evidenced |
@@ -76,16 +92,27 @@ evidence kept.
 Exp1 trials step through the guide's looks with `advanceTime` (forward
 only, to a minute inside a look's range); the free simulated clock
 (`setSimulatedMinutes`) is refused for definitions with looks. Notes on a
-look channel are accepted only at that look.
+look channel are accepted only at that look. At the 15–20-minute look the
+guide example waits for the trial's own note (`guideExampleOpen`,
+`hiddenGuideChannels` in `src/sim/completion.ts`): the one-cup bench shows
+"Write your 15–20-minute note first" in place of the guide words until the
+note (or "I could not tell") is recorded. The drawing stays, because it is
+what the learner observes. Unstamped (older) trials are not held back, and
+no other experiment has a look where a note comes before a guide example.
 
 Exp1's four-cup comparison (`src/ui/labframe/compareModel.ts`) adds no
 state or rule to the domain. `saveComparison` turns a finished comparison
 into ordinary actions, one trial (attempt) per cup, each frozen at every
 look reached, and applies them as one undo step. It records nothing unless
 the session is at set up, the four guide liquids differ, the prediction is
-one the definition offers, every cup has a note at each look without a
-guide example (`missingNotes`), and the clock reached the 15–20-minute
-look. A saved comparison leaves set up, so the same comparison cannot be
+one the definition offers, every cup has a note at each look with a
+learner-recorded channel (`noteLooks`, `missingNotes`: initial, 5 minutes
+and 15–20 minutes), and the clock reached the 15–20-minute look. At the
+15–20-minute look each cup's guide example and cue stay hidden until that
+cup's own note, or "I could not tell", is in (`cupExampleOpen`); the
+close-up and side-by-side table show the note, then the guide example. A
+saved comparison is always new trials, so every one is stamped with the
+current rules version. A saved comparison leaves set up, so the same comparison cannot be
 saved twice. Like the one-cup bench, time only moves forward: once the
 clock has passed a look, that look's notes are shown read-only with a line
 saying why. Any water with peroxide is not a guide cup (`mixOf`). The
