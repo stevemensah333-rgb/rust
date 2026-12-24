@@ -400,7 +400,7 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
       await expect(teacher.getByRole('heading', { name: title })).toBeVisible()
       await expect(teacher.getByText(new RegExp(`Ama — ${title}`))).toBeVisible()
     }
-    await expect(teacher.getByText(/first prediction: Hydrogen peroxide \+ salt water/)).toBeVisible()
+    await expect(teacher.getByText(/first prediction: Hydrogen peroxide \+ salt(?! water)/)).toBeVisible()
     await expect(teacher.getByText(/Ama — Corrosion Exposure \(started, not completed/)).toBeVisible()
     await expect(teacher.getByText(/Ama — Poly Coat \(completed in the lab/)).toBeVisible()
     // The wrong first Poly Coat prediction shows in its table row and in the evidence list.
