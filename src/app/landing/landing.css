@@ -1,12 +1,13 @@
-/* V3.1 A02 — the landing page as the entrance to the expedition.
-   One bold thing: the harbour town seen through a wide coastal window that
-   bleeds off the right edge, with the headline and the one primary action
-   standing in its sky. Everything after the first fold is quiet: warm white,
-   charcoal type, hairlines, ocean links. Crimson appears only on the primary
-   action (the A01 rule). No folio, numerals or plate framing; the town is a
-   scene, not a specimen. Sky and sea are the existing interface tokens
-   mixed toward warm white — no new colours, no images, no motion beyond the
-   existing (reduced-motion aware) 3D town. */
+/* V3.1 A02, recomposed for V3.2 G08 — the landing page as the entrance to
+   the expedition. One bold thing: the harbour town, oversized and bleeding
+   off the right edge of a wide coastal sky, with the headline and the one
+   primary action standing in that sky. A bundled still of the real 3D town
+   is there at once (CoastPoster); the live scene replaces it in place.
+   Everything after the first fold is quiet: warm white, charcoal type,
+   hairlines, ocean links; one notebook page is the only paper surface.
+   Crimson appears only on the primary action (the A01 rule); rust colours
+   only on rusting steel inside the town. No cards, no stats, no motion
+   beyond the existing (reduced-motion aware) 3D town. */
 
 .landing {
   --sky-top: color-mix(in srgb, var(--spray) 46%, var(--warm-white));
@@ -109,23 +110,43 @@
 .landing-scene {
   position: absolute;
   z-index: -1;
-  inset: 0 0 0 36%;
+  /* Starts where the copy column ends (wrap edge + 31rem), so the town never
+     sits behind the words on narrower desktops. */
+  inset: 0 0 0 max(36%, calc(max(1.25rem, 50% - 39rem) + 31rem));
   /* The window opens from the sky: no frame, a soft left edge. */
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 7%);
   mask-image: linear-gradient(90deg, transparent 0, #000 7%);
+}
+/* The town is larger than its window: it runs off the right edge and below
+   the fold, like a landscape you are arriving at. Poster and live scene share
+   this box, so they crop identically; the view toggle stays inside the window. */
+.landing-scene .diorama-scene[data-view='3d'] {
+  inset: auto;
+  left: 0;
+  top: 57%;
+  width: 118%;
+  /* The poster's own aspect (the 3D camera's break-even 1.2 / 0.74): at this
+     shape the live camera and the still frame the disc identically. */
+  aspect-ratio: 1622 / 1000;
+  transform: translateY(-50%);
 }
 .landing-hero-inner {
   padding-block: clamp(1.5rem, 4vh, 3rem);
 }
 .landing-hero-copy {
-  max-width: 31rem;
+  max-width: 33rem;
 }
 .landing-hero h1 {
-  margin: 0 0 1.1rem;
-  font-size: clamp(2.35rem, 1.35rem + 2.5vw, 3.55rem);
-  font-weight: 750;
-  line-height: 1.02;
-  letter-spacing: -0.025em;
+  /* Each sentence stays on one line where the sky allows it. */
+  width: max-content;
+  max-width: min(46rem, calc(100vw - 2.5rem));
+}
+.landing-hero h1 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(2.3rem, 1.1rem + 2.9vw, 3.9rem);
+  font-weight: 780;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
 }
 .landing-h1-line {
   display: block;
@@ -135,7 +156,7 @@
   outline: none;
 }
 .landing-standfirst {
-  max-width: 29rem;
+  max-width: 30rem;
   margin: 0 0 1.6rem;
   font-size: 1.15rem;
   line-height: 1.5;
@@ -453,6 +474,107 @@
   color: var(--ink-soft);
 }
 
+/* Field Scan and the notebook: two plain columns. The one paper surface on
+   the page is the notebook excerpt, because the notebook is the journal. */
+.landing-field {
+  padding-top: 0;
+}
+.field-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem 4rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--ink);
+}
+.field-col h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1.35rem;
+}
+.field-col p {
+  max-width: 34rem;
+  margin: 0 0 0.9rem;
+  color: var(--ink-soft);
+}
+.field-tasks {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.field-tasks li {
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+}
+.field-col .field-safety {
+  font-size: 0.95rem;
+}
+.landing-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--link);
+  font-weight: 700;
+  text-underline-offset: 0.25em;
+}
+.notebook-page {
+  max-width: 30rem;
+  margin: 1.4rem 0 0;
+  padding: 1.1rem 1.3rem 1.2rem;
+  border-radius: 4px;
+  background: var(--notebook);
+  box-shadow: 0 1px 0 var(--line-strong), 0 10px 24px -18px rgb(32 35 38 / 0.6);
+  transform: rotate(-0.6deg);
+}
+.notebook-page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ocean);
+}
+.notebook-page blockquote {
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.7rem;
+  color: var(--ink);
+  /* Ruled like the notebook: one line under each line of writing. */
+  background: repeating-linear-gradient(180deg, transparent 0 calc(1.7rem - 1px), rgb(36 92 122 / 0.22) calc(1.7rem - 1px) 1.7rem);
+}
+
+/* Careers: the real roles from the career cards, one row each. */
+.landing-careers {
+  padding-top: 0;
+}
+.career-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+}
+.career-row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) 2fr minmax(12rem, 1fr);
+  align-items: baseline;
+  gap: 0.25rem 2rem;
+  padding: 1rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.career-row h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.career-row p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+.career-row .career-after {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ocean);
+}
+
 .landing-band {
   padding-block: clamp(3rem, 6vw, 4.5rem);
   background: var(--warm-sunk);
@@ -574,6 +696,21 @@
   .landing-scene .diorama-stage {
     background: transparent;
   }
+  .landing-scene .diorama-scene[data-view='3d'] {
+    inset: 0;
+    width: auto;
+    aspect-ratio: auto;
+    transform: none;
+  }
+  .field-split {
+    grid-template-columns: 1fr;
+  }
+  .career-row {
+    grid-template-columns: 1fr 2fr;
+  }
+  .career-row .career-after {
+    grid-column: 2;
+  }
   .landing-hero-copy,
   .landing-transfer {
     max-width: 40rem;
@@ -613,6 +750,18 @@
   .landing-scene {
     height: clamp(13rem, 60vw, 17rem);
   }
+  /* A phone sees the town a little closer: it runs off both sides. */
+  .landing-scene .diorama-scene[data-view='3d'] {
+    inset: auto;
+    left: -6%;
+    top: 46%;
+    width: 112%;
+    aspect-ratio: 1622 / 1000;
+    transform: translateY(-50%);
+  }
+  .landing-hero h1 {
+    font-size: clamp(1.8rem, 0.35rem + 6.6vw, 2.3rem);
+  }
   .landing-hero-inner {
     padding-block: 0.9rem 1.5rem;
   }
@@ -635,4 +784,11 @@
   .how-steps {
     grid-template-columns: 1fr;
   }
+  .career-row {
+    grid-template-columns: 1fr;
+  }
+  .career-row .career-after {
+    grid-column: auto;
+  }
 }
+

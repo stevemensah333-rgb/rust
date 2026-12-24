@@ -1,11 +1,15 @@
-// The public landing page (V3.1 A02): the entrance to the expedition. One
-// cinematic first fold — the harbour town on its coast, a short headline and
-// the one primary action (Start, or Continue once there is real progress),
-// which always enters the central expedition hub. Direct experiment access,
-// teacher entry and the local .rustcoast save/load stay on this page; save
-// and load reuse the existing validated backup format and always ask before
-// replacing anything. The 2D town is drawn first; the 3D town loads lazily
-// behind it and never blocks the headline or the primary action.
+// The public landing page (V3.1 A02, recomposed for V3.2 G08): the entrance
+// to the expedition. One cinematic first fold — the harbour town on its
+// coast, a short headline and the one primary action (Start, or Continue once
+// there is real progress), which always enters the central expedition hub.
+// Then, quietly: the six investigations, how an investigation works, Field
+// Scan and the notebook, the jobs that use this science, teacher access and
+// offline use. Direct experiment access, teacher entry and the local
+// .rustcoast save/load stay on this page; save and load reuse the existing
+// validated backup format and always ask before replacing anything. A bundled
+// still of the 3D town shows at once; the live 3D town loads lazily behind it
+// and never blocks the headline or the primary action. Every section reads
+// existing content (experiments, field tasks, careers); nothing is invented.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { CheckIcon } from '@phosphor-icons/react/dist/csr/Check'
 import { ClockIcon } from '@phosphor-icons/react/dist/csr/Clock'
@@ -15,7 +19,10 @@ import { WifiSlashIcon } from '@phosphor-icons/react/dist/csr/WifiSlash'
 import { WarningCircleIcon } from '@phosphor-icons/react/dist/csr/WarningCircle'
 import { useSwReadiness } from './useSwReadiness'
 import { confirmKeyDown } from '../../ui/confirmTrap'
+import { careerForExperiment } from '../../content/careers'
 import { experiments } from '../../content/experiments'
+import { curatedExampleFor } from '../../content/fieldExamples'
+import { fieldTasks } from '../../content/tasks'
 import { investigationFor } from '../../content/investigations'
 import { strings } from '../../content/strings'
 import {
@@ -211,6 +218,9 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
   }
 
   const preview = pending ? backupPreview(pending) : null
+  // The notebook excerpt is the first curated field example, always labelled as one.
+  const fieldNoteTask = fieldTasks[0]
+  const fieldNote = fieldNoteTask ? curatedExampleFor(fieldNoteTask.id) : undefined
   const counts = pending ? backupCounts(pending) : null
 
   return (
@@ -254,7 +264,7 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
                 {saved ? t.continueInvestigation : t.startInvestigating}
               </a>
               <button type="button" className="landing-btn landing-btn-secondary" onClick={() => scrollTo('experiments')}>
-                {t.chooseExperiment}
+                {t.exploreExperiments}
               </button>
             </div>
 
@@ -386,6 +396,66 @@ export function LandingScreen({ storage }: { storage: StorageStatus }) {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section className="landing-section landing-field" id="field-scan" aria-labelledby="field-heading">
+        <div className="landing-wrap">
+          <div className="landing-section-head">
+            <h2 id="field-heading">{t.fieldTitle}</h2>
+            <p>{strings.fieldScan.intro}</p>
+          </div>
+          <div className="field-split">
+            <div className="field-col">
+              <h3>{t.fieldScanTitle}</h3>
+              <ul className="field-tasks">
+                {fieldTasks.map((task) => (
+                  <li key={task.id}>{task.title}</li>
+                ))}
+              </ul>
+              <p>{t.fieldCurated}</p>
+              <p className="field-safety">{fieldTasks[0]?.safety}</p>
+              <a className="landing-link" href={routeHref('field-scan')}>
+                {t.fieldOpen}
+              </a>
+            </div>
+            <div className="field-col">
+              <h3>{t.notebookTitle}</h3>
+              <p>{strings.hub.notebookIntro}</p>
+              <p>{strings.hub.fieldIntro}</p>
+              {fieldNote && fieldNoteTask && (
+                <figure className="notebook-page" aria-label={t.notebookExampleAria}>
+                  <p className="notebook-page-meta">
+                    <span>{strings.fieldScan.curatedLabel}</span>
+                    <span>{strings.fieldScan.noteFor(fieldNoteTask.title)}</span>
+                  </p>
+                  <blockquote>{fieldNote.caption}</blockquote>
+                </figure>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="landing-section landing-careers" aria-labelledby="careers-heading">
+        <div className="landing-wrap">
+          <div className="landing-section-head">
+            <h2 id="careers-heading">{t.careersTitle}</h2>
+            <p>{t.careersIntro}</p>
+          </div>
+          <ul className="career-list">
+            {experiments.flatMap((exp) => {
+              const career = careerForExperiment(exp.id)
+              if (!career) return []
+              return [
+                <li key={career.id} className="career-row">
+                  <h3>{career.role}</h3>
+                  <p>{career.dayToDay}</p>
+                  <p className="career-after">{t.careerAfter(exp.number, exp.title)}</p>
+                </li>,
+              ]
+            })}
+          </ul>
         </div>
       </section>
 

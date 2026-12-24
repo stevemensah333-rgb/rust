@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, startLabAttempt, test } from './helpers.ts'
 
@@ -22,7 +22,8 @@ test('the landing page introduces Rust Coast and links onward honestly', async (
     }
   })
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: /The harbour is rusting/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'A coast under threat. A mystery to uncover.' })).toBeVisible()
+  await expect(page.getByText('Explore a coastal town, investigate corrosion through six interactive experiments, and discover how to protect the world around you.')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Rust Coast' }).first()).toHaveAttribute('href', '#/')
 
   const start = page.getByRole('link', { name: /Start investigating/ })
@@ -43,6 +44,112 @@ test('the landing page introduces Rust Coast and links onward honestly', async (
 
   await expect(page.getByRole('link', { name: /Open the teacher workspace/ })).toHaveAttribute('href', '#/teacher')
   await expect(page.getByRole('link', { name: /Download the portable app file/ })).toHaveAttribute('href', 'rust-coast-portable.html')
+})
+
+test('G08: the page runs hero, six investigations, how it works, Field Scan and notebook, careers, teachers and offline, footer', async ({ page }) => {
+  await page.goto('/')
+  const h2s = await page.locator('main h2').allInnerTexts()
+  expect(h2s).toEqual([
+    'Six experiments',
+    'How an investigation works',
+    'Look for corrosion in the real world',
+    'Jobs that use this science',
+    'For teachers',
+    'Save your work and take it with you',
+  ])
+  await expect(page.locator('footer.landing-footer')).toBeVisible()
+
+  // The secondary action takes the learner to the six investigations.
+  await page.getByRole('button', { name: 'Explore the experiments' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Six experiments' })).toBeFocused()
+  await expect(page.locator('.exp-row')).toHaveCount(6)
+
+  // Field Scan and notebook: the existing field tasks and one curated example,
+  // always labelled as curated. Field Scan is described as looking and writing,
+  // never as recognition (the model is not released).
+  const field = page.locator('section.landing-field')
+  for (const task of ['Spot visible corrosion', 'Find a protective coating', 'Compare coated and uncoated']) {
+    await expect(field.getByText(task, { exact: true })).toBeVisible()
+  }
+  await expect(field.getByRole('figure', { name: 'A curated example field note' })).toContainText('Curated example')
+  await expect(field.getByRole('link', { name: 'Open Field Scan' })).toHaveAttribute('href', '#/field-scan')
+  const fieldText = (await field.innerText()).toLowerCase()
+  for (const claim of ['recogni', 'identif', 'detect', 'diagnos', ' ai ', 'model']) {
+    expect(fieldText, `Field Scan section must not claim "${claim}"`).not.toContain(claim)
+  }
+
+  // Careers: the five sourced roles from the career cards, each after its lab (none after Exp5).
+  const careers = page.locator('.career-row h3')
+  await expect(careers).toHaveText(['Corrosion engineer', 'Materials engineer', 'Marine engineer', 'Coatings inspector', 'Cathodic protection technician'])
+  await expect(page.locator('.career-row').last()).toContainText('After Experiment 6: Silver Pennies')
+
+  // Teacher access and the local .rustcoast save/load stay on the page.
+  const offline = page.locator('section.landing-offline')
+  await expect(offline.getByRole('button', { name: /Save progress \(\.rustcoast\)/ })).toBeVisible()
+  await expect(offline.getByRole('button', { name: 'Load saved progress' })).toBeVisible()
+  await expect(page.locator('section.landing-teacher').getByRole('link', { name: 'Open the teacher workspace' })).toBeVisible()
+})
+
+test('G08: the bundled hero still shows at once in 3D, then the live scene replaces it in place', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('rust-coast:landing-view', '3d'))
+  // Hold the lazy 3D chunk back to see the first paint a slow connection gets.
+  let release: () => void = () => undefined
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/CoastScene3D/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/')
+  const poster = page.getByTestId('coast-poster').locator('img')
+  await expect(poster).toBeVisible()
+  await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1622)
+  expect(new URL(await poster.evaluate((img: HTMLImageElement) => img.currentSrc)).pathname).toMatch(/\/assets\/hero-coast(-mobile)?-[\w-]+\.webp$/)
+  await expect(page.locator('.coast-fallback')).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Town view' }).getByRole('button', { name: '3D', exact: true })).toHaveAttribute('aria-pressed', 'true')
+
+  release()
+  // With WebGL the scene draws and the still goes; without it the SVG illustration takes over.
+  await expect
+    .poll(async () => {
+      if ((await page.locator('.coast-3d[data-ready="true"]').count()) > 0) return (await page.getByTestId('coast-poster').count()) === 0 ? 'live' : 'both'
+      if ((await page.locator('.coast-fallback').count()) > 0) return 'fallback'
+      return 'pending'
+    }, { timeout: 20_000 })
+    .toMatch(/^(live|fallback)$/)
+})
+
+test('G08: phones get the smaller still of the same frame', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => localStorage.setItem('rust-coast:landing-view', '3d'))
+  await page.route(/CoastScene3D/, () => undefined) // never answers: the still stays
+  await page.goto('/')
+  const poster = page.getByTestId('coast-poster').locator('img')
+  await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1080)
+  expect(await poster.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/hero-coast-mobile-[\w-]+\.webp$/)
+})
+
+test('G08: the hero images stay within their byte budgets, in the source and the build', () => {
+  const budget = { 'hero-coast.webp': 200 * 1024, 'hero-coast-mobile.webp': 90 * 1024 } as const
+  for (const [file, max] of Object.entries(budget)) {
+    const bytes = readFileSync(`src/assets/landing/${file}`)
+    expect(bytes.subarray(0, 4).toString('latin1') + bytes.subarray(8, 12).toString('latin1'), `${file} is a WebP`).toBe('RIFFWEBP')
+    expect(bytes.length, `${file} bytes`).toBeLessThanOrEqual(max)
+  }
+  const built = readdirSync('dist/assets').filter((f) => /^hero-coast.*\.webp$/.test(f))
+  expect(built).toHaveLength(2)
+  for (const f of built) expect(statSync(`dist/assets/${f}`).size, f).toBeLessThanOrEqual(200 * 1024)
+})
+
+test('G08: the landing page makes no request beyond this site, top to bottom', async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin
+  const seen: string[] = []
+  page.on('request', (req) => seen.push(req.url()))
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'A coast under threat. A mystery to uncover.' })).toBeVisible()
+  await page.locator('footer.landing-footer').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(1500)
+  const foreign = seen.filter((u) => /^(https?|wss?):/.test(u) && new URL(u).origin !== origin)
+  expect(foreign).toEqual([])
 })
 
 test('saved progress swaps in Continue investigating, which resumes from the expedition hub', async ({ page }) => {
@@ -142,7 +249,7 @@ test('no axe violations on the landing page at desktop and phone sizes', async (
   for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1, name: /The harbour is rusting/ })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /A coast under threat/ })).toBeVisible()
     // Measure contrast in the settled state, not while storage is still booting.
     await expect(page.getByRole('button', { name: /Load saved progress/ }).first()).toBeEnabled()
     await page.waitForTimeout(300)
@@ -152,10 +259,11 @@ test('no axe violations on the landing page at desktop and phone sizes', async (
   }
 })
 
-test('Start is above the fold at the reviewed desktop and phone sizes', async ({ page }) => {
+test('Start is above the fold at the reviewed desktop, tablet and phone sizes', async ({ page }) => {
   for (const viewport of [
     { width: 1440, height: 900 },
     { width: 1366, height: 768 },
+    { width: 768, height: 1024 },
     { width: 390, height: 844 },
     { width: 360, height: 740 },
   ]) {
@@ -166,6 +274,8 @@ test('Start is above the fold at the reviewed desktop and phone sizes', async ({
     const box = await start.boundingBox()
     expect(box, `${viewport.width}x${viewport.height}`).not.toBeNull()
     expect(box!.y + box!.height, `${viewport.width}x${viewport.height}: Start bottom edge`).toBeLessThanOrEqual(viewport.height)
+    await expect(page.getByRole('button', { name: 'Explore the experiments' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Load saved progress/ }).first()).toBeAttached()
   }
 })
 
@@ -179,7 +289,7 @@ test('layout holds at 360, 768, 1024 and 1440px, and at 200% zoom reflow', async
     }
   })
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: /The harbour is rusting/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /A coast under threat/ })).toBeVisible()
 
   const holdsLayout = async (label: string) => {
     await expect

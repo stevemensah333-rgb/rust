@@ -75,7 +75,7 @@ async function exp3Journey(
   // --- Landing: the Exp3 catalogue card links straight into the lab. ---
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'The harbour is rusting. Find out why.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'A coast under threat. A mystery to uncover.' })).toBeVisible()
   const landingExp3 = page.locator('.exp-row').filter({ hasText: 'Fruit Juice Objective' })
   await expect(landingExp3.getByRole('link', { name: 'Open the experiment lab' })).toHaveAttribute('href', '#/experiment/fruit-juice-objective?from=landing')
 

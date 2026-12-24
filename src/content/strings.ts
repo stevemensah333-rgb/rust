@@ -1372,13 +1372,14 @@ export const strings = {
     footerNavAria: 'Rust Coast footer',
     yourData: 'Your data',
     exploreTown: 'Explore the town',
-    /** Two lines by design: the situation, then the job. */
-    headline: ['The harbour is rusting.', 'Find out why.'],
+    /** Two lines by design: the situation, then the job (V3.2 G08 headline direction). */
+    headline: ['A coast under threat.', 'A mystery to uncover.'],
+    /** V3.2 G08 supporting line, as given in the owner's brief. */
     standfirst:
-      'Run six real corrosion experiments, record what you see, and use your evidence to protect a small West African port town.',
+      'Explore a coastal town, investigate corrosion through six interactive experiments, and discover how to protect the world around you.',
     startInvestigating: 'Start investigating',
     continueInvestigation: 'Continue investigating',
-    chooseExperiment: 'Choose an experiment',
+    exploreExperiments: 'Explore the experiments',
     loadProgress: 'Load saved progress',
     loadProgressHint: 'Opens a .rustcoast file from this device. Nothing is uploaded.',
     saveProgress: 'Save progress',
@@ -1402,6 +1403,18 @@ export const strings = {
       { title: 'Explain', body: 'Connect your evidence to what the atoms and ions are doing.' },
       { title: 'Protect', body: 'Use your evidence to choose a fix for the town.' },
     ],
+    // V3.2 G08: Field Scan and notebook. Headings and the two link lines are
+    // new; the body text reuses the Field Scan, field task and notebook strings.
+    fieldTitle: 'Look for corrosion in the real world',
+    fieldScanTitle: 'Field Scan',
+    fieldCurated: 'Can’t go outside? Use a curated example instead.',
+    fieldOpen: 'Open Field Scan',
+    notebookTitle: 'Your notebook',
+    notebookExampleAria: 'A curated example field note',
+    // V3.2 G08: careers, from src/content/careers.ts (roles and what they do).
+    careersTitle: 'Jobs that use this science',
+    careersIntro: 'When you finish most labs, you meet someone whose job uses the same science.',
+    careerAfter: (n: number, title: string) => `After Experiment ${n}: ${title}`,
     teacherTitle: 'For teachers',
     teacherBody:
       'Set a local PIN, preview every lab, give learners an offline class pack and collect their result files. No accounts and no live connection — files move from device to device, and every import is checked first.',

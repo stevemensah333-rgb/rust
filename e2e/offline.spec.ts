@@ -250,7 +250,7 @@ test('a first visit never says a new version is ready, even when the page reopen
   for (let i = 0; i < 4; i++) {
     await page.goto('about:blank')
     await page.goto('/#/')
-    await expect(page.getByRole('heading', { name: 'The harbour is rusting. Find out why.' })).toBeAttached()
+    await expect(page.getByRole('heading', { name: 'A coast under threat. A mystery to uncover.' })).toBeAttached()
     await page.waitForTimeout(400)
     expect(await prompt.count(), `visit ${i + 1}: ${await swState()}`).toBe(0)
   }
