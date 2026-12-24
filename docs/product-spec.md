@@ -184,13 +184,16 @@ of 23 December 2026:
    scope every lab in the class's `experimentIds` is Available.
 2. **Two marks, not three stars.** *Completed* (official validator) and
    *Applied in town* (only for labs with a linked application decision:
-   Exp3 shipyard now; Exp1 pier when V3.2 Task 7 lands). Route state
+   Exp1 pier and Exp3 shipyard). Route state
    *Mastered* = Completed and, where the lab has an application, Applied.
    The canonical first-try `mastered` flag stays for teachers only and is
    never used for student marks, route state, ranks or achievements.
-3. **Exp1 pier protection decision** (V3.2 Task 7, not built yet): an
+3. **Exp1 pier protection decision** (V3.2 Task 7, built 24 Dec): an
    optional, qualitative application that reuses sources already cited for
-   Exp1 and the shipyard decision, marked "needs educator review".
+   Exp1 and the shipyard decision, marked "needs educator review". It opens
+   after Exp1 is completed; coat, galvanise and zinc anodes are each
+   accepted with the right reason, and no plan is called best for every
+   pier (science-sources.md "Town challenge (pier)").
 4. **Backup v7, per learner.** Application records are per learner
    (explore and class profiles) and travel in `.rustcoast` file version 7;
    versions 1–6 still import.
@@ -209,8 +212,8 @@ results and the dashboard cover the six labs only and carry no V3.2 data.
 
 Planned but not built (V3.2 plan,
 [superpowers/plans/2026-12-23-v3.2-progression.md](superpowers/plans/2026-12-23-v3.2-progression.md)):
-Task 7 pier decision, Task 8 visual town restoration, Task 11 integration
-test, Task 12 final journey QA.
+Task 8 visual town restoration, Task 11 integration test, Task 12 final
+journey QA.
 
 ## 6. Lab gameplay
 
@@ -314,6 +317,11 @@ completed with every explanation item right first time; teacher-only).
   educator review.
 - Application: a fictional protection choice for a steel fitting. Not a
   maintenance prescription.
+- Pier decision (optional, after completion; V3.2 Task 7): protect the
+  Rusting Pier's steel legs in the sea. Coat, galvanise and zinc anodes are
+  each accepted with the right reason; zinc anodes cannot protect the splash
+  zone; hosing with seawater is the distractor. Adds the Applied in town
+  mark; never changes completion. Needs educator review.
 - Open for educator review (science-sources.md §7): cup 4's name and its
   15–20-minute drawing, and the 24-hour prediction wording.
 

@@ -69,7 +69,8 @@ other types.
   carried.
 - `data.townChallenges[]` (v7+, optional): per-learner application
   decisions, `{profileId, record}` where `record` is a `TownChallengeRecord`
-  (today only `shipyard-anode`). Only `explore` or a profile carried in the
+  (`shipyard-anode` and, since V3.2 Task 7, `pier-protection`; the file
+  version stays 7 because the format already carried any known challenge id). Only `explore` or a profile carried in the
   same backup, a known challenge id, at most one per learner and challenge,
   and each must pass `validTownChallengeRecord` (the validator the store uses
   on load). Pre-v7 files carrying them are rejected. They are not lab results

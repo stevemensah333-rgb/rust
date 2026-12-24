@@ -3747,3 +3747,55 @@ append here).
 - Teacher guide wording: result files exported before the update read
   "of 12"; a record exported again now reads "of 16".
 
+
+## V3.2 Task 7: Exp1 pier protection decision (24 Dec 2026, branch `v3.2-progression`)
+
+Owner ruling 3. An optional application `application:pier-protection`
+linked to Exp1 (the Rusting Pier at the harbour), mirroring the shipyard
+decision for Exp3.
+
+- **Content** (`src/content/challenges.ts`, `strings.pierChallenge`): steel
+  pier legs in the sea, with a splash zone that is wet and dry in turn.
+  Plans: paint or coat (after cleaning loose rust), galvanised legs, zinc
+  blocks under the water, and a distractor (hose the legs with seawater).
+  Reasons: keeps seawater and air off; zinc is more reactive and corrodes
+  instead; harder and shinier (fits no plan). Accepted: coat with "keeps
+  water off"; galvanise with either reason; zinc anodes with "zinc corrodes
+  instead", with the outcome saying they cannot protect the splash zone.
+  Every complete outcome adds that no plan is best for every pier and that
+  real piers often pair a coat with anodes. No numbers. Sources are only
+  those already cited (science-sources.md §7, Topics 3, 4, 4b and 5, the
+  shipyard section); new subsection "Town challenge (pier)", marked needs
+  educator review, and checklist rows 1.12–1.16.
+- **Shared grading** (`src/town/challenge.ts`): one `gradeDecision` over a
+  table (accepted plans with their reasons, a wrong-reason outcome, rejected
+  plans) and one `validTownChallengeRecord` that looks the table up by id
+  (unknown ids load as no record). The shipyard table moved into content
+  unchanged; `gradeShipyardChallenge` and its exports remain, and
+  `src/town/challenge.test.ts` is unchanged and passes.
+- **Availability**: `opensAfterLinkedLab` on the task def (pier true,
+  shipyard false: the shipyard has always been open, "never gated on labs").
+  The projection marks the application `available` when the lab is
+  officially done or a decision is recorded. While waiting, the harbour
+  panel and Tasks do not offer it, it is never the suggested next step,
+  and `#/challenge/pier-protection` says "Finish the lab first" with a link
+  to the lab.
+- **Records**: the same per-learner `townChallenge:<scope>:<id>` key and
+  backup v7 `townChallenges[]` (the backup validator already accepted any
+  id in `applicationTasks`). Round trip, scope isolation, re-import with no
+  duplicate and refusal of shipyard ids in a pier record are tested.
+- **Progression**: `APPLICATION_FOR_EXPERIMENT` now maps Exp1 to the pier,
+  so Exp1 has the Applied in town mark and can read Mastered; Harbour
+  protector is earned by a completed pier decision; the pier also counts
+  for Protection specialist. 6/6, completion and teacher results unchanged.
+- **Entry points**: Exp1's complete panel ("Try the pier decision"; each
+  `challengeLink` now carries its own `openLabel`), the harbour place in the
+  town once Exp1 is done, and the Tasks optional list. A lab opened from a
+  challenge returns to the challenge linked to that lab.
+- **Screen**: `ChallengeScreen` is one config-driven `DecisionChallenge`
+  for both decisions, with the shipyard diagram unchanged and a new pier
+  diagram (zones, coat, zinc coat, zinc blocks, faster rust).
+- **Tests**: `src/town/pierChallenge.test.ts`, `src/content/challenges.test.ts`,
+  additions to projection, progression, route, hub, data tasks, backup and
+  route-return tests; `e2e/pier-decision.spec.ts` (added to `testMatch`),
+  plus single-file and offline checks that the pier page opens.

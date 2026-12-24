@@ -26,8 +26,8 @@ itself comes from `evaluateCompletion` and the application records.
 - **Completed**: the official task is done (the canonical validator says the
   investigation is completed or mastered).
 - **Mastered**: Completed, and the lab has a linked application decision, and
-  that decision is done. Labs with no application (today: all but Exp3) top
-  out at Completed and never read Mastered.
+  that decision is done. Labs with no application (today: all but Exp1 and
+  Exp3) top out at Completed and never read Mastered.
 - **In progress**: the official task is started but not done.
 - **Available**: not started, and either it is stop 1, or the previous stop is
   Completed or Mastered, or the lab is assigned by the teacher (class scope).
@@ -67,12 +67,32 @@ The lock is on the map only.
 
 1. **Completed**: the official validator passed.
 2. **Applied in town**: the learner finished the linked optional application
-   decision. Only labs with one have this mark (Exp3 shipyard now; Exp1 pier
-   in a later task).
+   decision. Only labs with one have this mark: Exp1 (the pier decision at
+   the harbour) and Exp3 (the shipyard decision).
 
 Mastered is both marks (or just Completed where there is no application). The
 canonical first-try `mastered` flag stays for teachers only. It is not used
 for student marks, route state, ranks or achievements.
+
+## Application decisions
+
+| Lab | Decision | Route | Opens |
+| --- | --- | --- | --- |
+| Exp1 | Protect the Rusting Pier (`application:pier-protection`) | `#/challenge/pier-protection` | After Exp1 is completed |
+| Exp3 | Protect Kojo’s boat (`application:shipyard-anode`) | `#/challenge/shipyard-anode` | Always (unchanged) |
+
+- A decision that opens after its lab (`opensAfterLinkedLab` in
+  `src/content/tasks.ts`) is worked out from evidence each time: it is open
+  when the linked lab is Completed, or once a decision for it is recorded
+  (recorded work is never hidden). Until then the town place and Tasks do
+  not offer it, it is never suggested as the next step, and its own page
+  says to finish the lab first, with a link to the lab.
+- The pier accepts more than one plan (coat, galvanise, zinc anodes), each
+  with its own reason; Harbour protector is earned when the pier decision
+  is done. Grading is shared with the shipyard (`gradeDecision` in
+  `src/town/challenge.ts`, tables in `src/content/challenges.ts`).
+- Records are per learner (`townChallenge:<scope>:<id>`) and travel in
+  `.rustcoast` file version 7.
 
 ## What never counts
 

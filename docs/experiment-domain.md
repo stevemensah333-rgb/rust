@@ -180,10 +180,12 @@ measured or derived by the domain.
 ## Application challenges are separate
 
 Missions are application challenges, linked from definitions as content
-only (`challengeLink`). Currently only Fruit Juice Objective links the
-shipyard mission, and its `separateAssumptions` record that the mission's
-design life, budget, anode sizes and steel allowance are story/game values
-(DNV-RP-B401 sets no design-life length). Experiment sessions never read
+only (`challengeLink`). Fruit Juice Objective links the shipyard decision
+and, since V3.2 Task 7, Corrosion Exposure links the pier decision; each
+link's `separateAssumptions` record that the decision is a qualitative
+classroom model with no rates, sizes or costs (the retired shipyard
+mission's design life, budget, anode sizes and steel allowance were
+story/game values; DNV-RP-B401 sets no design-life length). Experiment sessions never read
 mission state and mission outcomes never change experiment readings; town
 links in the catalogue are settings, not challenges, and carry no link.
 

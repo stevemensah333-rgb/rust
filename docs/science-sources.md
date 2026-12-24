@@ -289,6 +289,31 @@ Design life is set by the owner. DNV says it is normal to "apply at least the sa
 
 The optional town challenge at the shipyard (`#/challenge/shipyard-anode`) is a *decision model*, not a simulation: it shows no voltages, rates, anode sizes or costs, and deliberately does not reuse the shipyard mission's game values (budget, anode masses, design life). Its only science claims are the orderings already established above: in seawater zinc sits above (more reactive than) steel, which sits above copper (Topic 1), so a zinc block touching steel in shared seawater corrodes in the steel's place (Topic 4); copper joined to steel makes the steel the anode and corrodes faster (Topics 1–2); and a coating over existing rust does not remove the rust, which keeps spreading where the film is damaged (Topic 5's barrier logic, cf. the polymer-liner work). Outcomes are qualitative ("slowly corrodes away", "will need checking and replacing one day" — the used-up-anode idea in Topic 4's utilisation note, without numbers). The screen labels itself a simplified classroom model and points real boats at qualified advice.
 
+### Town challenge (pier) — qualitative traceability (needs educator review)
+
+**Status: needs educator review.** Added 24 December 2026 (V3.2 Task 7, owner ruling 3). Nothing here has been reviewed by an educator or by AMPP.
+
+The optional pier decision (`#/challenge/pier-protection`, table `PIER_DECISION` in `src/content/challenges.ts`, words in `strings.pierChallenge`) is a *decision model* linked to Experiment 1 (the Rusting Pier at the harbour). It opens after Exp1 is officially completed. Like the shipyard, it shows no voltages, rates, sizes, costs or design lives, and it adds no number to the app. It reuses only claims already cited in this document:
+
+| Element | Claim on screen (plain words) | Existing source |
+|---|---|---|
+| Setting | Steel legs; the bottom always under the sea; a splash zone above that is wet and dry in turn | Topic 3: splash zone is "highly aerated", wetted by spray, waves and tides (Michels & Powell) |
+| Paint or coat (accepted with "keeps water off") | The coat keeps seawater and air off the steel, so the rust cell cannot work; it works only while whole; spray and waves wear it; a scratch lets rust restart; it needs checking and fixing | §7 Exp1 `exposure-protect-choice` (keep an intact barrier; block the electrolyte pathway; oxygen is a reactant); Topic 5 barrier logic; Topic 4b (DNV expects coatings to break down with age; a coat applied without blast cleaning gets no credit, so the plan says "clean off the loose rust" first); shipyard: paint over rust does not remove it |
+| Galvanise (accepted with either reason) | A zinc coat keeps water off; where scratched, the nearby zinc corrodes first and the bare steel is spared; the zinc is used up over time | Topic 5: zinc is the anode at a scratch (AGA, verified primary); the cKit Exp1 guide (question 14) frames galvanising as keeping the electrolyte off |
+| Zinc anodes (accepted with "zinc corrodes instead") | Under water the blocks corrode in place of the steel they touch; they cannot protect the splash zone because the steel there is not always in the water; that part still needs a coat; worn blocks need replacing | Topics 1 and 4 (zinc above steel in the seawater series; zinc anodes for marine steel), as in the shipyard; Topic 3: "cathodic protection does not work" in the splash zone (Michels & Powell); Topic 4 utilisation note (used-up anode), without numbers |
+| Hose with seawater (distractor, never accepted) | Adds more salty water; in the lab the salt-water wool changed sooner than plain water; the rust spreads faster | §7 guide example (salt water murky at 15–20 min, water little change); Exp1 `protect-more-salt` feedback (dissolved ions strengthen the electrolyte) |
+| "Harder and shinier" (a reason that fits no plan) | Not the mechanism | Exp1 `protect-shiny` feedback (appearance is not the mechanism) |
+| Trade-off line | No plan is best for every pier; each has a weak spot; real piers often use a coat and zinc blocks together | Topic 4b: DNV designs anodes for coated steel (coating breakdown factor) |
+
+Grading: three plans are accepted, each with the reason(s) above; the seawater plan never completes; an accepted plan with a reason that does not fit it is "right move, wrong reason". No plan is called universally best, because the cited sources do not settle that.
+
+Items for educator review:
+1. Galvanise accepts **both** reasons (barrier and sacrificial). The Exp1 guide frames it as a barrier, the AGA as sacrificial at a scratch. Should one be preferred?
+2. Zinc anodes alone **complete** the decision, with the outcome saying they leave the splash zone unprotected. Should this be "partly right" instead?
+3. "Real piers often use a coat and zinc blocks together" is inferred from DNV's anode design for coated steel; no source in this document states how common it is.
+4. The seawater distractor's link to the Exp1 observation (salt water changed sooner than plain water) rests on the guide example, not on a fixed outcome.
+5. "Clean off the loose rust" before painting rests on DNV's no-credit rule for coatings applied without blast cleaning and on the shipyard's paint-over-rust claim; the screen gives no surface-preparation procedure.
+
 ## 5. Zinc sacrifices itself at a scratch; tin turns the scratch into a small anode
 
 ### Cited explanations and values

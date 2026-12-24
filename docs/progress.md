@@ -16,9 +16,10 @@ or the history file.
   version 2; earlier work stays as it was) and the optional Break the ACME
   practice (merged 85ae17f).
 - Expedition hub with the six places as an ordered route and a map-only
-  soft lock; Tasks with the six-lab catalogue, three field tasks and the
-  shipyard application decision; marks, six ranks and eight achievements,
-  all derived from evidence.
+  soft lock; Tasks with the six-lab catalogue, three field tasks and two
+  application decisions (shipyard for Exp3; the pier for Exp1, opening
+  after Exp1 and needing educator review); marks, six ranks and eight
+  achievements, all derived from evidence.
 - Notebook with "Your expedition"; manual Field Scan; Ama on-request
   hints; career cards after Exp1, 2, 3, 4 and 6.
 - Teacher workspace: classes, class packs and results files (version 2),
@@ -31,8 +32,8 @@ or the history file.
 **Not released / not done:**
 - Field Scan model v1: not released. C11 failed; all release gates false;
   only the private opt-in demo exists (docs/fieldscan-model-v1.md).
-- V3.2 Tasks 7 (Exp1 pier protection decision), 8 (visual town
-  restoration), 11 (G11 integration test) and 12 (G12 journey QA):
+- V3.2 Tasks 8 (visual town restoration), 11 (G11 integration test) and
+  12 (G12 journey QA):
   [plan](superpowers/plans/2026-12-23-v3.2-progression.md).
 - No educator or AMPP review (issue #38), no classroom trial, no physical
   device or screen reader testing.
@@ -59,3 +60,4 @@ and [release-handoff.md](release-handoff.md).
 | 23–24 Dec | V3.2 Tasks 1–6 and 9–10: route states and soft lock, per-learner application records (backup v7), route rendering, achievements, ranks and marks, expedition profile, careers audit, cinematic landing, roadmap |
 | 24 Dec | Explore empty-scroll fix; Exp1 four-cup comparison and rules version 2 merged (85ae17f); one-cup note gate follow-up merged (57cc0e6) |
 | 24 Dec | Repository cleanup: README rewritten; product-spec.md, architecture.md; AGENTS.md canonical; historical plans and superseded documents moved to `docs/archive/`; long-term sim model retired to the archive; unused `motion` dependency and sky layer removed; dead strings, CSS and helpers removed |
+| 24 Dec | V3.2 Task 7: optional Exp1 pier protection decision (coat, galvanise or zinc anodes, each with its reason; shared grader with the shipyard); opens after Exp1; Exp1 can reach Mastered and Harbour protector is earnable; backup stays v7; needs educator review |
