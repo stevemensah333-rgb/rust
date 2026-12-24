@@ -80,10 +80,11 @@ suite 89 files, 967 tests). Detail:
 | Exp1 new trials carry the rules version 2 stamp; wrong-then-right answers cost nothing | steps 2, 3, 7, 10 |
 | Gate both: pier after Exp1, shipyard after Exp3, per learner | steps 1, 2, 3, 7 |
 | Keep the winning plan: a wrong re-check after done keeps the pair, attempts go up, nothing visible changes | steps 5, 6 |
-| Optional tasks (field notes, decisions) never change 6/6, the official rows or the rank | steps 4–7 and every step (official count with optional evidence removed) |
+| Optional tasks (lab-linked field notes, decisions) never change 6/6, the official rows, the rank or the teacher file | steps 4–7 and every step (official count with optional evidence removed) |
 | Explore and class learners isolated (same note id in both scopes, class teacher override) | every step; steps 1, 7 |
 | Teacher results file text identical unless the class learner's labs change; only existing fields, no V3.2 data | every step; steps 7, 10, 11 |
 | Teacher dashboard input and summaries identical after restore | steps 8, 10, 11 |
 | Backup v7 carries sessions, notes and decisions only: no marks, ranks, achievements, announcements or preferences | step 8 |
-| Clear → restore → re-import twice: identical pictures, no duplicate records, re-export byte-identical | steps 9–11 |
-| Restored work is not announced again; announcing never writes evidence | step 11 |
+| Clear → restore → re-import twice (replacing later stray work): identical pictures, no duplicate records, re-export byte-identical | steps 9–11 |
+| Class pack and results file imported twice: no duplicate profile, class or result | step 8 |
+| Announcements tell each learner exactly what they earned, once; restored work is not announced again; announcing never writes evidence | steps 1, 8, 11 |

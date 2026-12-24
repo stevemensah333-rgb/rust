@@ -3894,12 +3894,13 @@ decision for Exp3.
   `completeOfficially` (`src/test/completionKit.ts`, with `missFirst` for
   wrong-then-right answers and `skipExplanation` for an in-progress lab)
   saved with `saveExperimentSession`; field notes in the exact shape
-  `FieldScanScreen.save` builds (confirmed, `photo: null`,
-  `classification: null`; manual, photo-based and curated) saved with
-  `saveFieldObservation`; decisions as `ChallengeScreen.onCheck` makes
+  `FieldScanScreen.save` builds (confirmed, `relatedExperimentId` = the
+  field task's first related lab from `src/content/tasks.ts`, so Exp1 or
+  Exp4; `photo: null`, `classification: null`; manual, photo-based and
+  curated; words carry a unique marker) saved with `saveFieldObservation`; decisions as `ChallengeScreen.onCheck` makes
   them (`loadTownChallenge` → `nextChallengeRecord` →
   `saveTownChallenge`); `importResultData` for the teacher;
-  `syncAnnouncements`; `exportBackup` / `parseBackup` / `backupPreview` /
+  `syncAnnouncements` (seeded at step 1, as a first hub visit); `exportBackup` / `parseBackup` / `backupPreview` /
   `restoreBackup` / `clearAllData`.
 - **Read paths**: `loadTaskView` + `loadAssignedExperimentIds` +
   `townVisualState` + `hubModel` (as `TownScreen`), `routeStates`,
@@ -3911,27 +3912,37 @@ decision for Exp3.
   explore, class override opens Exp3 and Exp4; both decisions closed.
   (2) Explore Exp1 with a wrong first `exposure-protect-choice`: four
   trial attempts all stamped `rulesVersion: 2`; status `completed`;
-  Junior Investigator; Keen observer, Corrosion detective, Protection
-  specialist; pier opens, shipyard still closed; pier still rusty.
+  Junior Investigator; exactly Corrosion detective, Keen observer,
+  Protection specialist and Scientific thinker; pier opens, shipyard still closed; pier still rusty.
   (3) Exp2, Exp3 (wrong first answer) done, Exp4 in progress: 3/6,
-  Materials Explorer, workshop display on, market stall off. (4) Three
-  field notes plus a repeated save: three records, three field tasks done,
-  Field researcher, official side unchanged. (5) Pier: seawater rinse
+  Materials Explorer, workshop display on, market stall off; plus Metal
+  master and Circuit explorer. (4) Three field notes linked to Exp1, Exp4
+  and Exp4, plus a repeated save: three records, three field tasks done,
+  Field researcher added, Exp4 still in progress, official side
+  unchanged. (5) Pier: seawater rinse
   (in progress), galvanise + "zinc corrodes instead" (Mastered, Harbour
   protector, galvanised legs), then paint + wrong reason: record keeps
   galvanise, attempts 3, whole picture identical to before the re-check.
   (6) Shipyard right first time, then copper plate: keeps zinc anode,
   `firstTryComplete` true, attempts 2; Exp3 Mastered; still 3/6.
   (7) Class learner: Exp3 with a wrong first answer (teacher file lists it
-  in `firstTryMisses`), a field note with the same id as explore's, a
-  wrong then right shipyard check: Mastered, anodes on, explore untouched,
-  teacher file unchanged by the note and decision. (8) Teacher imports
-  the file; announcements synced; backup v7 exported with 5 sessions, 4
+  in `firstTryMisses`), a field note with the same id as one of
+  explore's, linked to Exp4, which the class is assigned (a leak would add
+  Exp4 to the teacher file), a wrong then right shipyard check: Mastered,
+  anodes on, exactly Circuit explorer, Field researcher and Protection
+  specialist, explore untouched, teacher file unchanged by the note and
+  decision. (8) Teacher imports the file; importing the class pack and the
+  file again gives `alreadyPresent` and `duplicate`, still 2 profiles, 1
+  class, 1 result; announcements tell explore all eight achievements and
+  Materials Explorer, the class learner three and Junior Investigator,
+  once; backup v7 exported with 5 sessions, 4
   notes, 3 decisions, 1 result and only the known data tables. (9) Clear:
   no evidence, no class profile, no announcement record. (10) Restore:
   identical pictures for both learners, teacher text, dashboard, evidence
-  keys and counts. (11) Two more imports of the same file: identical, no
-  duplicates; a new export is byte-identical; re-syncing announcements
+  keys and counts. (11) Before each of two more imports, a stray note and
+  a further decision check in both scopes (pier zinc anodes, class
+  shipyard attempt 3); each import replaces them: identical pictures, no
+  duplicates, no merge; a new export is byte-identical; re-syncing announcements
   announces nothing and writes no evidence.
 - **Every step** (`audit`): each learner loaded twice gives equal results
   and no evidence key changes; official count equals the done official
@@ -3941,8 +3952,10 @@ decision for Exp3.
   the learner not touched by the step is exactly as before; the teacher
   file has only its existing keys and no V3.2 words or ids, and its text
   changes only when the class learner's labs change.
-- **Mutation check**: with `nextChallengeRecord`'s keep-winning rule
-  disabled locally, steps 5, 6, 8, 10 and 11 fail (reverted).
+- **Mutation checks** (local, reverted): `nextChallengeRecord`'s
+  keep-winning rule off → steps 5, 6, 8, 10 and 11 fail; a lab-linked
+  field note marking its lab as started → step 7 fails; restore merging
+  field notes instead of replacing → step 11 fails.
 - **Audit result**: no bug found. Note: the backup's lab content text
   contains ordinary words such as "ranking", so the no-progression check
   on the backup looks at keys and ids, not prose.

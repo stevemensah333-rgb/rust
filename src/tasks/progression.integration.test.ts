@@ -10,8 +10,9 @@
 // Nothing here hand-builds a record the app would not make: lab sessions come
 // from the real reducer (src/test/completionKit.ts), decisions from
 // nextChallengeRecord (as ChallengeScreen does), field notes in the shape
-// FieldScanScreen saves (photo: null, classification: null), the class from a
-// real class pack, and the backup from exportBackup/parseBackup/restoreBackup.
+// FieldScanScreen saves (linked to the field task's first related lab, photo:
+// null, classification: null), the class from a real class pack, and the
+// backup from exportBackup/parseBackup/restoreBackup.
 // No scientific value is asserted.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ACHIEVEMENT_IDS } from '../content/achievements'
