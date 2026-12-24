@@ -183,6 +183,7 @@ describe('Exp1 timed looks and learner notes', () => {
         { type: 'advanceTime', minutes: 5 },
         { type: 'recordObservation', channelId: 'five-minute-look', text: '', certainty: 'not-observed' },
         { type: 'advanceTime', minutes: 20 },
+        { type: 'recordObservation', channelId: 'fifteen-twenty-look', text: 'TEST NOTE', certainty: 'observed' },
         { type: 'next' },
       ])
       if (!s.explainDone) s = passExplanation(exp1, s)
@@ -210,7 +211,8 @@ describe('Exp1 timed looks and learner notes', () => {
     ])
     const evaluation = evaluateCompletion(exp1, s)
     expect(evaluation.complete).toBe(false)
-    expect(evaluation.missing.map((r) => r.id)).toEqual(['water:reading:early-observation'])
+    // Skipping the 15–20-minute look also skips its note (a new, stamped trial needs it).
+    expect(evaluation.missing.map((r) => r.id)).toEqual(['water:learner-note:fifteen-twenty-look', 'water:reading:early-observation'])
   })
 
   it('the optional 24-hour look is recorded as optional evidence, never required', () => {

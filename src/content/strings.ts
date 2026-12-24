@@ -448,6 +448,13 @@ export const strings = {
     steelChosen: 'Chosen',
     steelListTitle: 'Recorded observations by liquid',
     steelNoReference: 'No guide picture for this look — write what you see',
+    // Exp1 rules version 2: at 15–20 minutes the learner's note comes before the guide example.
+    steelNoteFirst: 'Write your 15–20-minute note first. Then the guide example appears.',
+    lookRevealButton: 'Show the guide example',
+    lookRevealNeedsNote: 'Write what you noticed, or choose “I could not tell”, before you see the guide example.',
+    lookRevealedLocked: 'You have seen the guide example, so this note is locked.',
+    lookGuideExample: 'Guide example',
+    lookRevealDone: 'Note locked. Here is the guide example.',
     // C04 — official completion (requirements from src/content/experimentDefs.ts).
     lookTitle: 'Observation checkpoints',
     lookNow: (label: string) => `Now: ${label}`,
@@ -811,7 +818,7 @@ export const strings = {
       water: 'Water',
       saltWater: 'Salt water',
       peroxide: 'Hydrogen peroxide',
-      peroxideSalt: 'Hydrogen peroxide + salt water',
+      peroxideSalt: 'Hydrogen peroxide + salt',
       cola: 'Cola',
       vinegar: 'Vinegar',
       strongAcid: 'Strong acid',

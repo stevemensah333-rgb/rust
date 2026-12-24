@@ -27,9 +27,10 @@
    learner always sees where they are. Crimson fails 3:1 on charcoal, so the
    current stage is marked in warm white (fill + weight + aria-current). */
 .labframe-hud {
+  --hud-pad-x: 1.15rem;
   position: relative;
   margin: 0 0 0.75rem;
-  padding: 1rem 1.15rem 0;
+  padding: 1rem var(--hud-pad-x) 0;
   border-radius: var(--lab-radius);
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.04), transparent 40%),
@@ -223,11 +224,14 @@
 
 /* Stage track: a gauge along the bottom edge of the HUD. Done stages carry a
    check, the current one a warm-white fill, later ones a dashed rail. */
+/* The track spans the HUD edge to edge (its negative margin matches the HUD
+   padding at every width) and keeps its rails above the rounded bottom
+   corners, so the first and last stages are never cut. */
 .labframe-stages {
   list-style: none;
   display: flex;
-  margin: 0.9rem -1.15rem 0;
-  padding: 0 0.6rem;
+  margin: 0.9rem calc(-1 * var(--hud-pad-x)) 0;
+  padding: 0 0.75rem 0.5rem;
   border-top: 1px solid rgb(255 255 255 / 0.1);
   overflow-x: auto;
   scrollbar-width: none;
@@ -319,7 +323,7 @@
   /* All five stages share the width, so none hides off the edge; long
      names wrap onto two lines. */
   .labframe-stages {
-    padding: 0 0.35rem;
+    padding: 0 0.6rem 0.45rem;
   }
 
   .labframe-stages > li {
@@ -341,7 +345,8 @@
   /* Phones: a compact band so the bench appears sooner. The town line is
      scenery; the question and stage track stay. */
   .labframe-hud {
-    padding: 0.75rem 0.9rem 0;
+    --hud-pad-x: 0.9rem;
+    padding: 0.75rem var(--hud-pad-x) 0;
   }
 
   .labframe-kicker,
@@ -2176,4 +2181,31 @@ button.labframe-exp1-vessel:focus-visible {
 
 .labframe-poly-inspect-grid {
   max-width: 36rem;
+}
+/* Exp1 15–20 minutes: the note is locked once the guide example is shown. */
+.labframe-recorder input[readonly] {
+  background: var(--surface-sunken);
+  border-style: dashed;
+}
+.labframe-recorder button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.labframe-locked-line {
+  margin: 0;
+  padding-left: 0.5rem;
+  border-left: 4px solid var(--ink);
+  font-weight: 700;
+}
+.labframe-guide-example {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.labframe-guide-example p {
+  margin: 0;
+}
+.labframe-guide-example:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
 }

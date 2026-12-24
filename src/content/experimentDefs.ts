@@ -78,15 +78,25 @@ export const experimentDefs: ExperimentDefinition[] = [
         lookId: 'five-minutes',
         source: 'Learner observation at the 5-minute look (cKit Exp. 1 procedure step 6). The guide prints no example for this look, so nothing is shown or checked against a reference.',
       },
+      {
+        id: 'fifteen-twenty-look',
+        label: 'What you noticed at 15–20 minutes',
+        derivation: 'learner-recorded',
+        unit: '—',
+        reads: ['medium'],
+        lookId: 'fifteen-twenty',
+        source: 'Learner observation at the 15–20-minute look (cKit Exp. 1 procedure step 6; student question 1, p. 7: "Note signs of chemical reaction or change after 5 minutes and after 20 minutes"). Written before the guide example for this look is shown, and never checked against it.',
+      },
     ],
     prediction: {
       id: 'exposure-most-change',
-      prompt: 'Which container will show the most change by 24 hours?',
+      // Asks about the required 15–20-minute look: the 24-hour look is optional (cKit Exp. 1 procedure step 7).
+      prompt: 'Which container will show the most change by the 15–20-minute look?',
       choices: [
         { id: 'water', text: 'Water' },
         { id: 'saltWater', text: 'Salt water' },
         { id: 'peroxide', text: 'Hydrogen peroxide' },
-        { id: 'peroxideSalt', text: 'Hydrogen peroxide + salt water' },
+        { id: 'peroxideSalt', text: 'Hydrogen peroxide + salt' },
       ],
       grading: { kind: 'medium-most-changed', mediumVar: 'medium' },
       source: `${GUIDE_EXP1}; in the guide example the peroxide+salt wool had darkened and disintegrated by the later look`,
@@ -306,13 +316,19 @@ export const experimentDefs: ExperimentDefinition[] = [
     ],
     completion: {
       conditions: [
-        { id: 'water', label: 'Water', match: { medium: 'water' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
-        { id: 'saltWater', label: 'Salt water', match: { medium: 'saltWater' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
-        { id: 'peroxide', label: 'Hydrogen peroxide', match: { medium: 'peroxide' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
-        { id: 'peroxideSalt', label: 'Hydrogen peroxide + salt water', match: { medium: 'peroxideSalt' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
+        { id: 'water', label: 'Water', match: { medium: 'water' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'learner-note', channelId: 'fifteen-twenty-look', fromRulesVersion: 2 }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
+        { id: 'saltWater', label: 'Salt water', match: { medium: 'saltWater' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'learner-note', channelId: 'fifteen-twenty-look', fromRulesVersion: 2 }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
+        { id: 'peroxide', label: 'Hydrogen peroxide', match: { medium: 'peroxide' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'learner-note', channelId: 'fifteen-twenty-look', fromRulesVersion: 2 }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
+        { id: 'peroxideSalt', label: 'Hydrogen peroxide + salt', match: { medium: 'peroxideSalt' }, evidence: [{ kind: 'learner-note', channelId: 'initial-look' }, { kind: 'learner-note', channelId: 'five-minute-look' }, { kind: 'learner-note', channelId: 'fifteen-twenty-look', fromRulesVersion: 2 }, { kind: 'reading', channelId: 'early-observation', lookId: 'fifteen-twenty' }, { kind: 'reading', channelId: 'late-observation', lookId: 'overnight', optional: true }] },
       ],
       explanation: 'required',
-      source: `${GUIDE_EXP1_PROCEDURE}: four cups (water; salt water; 3% peroxide; peroxide + salt), initial observations, then after 5 minutes and after 15 or 20 minutes; overnight is optional`,
+      // Rules version 2 (owner ruling, 23 Dec 2026): a learner note at the
+      // 15–20-minute look, written before the guide example (cKit Exp. 1
+      // student question 1, p. 7). Only trials stamped with version 2 need it;
+      // older, unstamped trials keep version 1 rules, so no completed or
+      // mastered record goes back to attempted.
+      rulesVersion: 2,
+      source: `${GUIDE_EXP1_PROCEDURE}: four cups (water; salt water; 3% peroxide; peroxide + salt), initial observations, then after 5 minutes and after 15 or 20 minutes; overnight is optional. Student question 1 (p. 7) asks for observations after 5 and after 20 minutes`,
       gaps: [
         'The guide prints no example observation for the initial or 5-minute looks (its photos are labelled initial, 10 and 20 minutes). Those looks are the learner\'s own notes; the bench shows no reference for them.',
       ],

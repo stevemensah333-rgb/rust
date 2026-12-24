@@ -58,7 +58,7 @@ export const lessonPlans: LessonPlan[] = [
       'Justify a protective choice for a fictional coastal fitting in the game model — and state why it is not engineering advice.',
     ],
     steps: [
-      'Predict: which container will show the most change by 24 hours? Commit before any trial runs.',
+      'Predict: which container will show the most change by the 15–20-minute look? Commit before any trial runs.',
       'Run each liquid in turn (water, salt water, hydrogen peroxide, peroxide + salt) at the early and later checkpoints; use “Try again” to compare, keeping earlier evidence frozen in the notebook.',
       'Read the vessels and the recorded-observations list together: colour/particles are observations — say what changed before saying why.',
       'Discuss the evidence recap and the labelled corrosion-cell diagram (ACME): anode sites, cathode sites, metallic pathway, electrolyte, oxygen.',

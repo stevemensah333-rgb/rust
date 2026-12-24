@@ -57,6 +57,11 @@ async function setUp(page: Page, lab: LabId, condition: string): Promise<void> {
   }
 }
 
+/** Exp1 opens on the four-cup comparison; these journeys use the one-cup bench. */
+export async function openOneCupBench(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Test one cup at a time instead' }).click()
+}
+
 /** Writes a labelled test note in every open learner recorder. */
 export async function recordNotes(page: Page): Promise<void> {
   const recorders = page.locator('form.labframe-recorder')
@@ -120,11 +125,13 @@ const EXP1_EXPLAIN: readonly RegExp[] = [
  */
 export async function completeExp1(page: Page): Promise<void> {
   const liquids = [
-    ['peroxideSalt', 'Hydrogen peroxide + salt water'],
+    ['peroxideSalt', 'Hydrogen peroxide + salt'],
     ['water', 'Water'],
     ['peroxide', 'Hydrogen peroxide'],
     ['saltWater', 'Salt water'],
   ] as const
+  // Exp1 opens on the four-cup comparison; this driver uses the one-cup bench.
+  await openOneCupBench(page)
   for (const [i, [medium, label]] of liquids.entries()) {
     if (i > 0) await nextCondition(page)
     await page.locator(`[data-medium="${medium}"]`).click()
@@ -138,6 +145,10 @@ export async function completeExp1(page: Page): Promise<void> {
     await page.getByRole('button', { name: 'Record observation' }).click()
     await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
     await expect(page.locator('.labframe-look-now', { hasText: 'Now: 15–20-minute look' })).toBeVisible()
+    // Rules version 2: a note at 15–20 minutes, written before the guide example appears.
+    await page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ }).fill('TEST NOTE: the wool after 15 minutes')
+    await page.getByRole('button', { name: 'Show the guide example' }).click()
+    await expect(page.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ })).not.toBeEditable()
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
     if (i === 0) {
       await page.getByRole('button', { name: 'Explain your results' }).click()

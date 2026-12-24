@@ -14,6 +14,7 @@
 // that question (never a full answer before an attempt). Nothing is shown
 // unless the learner asks.
 import { strings } from '../../content/strings'
+import { compareText } from '../../content/exp1Compare'
 import type { ExperimentDefinition } from '../../content/types'
 import { evaluateCompletion, explanationOpen } from '../../sim/completion'
 import { apparatusStatus, type ExperimentSessionState } from '../../sim/experiment'
@@ -81,6 +82,11 @@ export function amaForLab(def: ExperimentDefinition, state: ExperimentSessionSta
     case 'complete':
       return ladder('complete', [a.complete], level)
   }
+}
+
+/** Exp1 four-cup comparison: study prompts for the step on the bench, never a result. */
+export function amaForCompare(step: 'mix' | 'predict' | 'watch', level: number): AmaLine {
+  return ladder(`compare-${step}`, [...compareText.ama[step]], level)
 }
 
 /** Field Scan: safety first, then how to look, then what a photo cannot tell. */

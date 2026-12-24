@@ -3,6 +3,7 @@
 // from the town hub and from the student hub: each time the same attempt
 // resumes (prediction stage, same liquid), and only the "back" link changes.
 import { expect, test } from './helpers.ts'
+import { openOneCupBench } from './labRun.ts'
 
 async function savedPhase(page: import('@playwright/test').Page): Promise<string | null> {
   return page.evaluate(async () => {
@@ -32,6 +33,7 @@ test('landing, town and hub open the same Exp1 attempt; back follows the route',
   await exp1.getByRole('link', { name: 'Open the experiment lab' }).click()
   await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
   await expect(page.locator('.mission-exit a')).toHaveText('Back to the landing page')
+  await openOneCupBench(page)
   await page.locator('[data-medium="saltWater"]').click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await expect(page.getByRole('heading', { name: 'Your prediction' })).toBeVisible()

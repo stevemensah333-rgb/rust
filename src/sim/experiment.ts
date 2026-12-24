@@ -22,7 +22,7 @@
 // - Separate challenges: application challenges (missions) are linked from
 //   definitions as content only. Nothing here reads or writes mission state.
 import { simulation } from '../content/simulation'
-import { evaluateCompletion, explanationOpen, lookAt } from './completion'
+import { evaluateCompletion, explanationOpen, lookAt, noteBeforeExampleChannel } from './completion'
 import type {
   ApparatusVariableDef,
   EnvironmentKind,
@@ -144,6 +144,13 @@ export interface EvidenceCheckpoint {
    * lack it and therefore never count toward completion.
    */
   apparatus?: Record<string, ApparatusValue>
+  /**
+   * The completion rules version the trial was recorded under (trial
+   * checkpoints of experiments whose definition sets completion.rulesVersion).
+   * Written only when a trial runs; never added on migration, import or
+   * restore. Absent means version 1, the rules before any change.
+   */
+  rulesVersion?: number
 }
 
 export interface ExperimentSessionState {
@@ -940,6 +947,7 @@ function appendCheckpoint(
   state: ExperimentSessionState,
   kind: EvidenceCheckpoint['kind'],
   phase: ExperimentPhase,
+  rulesVersion?: number,
 ): EvidenceCheckpoint[] {
   return [
     ...state.checkpoints,
@@ -951,8 +959,18 @@ function appendCheckpoint(
       simulatedMinutes: state.simulatedMinutes,
       observations: summarize(state.observations ?? []),
       ...(kind === 'trial' ? { apparatus: { ...state.apparatus } } : {}),
+      ...(kind === 'trial' && rulesVersion !== undefined ? { rulesVersion } : {}),
     },
   ]
+}
+
+/**
+ * The rules stamp for a later look in the running attempt: the same as the
+ * attempt's first trial checkpoint, so a trial started under the old rules
+ * keeps them to its end.
+ */
+function attemptStamp(state: ExperimentSessionState): number | undefined {
+  return state.checkpoints.find((c) => c.kind === 'trial' && c.attempt === state.attempt)?.rulesVersion
 }
 
 // -- The session reducer --------------------------------------------------------
@@ -969,7 +987,8 @@ function runTrial(state: ExperimentSessionState, def: ExperimentDefinition, valu
     predictionHistory: [...state.predictionHistory, graded],
     observations,
   }
-  return { ...withTrial, checkpoints: appendCheckpoint(withTrial, 'trial', 'run') }
+  // A new trial is stamped with the definition's rules version, if it has one (Exp1 only today).
+  return { ...withTrial, checkpoints: appendCheckpoint(withTrial, 'trial', 'run', def.completion.rulesVersion) }
 }
 
 function completeSession(state: ExperimentSessionState): ExperimentSessionState {
@@ -994,7 +1013,7 @@ function advanceTime(state: ExperimentSessionState, minutes: number, def: Experi
     simulatedMinutes: minutes,
     observations: deriveAllObservations(def, state.apparatus, values, minutes),
   }
-  return { ...moved, checkpoints: appendCheckpoint(moved, 'trial', state.phase) }
+  return { ...moved, checkpoints: appendCheckpoint(moved, 'trial', state.phase, attemptStamp(state)) }
 }
 
 function next(state: ExperimentSessionState, def: ExperimentDefinition, values: SimulationValues): ExperimentSessionState {
@@ -1153,6 +1172,15 @@ export function experimentReducer(
       if (action.text.trim() === '' && certainty !== 'not-observed') return state
       if (action.text.length > 500) return state
       if (channel.lookId !== undefined && lookAt(def, state.simulatedMinutes)?.id !== channel.lookId) return state
+      // A note written before a guide example (Exp1's 15–20 minutes) is saved once per trial: saving it
+      // shows the example and locks the note, so it cannot be rewritten after the reveal.
+      if (
+        channel.lookId !== undefined &&
+        noteBeforeExampleChannel(def, channel.lookId) === channel.id &&
+        state.learnerObservations.some((o) => o.channelId === channel.id && o.attempt === state.attempt)
+      ) {
+        return state
+      }
       const value = action.value ?? null
       if (value !== null && !Number.isFinite(value)) return state
       return {
@@ -1434,7 +1462,8 @@ function validState(s: Obj, def: ExperimentDefinition): boolean {
         (c.kind === 'trial' || c.kind === 'explanation' || c.kind === 'completion') &&
         Array.isArray(c.observations) &&
         c.observations.every((o) => validSummary(o, def)) &&
-        validCheckpointApparatus(c.apparatus, def),
+        validCheckpointApparatus(c.apparatus, def) &&
+        (c.rulesVersion === undefined || (isNum(c.rulesVersion) && Number.isInteger(c.rulesVersion) && c.rulesVersion >= 1)),
     )
   if (!ok) return false
   const seqs = (s.checkpoints as { seq: number }[]).map((c) => c.seq)
