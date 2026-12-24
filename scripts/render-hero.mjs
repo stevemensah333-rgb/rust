@@ -89,6 +89,12 @@ try {
         width: ${STAGE.width}px !important; height: ${STAGE.height}px !important;
         -webkit-mask-image: none !important; mask-image: none !important; transform: none !important;
       }
+      /* Undo the landing's own composition of the scene box (bleed, aspect pin),
+         so the canvas fills exactly the pinned stage above. */
+      .landing-scene .diorama-scene {
+        inset: 0 !important; width: auto !important; height: auto !important;
+        aspect-ratio: auto !important; transform: none !important;
+      }
     `,
   })
   const scene = page.locator('.coast-3d[data-ready="true"]')
@@ -96,6 +102,7 @@ try {
   await page.waitForTimeout(800) // let the resize to the pinned stage settle and redraw
   const png = await page.locator('.landing-scene').screenshot({ omitBackground: true })
 
+  const encoded = []
   for (const out of OUTPUTS) {
     const { dataUrl, quality } = await page.evaluate(
       async ({ src, width, height, maxBytes }) => {
@@ -121,11 +128,16 @@ try {
     if (!dataUrl.startsWith('data:image/webp')) throw new Error('this Chromium cannot encode WebP')
     const bytes = Buffer.from(dataUrl.split(',')[1], 'base64')
     if (bytes.length > out.maxBytes) throw new Error(`${out.file} is ${bytes.length} bytes, over ${out.maxBytes}`)
+    encoded.push({ out, bytes, quality })
+  }
+  // Every check passes before anything is written: a page that tried to reach
+  // the network leaves the committed stills untouched.
+  console.log(`render-hero: renderer ${renderer}; blocked non-local requests: ${blocked.length}`)
+  if (blocked.length) throw new Error(`the page tried to reach: ${blocked.join(', ')}`)
+  for (const { out, bytes, quality } of encoded) {
     writeFileSync(join(outDir, out.file), bytes)
     console.log(`render-hero: ${out.file} ${out.width}x${out.height} ${(bytes.length / 1024).toFixed(1)} KB (WebP quality ${quality})`)
   }
-  console.log(`render-hero: renderer ${renderer}; blocked non-local requests: ${blocked.length}`)
-  if (blocked.length) throw new Error(`the page tried to reach: ${blocked.join(', ')}`)
 } finally {
   await browser.close()
   await server.close()
