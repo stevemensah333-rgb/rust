@@ -27,6 +27,9 @@ or the history file.
 - Teacher workspace: classes, class packs and results files (version 2),
   follow-up column, printable lesson plans, 4-digit PIN.
 - `.rustcoast` backup file version 7 (versions 1–6 import).
+- V3.2 progression plan: Tasks 1–12 built, ending with the G12 journey
+  end-to-end tests (`e2e/expedition-journey.spec.ts`, and from `file://`)
+  and a full QA run ([regression matrix](regression-matrix.md#v32-final-journey-and-qa-g12-24-dec-2026)).
 - PWA and portable single file, both within budget, with offline and
   `file://` end-to-end tests. Latest CI before the Exp1 merge: run
   51475048834 on 56fe6ed, success.
@@ -34,8 +37,6 @@ or the history file.
 **Not released / not done:**
 - Field Scan model v1: not released. C11 failed; all release gates false;
   only the private opt-in demo exists (docs/fieldscan-model-v1.md).
-- V3.2 Task 12 (G12 journey QA):
-  [plan](superpowers/plans/2026-12-23-v3.2-progression.md).
 - No educator or AMPP review (issue #38), no classroom trial, no physical
   device or screen reader testing.
 - Contest templates: summary and teacher guide content is ready in
@@ -65,6 +66,7 @@ and [release-handoff.md](release-handoff.md).
 | 24 Dec | V3.2 Task 7 fix round 1: owner ruling "gate both" (the shipyard now also opens after its lab; saved decisions stay); pier coat plan cleans back to bare steel; sourced trade-off wording; "already done" note |
 | 24 Dec | V3.2 Task 8: visual town restoration (G06): pier, shipyard anodes, workshop display and market stall drawn from evidence in 3D and on the map, named in words, never stored; roads and surf now face up; edge pins stay on the map at 390 px |
 | 24 Dec | V3.2 Task 11: G11 unified progression integration test (`src/tasks/progression.integration.test.ts`, 11 steps); no bugs found; checklist below |
+| 24 Dec | V3.2 Task 12: G12 journey e2e (landing → Exp1 → pier decision → town → field note → Notebook → save → load on a fresh device), from `file://` too, plus class override, direct links, keyboard, axe, reduced motion, 2D map and offline checks; full QA: 967 unit tests, build in budget, Playwright 217 passed and 3 skipped (demo pack); no bugs found. **V3.2 Tasks 1–12 built** |
 
 ## G11 checklist (V3.2 Task 11, 24 December 2026)
 

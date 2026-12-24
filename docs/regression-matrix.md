@@ -113,3 +113,57 @@ commit. No other product failures were found by the gauntlet.
 - Mid-session quality-tier switch (applies at next mount, by design).
 - Educator/AMPP review (issue #38 unanswered) — see
   `docs/educational-review.md` gates B1–B3.
+
+## V3.2 final journey and QA (G12, 24 Dec 2026)
+
+Branch `v3.2-progression` from `435ee66`, journey specs in `7439143`.
+Local run on an Apple M1 laptop (16 GB), Chromium 160.0.8195.19 headless
+(Playwright 1.66.0). Firefox would not start on this macOS and Edge is
+not installed, so both were skipped and named in the log. CI covers
+Chromium, Firefox and Edge. Automated checks are not human playtests.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Typecheck (`tsc -b`) | PASS | exit 0 |
+| Vitest | PASS | 967 tests / 89 files |
+| Build + budgets | PASS | `dist/` 4109.2 KB, single file 2084.5 KB (both < 5120 KB); first-screen JS 243.5 KB gzip (< 500 KB); precache 33 entries, 1987.83 KiB |
+| Full Playwright (`npx playwright test`) | PASS | 217 passed, 3 skipped (private Field Scan demo pack not present, as designed): `pwa-chromium` 202 + 3 skipped, `single-chromium` 14, `pwa-update` 1; 5.6 min |
+| Single file from `file://` | PASS | `single-chromium` 14/14, including the whole journey offline |
+| PWA offline after the first visit | PASS | `offline.spec.ts` and the journey's offline reload |
+
+New: `e2e/expedition-journey.spec.ts` (pwa project),
+`e2e/expedition-journey-single.spec.ts` (single project) and the shared
+steps in `e2e/expeditionJourney.ts`. Everything goes through the real
+UI. Nothing is seeded behind the app.
+
+| Journey step or check | Result | Where |
+|---|---|---|
+| Landing → Start investigating → stop 1 next, stops 2–6 locked, Rank Coastal Observer, rusty pier, no notice | PASS | journey (PWA, `file://`) |
+| Exp1 completed in the real lab (`completeExp1`); career card "Corrosion engineer" with its lab link; "Try the pier decision" offered | PASS | journey |
+| Stop 2 opens and is next; 1 of 6; notice says Corrosion detective and Junior Investigator; Notebook shows Completed and "Not applied in town yet" | PASS | journey |
+| Pier decision chosen by keyboard (Tab into each radio group, arrow keys, Enter): galvanised steel + zinc more reactive | PASS | journey |
+| Town changes: harbour Mastered, Harbour protector announced, galvanised legs on the map and in words, model caption, still 1 of 6 | PASS | journey |
+| Field Scan from Tasks: a described observation counts for "Spot visible corrosion" | PASS | journey |
+| Notebook: rank, both Exp1 marks, 6 of 8 achievements (exact set), Exp1 lab entry with the learner's notes, the field note | PASS | journey |
+| Save progress on the landing page → Load saved progress on a fresh browser context: same rank, progress, route, pier, marks, achievements, Exp1 status, field notes; nothing announced again; the decision page shows the saved plan | PASS | journey (PWA, and `file://` with both contexts offline) |
+| Offline reload after the first visit, with the loaded expedition: unchanged; pier decision, Field Scan and Exp1 open offline | PASS | `pwa-chromium` |
+| Reduced motion: no running animations on the hub, pier decision, Field Scan, Notebook, Tasks and landing; pins and notice do not move | PASS | `pwa-chromium` |
+| 2D map: five legs drawn ahead (dashed); check and flag on stop 1, number on stop 2, locks on 3–6; galvanised pier; states in words; no sideways scroll at 390 px | PASS | `pwa-chromium` |
+| Axe (WCAG 2.1 A/AA) on every journey screen: fresh hub, Exp1 complete panel, hub with notice, Notebook, pier outcome, changed town, Field Scan, landing with saved progress, restored hub, 2D map at 1366 and 390 px, class learner's town | PASS | journey and checks |
+| Teacher assignment override: a class made in the real teacher workspace with only Exp4; the class learner's town shows stop 4 open, 2, 3, 5 and 6 locked; Exp4 opens; the explore learner's stop 4 stays locked | PASS | every browser |
+| Direct links ungated: all six labs open by direct link (plain, `from=landing`, `from=tasks`); a Field Scan note links to Exp6; none of it is progress | PASS | every browser |
+| Keyboard only: landing → locked stop → Go to stop 1 → Exp1 → back to town → Field Scan note → Notebook → Your data backup → fresh device Load saved progress (focus on the preview and the result) → same Notebook | PASS | every browser |
+
+Not feasible from `file://`: offline after the first visit (the single
+file has no service worker by design, so the file run is offline from the
+start instead). The teacher override, direct-link, keyboard,
+reduced-motion and 2D map checks run on the PWA build only.
+`single-file.spec.ts` already opens every route from `file://`. The full
+Exp1 runs are Chromium-scoped (Chromium and Edge), like the other Exp1
+specs. The reduced-motion, offline and 2D map checks load the journey's
+saved file and skip when the journey did not run.
+
+No app bug found. One thing to note: the Notebook's lab entry still says
+"Completed, every answer right first time" (the pre-V3.2 lab status line,
+A14). It is not a mark, route state, rank or achievement, so it is left
+as it is.

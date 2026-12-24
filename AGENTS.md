@@ -14,8 +14,8 @@ Claude-specific notes and defers to this file.
 - [docs/progress.md](docs/progress.md): current status, open items and
   the milestone record. The full history is in
   [docs/archive/development-history.md](docs/archive/development-history.md).
-- Active plan: [docs/superpowers/plans/2026-12-23-v3.2-progression.md](docs/superpowers/plans/2026-12-23-v3.2-progression.md)
-  (Task 12 still open) with
+- Latest plan: [docs/superpowers/plans/2026-12-23-v3.2-progression.md](docs/superpowers/plans/2026-12-23-v3.2-progression.md)
+  (all 12 tasks built) with
   [docs/progression-rules.md](docs/progression-rules.md).
 - Supporting references: [docs/storage.md](docs/storage.md),
   [docs/experiment-domain.md](docs/experiment-domain.md),
@@ -63,10 +63,10 @@ Claude-specific notes and defers to this file.
   shipped, committed, backed up or exported. It is not public validated
   recognition. **Do not retrain, replace or retune the model or its 0.98
   threshold.** Evidence: docs/fieldscan-model-v1.md §6–9.
-- V3.2 progression: route soft lock, marks, ranks, achievements, careers
-  audit, landing, the Exp1 pier decision (Task 7), visual town
-  restoration (Task 8) and the G11 integration test (Task 11) are built;
-  Task 12 (G12) is open.
+- V3.2 progression is built (Tasks 1–12): route soft lock, marks, ranks,
+  achievements, careers audit, landing, the Exp1 pier decision, visual
+  town restoration, the G11 integration test and the G12 journey
+  end-to-end tests with full QA (docs/regression-matrix.md).
 
 ## Non-negotiables
 

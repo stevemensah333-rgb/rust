@@ -3959,3 +3959,42 @@ decision for Exp3.
 - **Audit result**: no bug found. Note: the backup's lab content text
   contains ordinary words such as "ranking", so the no-progression check
   on the backup looks at keys and ids, not prose.
+
+## V3.2 Task 12: G12 final journey and QA (24 Dec 2026, branch `v3.2-progression`)
+
+- **New specs**: `e2e/expedition-journey.spec.ts` (pwa project, added to
+  its `testMatch`), `e2e/expedition-journey-single.spec.ts` (single
+  project, added to its `testMatch`), shared steps in
+  `e2e/expeditionJourney.ts` (reuses `completeExp1` and the helpers'
+  `isAllowedRequest` / `TOWN_VIEW_KEY`).
+- **Journey** (Chromium-scoped like the other Exp1 runs): landing → Start
+  investigating → stop 1 next, 2–6 locked → Exp1 in the real lab → career
+  card (Corrosion engineer) → hub: notice (Corrosion detective, Junior
+  Investigator), stop 2 open and next, no leg walked yet (a leg is walked
+  when the stop it leads into is done) → Notebook via the notice link:
+  Completed, not yet applied → pier decision by keyboard (galvanise +
+  zinc more reactive) → Harbour protector, harbour Mastered, galvanised
+  legs → Field Scan note from Tasks → Notebook: 6 of 8 achievements (keen
+  observer, corrosion detective, protection specialist, field researcher,
+  scientific thinker, harbour protector), both Exp1 marks, the lab entry
+  and the field note → Save progress (landing) → new browser context →
+  Load saved progress → identical snapshot (rank, progress, route, pier,
+  marks, achievements, Exp1 status, field notes), no notice replayed, the
+  decision page shows the saved plan. Axe on every screen it visits. The
+  file:// variant runs the same steps with both contexts offline.
+- **Checks**: offline reload after the first visit, reduced motion and the
+  2D map load the journey's saved file through Load saved progress (serial
+  with the journey; they skip without it). Teacher override (a class made
+  in the teacher workspace with only Exp4), ungated direct links and a
+  keyboard-only path (with Your data backup and a keyboard Load saved
+  progress on a fresh device) need no completed lab and run on every
+  browser.
+- **QA**: typecheck exit 0; Vitest 967 / 89 files; build within budgets
+  (dist 4109.2 KB, single 2084.5 KB, first-screen JS 243.5 KB gzip);
+  full Playwright 217 passed, 3 skipped (private demo pack), 5.6 min,
+  Chromium only locally (Firefox won't start on this macOS, Edge not
+  installed); canonical build re-run after `pwa-update`.
+- **Result**: no app bug found. Note for the owner: the Notebook's lab
+  status line still reads "Completed, every answer right first time"
+  (A14, pre-V3.2). It is not a mark, route state, rank or achievement,
+  so it was left as it is.
