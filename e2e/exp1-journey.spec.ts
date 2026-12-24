@@ -456,6 +456,11 @@ test('Exp1 one-cup: without the 15–20-minute note, Continue, Explain and the 2
   await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
   await page.getByLabel('I could not tell').check()
   await page.getByRole('button', { name: 'Record observation' }).click()
+  // Before the look, Continue says to move the clock there first.
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.locator('.labframe-feedback')).toHaveText(
+    'Move the clock to the 15–20-minute look first. Write your note there, then press “Show the guide example”.',
+  )
   await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
   await expect(page.locator('.labframe-look-now', { hasText: 'Now: 15–20-minute look' })).toBeVisible()
 
