@@ -23,8 +23,6 @@ import { COLORS as C, RUST } from './palette'
 import type { Kit } from './kit'
 import { addPad, BRIDGE, COMPOUNDS, heightAt, HOUSES, type HouseStyle, JETTY, LIGHTHOUSE, PIER, ROAD_Z, SEA_LEVEL, shoreZ, SITES } from './geo'
 
-export { BRIDGE, JETTY, LIGHTHOUSE, PIER, registerPads, ROAD_Z, SITES } from './geo'
-
 export interface PlaceContext {
   kit: Kit
   /** Draws a rust stain on steel for the current structure (skipped when the place is restored). */

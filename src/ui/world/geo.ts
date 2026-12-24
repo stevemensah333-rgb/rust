@@ -90,10 +90,6 @@ export function heightAt(x: number, z: number): number {
   return h
 }
 
-/** True where the surface is water (sea or lagoon). */
-export function isWater(x: number, z: number): boolean {
-  return heightAt(x, z) < SEA_LEVEL + 0.05
-}
 
 
 /** Where each place stands. Coordinates are design values, coordinated with A05's hotspots. */
@@ -386,6 +382,3 @@ export function vegetationSpots(clip?: { x: number; z: number; r: number }, lite
   }
   return out
 }
-
-/** Ground height, never below the sea surface (for pinning things to what you see). */
-export const groundAt = (x: number, z: number) => Math.max(heightAt(x, z), SEA_LEVEL)

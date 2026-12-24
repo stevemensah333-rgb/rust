@@ -10,8 +10,6 @@ import * as THREE from 'three'
 import { BOUNDS, heightAt, lagoonDist, SEA_LEVEL, shoreZ, smooth, smoothPath } from './geo'
 import { COLORS } from './palette'
 
-export { addPad, BOUNDS, clearPads, heightAt, isWater, lagoonX, SEA_LEVEL, shoreZ } from './geo'
-
 const cA = new THREE.Color()
 const cB = new THREE.Color()
 
@@ -191,14 +189,4 @@ export function ribbonGeometry(points: readonly [number, number][], width: numbe
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   geo.computeVertexNormals()
   return geo
-}
-
-/** The shoreline as a list of points (for foam and the beach edge). */
-export function shorePoints(x0: number, x1: number, step = 6, offset = 0): [number, number][] {
-  const pts: [number, number][] = []
-  for (let x = x0; x <= x1; x += step) {
-    // Skip across the lagoon mouth so foam does not run up the channel.
-    pts.push([x, shoreZ(x) + offset])
-  }
-  return pts
 }

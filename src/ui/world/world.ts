@@ -75,9 +75,6 @@ export function restorationLevels(town: TownVisualState): Partial<Record<TownStr
   return town.pier === 'painted' || town.pier === 'galvanised' ? { pier: 0 } : {}
 }
 
-/** Ground height at (x, z) for the world last built (for pinning effects to the ground). */
-export { groundAt } from './geo'
-
 // ---- Vegetation templates (instanced) ----------------------------------------
 
 /** A coconut palm: a gently curved, ringed trunk and a crown of drooping fronds. Height ≈ 14. */

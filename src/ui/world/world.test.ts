@@ -10,9 +10,7 @@ import { buildCoastWorld, restorationLevels, type CoastWorld } from './world'
 import { COLORS, RUST } from './palette'
 import { PALETTE } from '../../styles/palette'
 import { DEFAULT_TOWN_VISUAL } from '../../town/restoration'
-import { heightAt, SEA_LEVEL } from './terrain'
-import { SITES } from './places'
-import { LOCATION_ANCHORS } from './geo'
+import { heightAt, LOCATION_ANCHORS, SEA_LEVEL, SITES } from './geo'
 
 const STRUCTURES = Object.keys(retiredTownRoutes) as TownStructureId[]
 const allAt = (level: number) => Object.fromEntries(STRUCTURES.map((id) => [id, level])) as Record<TownStructureId, number>
