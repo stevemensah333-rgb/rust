@@ -7,7 +7,7 @@
 // Text only: no images, so no asset licence is involved. No scientific
 // values, materials claims beyond what the description says, or safety
 // judgements. NEEDS EDUCATOR REVIEW (wording and fit to each assignment)
-// before release; recorded in docs/progress.md (A15).
+// before release; recorded in docs/archive/development-history.md (V3.1 A15).
 import type { FieldObservationTag, FieldTaskId } from './tasks'
 
 export interface CuratedFieldExample {

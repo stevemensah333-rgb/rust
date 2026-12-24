@@ -78,7 +78,7 @@ export function packBytes(c: FieldScanModelContract): number {
   return packAssets(c).reduce((n, a) => n + a.bytes, 0)
 }
 
-/** Proposal target for the whole optional pack (weights + runtime JS + WASM). */
+/** Target for the whole optional pack (weights + runtime JS + WASM); docs/product-spec.md §9.2. */
 export const OPTIONAL_PACK_TARGET_BYTES = 10_000_000
 
 /**

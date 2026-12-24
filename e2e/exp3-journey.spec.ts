@@ -15,7 +15,8 @@
 // capped at 20 minutes and the same Exp3 science is already covered on
 // Firefox/Edge by labframe.spec.ts (six pairs, glass, reversal) and
 // classroom.spec.ts; duplicating the long journey per browser timed the job
-// out (recorded in docs/progress.md, 2026-12-20 verification).
+// out (recorded in docs/archive/development-history.md, 2026-12-20 Experiment 3
+// end-to-end verification).
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, waitForServiceWorker } from './helpers.ts'
