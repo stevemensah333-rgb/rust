@@ -256,6 +256,41 @@ describe('the guide example for the 15–20-minute look waits for the note (one-
   })
 })
 
+describe('the 15–20-minute note is locked once saved (Round 2B: saving it shows the guide example)', () => {
+  it('a second 15–20-minute note in the same trial is refused, so the saved note is the one the learner locked', () => {
+    let s = run(exp1, initialExperimentState(exp1), [
+      { type: 'setVariable', id: 'medium', value: 'water' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'water' },
+      { type: 'next' },
+      { type: 'advanceTime', minutes: 15 },
+    ])
+    expect(guideExampleOpen(exp1, s, 1, 'fifteen-twenty')).toBe(false)
+    s = run(exp1, s, [{ type: 'recordObservation', channelId: NOTE, text: 'TEST: first look', certainty: 'observed' }])
+    expect(guideExampleOpen(exp1, s, 1, 'fifteen-twenty')).toBe(true)
+    // After the reveal the note cannot be rewritten in this trial.
+    expect(run(exp1, s, [{ type: 'recordObservation', channelId: NOTE, text: 'TEST: copied from the guide', certainty: 'observed' }])).toBe(s)
+    expect(s.learnerObservations.filter((o) => o.channelId === NOTE).map((o) => o.text)).toEqual(['TEST: first look'])
+    // A new trial gets its own note.
+    s = run(exp1, s, [{ type: 'next' }, { type: 'retry' }])
+    s = newTrial(s, 'saltWater', 15, 'TEST: second trial')
+    expect(s.learnerObservations.filter((o) => o.channelId === NOTE).map((o) => o.attempt)).toEqual([1, 2])
+  })
+
+  it('other look notes keep accepting more than one note, as before', () => {
+    let s = run(exp1, initialExperimentState(exp1), [
+      { type: 'setVariable', id: 'medium', value: 'water' },
+      { type: 'next' },
+      { type: 'predict', choiceId: 'water' },
+      { type: 'next' },
+      { type: 'advanceTime', minutes: 5 },
+      { type: 'recordObservation', channelId: 'five-minute-look', text: 'TEST: one' },
+      { type: 'recordObservation', channelId: 'five-minute-look', text: 'TEST: two' },
+    ])
+    expect(s.learnerObservations.filter((o) => o.channelId === 'five-minute-look')).toHaveLength(2)
+  })
+})
+
 describe('the other five experiments are untouched', () => {
   const others = experimentDefs.filter((d) => d.experimentId !== exp1.experimentId)
 

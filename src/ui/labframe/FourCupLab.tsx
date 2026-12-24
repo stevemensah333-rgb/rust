@@ -14,14 +14,19 @@ import { observationValueText } from './format'
 import {
   codeAt,
   compareDoNow,
+  canReveal,
   cupExampleOpen,
   firstGuideLookMinutes,
   looksForNote,
   missingNotes,
+  noteBeforeExample,
+  noteLockedByReveal,
+  unrevealed,
   mixOf,
   readyMedia,
   type Cup,
   type CompareNotes,
+  type CompareRevealed,
 } from './compareModel'
 import { WoolVessel } from './SteelWoolBench'
 import { unsavedCompareKey } from '../../data/unsavedWork'
@@ -37,6 +42,8 @@ export interface CompareState {
   /** Furthest look reached; earlier looks can be revisited to compare. */
   reached: number
   notes: CompareNotes
+  /** Cups whose 15–20-minute guide example was shown; that locks the cup's note there. */
+  revealed: CompareRevealed
 }
 
 export const initialCompare: CompareState = {
@@ -47,6 +54,7 @@ export const initialCompare: CompareState = {
   lookIndex: 0,
   reached: 0,
   notes: {},
+  revealed: {},
 }
 
 const key = unsavedCompareKey
@@ -63,7 +71,7 @@ export function storeCompare(profileId: string, value: CompareState): void {
 
 export function loadCompare(profileId: string, lookCount: number): CompareState {
   try {
-    const raw = JSON.parse(sessionStorage.getItem(key(profileId)) ?? 'null') as CompareState | null
+    const raw = JSON.parse(sessionStorage.getItem(key(profileId)) ?? 'null') as (Omit<CompareState, 'revealed'> & { revealed?: CompareRevealed }) | null
     const isLook = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < lookCount
     const ok =
       raw !== null &&
@@ -78,8 +86,13 @@ export function loadCompare(profileId: string, lookCount: number): CompareState 
       typeof raw.notes === 'object' &&
       raw.notes !== null &&
       Object.values(raw.notes).every((row) => Array.isArray(row) && row.length === 4 && row.every((n) => n === null || typeof n === 'string')) &&
-      (raw.step === 'mix' || readyMedia(raw.cups) !== null)
-    return ok ? raw : initialCompare
+      (raw.step === 'mix' || readyMedia(raw.cups) !== null) &&
+      // Absent in a comparison kept before the reveal step existed: nothing shown yet.
+      (raw.revealed === undefined ||
+        (typeof raw.revealed === 'object' &&
+          raw.revealed !== null &&
+          Object.values(raw.revealed).every((row) => Array.isArray(row) && row.length === 4 && row.every((b) => typeof b === 'boolean'))))
+    return ok && raw ? { ...raw, revealed: raw.revealed ?? {} } : initialCompare
   } catch {
     return initialCompare
   }
@@ -87,7 +100,7 @@ export function loadCompare(profileId: string, lookCount: number): CompareState 
 
 /** The "what to do now" line for the strip above the bench, from the same state the bench shows. */
 export function compareStripText(def: ExperimentDefinition, value: CompareState): string {
-  const now = compareDoNow(def, value.step, value.reached, value.notes)
+  const now = compareDoNow(def, value.step, value.reached, value.notes, value.revealed)
   const label = (id: string) => def.looks?.find((l) => l.id === id)?.label ?? id
   switch (now.kind) {
     case 'mix':
@@ -96,6 +109,8 @@ export function compareStripText(def: ExperimentDefinition, value: CompareState)
       return c.doNow.predict
     case 'note':
       return c.doNow.note(label(now.lookId))
+    case 'reveal':
+      return c.doNow.reveal
     case 'move':
       return c.doNow.move(label(now.lookId))
     case 'save':
@@ -122,11 +137,11 @@ export function FourCupLab({
   def: ExperimentDefinition
   value: CompareState
   onChange: (next: CompareState) => void
-  onSave: (media: SteelWoolMedium[], choiceId: string, notes: CompareNotes, lastMinutes: number) => void
+  onSave: (media: SteelWoolMedium[], choiceId: string, notes: CompareNotes, lastMinutes: number, revealed: CompareRevealed) => void
   say: (text: string) => void
 }) {
   const uid = useId().replace(/:/g, '')
-  const { step, cups, reagent, choiceId, lookIndex, reached, notes } = value
+  const { step, cups, reagent, choiceId, lookIndex, reached, notes, revealed } = value
   const set = (patch: Partial<CompareState>) => onChange({ ...value, ...patch })
   // Which cup is open for a closer look. Display only: not saved anywhere.
   const [closer, setCloser] = useState<number | null>(null)
@@ -172,23 +187,41 @@ export function FourCupLab({
   const lastMinutes = looks[reached]!.minutes
   const canSave = lastMinutes >= firstGuideLookMinutes(def)
   // A note cleared on an earlier look blocks the save: show the learner where.
+  // A cup whose 15–20-minute guide example was not shown yet blocks the save too: the saved note must be the locked one.
   const save = (m: SteelWoolMedium[], choice: string) => {
     const gap = missingNotes(def, notes, lastMinutes)[0]
-    if (!gap) return onSave(m, choice, notes, lastMinutes)
-    const at = looks.findIndex((l) => l.id === gap.lookId)
+    const hidden = unrevealed(def, notes, revealed, lastMinutes)[0]
+    if (!gap && !hidden) return onSave(m, choice, notes, lastMinutes, revealed)
+    const at = looks.findIndex((l) => l.id === (gap ?? hidden)!.lookId)
     set({ lookIndex: at })
-    say(c.stillNeedsNote(gap.cup + 1, looks[at]!.label))
+    say(gap ? c.stillNeedsNote(gap.cup + 1, looks[at]!.label) : c.stillNeedsReveal(hidden!.cup + 1))
   }
   const toggle = (cup: number, id: ReagentId) => {
     const has = cups[cup]!.includes(id)
     set({ cups: cups.map((x, i) => (i !== cup ? x : has ? x.filter((r) => r !== id) : [...x, id])) })
   }
+  const lockedByReveal = (cup: number) => noteLockedByReveal(def, revealed, look.id, cup)
   const setNote = (cup: number, text: string | null) => {
-    if (pastLook) return
+    if (pastLook || lockedByReveal(cup)) return
     set({ notes: { ...notes, [look.id]: noteRow.map((n, i) => (i === cup ? text : n)) } })
+  }
+  // "Show the guide example": only after the cup's note (or "could not tell"); it locks that note.
+  const guideRefs = useRef<(HTMLDivElement | null)[]>([])
+  const revealedCup = useRef<number | null>(null)
+  useEffect(() => {
+    if (revealedCup.current === null) return
+    guideRefs.current[revealedCup.current]?.focus()
+    revealedCup.current = null
+  }, [revealed])
+  const reveal = (cup: number) => {
+    if (pastLook || !canReveal(def, notes, revealed, look.id, cup)) return say(c.revealNeedsNote(cup + 1))
+    const row = revealed[look.id] ?? [false, false, false, false]
+    revealedCup.current = cup
+    set({ revealed: { ...revealed, [look.id]: row.map((b, i) => (i === cup ? true : b)) } })
   }
   const goTo = (i: number) => {
     if (i > reached && !notesDone(reached)) return say(c.notesNeeded)
+    if (i > reached && unrevealed(def, notes, revealed, looks[reached]!.minutes).length > 0) return say(c.revealsNeeded)
     set({ lookIndex: i, reached: Math.max(reached, i) })
     say(strings.lab.lookNow(looks[i]!.label))
   }
@@ -218,7 +251,7 @@ export function FourCupLab({
     if (!l.noReference) {
       parts.push({
         source: c.guideExample,
-        text: cupExampleOpen(def, notes, l.id, cup) ? observationValueText(codeAt(def, medium, l.minutes) ?? '') : c.exampleAfterNote,
+        text: cupExampleOpen(def, notes, revealed, l.id, cup) ? observationValueText(codeAt(def, medium, l.minutes) ?? '') : c.exampleAfterNote,
       })
     }
     return parts
@@ -232,7 +265,9 @@ export function FourCupLab({
     const code = step === 'watch' && medium ? codeAt(def, medium, look.minutes) : undefined
     const wet = cup.includes('water') || cup.includes('peroxide')
     const vessel = <WoolVessel traits={steelWoolTraits(code)} filled={wet} />
-    const exampleOpen = cupExampleOpen(def, notes, look.id, i)
+    const exampleOpen = cupExampleOpen(def, notes, revealed, look.id, i)
+    const revealHere = noteBeforeExample(def, look.id)
+    const locked = lockedByReveal(i)
     const cue = code !== undefined && look.id === 'fifteen-twenty' && medium ? lookCues[medium] : undefined
     const role = medium ? cupRole[medium] : undefined
     const held = formulas(cup)
@@ -294,7 +329,7 @@ export function FourCupLab({
           </div>
         )}
         {step === 'watch' && noteHere && !pastLook && (
-          <label className="fourcup-note">
+          <label className={locked ? 'fourcup-note is-locked' : 'fourcup-note'}>
             <span className="fourcup-source" aria-hidden="true">
               {c.yourNote}
             </span>
@@ -302,15 +337,40 @@ export function FourCupLab({
             <textarea
               rows={2}
               maxLength={200}
-              value={noteRow[i] ?? ''}
+              value={locked ? noteRow[i] || c.notedAsUnknown : (noteRow[i] ?? '')}
+              readOnly={locked}
+              aria-describedby={locked ? `${uid}-locked-${i}` : undefined}
               placeholder={noteRow[i] === '' ? c.notedAsUnknown : c.notePlaceholder}
               onChange={(e) => setNote(i, e.target.value.trim() === '' ? null : e.target.value)}
             />
           </label>
         )}
+        {step === 'watch' && revealHere && !pastLook && locked && (
+          <p id={`${uid}-locked-${i}`} className="fourcup-locked-line">
+            {c.revealedLocked}
+          </p>
+        )}
+        {step === 'watch' && revealHere && !pastLook && !locked && code !== undefined && (
+          <button
+            type="button"
+            className="labframe-step fourcup-reveal"
+            aria-disabled={!canReveal(def, notes, revealed, look.id, i) || undefined}
+            onClick={() => reveal(i)}
+          >
+            {c.revealExample}
+            <span className="rc-visually-hidden"> {c.revealFor(i + 1)}</span>
+          </button>
+        )}
         {/* The guide example comes after the note: at 15–20 minutes it waits for this cup's note (rules version 2). */}
         {step === 'watch' && code !== undefined && (
-          <div className={exampleOpen ? 'fourcup-look' : 'fourcup-look is-waiting'} data-guide={exampleOpen ? 'shown' : 'hidden'}>
+          <div
+            className={exampleOpen ? 'fourcup-look' : 'fourcup-look is-waiting'}
+            data-guide={exampleOpen ? 'shown' : 'hidden'}
+            tabIndex={-1}
+            ref={(el) => {
+              guideRefs.current[i] = el
+            }}
+          >
             <p className="fourcup-source">{c.guideExample}</p>
             <p>{exampleOpen ? observationValueText(code) : c.exampleAfterNote}</p>
             {exampleOpen && cue && <p className="fourcup-cue">{cue}</p>}

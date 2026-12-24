@@ -2182,3 +2182,30 @@ button.labframe-exp1-vessel:focus-visible {
 .labframe-poly-inspect-grid {
   max-width: 36rem;
 }
+/* Exp1 15–20 minutes: the note is locked once the guide example is shown. */
+.labframe-recorder input[readonly] {
+  background: var(--surface-sunken);
+  border-style: dashed;
+}
+.labframe-recorder button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.labframe-locked-line {
+  margin: 0;
+  padding-left: 0.5rem;
+  border-left: 4px solid var(--ink);
+  font-weight: 700;
+}
+.labframe-guide-example {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.labframe-guide-example p {
+  margin: 0;
+}
+.labframe-guide-example:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}

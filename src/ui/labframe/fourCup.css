@@ -509,3 +509,30 @@ button.fourcup-pour:hover {
   color: var(--ink-soft);
   font-style: italic;
 }
+/* 15–20 minutes: "Show the guide example" locks the cup's note first. */
+.fourcup-reveal {
+  width: 100%;
+  margin-top: var(--space-1);
+  font: inherit;
+  font-weight: 700;
+}
+.fourcup-reveal[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.fourcup-note.is-locked textarea {
+  background: var(--surface-sunken);
+  border-style: dashed;
+}
+.fourcup-locked-line {
+  margin: var(--space-1) 0 0;
+  padding-left: 0.5rem;
+  border-left: 4px solid var(--ink);
+  font-size: 0.9em;
+  font-weight: 700;
+  text-align: left;
+}
+.fourcup-look:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}

@@ -95,14 +95,44 @@ export function looksForNote(def: ExperimentDefinition, lookId: string): boolean
 }
 
 /**
- * May a cup's guide example at this look be shown? At a look that has a guide
- * example and a note of its own (Exp1's 15–20 minutes), only after that cup's
- * note, or "I could not tell", is in. Other looks have no guide example to hide
- * or need no note first.
+ * Cups whose guide example the learner chose to see, per look: look id → one
+ * flag per cup. Only looks where a note comes first (Exp1's 15–20 minutes)
+ * use it. Showing the example locks that cup's note there.
  */
-export function cupExampleOpen(def: ExperimentDefinition, notes: CompareNotes, lookId: string, cup: number): boolean {
-  if (noteBeforeExampleChannel(def, lookId) === undefined) return true
-  return typeof notes[lookId]?.[cup] === 'string'
+export type CompareRevealed = Readonly<Record<string, readonly boolean[]>>
+
+/** Does this look hold each cup's guide example back until the learner's own note (Exp1's 15–20 minutes)? */
+export function noteBeforeExample(def: ExperimentDefinition, lookId: string): boolean {
+  return noteBeforeExampleChannel(def, lookId) !== undefined
+}
+
+/** May the learner press "Show the guide example" for this cup? Only once its note is written or marked "could not tell". */
+export function canReveal(def: ExperimentDefinition, notes: CompareNotes, revealed: CompareRevealed, lookId: string, cup: number): boolean {
+  return noteBeforeExample(def, lookId) && revealed[lookId]?.[cup] !== true && typeof notes[lookId]?.[cup] === 'string'
+}
+
+/**
+ * May a cup's guide example at this look be shown? At a look where the note
+ * comes first (Exp1's 15–20 minutes), only after the learner wrote the note
+ * (or chose "I could not tell") and then pressed "Show the guide example",
+ * which locks the note. A note with text alone is not enough. Other looks
+ * have no guide example to hide or need no note first.
+ */
+export function cupExampleOpen(def: ExperimentDefinition, notes: CompareNotes, revealed: CompareRevealed, lookId: string, cup: number): boolean {
+  if (!noteBeforeExample(def, lookId)) return true
+  return typeof notes[lookId]?.[cup] === 'string' && revealed[lookId]?.[cup] === true
+}
+
+/** Is this cup's note at this look locked because its guide example was shown? */
+export function noteLockedByReveal(def: ExperimentDefinition, revealed: CompareRevealed, lookId: string, cup: number): boolean {
+  return noteBeforeExample(def, lookId) && revealed[lookId]?.[cup] === true
+}
+
+/** Cups whose guide example has not been shown yet, at every note-first look up to `lastMinutes`. */
+export function unrevealed(def: ExperimentDefinition, notes: CompareNotes, revealed: CompareRevealed, lastMinutes: number): { lookId: string; cup: number }[] {
+  return (def.looks ?? [])
+    .filter((l) => l.minutes <= lastMinutes && noteBeforeExample(def, l.id))
+    .flatMap((l) => [0, 1, 2, 3].filter((cup) => !cupExampleOpen(def, notes, revealed, l.id, cup)).map((cup) => ({ lookId: l.id, cup })))
 }
 
 /** Required learner notes not yet written, cup by cup, for every note look up to `lastMinutes`. */
@@ -121,7 +151,8 @@ export function firstGuideLookMinutes(def: ExperimentDefinition): number {
  * Turns a finished comparison into evidence, or returns null and records
  * nothing. A comparison is whole only from the session's set-up step, with
  * four different guide liquids, a prediction the definition offers, a note
- * for every cup at every note look reached, and the clock at a
+ * for every cup at every note look reached, every note-first look's guide
+ * example shown (which locked its note), and the clock at a
  * look at or after the first guide look. Because a saved comparison leaves
  * the session past set up, saving the same comparison twice is refused.
  */
@@ -132,12 +163,15 @@ export function saveComparison(
   choiceId: string,
   notes: CompareNotes,
   lastMinutes: number,
+  revealed: CompareRevealed,
 ): ExperimentSessionState | null {
   if (state.phase !== 'setup') return null
   if (media.length !== 4 || new Set(media).size !== 4) return null
   if (!def.prediction.choices.some((c) => c.id === choiceId)) return null
   if (!(def.looks ?? []).some((l) => l.minutes === lastMinutes) || lastMinutes < firstGuideLookMinutes(def)) return null
   if (missingNotes(def, notes, lastMinutes).length > 0) return null
+  // The saved 15–20-minute notes are the locked ones: every cup's guide example was shown first.
+  if (unrevealed(def, notes, revealed, lastMinutes).length > 0) return null
   return applyAll(def, state, comparisonActions(def, media, choiceId, notes, lastMinutes))
 }
 
@@ -160,6 +194,7 @@ export type CompareDoNow =
   | { kind: 'mix' }
   | { kind: 'predict' }
   | { kind: 'note'; lookId: string }
+  | { kind: 'reveal'; lookId: string }
   | { kind: 'move'; lookId: string }
   | { kind: 'save' }
 
@@ -173,12 +208,14 @@ export function compareDoNow(
   step: 'mix' | 'predict' | 'watch',
   reached: number,
   notes: CompareNotes,
+  revealed: CompareRevealed,
 ): CompareDoNow {
   if (step !== 'watch') return { kind: step }
   const looks = def.looks ?? []
   const look = looks[reached]
   if (!look) return { kind: 'save' }
   if (looksForNote(def, look.id) && missingNotes(def, notes, look.minutes).some((g) => g.lookId === look.id)) return { kind: 'note', lookId: look.id }
+  if (unrevealed(def, notes, revealed, look.minutes).some((g) => g.lookId === look.id)) return { kind: 'reveal', lookId: look.id }
   const next = looks[reached + 1]
   if (look.minutes < firstGuideLookMinutes(def) && next) return { kind: 'move', lookId: next.id }
   return { kind: 'save' }

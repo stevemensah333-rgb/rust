@@ -31,7 +31,14 @@ import {
   type Observation,
   type ObservationCertainty,
 } from '../../sim/experiment'
-import { evaluateCompletion, explanationOpen, hiddenGuideChannels, lookAt, type RequirementResult } from '../../sim/completion'
+import {
+  evaluateCompletion,
+  explanationOpen,
+  hiddenGuideChannels,
+  lookAt,
+  noteBeforeExampleChannel,
+  type RequirementResult,
+} from '../../sim/completion'
 import { challengeHref, parseExperimentProfileId } from '../../app/router'
 import { Bench2D } from '../labbench/Bench2D'
 import { BENCH_RENDERERS, SETUP_CONTROLS } from './benchRegistry'
@@ -57,7 +64,7 @@ import { SIM_TIME_STEPS, formatReadingValue, formatSimulatedMinutes, observation
 import { acmeScenarios, compareText } from '../../content/exp1Compare'
 import { FourCupLab, compareStripText, initialCompare, loadCompare, storeCompare, type CompareState } from './FourCupLab'
 import { BreakAcme } from './BreakAcme'
-import { saveComparison as comparisonEvidence, type CompareNotes } from './compareModel'
+import { saveComparison as comparisonEvidence, type CompareNotes, type CompareRevealed } from './compareModel'
 import type { SteelWoolMedium } from './steelWoolView'
 import { AmaPanel } from '../ama/AmaPanel'
 import { amaForCompare, amaForLab, amaLabContextKey } from '../../app/ama/amaRules'
@@ -219,9 +226,9 @@ export function LabFrame({
   }
   // Undoing a save brings back the comparison as it was, notes included.
   const savedFrom = useRef<{ state: ExperimentSessionState; compare: CompareState } | null>(null)
-  const saveComparison = (media: SteelWoolMedium[], choiceId: string, notes: CompareNotes, lastMinutes: number) => {
+  const saveComparison = (media: SteelWoolMedium[], choiceId: string, notes: CompareNotes, lastMinutes: number, revealed: CompareRevealed) => {
     // Saved whole or not at all: an unfinished or repeated comparison records nothing.
-    const next = comparisonEvidence(def, state, media, choiceId, notes, lastMinutes)
+    const next = comparisonEvidence(def, state, media, choiceId, notes, lastMinutes, revealed)
     if (!next) return say(compareText.notSaved)
     setPast((p) => [...p.slice(-49), state])
     setState(next)
@@ -798,7 +805,11 @@ function ObservePanel({ api }: { api: FrameApi }) {
         )}
       </div>
       {learnerChannels.map((ch) => (
-        <LearnerRecorder key={ch.id} api={api} channel={ch} uid={uid} />
+        ch.lookId !== undefined && noteBeforeExampleChannel(def, ch.lookId) === ch.id ? (
+          <NoteBeforeGuide key={ch.id} api={api} channel={ch} uid={uid} />
+        ) : (
+          <LearnerRecorder key={ch.id} api={api} channel={ch} uid={uid} />
+        )
       ))}
       <RequirementsList def={def} missing={evaluation.missing} explanationPassed={evaluation.explanationPassed} />
       <div className="labframe-reflection">
@@ -941,6 +952,110 @@ function RequirementsList({
         </ul>
       )}
     </div>
+  )
+}
+
+/**
+ * Exp1's 15–20-minute note (rules version 2): the learner writes what they
+ * noticed, then presses "Show the guide example". That saves the note once,
+ * locks it as read-only (the domain refuses a second note for this trial) and
+ * shows the guide example, with focus moved to it.
+ */
+function NoteBeforeGuide({ api, channel, uid }: { api: FrameApi; channel: ObservationChannelDef; uid: string }) {
+  const { def, state, dispatch, say } = api
+  const [text, setText] = useState('')
+  const [certainty, setCertainty] = useState<ObservationCertainty>('observed')
+  const [error, setError] = useState('')
+  const guideRef = useRef<HTMLDivElement>(null)
+  const justRevealed = useRef(false)
+  const saved = state.learnerObservations.find((o) => o.channelId === channel.id && o.attempt === state.attempt)
+  useEffect(() => {
+    if (saved && justRevealed.current) guideRef.current?.focus()
+    justRevealed.current = false
+  }, [saved])
+  const ready = text.trim() !== '' || certainty === 'not-observed'
+  // The guide words this note comes before: the readings tied to this look.
+  const guideChannels = new Set(
+    def.completion.conditions.flatMap((c) => c.evidence.flatMap((e) => (e.kind === 'reading' && e.lookId === channel.lookId ? [e.channelId] : []))),
+  )
+  const guide = (state.observations ?? []).filter((o) => o.status === 'reading' && guideChannels.has(o.channelId))
+  const reveal = (e: FormEvent) => {
+    e.preventDefault()
+    if (!ready) {
+      setError(t.lookRevealNeedsNote)
+      return
+    }
+    setError('')
+    justRevealed.current = true
+    if (dispatch({ type: 'recordObservation', channelId: channel.id, text: text.trim(), value: null, certainty })) say(t.lookRevealDone)
+    else justRevealed.current = false
+  }
+  const hintId = `${uid}-reveal-hint-${channel.id}`
+  return (
+    <form className="labframe-recorder" onSubmit={reveal} data-reveal={saved ? 'shown' : 'waiting'}>
+      <h3>{t.lookNoteTitle(channel.label)}</h3>
+      <label>
+        {channel.label} — {t.recordTextLabel}{' '}
+        <input
+          id={`${uid}-obs-${channel.id}`}
+          type="text"
+          value={saved ? (saved.text !== '' ? saved.text : learnerNoteText(saved)) : text}
+          readOnly={saved !== undefined}
+          aria-describedby={saved ? `${uid}-locked-${channel.id}` : hintId}
+          onChange={(e) => {
+            setText(e.target.value)
+            setError('')
+          }}
+          aria-invalid={error !== '' || undefined}
+        />
+      </label>
+      {saved ? (
+        <>
+          <p id={`${uid}-locked-${channel.id}`} className="labframe-locked-line">
+            {t.lookRevealedLocked}
+          </p>
+          <div ref={guideRef} tabIndex={-1} className="labframe-guide-example" data-guide="shown">
+            <p className="labframe-source">{t.lookGuideExample}</p>
+            {guide.map((o) => (
+              <p key={o.channelId}>{evidenceValueText(o)}</p>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <fieldset className="labframe-certainty">
+            <legend>{t.certaintyLegend}</legend>
+            {(['observed', 'unsure', 'not-observed'] as const).map((c) => (
+              <label key={c} className="labframe-option">
+                <input
+                  type="radio"
+                  name={`${uid}-certainty-${channel.id}`}
+                  value={c}
+                  checked={certainty === c}
+                  onChange={() => {
+                    setCertainty(c)
+                    setError('')
+                  }}
+                />{' '}
+                {t.certainty[c]}
+              </label>
+            ))}
+            {certainty === 'not-observed' && <p className="labframe-var-note">{t.certaintyNoteEmpty}</p>}
+          </fieldset>
+          <p id={hintId} className="labframe-var-note">
+            {t.lookRevealNeedsNote}
+          </p>
+          {error && (
+            <span className="labframe-error" role="alert">
+              {error}
+            </span>
+          )}
+          <button type="submit" className="labframe-tool" aria-disabled={!ready || undefined}>
+            {t.lookRevealButton}
+          </button>
+        </>
+      )}
+    </form>
   )
 }
 

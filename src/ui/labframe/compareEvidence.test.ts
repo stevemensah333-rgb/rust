@@ -29,7 +29,8 @@ const notes = {
   'five-minutes': ['TEST: cup 1 same', '', 'TEST: cup 3 same', 'TEST: cup 4 fizz'],
   'fifteen-twenty': ['TEST: cup 1 clear', 'TEST: cup 2 cloudy', '', 'TEST: cup 4 orange'],
 }
-const saved = () => saveComparison(def, initialExperimentState(def), STEEL_WOOL_MEDIA, 'peroxideSalt', notes, 15)!
+const saved = () =>
+  saveComparison(def, initialExperimentState(def), STEEL_WOOL_MEDIA, 'peroxideSalt', notes, 15, { 'fifteen-twenty': [true, true, true, true] })!
 
 const classRecord: Omit<ClassRecord, 'schemaVersion'> = {
   id: 'class-exp1', name: 'Year 9', nicknames: ['Ama'], experimentIds: [...OFFICIAL_EXPERIMENT_IDS], hintsEnabled: true, createdAt: 1,

@@ -8,12 +8,15 @@ import {
   codeAt,
   compareDoNow,
   comparisonActions,
+  canReveal,
   cupExampleOpen,
   missingNotes,
   mixOf,
+  noteLockedByReveal,
   noteLooks,
   readyMedia,
   saveComparison,
+  unrevealed,
 } from './compareModel'
 import { recordedSteelWoolLooks, steelWoolTraits, STEEL_WOOL_MEDIA } from './steelWoolView'
 
@@ -24,6 +27,8 @@ const notes = {
   'fifteen-twenty': ['TEST: same', 'TEST: cloudy', '', 'TEST: orange'],
 }
 const { 'fifteen-twenty': _late, ...earlyNotes } = notes
+/** Every cup's 15–20-minute guide example shown (each note locked). */
+const shown = { 'fifteen-twenty': [true, true, true, true] }
 
 describe('Exp1 four-cup comparison', () => {
   it('maps the guide cups to the four guide liquids and nothing else', () => {
@@ -72,8 +77,8 @@ describe('Exp1 four-cup comparison', () => {
     expect(noteLooks(def).map((l) => l.id)).toEqual(['initial', 'five-minutes', 'fifteen-twenty'])
     expect(missingNotes(def, earlyNotes, 15)).toEqual([0, 1, 2, 3].map((cup) => ({ lookId: 'fifteen-twenty', cup })))
     const start = initialExperimentState(def)
-    expect(saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', earlyNotes, 15)).toBeNull()
-    const saved = saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', notes, 15)!
+    expect(saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', earlyNotes, 15, shown)).toBeNull()
+    const saved = saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', notes, 15, shown)!
     // Each cup's note is in its own attempt, and "could not tell" (cup 3) is kept as not-observed.
     const late = saved.learnerObservations.filter((o) => o.channelId === 'fifteen-twenty-look')
     expect(late.map((o) => [o.attempt, o.text, o.certainty])).toEqual([
@@ -86,12 +91,31 @@ describe('Exp1 four-cup comparison', () => {
     expect(saved.checkpoints.filter((c) => c.kind === 'trial').every((c) => c.rulesVersion === 2)).toBe(true)
   })
 
-  it('hides a cup’s 15–20-minute guide example until that cup’s own note or "could not tell" is in', () => {
+  it('hides a cup’s 15–20-minute guide example while its note has text but is not confirmed', () => {
     const partial = { ...earlyNotes, 'fifteen-twenty': ['TEST: same', null, '', null] }
-    expect([0, 1, 2, 3].map((cup) => cupExampleOpen(def, partial, 'fifteen-twenty', cup))).toEqual([true, false, true, false])
-    expect([0, 1, 2, 3].map((cup) => cupExampleOpen(def, earlyNotes, 'fifteen-twenty', cup))).toEqual([false, false, false, false])
-    // The optional 24-hour look asks for no note first, so its guide example is never held back.
-    expect(cupExampleOpen(def, earlyNotes, 'overnight', 0)).toBe(true)
+    // Text alone (cup 1) or "could not tell" alone (cup 3) shows nothing yet.
+    expect([0, 1, 2, 3].map((cup) => cupExampleOpen(def, partial, {}, 'fifteen-twenty', cup))).toEqual([false, false, false, false])
+    // "Show the guide example" is offered only once the note is in.
+    expect([0, 1, 2, 3].map((cup) => canReveal(def, partial, {}, 'fifteen-twenty', cup))).toEqual([true, false, true, false])
+    // Pressing it shows that cup's example and locks its note; a reveal flag without a note opens nothing.
+    const revealed = { 'fifteen-twenty': [true, true, false, false] }
+    expect([0, 1, 2, 3].map((cup) => cupExampleOpen(def, partial, revealed, 'fifteen-twenty', cup))).toEqual([true, false, false, false])
+    expect([0, 1, 2, 3].map((cup) => noteLockedByReveal(def, revealed, 'fifteen-twenty', cup))).toEqual([true, true, false, false])
+    expect(canReveal(def, partial, revealed, 'fifteen-twenty', 0)).toBe(false)
+    // The optional 24-hour look asks for no note first, so its guide example is never held back or locking.
+    expect(cupExampleOpen(def, earlyNotes, {}, 'overnight', 0)).toBe(true)
+    expect(noteLockedByReveal(def, { overnight: [true, true, true, true] }, 'overnight', 0)).toBe(false)
+    expect(canReveal(def, notes, {}, 'initial', 0)).toBe(false)
+  })
+
+  it('saves only locked 15–20-minute notes: every cup’s guide example must be shown first', () => {
+    const start = initialExperimentState(def)
+    expect(unrevealed(def, notes, {}, 15).map((g) => g.cup)).toEqual([0, 1, 2, 3])
+    expect(saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', notes, 15, { 'fifteen-twenty': [true, true, true, false] })).toBeNull()
+    expect(unrevealed(def, notes, shown, 15)).toEqual([])
+    expect(saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', notes, 15, shown)).not.toBeNull()
+    // Before the 15–20-minute look there is nothing to show.
+    expect(unrevealed(def, notes, {}, 5)).toEqual([])
   })
 
   it('lists every required note still missing, cup by cup, up to the look reached', () => {
@@ -105,7 +129,7 @@ describe('Exp1 four-cup comparison', () => {
 
   it('saves a comparison only when it is whole: four guide cups, every note, the 15–20-minute look (regression)', () => {
     const start = initialExperimentState(def)
-    const saved = saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', notes, 15)
+    const saved = saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', notes, 15, shown)
     expect(saved).not.toBeNull()
     // One ordinary trial (attempt) per cup, frozen at each of the three looks reached.
     const trials = saved!.checkpoints.filter((c) => c.kind === 'trial')
@@ -113,30 +137,31 @@ describe('Exp1 four-cup comparison', () => {
     expect(trials).toHaveLength(4 * 3)
     // A note cleared after moving on (going back to an earlier look) blocks the save instead of saving a gap.
     const gap = { ...notes, initial: ['grey', null, 'grey', 'grey'] }
-    expect(saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', gap, 15)).toBeNull()
+    expect(saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', gap, 15, shown)).toBeNull()
     // Stopping before the 15–20-minute look is not a finished comparison.
-    expect(saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', notes, 5)).toBeNull()
+    expect(saveComparison(def, start, STEEL_WOOL_MEDIA, 'water', notes, 5, shown)).toBeNull()
     // The same liquid twice is not the guide's comparison.
-    expect(saveComparison(def, start, ['water', 'water', 'peroxide', 'peroxideSalt'], 'water', notes, 15)).toBeNull()
+    expect(saveComparison(def, start, ['water', 'water', 'peroxide', 'peroxideSalt'], 'water', notes, 15, shown)).toBeNull()
     // A prediction the definition does not offer is refused.
-    expect(saveComparison(def, start, STEEL_WOOL_MEDIA, 'nonsense', notes, 15)).toBeNull()
+    expect(saveComparison(def, start, STEEL_WOOL_MEDIA, 'nonsense', notes, 15, shown)).toBeNull()
   })
 
   it('a repeated save cannot add the same four trials again (regression)', () => {
-    const once = saveComparison(def, initialExperimentState(def), STEEL_WOOL_MEDIA, 'water', notes, 15)!
-    expect(saveComparison(def, once, STEEL_WOOL_MEDIA, 'water', notes, 15)).toBeNull()
+    const once = saveComparison(def, initialExperimentState(def), STEEL_WOOL_MEDIA, 'water', notes, 15, shown)!
+    expect(saveComparison(def, once, STEEL_WOOL_MEDIA, 'water', notes, 15, shown)).toBeNull()
     expect(once.checkpoints.filter((c) => c.kind === 'trial')).toHaveLength(4 * 3)
   })
 
   it('says one next step from the bench state: notes first, then the clock, then save', () => {
-    expect(compareDoNow(def, 'mix', 0, {})).toEqual({ kind: 'mix' })
-    expect(compareDoNow(def, 'predict', 0, {})).toEqual({ kind: 'predict' })
-    expect(compareDoNow(def, 'watch', 0, {})).toEqual({ kind: 'note', lookId: 'initial' })
-    expect(compareDoNow(def, 'watch', 0, notes)).toEqual({ kind: 'move', lookId: 'five-minutes' })
-    expect(compareDoNow(def, 'watch', 1, notes)).toEqual({ kind: 'move', lookId: 'fifteen-twenty' })
-    expect(compareDoNow(def, 'watch', 2, earlyNotes)).toEqual({ kind: 'note', lookId: 'fifteen-twenty' })
-    expect(compareDoNow(def, 'watch', 2, notes)).toEqual({ kind: 'save' })
-    expect(compareDoNow(def, 'watch', 3, notes)).toEqual({ kind: 'save' })
+    expect(compareDoNow(def, 'mix', 0, {}, {})).toEqual({ kind: 'mix' })
+    expect(compareDoNow(def, 'predict', 0, {}, {})).toEqual({ kind: 'predict' })
+    expect(compareDoNow(def, 'watch', 0, {}, {})).toEqual({ kind: 'note', lookId: 'initial' })
+    expect(compareDoNow(def, 'watch', 0, notes, {})).toEqual({ kind: 'move', lookId: 'five-minutes' })
+    expect(compareDoNow(def, 'watch', 1, notes, {})).toEqual({ kind: 'move', lookId: 'fifteen-twenty' })
+    expect(compareDoNow(def, 'watch', 2, earlyNotes, {})).toEqual({ kind: 'note', lookId: 'fifteen-twenty' })
+    expect(compareDoNow(def, 'watch', 2, notes, {})).toEqual({ kind: 'reveal', lookId: 'fifteen-twenty' })
+    expect(compareDoNow(def, 'watch', 2, notes, shown)).toEqual({ kind: 'save' })
+    expect(compareDoNow(def, 'watch', 3, notes, shown)).toEqual({ kind: 'save' })
   })
 
   it('Break the ACME: sealing or drying cannot protect wool kept under salty peroxide (review fix)', () => {

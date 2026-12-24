@@ -22,7 +22,7 @@
 // - Separate challenges: application challenges (missions) are linked from
 //   definitions as content only. Nothing here reads or writes mission state.
 import { simulation } from '../content/simulation'
-import { evaluateCompletion, explanationOpen, lookAt } from './completion'
+import { evaluateCompletion, explanationOpen, lookAt, noteBeforeExampleChannel } from './completion'
 import type {
   ApparatusVariableDef,
   EnvironmentKind,
@@ -1172,6 +1172,15 @@ export function experimentReducer(
       if (action.text.trim() === '' && certainty !== 'not-observed') return state
       if (action.text.length > 500) return state
       if (channel.lookId !== undefined && lookAt(def, state.simulatedMinutes)?.id !== channel.lookId) return state
+      // A note written before a guide example (Exp1's 15–20 minutes) is saved once per trial: saving it
+      // shows the example and locks the note, so it cannot be rewritten after the reveal.
+      if (
+        channel.lookId !== undefined &&
+        noteBeforeExampleChannel(def, channel.lookId) === channel.id &&
+        state.learnerObservations.some((o) => o.channelId === channel.id && o.attempt === state.attempt)
+      ) {
+        return state
+      }
       const value = action.value ?? null
       if (value !== null && !Number.isFinite(value)) return state
       return {
