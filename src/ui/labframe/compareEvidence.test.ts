@@ -43,7 +43,7 @@ describe('a saved four-cup comparison is ordinary evidence', () => {
   it('the notebook lists each liquid with the learner’s own notes for that cup only', () => {
     const entry = labNotebookEntry(exp, def, saved())!
     expect(entry.status).toBe('attempted')
-    expect(entry.prediction).toBe('Hydrogen peroxide + salt water')
+    expect(entry.prediction).toBe('Hydrogen peroxide + salt')
     expect(entry.conditions.map((c) => c.conditionId)).toEqual(['water', 'saltWater', 'peroxide', 'peroxideSalt'])
     expect(entry.conditions.map((c) => c.notes.map((n) => n.text))).toEqual([
       ['TEST: cup 1 grey', 'TEST: cup 1 same'],

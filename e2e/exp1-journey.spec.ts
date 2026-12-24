@@ -80,7 +80,7 @@ test('Exp1 journey: all four liquids at both checkpoints, ACME explanation, note
   await expect(page.getByText(/Four identical containers of steel wool/)).toBeVisible()
 
   // --- Liquid 1: peroxide + salt, including the optional 24-hour look. ---
-  await runLiquid(page, 'peroxideSalt', 'Hydrogen peroxide + salt water')
+  await runLiquid(page, 'peroxideSalt', 'Hydrogen peroxide + salt')
   await earlyLooks(page, 'peroxideSalt', 'seen')
   await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toBeVisible()
   await page.getByRole('button', { name: 'Move the clock to 24-hour look (optional)' }).click()
@@ -101,7 +101,7 @@ test('Exp1 journey: all four liquids at both checkpoints, ACME explanation, note
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toHaveCount(0)
   await expect(page.locator('.labframe-requirements')).toContainText('Water')
   await expect(page.locator('.labframe-requirements')).toContainText('Salt water')
-  await expect(page.locator('.labframe-requirements')).not.toContainText('Hydrogen peroxide + salt water')
+  await expect(page.locator('.labframe-requirements')).not.toContainText('Hydrogen peroxide + salt')
   await nextCondition(page)
 
   // --- Liquid 2: plain water (5-minute look: could not tell). ---
@@ -162,7 +162,7 @@ test('Exp1 four-cup comparison: mix, predict once, compare, save, explain, then 
   await expectAccessible(page, 'predict')
   await page.getByRole('button', { name: 'Start the clock for all four cups' }).click()
   await expect(page.locator('.labframe-feedback')).toHaveText('Choose a prediction first.')
-  await page.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
+  await page.getByLabel('Hydrogen peroxide + salt', { exact: true }).check()
   await page.getByRole('button', { name: 'Start the clock for all four cups' }).click()
 
   // No outcome at the looks the guide does not describe; notes are needed to move on.

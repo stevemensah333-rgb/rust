@@ -125,7 +125,7 @@ const EXP1_EXPLAIN: readonly RegExp[] = [
  */
 export async function completeExp1(page: Page): Promise<void> {
   const liquids = [
-    ['peroxideSalt', 'Hydrogen peroxide + salt water'],
+    ['peroxideSalt', 'Hydrogen peroxide + salt'],
     ['water', 'Water'],
     ['peroxide', 'Hydrogen peroxide'],
     ['saltWater', 'Salt water'],

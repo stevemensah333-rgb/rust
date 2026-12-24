@@ -216,7 +216,7 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
     await openHubLab(student, 'Corrosion Exposure', 'Experiment 1: Corrosion Exposure', 'medium')
     await student.locator('[data-medium="peroxideSalt"]').click()
     await student.getByRole('button', { name: 'Continue to prediction' }).click()
-    await student.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
+    await student.getByLabel('Hydrogen peroxide + salt', { exact: true }).check()
     await student.getByRole('button', { name: 'Run trial' }).click()
     await student.getByLabel('I could not tell').check()
     await student.getByRole('button', { name: 'Record observation' }).click()

@@ -249,11 +249,11 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   await page.getByRole('button', { name: 'Bench', exact: true }).click()
   await openOneCupBench(page)
   await page.locator('[data-medium="peroxideSalt"]').click()
-  await expect(page.getByLabel('Hydrogen peroxide + salt water', { exact: true })).toBeChecked()
+  await expect(page.getByLabel('Hydrogen peroxide + salt', { exact: true })).toBeChecked()
   // The guide's checkpoints are stepped after the trial starts (no free clock in setup).
   await expect(page.getByRole('button', { name: 'Add 1 hour' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
-  await page.getByLabel('Hydrogen peroxide + salt water', { exact: true }).check()
+  await page.getByLabel('Hydrogen peroxide + salt', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
   await expect(page.locator('.labframe-look-now', { hasText: 'Now: Initial look' })).toBeVisible()
   await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()

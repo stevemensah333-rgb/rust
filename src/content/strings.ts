@@ -811,7 +811,7 @@ export const strings = {
       water: 'Water',
       saltWater: 'Salt water',
       peroxide: 'Hydrogen peroxide',
-      peroxideSalt: 'Hydrogen peroxide + salt water',
+      peroxideSalt: 'Hydrogen peroxide + salt',
       cola: 'Cola',
       vinegar: 'Vinegar',
       strongAcid: 'Strong acid',
