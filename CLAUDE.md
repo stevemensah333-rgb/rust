@@ -1,53 +1,30 @@
-# Rust Coast — project rules
+# Rust Coast: notes for Claude Code
 
-The current development source of truth is [Rust Coast V3.1 Project Proposal](docs/Rust_Coast_V2_Project_Proposal.md). The previous design in docs/superpowers/specs/2026-12-13-rust-coast-design.md remains a historical reference; where these conflict, follow V3.1. If a task conflicts with the current specification or requires a material product decision it does not cover, stop and ask; don't guess.
+**[AGENTS.md](AGENTS.md) is binding.** It holds every project rule: the
+non-negotiables (offline, privacy, budgets, both builds, `.rustcoast`
+compatibility, content as data, pure `src/sim`, no invented science
+values, asset licences, accessibility), the Field Scan model status, the
+stack, the working style and the push targets. Read it in full before any
+task. If this file and AGENTS.md ever disagree, AGENTS.md wins.
 
-See [Field Scan & Ama implementation playbook](docs/Rust_Coast_Field_Scan_and_Ama_Playbook.md) for the approved offline intelligence expansion and model gates.
+The product specification is [docs/product-spec.md](docs/product-spec.md)
+and the code map is [docs/architecture.md](docs/architecture.md).
 
-## Current implementation status (final Field Scan audit, 23 Dec 2026)
-- Six official labs are built and playable. Since C04 (22 Dec 2026) official completion comes from the per-experiment evidence rules in `src/content/experimentDefs.ts` via `evaluateCompletion` (src/sim/completion.ts), not from one trial plus explanation.
-- The C16 task contract (src/tasks) and the A03 student shell (Explore, Tasks, Field Scan, Notebook; src/app/AppShell.tsx) are implemented; Tasks is a projection of canonical evidence. Manual Field Scan is built (A15/C08): description, optional on-screen-only photo (camera or file) and curated alternative; notes save `photo: null, classification: null`, never change 6/6 and are not in teacher results. Ama is the deterministic on-request guide (A16, src/app/ama), not an LLM. Zustand was removed (commit 972c374) and is not part of the stack.
-- Field Scan model v1: NOT released. The C11 independent evaluation failed (2/32 corrosion photos suggested at the locked 0.98; all release criteria fail) and every gate in `src/fieldscan/contract.ts` stays false. Only a private, opt-in experimental demonstration exists: a person imports the private 13.19 MB pack (over the 10 MB target) in Your data; it is verified by SHA-256, stored in its own IndexedDB, never shipped, committed, backed up or exported. It is not public validated recognition. Do not retrain, replace or retune the model or its 0.98 threshold. Audit evidence: docs/fieldscan-model-v1.md §6–9.
+The rule Claude sessions rely on most: if a task conflicts with the
+specification or needs a material product decision it does not cover,
+**stop and ask. Don't guess.**
 
-## V3.1 game-first refinement (supersedes conflicting presentation guidance)
+## Claude-specific notes
 
-- Central student expedition hub: town map, one active objective/resume action, genuine 6-investigation progress, Tasks (including direct official catalogue), Field Scan and Notebook. No story gate or separate central server. Teacher retains direct access; independent/class contexts stay separate.
-- Task list projects existing canonical evidence: official investigation objectives, optional field assignments and optional linked application decisions. Stable typed task IDs, scoped evidence refs, deterministic/idempotent predicates; no parallel scores, currencies, lives, streaks or duplicate attempt. Only canonical official lab completion changes 6/6. Do not auto-award old or unverified work. Test migrations and backup/import, repeated save, class isolation and teacher reporting. Optional achievement cues only if derived from actual evidence.
-- Field assignment examples: observe visible corrosion, identify a protective coating, compare coated/uncoated objects. Safely accessible objects only; no touching unsafe materials/structures, trespassing or unsupervised physical experiments. Photo/camera/model are optional; manual description and clearly labeled curated alternative satisfy field learning task. Photo retention opt-in; bounded, deletable, excluded by default from backups/results. Don't infer structural safety, material or mechanism from a photo.
-- Student gameplay is not a dossier or textbook. Use short briefing, one primary contextual action, tactile apparatus, prediction before expected answers, observation before explanation/reveal, brief learning check, return to hub. Adapt steps to actual official procedure, preserve all required evidence, safety, instructions, accessibility, source traceability and teacher access. Hide default answer-revealing source panels; accessible references/methodology on demand. Never disclose reference activity order before Exp2 learner attempts comparison. Questions selected from reviewed bank, not a compulsory long test; shuffle by stable IDs not positional keys.
-- Exp1: Rusting Pier contextual title, four official conditions, initial/5-min/15–20-min observations per cKit; 24h optional unless reviewed digital requirements explicitly include it. Audit before changing completion, no invented temperature/readings. Atomic Zoom optional lightweight reviewed visual explanation after observations. Exp2: mystery blue solution, six actual samples, observed comparison then copper sulfate/copper deposition reveal, aluminum delay and ambiguous tin/lead, optional dance analogy (not minigame). Teammate notes are candidate content, not authority over official sources.
-- Notebook grows from genuine discoveries, optional local photos, predictions, results, explanations/reflections; Ama is continuous contextual guide (deterministic, short reviewed hints, no spoilers). Respect current V3.1 playbook sequencing; C16 task contract before Arena hub prototypes, A19 task interface, C08 integration. Preserve completed valid work; do not restart earlier prompts.
-- Deadline January 4; priorities are elimination of duplicated activity, scientific reliability/progress, consistent game-first UI, offline and teacher gates (throughout), validated optional recognition. Freeze major product decisions; cut optional animations/achievements/ML if threatened. No raw team documents/kit in public git.
-
-## Retained V3 architecture and visual refinement rules
-
-- One official investigation per stable cKit experiment ID, not separate town and lab practices. Town, direct catalogue, assignment and Field Scan recommendations open the same canonical attempt in the active learner/class scope. Resume by default; explicit new attempt only. No independent town stars, scores, completion or duplicate quiz/bench.
-- Location registry: harbor → 1 Corrosion Exposure; materials workshop → 2 Mr. Copper and Miss Sulfate; shipyard → 3 Fruit Juice Objective; market → 4 Poly Coat; restoration studio → 5 Quick Silver; plating facility → 6 Silver Pennies. Bridge/pipeline/pier can be contextual scenery, never dead-end Coming Soon missions. Optional application decisions belong to the same experiment and remain separate from completion. Fruit cell is an analogy, not ship/seawater measurements.
-- Preserve historical mission records; migrate only verified equivalent evidence. Derive completion from every required condition/checkpoint and configured assessment, not visited screens or old flags. Audit the observed premature Exp1 completion. Distinguish attempted/completed/mastered; teacher and notebook use the same canonical evidence. Version and test storage, exports, migrations and class/independent learner isolation.
-- Student shell: Explore (hub), Tasks (with direct Experiments access), Field Scan, Notebook; Your data/settings secondary, teacher direct entry. Ama context follows the learner, not a competing destination. Field Scan suggestions link to official IDs and never auto-complete experiments. Notebook is evidence and reflections, not parallel scores.
-- AMPP-inspired red and warm white, natural coastal colors, scientific semantics; proposed palette in proposal §4, no unlicensed official branding. Compact cinematic landing with visible primary action, less decoration; detailed coastal diorama with accessible list; tactile apparatus-first labs with contextual controls and collapsible evidence; meaningful notebook. Framer inspiration is composition only, not a template rebuild or copied design/assets.
-- Prototype in Arena within bounded components; preserve actual domain contracts, use no new mock state or fake controls; code agents own integration, migrations, validation, rollback and commits. Read the [V3 refinement playbook](docs/Rust_Coast_V3_Refinement_Playbook.md). Do not repeat the initial 50+ prompts or restart the project.
-
-## Non-negotiables
-- Works fully offline. Never load anything from third-party URLs at runtime: no CDN fonts, scripts, images, analytics or cloud AI. Core assets are bundled. Optional Field Scan local model/runtime pack is an explicit same-origin install, verified for offline use; no startup dependency.
-- `npm run build` must produce both outputs: the PWA in dist/ and a single self-contained dist-single/rust-coast.html that works when opened from file://.
-- No server, no accounts, no data leaving the device. Preserve existing local IndexedDB persistence and .rustcoast backup/restore, including existing supported file versions; expose local Save progress / Load saved progress from the landing page and Your data. Keep teacher class packs and result exports distinct.
-- Content is data: official experiments, contextual scenarios, dialogue, quiz questions, lesson-plan text and simulation values live in src/content/ (typed data files), never hard-coded in components.
-- Simulation engine (src/sim/) is plain TypeScript with no React or DOM imports. Every chemistry rule has a Vitest test.
-- Never invent scientific values. Every number in the simulation data file needs a source comment. If no source is available, use a clearly marked PLACEHOLDER and tell me.
-- Assets must be CC0, MIT or OFL, and every one gets an entry in CREDITS.md. Audit dataset provenance, permission, model-weight redistribution/attribution and seek explicit approval for incompatible licences (including CC BY where applicable); no raw datasets or unapproved model assets in public git.
-- Budgets: complete core/PWA and standalone under 5 MB; first-screen JS under 500 KB gzipped. Optional local Field Scan pack separately measured, target <=10 MB including JS/WASM/weights; never necessary for core. Manual Field Scan and Ama must work in standalone HTML.
-- Ama is a deterministic source-reviewed offline tutor, not an LLM. Field Scan uses actual trained, independently validated local vision only when installed; no fake predictions, no engineering diagnosis. If ML fails rights/validation/size/device gates, ship manual-only. Local photos opt-in, compressed/bounded and deletable, excluded from default backups and teacher exports; preserve legacy .rustcoast compatibility.
-
-## Design rules
-- Palette, type and shape rules are in section 4 of the V3.1 proposal. Rust colours are used only for iron/steel rust. The primary route is a real landing page. Three.js/WebGL is conditional on the measured spike; the complete accessible 2D mode and scientific domain are mandatory.
-- Every drag action has a tap and keyboard alternative. Visible focus. Respect prefers-reduced-motion.
-- Interface text: plain words, active verbs, sentence case, ~13-year-old reading level.
-
-## Stack
-Vite, React, TypeScript (strict), Dexie, Motion, vite-plugin-pwa, vite-plugin-singlefile, Vitest, Playwright.
-
-## Working style
-- Before saying a task is done: run tests, run the build, and for anything touching offline behaviour, check it offline. Show me the evidence.
-- Arena-first prototyping; integrate and verify actual code against the existing project before pushing. Owner requests verified changes to main in small, reversible commits; no force-push. Don't commit secrets or raw private contest-kit files.
-- When you finish a milestone, update docs/progress.md with what's done, what's next and any open questions.
+- Before saying a task is done: run tests, run the build, and for anything
+  touching offline behaviour, check it offline. Show the evidence in your
+  reply, not just a summary.
+- Several Claude sessions may work in parallel git worktrees under
+  `.claude/worktrees/`. Work and commit only in your own worktree; stage
+  explicit paths; never use the shared stash blindly.
+- `.claude/` and `.superpowers/` are local working folders. Never commit
+  them. Private briefs, audits and the contest kit stay outside git.
+- End commit messages with the attribution line given in the session's
+  instructions.
+- When a milestone finishes, update `docs/progress.md` (what's done,
+  what's next, open questions), as AGENTS.md says.

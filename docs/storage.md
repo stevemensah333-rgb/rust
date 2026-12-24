@@ -135,7 +135,8 @@ other types.
 ## Migration chains
 
 - IndexedDB: 1 → 2 (class defaults) → 3 (restamp) → 4 (mission retired).
-- Backup files: 1 → 2 → 3 → 4 → 5. The 2 → 3 step stamps records and computes the
+- Backup files: 1 → 2 → 3 → 4 → 5 → 6 → 7 (see "Supported `schemaVersion`"
+  above for what each step does). The 2 → 3 step stamps records and computes the
   checksum over the migrated content (legacy files gain one in memory; the
   files on disk are never modified — "preserve old files" is literal).
 - Fixtures: `backup.test.ts` carries hand-built v1 and v2 files shaped

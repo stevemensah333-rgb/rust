@@ -1,67 +1,186 @@
-# AGENTS.md — Rust Coast V3.1
+# AGENTS.md: Rust Coast development instructions
 
-Instructions for Codex and any other coding agent working in this repository.
+The binding instructions for every coding agent and contributor working in
+this repository: Codex, Claude Code and people alike. CLAUDE.md adds only
+Claude-specific notes and defers to this file.
 
 ## Read first
 
-- [V3.1 Project Proposal (existing filename)](docs/Rust_Coast_V2_Project_Proposal.md) is the current product and technical source of truth.
-- [CLAUDE.md](CLAUDE.md) contains the aligned project rules.
-- [Field Scan & Ama implementation playbook](docs/Rust_Coast_Field_Scan_and_Ama_Playbook.md) defines the optional ML dataset/training/validation workflow, offline tutor, integration and additional prompts.
-- Read [README.md](README.md) and [docs/progress.md](docs/progress.md) before implementing. The original December 13 design is a historical reference; V3.1 takes precedence on conflicting product decisions.
-- Inspect the existing implementation before making changes. Ask the owner when a material product decision is not specified.
+- [docs/product-spec.md](docs/product-spec.md): the canonical product
+  specification (what Rust Coast must do, the science rules, the six labs,
+  Field Scan model gates, design language, budgets and owner decisions).
+- [docs/architecture.md](docs/architecture.md): how the code is organised,
+  data flow, persistence and scopes, build outputs, testing layers.
+- [docs/progress.md](docs/progress.md): current status, open items and
+  the milestone record. The full history is in
+  [docs/archive/development-history.md](docs/archive/development-history.md).
+- Active plan: [docs/superpowers/plans/2026-12-23-v3.2-progression.md](docs/superpowers/plans/2026-12-23-v3.2-progression.md)
+  (Tasks 7, 8, 11 and 12 still open) with
+  [docs/progression-rules.md](docs/progression-rules.md).
+- Supporting references: [docs/storage.md](docs/storage.md),
+  [docs/experiment-domain.md](docs/experiment-domain.md),
+  [docs/science-sources.md](docs/science-sources.md),
+  [docs/fieldscan-model-v1.md](docs/fieldscan-model-v1.md).
+- Older proposals, playbooks and plans are in `docs/archive/` for history
+  only. Where they conflict with product-spec.md, product-spec.md wins.
 
-## Current implementation status (final Field Scan audit, 23 Dec 2026)
+## Decisions
 
-- Six official labs are built and playable; official completion comes only from each lab's C04 per-experiment evidence rules (`evaluateCompletion`, src/sim/completion.ts).
-- The C16 task contract, the student shell (Explore, Tasks, Field Scan, Notebook) and manual Field Scan are implemented. Field notes save `photo: null, classification: null`, never change 6/6 and are not in teacher results. Ama is the deterministic on-request guide (A16), not an LLM. Zustand was removed (commit 972c374) and is not part of the stack.
-- Field Scan model v1 is NOT released: the C11 independent evaluation failed (2/32 corrosion photos at the locked 0.98) and every release gate stays false. Only a private, opt-in experimental demonstration exists, run from a locally imported, hash-verified 13.19 MB pack (over the 10 MB target) that is never shipped, committed, backed up or exported. It is not public validated recognition. Do not retrain, replace or retune the model or threshold. See docs/fieldscan-model-v1.md §6–9.
+- If a task conflicts with the product specification, or needs a material
+  product decision it does not cover, **stop and ask the owner. Do not
+  guess.**
+- Major product decisions are frozen for the 4 January 2027 deadline. Do
+  not change completion criteria, scientific behaviour or file formats
+  without owner approval.
+- Inspect the existing implementation before changing it. Preserve
+  completed, verified work; do not restart earlier prompts or rebuild the
+  project.
+- Priorities: science, teacher functionality, accessibility and offline
+  operation come before graphics. No fake controls, mock state or
+  placeholder features presented as working.
 
-## Product priorities
+## Current status (24 December 2026)
 
-- Rust Coast is an interactive field notebook for corrosion science, with a real website landing page, a coastal diorama, virtual experiments, and a teacher workspace.
-- All six official cKit experiments are in scope. Complete and validate Experiments 3, 1 and 4 first, then 2, 6 and 5. Never count unfinished or unverified experiments as complete.
-- Science, teacher functionality, accessibility and offline operation take priority over graphics. Never invent scientific values or misrepresent model data as real-world measurements.
-- Use the proposal's design language. Three.js/WebGL 2 is conditional on an early measured performance spike; preserve a complete, accessible 2D equivalent. Keep rendering separate from simulation state.
-- Use Arena.ai as the primary visual/interactive prototyping tool. Integrate its actual code carefully rather than replacing the working application wholesale. No fake controls or placeholder features presented as functional.
+- Six official labs are built and playable. Official completion comes only
+  from the per-experiment evidence rules in `src/content/experimentDefs.ts`
+  via `evaluateCompletion` (`src/sim/completion.ts`). Exp1 uses completion
+  rules version 2 for new trials; older trials keep version 1.
+- The task contract (`src/tasks`) and the student shell (Explore, Tasks,
+  Field Scan, Notebook; `src/app/AppShell.tsx`) are built. Tasks is a
+  projection of canonical evidence.
+- Manual Field Scan is built: description, optional on-screen-only photo
+  (camera or file) and curated alternative. Notes save
+  `photo: null, classification: null`, never change 6/6 and are not in
+  teacher results.
+- Ama is the deterministic on-request guide (`src/app/ama`), not an LLM.
+- Zustand was removed (commit 972c374) and is not part of the stack.
+- **Field Scan model v1 is NOT released.** The C11 independent evaluation
+  failed (2/32 corrosion photos suggested at the locked 0.98; all release
+  criteria fail) and every gate in `src/fieldscan/contract.ts` stays false.
+  Only a private, opt-in experimental demonstration exists: a person
+  imports the private 13.19 MB pack (over the 10 MB target) in Your data;
+  it is verified by SHA-256, stored in its own IndexedDB, and never
+  shipped, committed, backed up or exported. It is not public validated
+  recognition. **Do not retrain, replace or retune the model or its 0.98
+  threshold.** Evidence: docs/fieldscan-model-v1.md §6–9.
+- V3.2 progression: route soft lock, marks, ranks, achievements, careers
+  audit and landing are built; Tasks 7 (Exp1 pier decision), 8 (town
+  restoration), 11 (G11) and 12 (G12) are open.
 
-## V3.1 game-first refinement (supersedes conflicting presentation guidance)
+## Non-negotiables
 
-- Central student expedition hub: town map, one active objective/resume action, genuine 6-investigation progress, Tasks (including direct official catalogue), Field Scan and Notebook. No story gate or separate central server. Teacher retains direct access; independent/class contexts stay separate.
-- Task list projects existing canonical evidence: official investigation objectives, optional field assignments and optional linked application decisions. Stable typed task IDs, scoped evidence refs, deterministic/idempotent predicates; no parallel scores, currencies, lives, streaks or duplicate attempt. Only canonical official lab completion changes 6/6. Do not auto-award old or unverified work. Test migrations and backup/import, repeated save, class isolation and teacher reporting. Optional achievement cues only if derived from actual evidence.
-- Field assignment examples: observe visible corrosion, identify a protective coating, compare coated/uncoated objects. Safely accessible objects only; no touching unsafe materials/structures, trespassing or unsupervised physical experiments. Photo/camera/model are optional; manual description and clearly labeled curated alternative satisfy field learning task. Photo retention opt-in; bounded, deletable, excluded by default from backups/results. Don't infer structural safety, material or mechanism from a photo.
-- Student gameplay is not a dossier or textbook. Use short briefing, one primary contextual action, tactile apparatus, prediction before expected answers, observation before explanation/reveal, brief learning check, return to hub. Adapt steps to actual official procedure, preserve all required evidence, safety, instructions, accessibility, source traceability and teacher access. Hide default answer-revealing source panels; accessible references/methodology on demand. Never disclose reference activity order before Exp2 learner attempts comparison. Questions selected from reviewed bank, not a compulsory long test; shuffle by stable IDs not positional keys.
-- Exp1: Rusting Pier contextual title, four official conditions, initial/5-min/15–20-min observations per cKit; 24h optional unless reviewed digital requirements explicitly include it. Audit before changing completion, no invented temperature/readings. Atomic Zoom optional lightweight reviewed visual explanation after observations. Exp2: mystery blue solution, six actual samples, observed comparison then copper sulfate/copper deposition reveal, aluminum delay and ambiguous tin/lead, optional dance analogy (not minigame). Teammate notes are candidate content, not authority over official sources.
-- Notebook grows from genuine discoveries, optional local photos, predictions, results, explanations/reflections; Ama is continuous contextual guide (deterministic, short reviewed hints, no spoilers). Respect current V3.1 playbook sequencing; C16 task contract before Arena hub prototypes, A19 task interface, C08 integration. Preserve completed valid work; do not restart earlier prompts.
-- Deadline January 4; priorities are elimination of duplicated activity, scientific reliability/progress, consistent game-first UI, offline and teacher gates (throughout), validated optional recognition. Freeze major product decisions; cut optional animations/achievements/ML if threatened. No raw team documents/kit in public git.
+### Offline and privacy
+- Works fully offline. Never load anything from third-party URLs at run
+  time: no CDN fonts, scripts, images, analytics or cloud AI. Core assets
+  are bundled.
+- No server, no accounts, no backend, no telemetry, no data leaving the
+  device. No student data transmission.
+- The optional Field Scan model/runtime pack is an explicit same-origin or
+  local install, verified for offline use, never a startup or precache
+  dependency, and never able to block the labs.
+- Student photos stay on the device: opt-in retention only, compressed,
+  bounded and deletable, excluded from default backups and teacher
+  exports. Field Scan suggests visible patterns; it never diagnoses
+  mechanisms or structural safety, and never fakes a prediction. A model
+  may reach learners only after the gates in product-spec.md §9.2 pass;
+  otherwise ship manual only.
 
-## Retained V3 architecture and visual refinement rules
+### Builds and budgets
+- `npm run build` must produce both outputs: the PWA in `dist/` and a
+  single self-contained `dist-single/rust-coast.html` that works when
+  opened from `file://`.
+- Complete core: PWA and standalone each under 5 MB. First-screen JS under
+  500 KB gzipped. The optional Field Scan pack is measured separately,
+  target ≤ 10 MB including JS, WASM and weights, and is never needed for
+  the core. Manual Field Scan and Ama must work in the standalone HTML.
+  Do not relax a budget silently.
 
-- One official investigation per stable cKit experiment ID, not separate town and lab practices. Town, direct catalogue, assignment and Field Scan recommendations open the same canonical attempt in the active learner/class scope. Resume by default; explicit new attempt only. No independent town stars, scores, completion or duplicate quiz/bench.
-- Location registry: harbor → 1 Corrosion Exposure; materials workshop → 2 Mr. Copper and Miss Sulfate; shipyard → 3 Fruit Juice Objective; market → 4 Poly Coat; restoration studio → 5 Quick Silver; plating facility → 6 Silver Pennies. Bridge/pipeline/pier can be contextual scenery, never dead-end Coming Soon missions. Optional application decisions belong to the same experiment and remain separate from completion. Fruit cell is an analogy, not ship/seawater measurements.
-- Preserve historical mission records; migrate only verified equivalent evidence. Derive completion from every required condition/checkpoint and configured assessment, not visited screens or old flags. Audit the observed premature Exp1 completion. Distinguish attempted/completed/mastered; teacher and notebook use the same canonical evidence. Version and test storage, exports, migrations and class/independent learner isolation.
-- Student shell: Explore (hub), Tasks (with direct Experiments access), Field Scan, Notebook; Your data/settings secondary, teacher direct entry. Ama context follows the learner, not a competing destination. Field Scan suggestions link to official IDs and never auto-complete experiments. Notebook is evidence and reflections, not parallel scores.
-- AMPP-inspired red and warm white, natural coastal colors, scientific semantics; proposed palette in proposal §4, no unlicensed official branding. Compact cinematic landing with visible primary action, less decoration; detailed coastal diorama with accessible list; tactile apparatus-first labs with contextual controls and collapsible evidence; meaningful notebook. Framer inspiration is composition only, not a template rebuild or copied design/assets.
-- Prototype in Arena within bounded components; preserve actual domain contracts, use no new mock state or fake controls; code agents own integration, migrations, validation, rollback and commits. Read the [V3 refinement playbook](docs/Rust_Coast_V3_Refinement_Playbook.md). Do not repeat the initial 50+ prompts or restart the project.
+### Data and files
+- Preserve local IndexedDB persistence (Dexie) and autosave.
+- Preserve `.rustcoast` backup and restore, including every supported
+  older file version. Validate imports before restoring; show a preview;
+  never silently overwrite or merge. Expose Save progress / Load saved
+  progress on the landing page and in Your data.
+- Keep backups, teacher class packs and student result exports distinct.
+- Version and test storage, exports, migrations and class/independent
+  learner isolation. Migrate only verified equivalent evidence; never
+  auto-award old or unverified work.
 
-## Non-negotiable engineering constraints
+### Science and content
+- Content is data: official experiments, contextual scenarios, dialogue,
+  quiz questions, lesson-plan text and simulation values live in
+  `src/content/` as typed data, never hard-coded in components.
+- The simulation engine (`src/sim/`) is plain TypeScript with no React or
+  DOM imports. Every chemistry rule has a Vitest test.
+- Never invent scientific values. Every number in the simulation data needs
+  a source comment. If no source exists, use a clearly marked PLACEHOLDER
+  and tell the owner. Never present model output as real measurement.
+- Only the six official labs, through the canonical validator, change the
+  6/6 count. No parallel scores, currencies, stars, XP or stored unlock
+  flags.
+- Ama is deterministic, source-reviewed and offline, not an LLM. No AI
+  grading of open text.
 
-- No required runtime internet requests, external CDNs, accounts, backend, cloud AI inference, analytics or student data transmission. Ama uses deterministic reviewed TypeScript rules. Field Scan must work manually; optional actual on-device model inference only after data/rights/evaluation gates; no LLM, no fake predictions.
-- Preserve the Vite/React/strict TypeScript stack and Dexie unless a change is explicitly justified and approved.
-- Preserve both production builds: PWA in `dist/` and a self-contained `dist-single/rust-coast.html`, operable offline from file://.
-- Preserve local IndexedDB autosave, existing `.rustcoast` backup/restore and supported file versions. Expose Save progress and Load saved progress from the landing page and Your data. Validate imports before restoring; do not silently overwrite data. Teacher class packs and student result exports are distinct workflows.
-- Complete core (PWA and standalone) under 5 MB; first-screen JavaScript under 500 KB gzip. Field Scan's optional model/runtime/WASM pack must be separately opt-in, same-origin/local, never startup/precache-required; target <=10 MB including runtime, actual measured proof. Preserve manual Field Scan and Ama in portable core. No model pack may block labs. Prefer procedural assets and small local resources.
-- Typed curriculum, simulation values, dialogue, assessments and lesson plans live in `src/content/`, not UI components. The pure TypeScript simulation domain has no React/DOM dependency; test every chemistry rule with Vitest.
-- Only properly licensed redistributable assets (CC0, MIT or OFL as required by project rules); update `CREDITS.md`. Dataset training and model-weight redistribution require provenance, licence audit, specific approval for incompatible licences (including CC BY where applicable), attribution and model card. No arbitrary scraping, unreviewed labels, raw datasets, secrets, raw contest-kit files, or private team information in the public repository.
-- Field Scan suggests visible patterns, not definitive mechanisms or structural safety. Use reviewed real group-aware held-out evaluation, uncertainty/abstention, and test actual browser artifact. Student photos stay on-device, opt-in retention, bounded and deletable; no raw photos in default backups or teacher reports. Migrate supported .rustcoast files. If model gate fails, ship verified manual-only.
-- Every drag interaction has tap and keyboard alternatives. Use visible focus, accessible HTML controls, readable text, non-color cues and reduced-motion support.
+### Rights and repository hygiene
+- Assets must be CC0, MIT or OFL, and every one gets an entry in
+  CREDITS.md.
+- Audit dataset provenance, permission and model-weight redistribution
+  rights. Ask for explicit approval for any other licence, including
+  CC BY. No raw datasets, model weights or unapproved model assets in git.
+- Never commit secrets, raw contest-kit files, raw team documents, private
+  team information, `.claude/`, `.superpowers/`, or the Field Scan pack.
 
-## Workflow and verification
+### Design and accessibility
+- Palette, type and shape rules: product-spec.md §12. Rust colours only for
+  iron or steel rust. Crimson never in scenery or apparatus.
+- The primary route is a real landing page. Three.js/WebGL is optional; a
+  complete accessible 2D mode is mandatory and the scientific domain does
+  not depend on rendering.
+- Every drag action has a tap and keyboard alternative. Visible focus.
+  Respect `prefers-reduced-motion`. Use accessible HTML controls and cues
+  beyond colour.
+- Interface text: plain words, active verbs, sentence case, about a
+  13-year-old reading level.
 
-1. Check existing code, current status, requirements and relevant tests.
-2. Implement a narrow, reviewable vertical slice; add or update tests and document assumptions.
-3. Run `npm run typecheck`, `npm test`, `npm run build` and, for user-facing changes, `npm run test:e2e`. Verify actual offline launch, portable build, and save/restore whenever affected. Report skipped or failing checks honestly.
-4. Check asset/download budgets, accessibility and real-device performance for rendering changes.
-5. Update `docs/progress.md` at each milestone with results, next steps and blockers.
-6. Deliver verified changes to `main` in small reversible commits, as the owner requested. Do not force-push, overwrite unrelated work, or deploy an untested rewrite.
+## Stack
 
-Do not claim completion based only on an Arena preview, screenshots, a successful compilation, or the previous version's test results. Follow the V3.1 acceptance criteria.
+Vite, React 19, TypeScript (strict), Dexie, Motion, Three.js (optional 3D,
+used directly), vite-plugin-pwa, vite-plugin-singlefile, Vitest, Playwright
+(with axe). Node 24 or newer (`.nvmrc`). Do not add a dependency without
+explaining why and getting approval where needed. Keep this stack unless a
+change is explicitly justified and approved.
+
+## Working style
+
+1. Check the existing code, current status, the specification and the
+   relevant tests before changing anything.
+2. Make a narrow, reviewable change. Add or update tests. Write down
+   assumptions.
+3. Before saying a task is done, run `npm run typecheck`, `npm test` and
+   `npm run build`, and for user-facing changes `npm run test:e2e`. For
+   anything touching offline behaviour, check it offline (PWA after the
+   first visit, and the single file from `file://`). Check save and restore
+   when affected. Show the evidence. Report skipped or failing checks
+   honestly.
+4. For rendering changes, check budgets, accessibility and performance.
+5. When a milestone finishes, update `docs/progress.md` with what's done,
+   what's next and any open questions. Keep it short; long logs go to
+   `docs/archive/development-history.md`.
+6. Do not claim completion from an Arena preview, screenshots, a
+   successful compile or an earlier test run.
+
+Arena prototypes stay inside bounded components, keep the real domain
+contracts, and use no mock state or fake controls. Coding agents own
+integration, migrations, validation, rollback and commits.
+
+## Git and delivery
+
+- Small, reversible, verified commits. Stage explicit paths; never
+  `git add -A`.
+- Push targets: verified changes go to `main` on the official team
+  repository, remote `team` (github.com/ampp-hackathon-2027/team-002). Its
+  `main` at 4 January 2027 23:59 UTC is the submission. Then push the same
+  `main` to the personal mirror, remote `origin`
+  (github.com/stevemensah333-rgb/rust), so the two stay in sync.
+- No force-push. Do not overwrite unrelated or concurrent work. Do not
+  deploy an untested rewrite.
