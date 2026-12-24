@@ -19,7 +19,9 @@ or the history file.
   soft lock; Tasks with the six-lab catalogue, three field tasks and two
   application decisions, each opening after its lab (shipyard for Exp3;
   the pier for Exp1, needing educator review); marks, six ranks and eight
-  achievements, all derived from evidence.
+  achievements, all derived from evidence. The town's look (pier plan,
+  shipyard anodes, workshop display, market stall) follows the same
+  evidence.
 - Notebook with "Your expedition"; manual Field Scan; Ama on-request
   hints; career cards after Exp1, 2, 3, 4 and 6.
 - Teacher workspace: classes, class packs and results files (version 2),
@@ -32,8 +34,7 @@ or the history file.
 **Not released / not done:**
 - Field Scan model v1: not released. C11 failed; all release gates false;
   only the private opt-in demo exists (docs/fieldscan-model-v1.md).
-- V3.2 Tasks 8 (visual town restoration), 11 (G11 integration test) and
-  12 (G12 journey QA):
+- V3.2 Tasks 11 (G11 integration test) and 12 (G12 journey QA):
   [plan](superpowers/plans/2026-12-23-v3.2-progression.md).
 - No educator or AMPP review (issue #38), no classroom trial, no physical
   device or screen reader testing.
@@ -62,3 +63,4 @@ and [release-handoff.md](release-handoff.md).
 | 24 Dec | Repository cleanup: README rewritten; product-spec.md, architecture.md; AGENTS.md canonical; historical plans and superseded documents moved to `docs/archive/`; long-term sim model retired to the archive; unused `motion` dependency and sky layer removed; dead strings, CSS and helpers removed |
 | 24 Dec | V3.2 Task 7: optional Exp1 pier protection decision (coat, galvanise or zinc anodes, each with its reason; shared grader with the shipyard); opens after Exp1; Exp1 can reach Mastered and Harbour protector is earnable; backup stays v7; needs educator review |
 | 24 Dec | V3.2 Task 7 fix round 1: owner ruling "gate both" (the shipyard now also opens after its lab; saved decisions stay); pier coat plan cleans back to bare steel; sourced trade-off wording; "already done" note |
+| 24 Dec | V3.2 Task 8: visual town restoration (G06): pier, shipyard anodes, workshop display and market stall drawn from evidence in 3D and on the map, named in words, never stored; roads and surf now face up; edge pins stay on the map at 390 px |

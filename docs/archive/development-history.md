@@ -3823,3 +3823,61 @@ decision for Exp3.
 - New e2e: the latched-completion check, and a pier decision saved and
   reloaded under file:// after completing Exp1.
 
+
+## V3.2 Task 8: visual town restoration, G06 (24 Dec 2026, branch `v3.2-progression`)
+
+- **State** (`src/town/restoration.ts`, types and default in
+  `src/town/townLook.ts`): `townVisualState(evidence)` returns the pier
+  look (`corroded | painted | galvanised | anode`), `pierPlanUnknown`,
+  `shipyardAnode`, `workshopSamples` (Exp2 officially complete) and
+  `marketCoatingStall` (Exp4 officially complete). Recomputed from the
+  learner's own `TaskEvidenceInput` on every town load; nothing stored,
+  nothing written. `townVisualKey` lets the 3D town rebuild only when the
+  look changes.
+- **Latched decisions** (Task 7 concern 4): a record keeps the latest pair
+  checked while `completed` latches, and it does not store which pair
+  completed it. `completingPlan` uses the saved pair only if it still
+  grades as complete, else the table's only accepted plan (the shipyard),
+  else nothing. So a done pier decision whose latest check does not fit
+  shows the rusty pier, and the harbour panel says to check a plan that
+  fits to show it again. A wrong plan is never drawn. The challenge
+  screen and record format are unchanged.
+- **3D** (`places.ts`, `world.ts`): `buildCoastWorld({ town })`. Pier legs
+  moved just outside the deck edges so they show from above; painted legs
+  use the `ocean` token (matte), galvanised the `galvanized` token, zinc
+  blocks `zinc-spark` at the waterline below the splash-zone rust.
+  `restorationLevels` sets the pier's rust level to 0 for painted and
+  galvanised legs through the existing `levels` hook (the crane's rust is
+  no longer owned by the pier). The shipyard's always-drawn glint is now
+  two zinc anodes, one per side, drawn only after the shipyard decision.
+  Workshop display (table, blue tray, six grey sample strips, white
+  board) and market stall (counter, white awning, coated and bare pans).
+  All merge into the existing meshes: meshes, geometries and materials are
+  unchanged per state (world test). `stats.restoration` counts pieces.
+- **2D** (`MapArt.tsx`): the same variants; `data-pier`,
+  `data-shipyard-anode`, `data-workshop-display`, `data-market-stall` on
+  the drawing and `data-town-*` on the hub for tests. Catalogue
+  thumbnails keep the default town.
+- **Words**: `strings.townHub.townChange` per place in the selected panel
+  (`HubLocation.townChange`), and `modelCaption` ("This town is a model.
+  It does not show a real structure.") under the list. No animation added.
+- **Backlog fixed**: `ribbonGeometry` wound faces downward, so the
+  single-sided roads and surf were culled from above (now wound up; the
+  route keeps DoubleSide as a safeguard). On the illustrated map a pin
+  whose label would leave the map slides inside via `--pin-shift`, its
+  stem still on the spot (390 px e2e). The panel's quiet "Review your
+  decision" link was white on white (`--strong-ink`); now ink.
+- **Cleanup**: `isWater`, `groundAt`, `shorePoints` and the barrel
+  re-exports in `terrain.ts`, `places.ts` and `world.ts` had no callers
+  (git grep) and were removed in their own commit.
+- **Tests**: `src/town/restoration.test.ts` (each pier plan and reason,
+  latched wrong checks, shipyard on/off and latched, Exp2, Exp4, scope
+  isolation through saved records), hub town-change tests, world tests
+  (meshes and rust per state, budget with everything on, tokens, ribbon
+  winding), `e2e/town-restoration.spec.ts` (default town and caption; real
+  Exp1 run, paint decision changes the map and panel, a later wrong check
+  shows no plan, galvanise shows again, clearing local data reverts; 390 px
+  edge pins).
+- **Screenshots**: `.superpowers/sdd/2026-12-23-v3.2-progression/task-8-shots/`
+  (private): each pier state in 3D and 2D at 1366×768, 390×844 and
+  844×390, close-ups of the four places, comparison sheets.

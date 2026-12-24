@@ -212,10 +212,22 @@ stored except an "achievements already announced" UI preference per scope,
 which is not evidence, not backed up and not in teacher results. Teacher
 results and the dashboard cover the six labs only and carry no V3.2 data.
 
+**Visual town restoration** (V3.2 Task 8, G06, built 24 Dec): the town's
+look is a pure function of the learner's evidence, recomputed on every
+load and never stored (`townVisualState` in `src/town/restoration.ts`).
+The pier is rusty, painted, galvanised or fitted with zinc anodes, from
+the plan that completed the pier decision; the shipyard shows its zinc
+anodes only after the shipyard decision; the materials workshop shows a
+sample display after Exp2; the market shows a coating demo stall after
+Exp4. A later check that does not fit never draws a wrong plan. The 3D
+town and the illustrated map draw the same variants, the selected place
+names the change in words, and a caption says the town is a model and
+does not show a real structure. Rules: progression-rules.md "Town
+restoration".
+
 Planned but not built (V3.2 plan,
 [superpowers/plans/2026-12-23-v3.2-progression.md](superpowers/plans/2026-12-23-v3.2-progression.md)):
-Task 8 visual town restoration, Task 11 integration test, Task 12 final
-journey QA.
+Task 11 integration test, Task 12 final journey QA.
 
 ## 6. Lab gameplay
 

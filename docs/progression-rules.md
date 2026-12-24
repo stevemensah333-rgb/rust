@@ -95,6 +95,35 @@ for student marks, route state, ranks or achievements.
 - Records are per learner (`townChallenge:<scope>:<id>`) and travel in
   `.rustcoast` file version 7.
 
+## Town restoration (Task 8)
+
+The town draws four places from the learner's own evidence
+(`townVisualState` in `src/town/restoration.ts`). It is worked out on
+every load, in the learner's own scope, and never stored; the town never
+writes evidence.
+
+| Place | Look | From |
+| --- | --- | --- |
+| Harbour pier | Rusty legs (default), painted legs, galvanised legs, or rusty legs with zinc blocks at the waterline | The plan that completed the pier decision: coat → painted, galvanise → galvanised, zinc anodes → anodes |
+| Shipyard | Zinc anodes on the hull | The shipyard decision is done (zinc anode is its only accepted plan) |
+| Materials workshop | A display of metal samples in a blue tray | Exp2 officially completed |
+| Market | A stall with coated and bare aluminium pans | Exp4 officially completed |
+
+- A decision record keeps the latest pair checked, while "done" latches.
+  The town draws the saved pair's plan only if that pair still grades as
+  complete; for the shipyard, the only accepted plan. If a done pier
+  decision's latest check does not fit, the pier stays rusty and the
+  harbour panel says to check a plan that fits to show it again. A wrong
+  plan is never drawn.
+- Painted and galvanised legs carry no old rust (cleaned back to bare
+  steel, or new). Zinc anodes leave the splash-zone rust, which they
+  cannot protect, and the shipyard's rust stays too.
+- The 3D town and the illustrated map draw the same variants. The
+  selected place names its change in words, and a caption says the town
+  is a model and does not show a real structure. Nothing is animated.
+- Completing Exp1 or Exp3 alone changes no structure; the decision does.
+  None of this changes 6/6, marks, route states or teacher results.
+
 ## What never counts
 
 - Visiting a place or opening a screen.
