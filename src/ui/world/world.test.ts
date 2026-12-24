@@ -199,8 +199,35 @@ describe('buildExpeditionRoute (V3.2)', () => {
   })
 })
 
-describe('the route is visible from above', () => {
-  it('draws on both sides, since ribbons wind their faces downward', async () => {
+describe('roads, surf and the route are visible from above', () => {
+  it('winds every ribbon face upward, so single-sided roads and surf are drawn from above', async () => {
+    const THREE = await import('three')
+    const { ribbonGeometry } = await import('./terrain')
+    // Paths in four directions and a bend: every triangle faces up.
+    const paths: [number, number][][] = [[[0, 0], [20, 0]], [[20, 0], [0, 0]], [[0, 0], [0, 20]], [[0, 20], [0, 0]], [[0, 0], [10, 5], [20, 0], [25, 10]]]
+    const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+    for (const path of paths) {
+      const g = ribbonGeometry(path, 2, 0.1, false, 2)
+      const p = g.getAttribute('position')
+      for (let f = 0; f < p.count; f += 3) {
+        a.fromBufferAttribute(p, f)
+        b.fromBufferAttribute(p, f + 1)
+        c.fromBufferAttribute(p, f + 2)
+        const n = new THREE.Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a))
+        expect(n.y, JSON.stringify(path)).toBeGreaterThan(0)
+      }
+      g.dispose()
+    }
+    // The world's roads and surf use single-sided materials, so this is what makes them show.
+    const world = buildCoastWorld()
+    for (const name of ['roads', 'surf']) {
+      const mesh = world.root.getObjectByName(name) as import('three').Mesh
+      expect((mesh.material as import('three').Material).side, name).toBe(THREE.FrontSide)
+    }
+    world.dispose()
+  })
+
+  it('draws the route on both sides as a safeguard', async () => {
     const THREE = await import('three')
     const { buildExpeditionRoute } = await import('./routeMesh')
     const route = buildExpeditionRoute()

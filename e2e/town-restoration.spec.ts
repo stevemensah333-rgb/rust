@@ -104,3 +104,18 @@ test('the pier decision changes the town, a later wrong check never draws a wron
   await expectDefaultTown(page)
 })
 
+test.describe('on a 390 px phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('a selected pin near the map edge keeps its whole name on the map', async ({ page }) => {
+    await openHub(page)
+    const map = await page.getByTestId('town-map').boundingBox()
+    for (const id of ['materials-workshop', 'shipyard', 'plating-facility']) {
+      await pin(page, id).click()
+      await expect(pin(page, id)).toHaveAttribute('aria-pressed', 'true')
+      const box = (await pin(page, id).boundingBox())!
+      expect(box.x, id).toBeGreaterThanOrEqual(map!.x)
+      expect(box.x + box.width, id).toBeLessThanOrEqual(map!.x + map!.width)
+    }
+  })
+})

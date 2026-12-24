@@ -192,7 +192,8 @@
   line-height: 1.1;
   white-space: nowrap;
   cursor: pointer;
-  transform: translate(-50%, calc(-100% - 9px));
+  /* --pin-shift slides a label that would leave the map back inside it (the illustrated map sets it); the stem stays on the spot. */
+  transform: translate(calc(-50% + var(--pin-shift, 0px)), calc(-100% - 9px));
   box-shadow: 0 3px 10px rgb(16 42 60 / 0.28);
   /* Selection changes colour at once: a fade passes through low-contrast in-between colours. */
 }
@@ -201,7 +202,7 @@
 .th-pin::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: calc(50% - var(--pin-shift, 0px));
   top: 100%;
   width: 2px;
   height: 9px;
@@ -212,7 +213,7 @@
 .th-pin::before {
   content: '';
   position: absolute;
-  left: 50%;
+  left: calc(50% - var(--pin-shift, 0px));
   top: calc(100% + 7px);
   width: 7px;
   height: 7px;
@@ -513,9 +514,10 @@ a.th-go:visited {
   color: var(--action-ink);
 }
 
+/* A quiet (paper) button: ink text, never the strong buttons' white. */
 a.th-app-go:link,
 a.th-app-go:visited {
-  color: var(--strong-ink, var(--paper));
+  color: var(--ink);
 }
 
 .th-go:focus-visible,

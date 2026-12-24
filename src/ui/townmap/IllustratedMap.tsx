@@ -20,6 +20,9 @@ const CORE = { x0: -8, x1: 298, z0: 44, z1: 226 } as const
 /** Below this width (px) the pins show only their number until selected. */
 const COMPACT_PX = 620
 
+/** Design value: the gap (px) a pin keeps from the map's left and right edges. */
+const PIN_EDGE = 6
+
 export interface IllustratedMapProps {
   locations: readonly HubLocation[]
   selectedId: HubLocation['locationId'] | null
@@ -118,6 +121,21 @@ export function IllustratedMap({ locations, selectedId, onSelect, label, town }:
   }, [])
 
   const compact = view.px < COMPACT_PX
+  // A pin near the map's edge (a selected pin's full name on a phone) slides back inside it.
+  const pinRefs = useRef(new Map<string, HTMLElement>())
+  useLayoutEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    const box = host.getBoundingClientRect()
+    for (const el of pinRefs.current.values()) {
+      el.style.setProperty('--pin-shift', '0px')
+      const r = el.getBoundingClientRect()
+      const left = r.left - box.left
+      const right = r.right - box.left
+      const shift = left < PIN_EDGE ? PIN_EDGE - left : right > box.width - PIN_EDGE ? box.width - PIN_EDGE - right : 0
+      if (shift !== 0) el.style.setProperty('--pin-shift', `${shift.toFixed(1)}px`)
+    }
+  }, [view, selectedId, compact, locations])
   const walked = walkedLegs(locations.map((l) => ({ state: l.routeState })))
   return (
     <div className="th-map" ref={hostRef} role="group" aria-label={label} data-testid="town-map">
@@ -139,6 +157,10 @@ export function IllustratedMap({ locations, selectedId, onSelect, label, town }:
           return (
             <LocationPin
               key={loc.locationId}
+              ref={(el) => {
+                if (el) pinRefs.current.set(loc.locationId, el)
+                else pinRefs.current.delete(loc.locationId)
+              }}
               location={loc}
               selected={loc.locationId === selectedId}
               compact={compact}

@@ -100,8 +100,8 @@ export function buildExpeditionRoute(): ExpeditionRoute {
   const group = new THREE.Group()
   group.name = 'expedition-route'
   const material = (color: string) =>
-    // Double-sided: ribbonGeometry winds its faces downward (normals are flipped up for
-    // lighting only), so a front-side material would be culled when seen from above.
+    // Double-sided, kept as a safeguard: ribbonGeometry now winds its faces upward
+    // (V3.2 Task 8), so the route shows from above either way.
     new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
   const walkedMat = material(WALKED_COLOR)
   const aheadMat = material(AHEAD_COLOR)

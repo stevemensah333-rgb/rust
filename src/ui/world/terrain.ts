@@ -182,15 +182,14 @@ export function ribbonGeometry(points: readonly [number, number][], width: numbe
     const yb = y(b[0]!, b[1]!)
     const yc = y(c[0]!, c[1]!)
     const yd = y(d[0]!, d[1]!)
-    positions.push(a[0]!, ya, a[1]!, b[0]!, yb, b[1]!, c[0]!, yc, c[1]!)
-    positions.push(b[0]!, yb, b[1]!, d[0]!, yd, d[1]!, c[0]!, yc, c[1]!)
+    // Wound counter-clockwise seen from above, so the faces point up and a
+    // single-sided material draws them (`a` is on the left of the path).
+    positions.push(a[0]!, ya, a[1]!, c[0]!, yc, c[1]!, b[0]!, yb, b[1]!)
+    positions.push(b[0]!, yb, b[1]!, c[0]!, yc, c[1]!, d[0]!, yd, d[1]!)
   }
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   geo.computeVertexNormals()
-  // Ribbons are seen from above; make sure they face up.
-  const nrm = geo.getAttribute('normal') as THREE.BufferAttribute
-  for (let i = 0; i < nrm.count; i++) if (nrm.getY(i) < 0) nrm.setXYZ(i, -nrm.getX(i), -nrm.getY(i), -nrm.getZ(i))
   return geo
 }
 
