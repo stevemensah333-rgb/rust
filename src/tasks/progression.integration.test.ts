@@ -113,6 +113,7 @@ async function picture(scope: string) {
 }
 type Picture = Awaited<ReturnType<typeof picture>>
 
+const sorted = (ids: readonly string[]) => [...ids].sort()
 const statusOf = (p: Picture, taskId: string) => p.projection.tasks.find((t) => t.id === taskId)
 const stateOf = (p: Picture, id: OfficialExperimentId) => p.route.find((r) => r.experimentId === id)!.state
 const officialRows = (p: Picture) => p.projection.tasks.filter((t) => t.category === 'official').map((t) => [t.id, t.status, t.investigationStatus])
@@ -218,6 +219,7 @@ afterAll(() => {
   vi.restoreAllMocks()
 })
 
+// The steps share one device and its state, and run in order (Vitest runs a file's tests sequentially).
 describe('G11: one learner device through the whole V3.2 progression', () => {
   it('step 1: an explore learner and a class learner (class pack imported) start with nothing', async () => {
     await ensureExploreProfile(db)
@@ -227,6 +229,10 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     expect(await importClassPack(pack.value, db)).toBe('added')
     const classroom = (await db.classes.get(CLASS_ID))!
     CLASS = (await createClassProfile({ classroom, nickname: 'Kofi', copyExploreProgress: false, database: db })).id
+    // First hub visit for each learner: nothing earned yet, so the "already announced" record is seeded silently.
+    for (const scope of [EXPLORE, CLASS]) {
+      expect(await syncAnnouncements(scope, db)).toEqual({ achievements: [], rank: null, next: { version: 1, achievements: [], rank: 'coastal-observer' } })
+    }
 
     const { explore, cls, teacher } = await audit('none')
     for (const p of [explore, cls]) {
@@ -261,8 +267,8 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     expect(stateOf(explore, 'corrosion-exposure')).toBe('completed')
     expect(explore.route[1]).toMatchObject({ state: 'available', isNext: true })
     expect(explore.rank).toBe('junior-investigator')
-    expect(explore.achievements).toEqual(expect.arrayContaining(['keen-observer', 'corrosion-detective', 'protection-specialist']))
-    expect(explore.achievements).not.toContain('harbour-protector')
+    // Protection specialist despite the wrong first answer: achievements never count first tries.
+    expect(sorted(explore.achievements)).toEqual(['corrosion-detective', 'keen-observer', 'protection-specialist', 'scientific-thinker'])
     // Gate both: the pier opens now; the shipyard still waits for Exp3.
     expect(statusOf(explore, 'application:pier-protection')?.available).toBe(true)
     expect(statusOf(explore, 'application:shipyard-anode')?.available).toBe(false)
@@ -280,7 +286,7 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     expect(explore.rank).toBe('materials-explorer')
     expect(explore.route.map((r) => r.state)).toEqual(['completed', 'completed', 'completed', 'in-progress', 'locked', 'locked'])
     expect(explore.route.find((r) => r.isNext)?.experimentId).toBe('poly-coat')
-    expect(explore.achievements).toEqual(expect.arrayContaining(['metal-master', 'circuit-explorer']))
+    expect(sorted(explore.achievements)).toEqual(['circuit-explorer', 'corrosion-detective', 'keen-observer', 'metal-master', 'protection-specialist', 'scientific-thinker'])
     expect(statusOf(explore, 'application:shipyard-anode')?.available).toBe(true)
     expect(explore.visual).toMatchObject({ workshopSamples: true, marketCoatingStall: false, shipyardAnode: false })
   })
@@ -304,7 +310,7 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     ])
     expect(statusOf(explore, 'official:poly-coat')?.status).toBe('in-progress')
     expect(explore.projection.tasks.filter((t) => t.category === 'field').map((t) => t.status)).toEqual(['done', 'done', 'done'])
-    expect(explore.achievements).toContain('field-researcher')
+    expect(sorted(explore.achievements)).toEqual(sorted([...before.achievements, 'field-researcher']))
     expect(explore.visual).toEqual(before.visual)
   })
 
@@ -322,7 +328,8 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     expectOfficialUnchanged(before, won.explore)
     expect(stateOf(won.explore, 'corrosion-exposure')).toBe('mastered')
     expect(won.explore.marks['corrosion-exposure']).toEqual({ completed: true, applied: true })
-    expect(won.explore.achievements).toContain('harbour-protector')
+    expect(sorted(won.explore.achievements)).toEqual(sorted([...before.achievements, 'harbour-protector']))
+    expect(sorted(wrongFirst.explore.achievements)).toEqual(sorted(before.achievements))
     expect(won.explore.visual.pier).toBe('galvanised')
 
     await check(EXPLORE, PIER_PROTECTION_CHALLENGE_ID, 'paint-coat', 'harder-surface', 202)
@@ -359,6 +366,7 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     expect(lab.cls.visual).toEqual({ pier: 'corroded', pierPlanUnknown: false, shipyardAnode: false, workshopSamples: false, marketCoatingStall: false })
     const file = parseResultFile(lab.teacher)
     expect(file.ok && file.value.experiments.map((e) => [e.experimentId, e.completed, e.firstTryMisses])).toEqual([['fruit-juice-objective', true, ['fruit-juice-transfer-shipyard']]])
+    expect(sorted(lab.cls.achievements)).toEqual(['circuit-explorer', 'protection-specialist'])
 
     // Linked to Exp4, which this class is assigned: a leak would add Exp4 to the teacher file.
     await saveFieldObservation(fieldNote(CLASS, 'note-coat', 'field:protective-coating', ['protective-coating'], 'field-manual', 400), db)
@@ -369,8 +377,7 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     expect(teacher).toBe(lab.teacher) // a note and a decision never reach the teacher file
     expect(stateOf(cls, 'fruit-juice-objective')).toBe('mastered')
     expect(cls.visual.shipyardAnode).toBe(true)
-    expect(cls.achievements).toEqual(expect.arrayContaining(['circuit-explorer', 'field-researcher', 'protection-specialist']))
-    expect(cls.achievements).not.toContain('harbour-protector')
+    expect(sorted(cls.achievements)).toEqual(['circuit-explorer', 'field-researcher', 'protection-specialist'])
     // Same note id in both scopes: two records, one per learner, never shared.
     expect((await evidenceKeys()).fieldNotes).toEqual([
       'fieldObservation:explore:note-coat',
@@ -394,10 +401,28 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     expect(parsedResult.ok).toBe(true)
     if (!parsedResult.ok) return
     expect(await importResultData(parsedResult.value, db)).toBe('added')
+    // Importing the class pack and the results file a second time adds nothing.
+    const packAgain = parseClassPack(createClassPackText(CLASS_RECORD))
+    if (!packAgain.ok) throw new Error(packAgain.error)
+    expect(await importClassPack(packAgain.value, db)).toBe('alreadyPresent')
+    expect((await createClassProfile({ classroom: (await db.classes.get(CLASS_ID))!, nickname: 'Kofi', copyExploreProgress: false, database: db })).id).toBe(CLASS)
+    const resultAgain = parseResultFile(previous!.teacher)
+    if (!resultAgain.ok) throw new Error(resultAgain.error)
+    expect(await importResultData(resultAgain.value, db)).toBe('duplicate')
+    expect([await db.profiles.count(), await db.classes.count(), await db.results.count()]).toEqual([2, 1, 1])
     // The "already announced" UI preference (not evidence) exists for both learners.
-    expect(await syncAnnouncements(EXPLORE, db)).not.toBeNull()
-    expect(await syncAnnouncements(CLASS, db)).not.toBeNull()
-    expect(await loadAnnounced(EXPLORE, db)).not.toBeNull()
+    // Back at the hub, each learner hears about exactly what they earned since step 1, in display order.
+    const exploreAll = ACHIEVEMENT_IDS.filter((id) => previous!.explore.achievements.includes(id))
+    expect(exploreAll).toHaveLength(8)
+    const exploreNews = await syncAnnouncements(EXPLORE, db)
+    expect(exploreNews?.achievements).toEqual(exploreAll)
+    expect(exploreNews?.rank?.id).toBe('materials-explorer')
+    const classNews = await syncAnnouncements(CLASS, db)
+    expect(classNews?.achievements).toEqual(['circuit-explorer', 'protection-specialist', 'field-researcher'])
+    expect(classNews?.rank?.id).toBe('junior-investigator')
+    expect(await loadAnnounced(EXPLORE, db)).toEqual({ version: 1, achievements: exploreAll, rank: 'materials-explorer' })
+    // Announced once: a second visit has nothing new.
+    expect(await syncAnnouncements(EXPLORE, db)).toMatchObject({ achievements: [], rank: null })
 
     const state = await audit('none')
     backupText = await exportBackup(db, EXPORTED_AT)
@@ -472,12 +497,23 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     await expectAsSaved()
   })
 
-  it('step 11: importing the same file twice more adds no duplicate and changes nothing', async () => {
+  it('step 11: importing the same file twice more replaces (never merges), adds no duplicate and changes nothing', async () => {
     for (let i = 0; i < 2; i++) {
+      // Work done after the backup: a stray note and a further decision check, in both scopes.
+      await saveFieldObservation(fieldNote(EXPLORE, `stray-${i}`, 'field:visible-corrosion', ['visible-corrosion'], 'field-manual', 900 + i), db)
+      await saveFieldObservation(fieldNote(CLASS, `stray-${i}`, 'field:protective-coating', ['protective-coating'], 'field-manual', 900 + i), db)
+      await check(EXPLORE, PIER_PROTECTION_CHALLENGE_ID, 'zinc-anodes', 'zinc-corrodes-instead', 910 + i)
+      await check(CLASS, SHIPYARD_ANODE_CHALLENGE_ID, 'copper-plate', 'zinc-stronger', 920 + i)
+      expect((await evidenceKeys()).fieldNotes).toHaveLength(saved.keys.fieldNotes.length + 2)
+      expect((await picture(EXPLORE)).visual.pier).toBe('anode')
+      expect((await loadTownChallenge(CLASS, SHIPYARD_ANODE_CHALLENGE_ID, db))?.attempts).toBe(3)
+
       const parsed = parseBackup(backupText)
       if (!parsed.ok) throw new Error(parsed.error)
       await restoreBackup(parsed.backup, db)
       await expectAsSaved()
+      // The file replaced the later work: no stray note, both decisions as saved.
+      expect((await loadTownChallenge(CLASS, SHIPYARD_ANODE_CHALLENGE_ID, db))?.attempts).toBe(2)
     }
     // A backup made now is byte-for-byte the one restored.
     expect(await exportBackup(db, EXPORTED_AT)).toBe(backupText)
