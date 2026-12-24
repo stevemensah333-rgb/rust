@@ -60,6 +60,10 @@ other types.
   evidence is rejected). Damaged sessions on the device are skipped on
   export, never invented. Legacy mission progress is never converted into
   a session.
+- Export applies the same learner rule to sessions, field notes and
+  application decisions: evidence for a class profile that is not on the
+  device (left behind after an older file replaced the profiles) is not
+  written, so a saved file always loads. It stays on the device.
 - `data.fieldObservations[]` (v6+, optional): Field Scan notes, each a
   version 2 `FieldObservationRecord` (words, ticks, provenance, task link;
   `photo` and `classification` always `null`). Only `explore` or a profile

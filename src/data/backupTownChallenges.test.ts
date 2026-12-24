@@ -87,6 +87,26 @@ describe('.rustcoast v7 carries application decisions (ruling 4)', () => {
     expect((await loadTownChallenge('explore', ID))?.completed).toBe(true)
   })
 
+  it('saving after an older file without a class learner still gives a file that loads', async () => {
+    // Final V3.2 review: a v6 file replaces profiles but keeps this device's
+    // decisions, so a class learner's decision can outlive its profile. The
+    // next save must leave that unreachable record out (import refuses a
+    // record whose learner is not in the file); it stays on the device.
+    await putRecord('profiles', { id: 'explore', nickname: 'Explorer', classId: null, createdAt: 1 })
+    const current = JSON.parse(await exportBackup()) as BackupFile
+    const { townChallenges: _t, ...v6data } = current.data
+    void _t
+    await seedLearners()
+    await saveTownChallenge(CLASS_PROFILE, decision())
+    await saveTownChallenge('explore', decision())
+    await restoreBackup(parsed(signed({ ...current, schemaVersion: 6, data: v6data })))
+    const again = parseBackup(await exportBackup())
+    expect(again.ok).toBe(true)
+    if (!again.ok) return
+    expect(again.backup.data.townChallenges?.map((r) => r.profileId)).toEqual(['explore'])
+    expect((await loadTownChallenge(CLASS_PROFILE, ID))?.completed).toBe(true)
+  })
+
   it('a v7 file replaces the device’s decisions', async () => {
     await seedLearners()
     const empty = parsed(await exportBackup())

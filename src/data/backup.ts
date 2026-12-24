@@ -244,20 +244,28 @@ async function exportFieldObservations(database: RustCoastDb): Promise<FieldObse
   return out.sort((a, b) => (a.profileId + ':' + a.id).localeCompare(b.profileId + ':' + b.id))
 }
 
-/** Every data table plus official lab sessions, field notes and application decisions, as pretty-printed JSON. Other device meta stays out. */
+/**
+ * Every data table plus official lab sessions, field notes and application decisions, as pretty-printed JSON. Other device meta stays out.
+ * Evidence is written only for learners in the file ('explore' or an exported class profile), the same rule
+ * `parseBackup` applies: after an older file replaced the profiles, a class learner's leftover evidence could
+ * otherwise make the saved file one that will not load. Such records stay on the device; they are only left out.
+ */
 export async function exportBackup(database: RustCoastDb = db, now: Date = new Date()): Promise<string> {
+  const profiles = await database.profiles.toArray()
+  const ids = new Set(profiles.map((p) => p.id))
+  const inFile = (r: { profileId: string }) => r.profileId === 'explore' || (CLASS_PROFILE_RE.test(r.profileId) && ids.has(r.profileId))
   const file: BackupFile = {
     format: BACKUP_FORMAT,
     schemaVersion: BACKUP_FILE_VERSION,
     exportedAt: now.toISOString(),
     settings: { renderTier: loadTier() },
     data: {
-      profiles: await database.profiles.toArray(),
+      profiles,
       classes: await database.classes.toArray(),
       results: await database.results.toArray(),
-      experimentSessions: await exportSessions(database),
-      fieldObservations: await exportFieldObservations(database),
-      townChallenges: await listTownChallenges(database),
+      experimentSessions: (await exportSessions(database)).filter(inFile),
+      fieldObservations: (await exportFieldObservations(database)).filter(inFile),
+      townChallenges: (await listTownChallenges(database)).filter(inFile),
     },
   }
   file.checksum = backupChecksum(file)
