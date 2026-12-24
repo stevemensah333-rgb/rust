@@ -860,8 +860,8 @@ export const strings = {
     simulatedClockChip: (when: string) => `Simulated time: ${when}`,
     summaryAttempts: (n: number) => `Attempts: ${n}`,
     summaryPrediction: (grade: string) => `First prediction: ${grade}`,
-    summaryExplainAll: 'Explanation: every answer correct first try',
-    summaryExplainNotAll: 'Explanation: completed, not every answer first try',
+    // V3.2 (owner, 24 Dec 2026): no first-try praise for learners; that record is teacher-only.
+    summaryExplainDone: 'Explanation: completed',
     summarySimTime: (when: string) => `Simulated time on the final attempt: ${when}`,
     challengeLinkNote: 'Optional challenge',
     challengeLinkBody: 'It is optional and does not change this lab. Its choices and limits belong to the challenge, not to this lab.',

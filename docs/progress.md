@@ -31,8 +31,10 @@ or the history file.
   end-to-end tests (`e2e/expedition-journey.spec.ts`, and from `file://`)
   and a full QA run ([regression matrix](regression-matrix.md#v32-final-journey-and-qa-g12-24-dec-2026)).
 - PWA and portable single file, both within budget, with offline and
-  `file://` end-to-end tests. Latest CI before the Exp1 merge: run
-  51475048834 on 56fe6ed, success.
+  `file://` end-to-end tests. Latest cross-browser CI: run 51668411983
+  on 5e95bcf (V3.2 Task 12), success.
+- Learners see plain "Completed" or "Done", never first-try praise; the
+  first-try record stays teacher-only (owner, 24 Dec 2026).
 
 **Not released / not done:**
 - Field Scan model v1: not released. C11 failed; all release gates false;

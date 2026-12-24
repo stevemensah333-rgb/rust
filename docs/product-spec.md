@@ -252,8 +252,9 @@ and explain → brief check → optionally apply → return to the hub.
   never by position.
 - Never complete a trial from visiting a stage. Missing required
   conditions, checkpoints or assessment prevent completion.
-- Distinguish attempted, completed and mastered. Teacher and notebook views
-  use the same canonical evidence.
+- Distinguish attempted, completed and mastered. Teacher views show
+  first-try mastered; learner views show it as plain completed (owner,
+  24 Dec 2026). Both use the same canonical evidence.
 - Simulated time is always marked as simulated. Distinguish unavailable,
   not observed, zero and failed measurement. Undo only where scientifically
   valid. Autosave; confirm before reset.

@@ -9,8 +9,8 @@
 // preference (taskPreference in meta), never evidence, never a lock, and
 // official investigations cannot be skipped. Optional tasks appear only where
 // they lead somewhere real: field tasks wait for Field Scan
-// (FIELD_SCAN_AVAILABLE), and application decisions live in the independent
-// learner's town.
+// (FIELD_SCAN_AVAILABLE), and application decisions open in each learner's own
+// scope once their linked lab is completed.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle'
 import { CircleIcon } from '@phosphor-icons/react/dist/csr/Circle'

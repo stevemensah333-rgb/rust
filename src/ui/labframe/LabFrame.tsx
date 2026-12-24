@@ -1400,7 +1400,7 @@ function CompletePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElem
           <li>
             {t.summaryPrediction(t.grades[summary.predictionFirstTry?.grade ?? 'ungraded'])}
           </li>
-          <li>{summary.explanationFirstTryAll ? t.summaryExplainAll : t.summaryExplainNotAll}</li>
+          <li>{t.summaryExplainDone}</li>
           {!TIME_FREE_EXPERIMENTS.has(def.experimentId) && <li>{t.summarySimTime(formatSimulatedMinutes(summary.simulatedMinutes))}</li>}
         </ul>
       )}
