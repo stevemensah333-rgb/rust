@@ -25,7 +25,7 @@ owner pastes/adjusts `01` and `02` into the authorized template —
 template field names were not available to this preparation, so no
 template formatting is claimed here.
 
-## 2. Requirements confirmation (against the kit, via the project proposal §2.1)
+## 2. Requirements confirmation (against the kit, via `docs/product-spec.md` §2)
 
 | Requirement | Status | Evidence |
 |---|---|---|
@@ -59,13 +59,16 @@ template formatting is claimed here.
   (IndexedDB, backup), `src/classroom` (file contracts, teacher
   service, PIN), `src/ui` (2D-first benches, optional 3D tiers),
   `src/app` (screens/router), `scripts` (build pipeline, budgets).
-- **Design/evidence:** `docs/progress.md` (decision history),
+- **Design/evidence:** `docs/progress.md` (status),
+  `docs/archive/development-history.md` (full decision history),
   `docs/science-sources.md` (every value cited), `docs/storage.md`,
   `docs/simulation-model.md`, `docs/experiment-domain.md`,
   `docs/official-labs-review.md`, `docs/performance.md`,
   `docs/accessibility.md`, `docs/privacy-security-audit.md`,
   `docs/educational-review.md`, `docs/regression-matrix.md`,
-  `docs/playtest-script.md`, proposal + field-scan playbook docs.
+  `docs/playtest-script.md`, `docs/product-spec.md` (canonical specification,
+  replacing the V3.1 proposal and playbooks now in `docs/archive/`),
+  `docs/architecture.md`.
 
 ## 4. Reproducible build
 
@@ -109,7 +112,7 @@ rules is an owner-confirmation item (§7), flagged in
   happened.
 - **Testing gaps:**
   - No real screen reader (NVDA, VoiceOver) or physical low-end device.
-    Testing is automated plus emulation (`docs/progress.md` C10, C13).
+    Testing is automated plus emulation (`docs/archive/development-history.md` C10, C13).
   - Safari/WebKit is not tested. CI covers Chromium, Firefox and Edge.
 - **Security limits:**
   - The teacher PIN is a convenience lock, not security.
@@ -160,7 +163,8 @@ rules is an owner-confirmation item (§7), flagged in
 - CI run 51337106694 (`d40fa46`, Chromium, Firefox and Edge): 435
   passed, 19 skipped by design (Chromium-only journeys and WebGL
   checks).
-- Full tables: `docs/regression-matrix.md` and `docs/progress.md`.
+- Full tables: `docs/regression-matrix.md` and
+  `docs/archive/development-history.md`.
 
 ## 6. Delivery steps (owner, before 2027-01-04 23:59 UTC)
 
@@ -172,7 +176,7 @@ rules is an owner-confirmation item (§7), flagged in
    team repository at a recorded commit; re-run §4 there once.
 4. Submit via the official portal/team-repo route; keep the
    confirmation. Do not deliver early-morning-of-deadline risky
-   changes after freezing (proposal §10).
+   changes after freezing (`docs/product-spec.md` §17).
 
 ## 7. Owner-confirmation checklist (cannot be verified from code)
 
@@ -183,14 +187,15 @@ rules is an owner-confirmation item (§7), flagged in
       approved. Draft if disclosure is required: *"Rust Coast was
       researched, designed and coded with AI assistance (Arena.ai and
       Claude Code) under student direction. The full repository
-      history records decisions and tests (docs/progress.md). No
+      history records decisions and tests (docs/progress.md and
+      docs/archive/development-history.md). No
       confidential contest material was provided to any external
       service, and the app itself contains no AI service and makes no
       network requests at runtime."* — adapt to the portal's exact
       requirement before use.
 - [ ] Apache-2.0 (Dexie) acceptable under contest asset rules
-- [ ] Official deadline confirmed on the portal (kit/proposal:
-      2027-01-04 23:59 UTC)
+- [ ] Official deadline confirmed on the portal (kit and
+      `docs/product-spec.md` §2: 2027-01-04 23:59 UTC)
 - [ ] Official team-repository access tested with a trial push
 
 ## 8. Outstanding items

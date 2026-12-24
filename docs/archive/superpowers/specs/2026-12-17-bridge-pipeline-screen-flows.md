@@ -1,3 +1,5 @@
+> **Archived 24 December 2026.** Historical record only. The current product specification is [product-spec.md](../../../product-spec.md).
+
 # Bridge and Pipeline Screen Flows (pre-guide)
 
 > **Status: owner-approved preparation; flow skeleton only.** This document records the shared student journey and the decisions that can be made before the physical cKit guide/expert answers arrive. It does not define an official procedure, a science value, a quiz answer, or a final screen layout. Items marked `PENDING` must be reconciled with `docs/ckit-mission-crosswalk.md` before they appear in a playable mission.

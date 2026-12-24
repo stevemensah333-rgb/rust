@@ -1,3 +1,5 @@
+> **Archived 24 December 2026.** Historical record only. The current product specification is [product-spec.md](../../../product-spec.md).
+
 # Rust Coast interface completion plan
 
 - **Planning date:** 18 December 2026

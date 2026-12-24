@@ -1,3 +1,5 @@
+> **Archived 24 December 2026.** Historical record only. The current product specification is [product-spec.md](../product-spec.md).
+
 # Your team's cKit Hackathon repository
 
 This is your team's private workspace for the AMPP cKit Hackathon. Only your team and the AMPP judges can see it. Everything you build goes here, and whatever is on the `main` branch at the deadline is your submission.
@@ -87,7 +89,7 @@ Your submission is everything on the `main` branch at **January 4, 2027, 11:59 P
 It must include:
 
 - Your app's code, building as described in [The build rules](#the-build-rules).
-- Your written deliverables and your demo video link in `docs/`. See [`docs/README.md`](docs/README.md) for what goes where.
+- Your written deliverables and your demo video link in `docs/`. See [`docs/README.md`](../README.md) for what goes where.
 
 Finalist teams are notified privately in February 2027.
 

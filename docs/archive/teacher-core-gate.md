@@ -1,3 +1,5 @@
+> **Archived 24 December 2026.** Historical record only. The current product specification is [product-spec.md](../product-spec.md).
+
 # Teacher core gate (Exp1 / Exp3 / Exp4)
 
 Passing evidence for the three core official labs: **Corrosion Exposure**

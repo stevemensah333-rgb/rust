@@ -4,12 +4,12 @@
 
 This document replaces three earlier documents, now in `docs/archive/`:
 
-- the V3.1 project proposal (`Rust_Coast_V2_Project_Proposal.md`, V3.1
-  content under its old file name);
-- the V3.1 game-first refinement playbook (prompts C01–C16 and A01–A19, all
-  run by 23 December 2026);
-- the Field Scan and Ama playbook (dataset, training, validation and
-  prompts).
+- the [V3.1 project proposal](archive/Rust_Coast_V2_Project_Proposal.md)
+  (V3.1 content under its old file name);
+- the [V3.1 game-first refinement playbook](archive/Rust_Coast_V3_Refinement_Playbook.md)
+  (prompts C01–C16 and A01–A19, all run by 23 December 2026);
+- the [Field Scan and Ama playbook](archive/Rust_Coast_Field_Scan_and_Ama_Playbook.md)
+  (dataset register, training, validation and prompts).
 
 It also holds the product rules that used to be repeated in AGENTS.md and
 CLAUDE.md, and the owner decisions recorded in `docs/progress.md` and the

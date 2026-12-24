@@ -25,7 +25,7 @@ Feature freeze starts here: only verified fixes go in after this.
 | Accessibility (automated) | ✅ 0 axe violations on every route and bench, desktop and phone, reduced motion | `c13-qa.spec.ts`, `accessibility.spec.ts` |
 | Size budgets | ✅ Core 3355.3 KB, portable 1671.5 KB, first-screen JS 228.0 KB gzip (limits 5 MB, 5 MB, 500 KB) | `npm run build` |
 | No remote calls | ✅ Every e2e test fails on any request to another site | `e2e/helpers.ts` |
-| No kit files, secrets or model weights in git | ✅ | C14 audit in `docs/progress.md` |
+| No kit files, secrets or model weights in git | ✅ | C14 audit in `docs/archive/development-history.md` |
 
 ## Not done or not claimed
 

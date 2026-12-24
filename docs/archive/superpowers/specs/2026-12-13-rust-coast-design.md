@@ -1,3 +1,5 @@
+> **Archived 24 December 2026.** Historical record only. The current product specification is [product-spec.md](../../../product-spec.md).
+
 # Rust Coast: a proposal for the digital cKit
 
 AMPP Student Hackathon (TalentForce). Written 13 December 2026, revised 14 December, before the contest kit arrives on 18 December. This describes the first version (prototype), built by Stephen working with AI in our own repo, hosted on Vercel and also runnable locally. The contest submission later moves into the repo AMPP assigns.

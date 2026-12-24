@@ -1,3 +1,5 @@
+> **Archived 24 December 2026.** Historical record only. The current product specification is [product-spec.md](../../../product-spec.md).
+
 # Bridge and Pipeline Missions: Staged Completion Plan
 
 > **Status: owner-approved 17 December 2026; pre-guide execution in progress.** Stage A's draft evidence ledger/baseline and Bridge/Pipeline flow skeleton are complete. Stage B now includes the behavior-preserving mission-view extraction, generic scenario field names, a Shipyard-only visual adapter seam, and isolated draft-only experiment/prediction types with tests. Layout capture, production reference validation, and mission-specific fix choices/visuals/content remain open; no procedure or science-dependent code is being inferred. This plan does not approve a cKit procedure, freeze a science value, or claim either mission is complete. The actual cKit teacher's guide and AMPP expert responses are not present in the repository. Keep both missions on the existing “being built” route until the relevant evidence gates below are met.

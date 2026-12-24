@@ -137,6 +137,6 @@ and Edge in CI, offline and `file://`). Still outstanding:
 - Testing with a real screen reader.
 - Testing on physical low-end devices.
 
-Evidence: `docs/progress.md`, `docs/regression-matrix.md`,
+Evidence: `docs/progress.md`, `docs/archive/development-history.md`, `docs/regression-matrix.md`,
 `docs/accessibility.md`, `docs/privacy-security-audit.md`,
 `docs/performance.md`.

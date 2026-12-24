@@ -15,7 +15,7 @@ Everything in tiers 2 and 3 is not part of the submitted prototype.
 | Teacher class packs and results, kept separate from learner backups | `src/classroom/`, `e2e/classroom.spec.ts`, `e2e/teacher-core-gate.spec.ts`, `docs/submission/02-teacher-guide.md` |
 | Offline PWA and a single `file://` HTML file | `e2e/offline.spec.ts`, `e2e/single-file.spec.ts`, `docs/submission/00-index-and-evidence.md` §2, §5 |
 | `.rustcoast` backup file version 7 (per-learner town decisions); versions 1–6 still import | `src/data/backup.ts`, `backupTownChallenges.test.ts`, `docs/storage.md` |
-| Careers shown after a lab is completed; they award nothing | `src/content/careers.ts`, `careers.test.ts`, `docs/progress.md` (V3.2 Task 6) |
+| Careers shown after a lab is completed; they award nothing | `src/content/careers.ts`, `careers.test.ts`, `docs/archive/development-history.md` (V3.2 Task 6) |
 | Landing page | `src/app/landing/`, `e2e/landing.spec.ts` |
 
 Limits: no classroom trial with real learners, no educator review (issue

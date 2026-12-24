@@ -1,3 +1,5 @@
+> **Archived 24 December 2026.** Historical record only. The current product specification is [product-spec.md](../../../product-spec.md).
+
 # Rust Coast: Remaining Work and Completion Plan
 
 > **Status: owner-approved on 17 December 2026; first-open UX decision recorded the same day.** Implementation follows this scope and sequence. Checkboxes reflect verified progress; external inputs and unresolved evidence remain explicitly open.

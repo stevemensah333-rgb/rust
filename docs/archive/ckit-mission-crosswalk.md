@@ -1,3 +1,5 @@
+> **Archived 24 December 2026.** Historical record only. The current product specification is [product-spec.md](../product-spec.md).
+
 # cKit mission crosswalk: Bridge and Pipeline
 
 > **Evidence status: pending.** This is a review ledger, not a record of official cKit procedures. The physical teacher's guide and expert responses have not been provided or found in this repository. Do not treat any `DRAFT` or `PENDING` row as approved content.

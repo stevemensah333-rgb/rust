@@ -1,7 +1,9 @@
+> **Archived 24 December 2026.** Historical record only. The current product specification is [product-spec.md](../product-spec.md).
+
 # Rust Coast V3.1 — game-first final refinement playbook
 **22 December 2026 | 35 copy-ready prompts (19 Arena + 16 Codex/Claude) | Arena.ai + Codex/Claude Code**
 
-Source of truth: [V3.1 proposal (existing filename)](Rust_Coast_V2_Project_Proposal.md), [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md). [Field Scan and Ama ML playbook](Rust_Coast_Field_Scan_and_Ama_Playbook.md) remains the detailed dataset/training guide.
+Source of truth: [V3.1 proposal (existing filename)](Rust_Coast_V2_Project_Proposal.md), [AGENTS.md](../../AGENTS.md), [CLAUDE.md](../../CLAUDE.md). [Field Scan and Ama ML playbook](Rust_Coast_Field_Scan_and_Ama_Playbook.md) remains the detailed dataset/training guide.
 
 ## How to use
 

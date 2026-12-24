@@ -1,3 +1,5 @@
+> **Archived 24 December 2026.** Historical record only. The current product specification is [product-spec.md](../product-spec.md).
+
 # Performance & portability gate — 2026-12-19
 
 Decision: **ADJUST** — proceed, with 2D/2.5D as the guaranteed path and
