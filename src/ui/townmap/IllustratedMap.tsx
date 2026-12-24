@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { LOCATION_ANCHORS, routeLegs, smoothPath } from '../world/geo'
 import type { HubLocation } from '../../town/hub'
 import { walkedLegs } from '../../town/route'
+import type { TownVisualState } from '../../town/townLook'
 import { ART, MapArt } from './MapArt'
 import { LocationPin } from './LocationPin'
 
@@ -24,6 +25,8 @@ export interface IllustratedMapProps {
   selectedId: HubLocation['locationId'] | null
   onSelect: (id: HubLocation['locationId']) => void
   label: string
+  /** The town's look from the learner's evidence (V3.2 Task 8); the default town when missing. */
+  town?: TownVisualState
 }
 
 interface View {
@@ -95,7 +98,7 @@ function MapRoute({ walked, u }: { walked: readonly boolean[]; u: number }) {
   )
 }
 
-export function IllustratedMap({ locations, selectedId, onSelect, label }: IllustratedMapProps) {
+export function IllustratedMap({ locations, selectedId, onSelect, label, town }: IllustratedMapProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>(() => fitView(800, 480))
 
@@ -125,7 +128,7 @@ export function IllustratedMap({ locations, selectedId, onSelect, label }: Illus
         aria-hidden="true"
         focusable="false"
       >
-        <MapArt />
+        <MapArt town={town} />
         <MapRoute walked={walked} u={view.w / view.px} />
       </svg>
       <div className="th-map-pins">

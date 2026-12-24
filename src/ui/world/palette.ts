@@ -71,8 +71,11 @@ export const COLORS = {
   canoeGreen: '#2f8f5b',
   canoeBlue: '#2a6fb0',
   canoeWhite: '#f4f1e8',
-  // Protection accent (the one zinc-spark glint)
+  // Protection accent (zinc anodes: the one zinc-spark glint)
   zincSpark: token('zinc-spark'),
+  // Restored steel (V3.2 Task 8), from the design tokens: a paint coat, a zinc coat.
+  coatPaint: token('ocean'),
+  galvanized: token('galvanized'),
 } as const
 
 /** Rust tones, from the colour-vision-checked rust ramp: corrosion only. */

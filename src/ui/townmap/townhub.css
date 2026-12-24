@@ -697,3 +697,22 @@ a.th-app-go:visited {
     transition: none;
   }
 }
+
+/* V3.2 Task 8: what the town now draws here, in words (never colour alone). */
+.th-town-change {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-left: 4px solid var(--protection);
+  border-radius: 6px;
+  background: var(--warm-sunk);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+/* The one-line note that the town is a model, not a real structure. */
+.th-model-caption {
+  margin: 0.75rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}

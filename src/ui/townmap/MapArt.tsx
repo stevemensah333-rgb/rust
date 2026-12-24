@@ -7,6 +7,11 @@
 //
 // Rust colours appear only on corroding steel (pier piles, the hull, the
 // bridge), matching the 3D world.
+//
+// V3.2 Task 8: the same four variants as the 3D world, from the learner's
+// evidence (`town`): the pier's legs (rusty, painted, galvanised, or rusty
+// with zinc blocks), the shipyard's zinc anode, the workshop's sample display
+// and the market's coating stall. The panel says each change in words.
 import { memo } from 'react'
 import {
   BRIDGE,
@@ -28,6 +33,12 @@ import {
 } from '../world/geo'
 import { COLORS as C, RUST } from '../world/palette'
 import type { InvestigationLocationId } from '../../content/investigations'
+import { DEFAULT_TOWN_VISUAL, type TownVisualState } from '../../town/townLook'
+
+/** A place drawing's props: the town's look (the default town when missing). */
+interface PlaceArtProps {
+  town?: TownVisualState
+}
 
 /** The drawn area (world units); the visible window is always inside it. */
 export const ART = { x0: -180, x1: 480, z0: -110, z1: 420 } as const
@@ -145,7 +156,11 @@ function Plants() {
 const k2 = (i: number) => i % 2 === 0
 
 /** The Rusting Pier and the harbour office (Exp1). */
-function Harbour() {
+function Harbour({ town = DEFAULT_TOWN_VISUAL }: PlaceArtProps) {
+  const look = town.pier
+  // Leg tops: rust, a paint coat or a zinc coat (the same tokens as the 3D legs).
+  const legColor = (zz: number, side: number) =>
+    look === 'painted' ? C.coatPaint : look === 'galvanised' ? C.galvanized : side < 0 && zz % 20 === 0 ? RUST[2] : RUST[1]
   const s = SITES.harbour
   const { x, z0, z1 } = PIER
   const piles: number[] = []
@@ -165,8 +180,14 @@ function Harbour() {
       <rect x={x + 2.8} y={z1 - 8.8} width={4.5} height={3.5} fill={C.paleBlue} />
       {piles.map((zz) => (
         <g key={zz}>
-          <circle cx={x - 4.6} cy={zz} r={0.9} fill={zz % 20 === 0 ? RUST[2] : RUST[1]} />
-          <circle cx={x + 4.6} cy={zz} r={0.9} fill={RUST[1]} />
+          <circle cx={x - 4.9} cy={zz} r={1.2} fill={legColor(zz, -1)} stroke={C.trim} strokeWidth={0.2} />
+          <circle cx={x + 4.9} cy={zz} r={1.2} fill={legColor(zz, 1)} stroke={C.trim} strokeWidth={0.2} />
+          {look === 'anode' && (
+            <>
+              <rect x={x - 7.2} y={zz - 0.8} width={1} height={1.6} fill={C.zincSpark} stroke={C.trim} strokeWidth={0.15} />
+              <rect x={x + 6.2} y={zz - 0.8} width={1} height={1.6} fill={C.zincSpark} stroke={C.trim} strokeWidth={0.15} />
+            </>
+          )}
         </g>
       ))}
       <circle cx={x - 5.5} cy={z1 - 7} r={1.6} fill={C.craneYellow} />
@@ -175,7 +196,7 @@ function Harbour() {
 }
 
 /** The materials workshop: saw-tooth roof lines and a yard of stock (Exp2). */
-function Workshop() {
+function Workshop({ town = DEFAULT_TOWN_VISUAL }: PlaceArtProps) {
   const s = SITES['materials-workshop']
   return (
     <g transform={`translate(${s.x} ${s.z}) rotate(${deg(-0.18)})`}>
@@ -189,12 +210,23 @@ function Workshop() {
       {[0, 1, 2].map((i) => (
         <circle key={i} cx={9 + i * 1.6} cy={9.5} r={0.7} fill={i === 1 ? C.shutterBlue : C.tankWhite} />
       ))}
+      {town.workshopSamples && (
+        // After Exp2: the sample display, a blue tray of metal samples in front of a white board.
+        <g data-piece="workshop-display">
+          <rect x={-3.3} y={9.7} width={5.4} height={0.5} fill={C.whitewash} stroke={C.trim} strokeWidth={0.15} />
+          <rect x={-3.2} y={10} width={5.2} height={2} fill={C.timber} />
+          <rect x={-2.9} y={10.25} width={4.6} height={1.5} fill={C.shutterBlue} />
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <rect key={i} x={-2.78 + i * 0.8} y={10.6} width={0.36} height={0.8} fill={i % 3 === 0 ? C.steelPale : i % 3 === 1 ? C.steel : C.zincDark} />
+          ))}
+        </g>
+      )}
     </g>
   )
 }
 
 /** The shipyard: a hull on the slipway under the gantry crane (Exp3). */
-function Shipyard() {
+function Shipyard({ town = DEFAULT_TOWN_VISUAL }: PlaceArtProps) {
   const s = SITES.shipyard
   return (
     <g transform={`translate(${s.x} ${s.z}) rotate(${deg(0.05)})`}>
@@ -205,7 +237,12 @@ function Shipyard() {
       <rect x={-3.2} y={-3.8} width={6.4} height={7.5} fill={C.whitewash} />
       <circle cx={-5.2} cy={11} r={1.1} fill={RUST[2]} />
       <circle cx={5.3} cy={6} r={0.9} fill={RUST[1]} />
-      <rect x={5.1} y={7.3} width={0.6} height={3.4} fill={C.zincSpark} />
+      {town.shipyardAnode && (
+        <g data-piece="shipyard-anode">
+          <rect x={4.9} y={1.2} width={0.9} height={3.6} fill={C.zincSpark} stroke={C.trim} strokeWidth={0.15} />
+          <rect x={-5.8} y={1.2} width={0.9} height={3.6} fill={C.zincSpark} stroke={C.trim} strokeWidth={0.15} />
+        </g>
+      )}
       <rect x={-11.7} y={-4.7} width={23.4} height={25.4} fill="none" stroke={C.craneYellow} strokeWidth={1.6} />
       <rect x={-4} y={6} width={4} height={4} fill={C.craneYellow} />
       <rect x={-26} y={-18} width={12} height={12} fill={C.paleBlue} />
@@ -215,7 +252,7 @@ function Shipyard() {
 }
 
 /** The market: an open hall with a green roof and umbrellas (Exp4). */
-function Market() {
+function Market({ town = DEFAULT_TOWN_VISUAL }: PlaceArtProps) {
   const s = SITES.market
   const umbrellas: [number, number, string][] = [[-15, 10, C.canoeYellow], [-6, 12, C.shutterBlue], [4, 11, C.canoeGreen], [14, 10, C.violet]]
   return (
@@ -227,6 +264,15 @@ function Market() {
       {umbrellas.map(([x, z, c], i) => (
         <circle key={i} cx={x} cy={z} r={3.4} fill={c} />
       ))}
+      {town.marketCoatingStall && (
+        // After Exp4: the coating demo stall under a white awning, coated and bare pans side by side.
+        <g data-piece="market-stall">
+          <rect x={6.4} y={13.7} width={7.2} height={3.4} fill={C.whitewash} stroke={C.trim} strokeWidth={0.2} />
+          {[0, 1, 2, 3].map((j) => (
+            <circle key={j} cx={7.9 + j * 1.4} cy={15.4} r={0.55} fill={j % 2 === 0 ? C.coatPaint : C.steelPale} stroke={C.trim} strokeWidth={0.1} />
+          ))}
+        </g>
+      )}
     </g>
   )
 }
@@ -317,7 +363,7 @@ function Scenery() {
 }
 
 /** The six places' drawings, by location: the same art on the map, the 3D pins' map and the catalogue thumbnails. */
-export const PLACE_ART: Record<InvestigationLocationId, () => React.JSX.Element> = {
+export const PLACE_ART: Record<InvestigationLocationId, (props: PlaceArtProps) => React.JSX.Element> = {
   harbour: Harbour,
   'materials-workshop': Workshop,
   shipyard: Shipyard,
@@ -360,18 +406,18 @@ export function Ground({ gradientId }: { gradientId: string }) {
   )
 }
 
-/** The whole drawing, built once. */
-export const MapArt = memo(function MapArt() {
+/** The whole drawing, built once per town look. */
+export const MapArt = memo(function MapArt({ town = DEFAULT_TOWN_VISUAL }: PlaceArtProps) {
   return (
-    <g>
+    <g data-pier={town.pier} data-shipyard-anode={String(town.shipyardAnode)} data-workshop-display={String(town.workshopSamples)} data-market-stall={String(town.marketCoatingStall)}>
       <Ground gradientId="townmap-sea" />
       <Plants />
       <Houses />
       <Scenery />
-      <Harbour />
-      <Workshop />
-      <Shipyard />
-      <Market />
+      <Harbour town={town} />
+      <Workshop town={town} />
+      <Shipyard town={town} />
+      <Market town={town} />
       <Studio />
       <Plating />
     </g>

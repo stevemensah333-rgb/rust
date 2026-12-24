@@ -8,8 +8,16 @@
 //
 // Each builder draws into the shared Kit in its own local frame. Rust is drawn
 // only on steel, through `rust()`, so it scales with the place's saved level.
+//
+// V3.2 Task 8: four places have predefined variants chosen by the learner's
+// evidence (`town`, src/town/restoration.ts): the pier's legs (rusty,
+// painted, galvanised, or rusty with zinc anodes under the water), the
+// shipyard's zinc anode, the workshop's sample display and the market's
+// coating demo stall. Variants are drawn into the same merged meshes, so
+// they add no draw calls.
 import type { InvestigationLocationId } from '../../content/investigations'
 import type { TownStructureId } from '../../content/types'
+import type { TownVisualState } from '../../town/townLook'
 import * as THREE from 'three'
 import { COLORS as C, RUST } from './palette'
 import type { Kit } from './kit'
@@ -28,7 +36,14 @@ export interface PlaceContext {
   anchorStructure: (id: TownStructureId, x: number, y: number, z: number) => void
   /** Collects floating things (boats) for the gentle bob. */
   floater: (kind: 'canoe' | 'boat', x: number, z: number, ry: number, colors: readonly [string, string]) => void
+  /** The town's look from the learner's evidence (V3.2 Task 8). */
+  town: TownVisualState
+  /** Counts a drawn restoration piece (for the world's stats and tests). */
+  piece: (name: RestorationPiece) => void
 }
+
+/** The restoration pieces a variant can draw (V3.2 Task 8). */
+export type RestorationPiece = 'pier-paint' | 'pier-zinc-coat' | 'pier-anode' | 'shipyard-anode' | 'workshop-display' | 'market-stall'
 
 // ---- Shared building parts --------------------------------------------------
 
@@ -143,13 +158,30 @@ function harbour(ctx: PlaceContext): void {
       k.bar(side, deckY + 1.8, z0 + 12, side, deckY + 1.8, z1, 0.22, C.timberDark)
       for (let zz = z0 + 12; zz <= z1; zz += 6) k.block(side, deckY + 0.6, zz, 0.25, 1.4, 0.25, C.timberDark)
     }
-    // Steel piles, rusting from the splash zone upward.
+    // Steel piles, rusting from the splash zone upward, or protected by the
+    // learner's pier plan: a paint coat or a zinc coat (old rust gone: the
+    // legs are cleaned or new, through the world's rust levels), or zinc
+    // blocks under the water (the splash-zone rust stays).
+    const look = ctx.town.pier
+    const pileColor = look === 'painted' ? C.coatPaint : look === 'galvanised' ? C.galvanized : C.steelDark
     for (let zz = z0 + 14; zz <= z1; zz += 10) {
-      for (const side of [-3.6, 3.6]) {
-        k.cyl(side, SEA_LEVEL - 3, zz, 0.55, deckY + 3, C.steelDark, 'metal')
-        ctx.rust(side + (side > 0 ? 0.5 : -0.5), SEA_LEVEL + 0.9, zz, 0.75, zz % 20 === 0 ? 2 : 1, side > 0 ? Math.PI / 2 : -Math.PI / 2)
+      // Just outside the deck's edges, so the legs (and the plan) show from above.
+      for (const side of [-4.9, 4.9]) {
+        k.cyl(side, SEA_LEVEL - 3, zz, 0.7, deckY + 3.4, pileColor, look === 'painted' ? 'matte' : 'metal')
+        if (look === 'painted') ctx.piece('pier-paint')
+        if (look === 'galvanised') ctx.piece('pier-zinc-coat')
+        ctx.rust(side + (side > 0 ? 0.62 : -0.62), SEA_LEVEL + 0.9, zz, 0.8, zz % 20 === 0 ? 2 : 1, side > 0 ? Math.PI / 2 : -Math.PI / 2)
+        if (look === 'anode') {
+          // A zinc block bolted to the leg under the water, facing the open side.
+          // Its top just reaches the surface so it can be seen through the water;
+          // it stays below the splash-zone rust, which it cannot protect.
+          k.box(side + (side > 0 ? 0.95 : -0.95), SEA_LEVEL - 0.6, zz, 0.6, 1.7, 1.4, C.zincSpark)
+          ctx.piece('pier-anode')
+        }
       }
     }
+    // The crane's rust is not part of the pier plan: it never follows the legs.
+    ctx.owner(null)
     // Pier head: wider platform, bollards, a small cargo crane and a shelter.
     k.block(0, deckY, z1 - 6, 18, 0.6, 12, C.timber)
     for (const [bx, bz] of [[-8, z1 - 1], [8, z1 - 1], [-8, z1 - 11], [8, z1 - 11]] as const) k.cyl(bx, deckY + 0.6, bz, 0.5, 0.9, C.trim, 'metal')
@@ -205,6 +237,16 @@ function materialsWorkshop(ctx: PlaceContext): void {
     k.slab(5, 1.8, 9.8, 4, 3, 0.15, '#b9a07a', -0.25, 0, 0, 'metal') // a sheet of brass-coloured stock
     for (let i = 0; i < 3; i++) k.cyl(9 + i * 1.6, 0.4, 9.5, 0.7, 1.9, i === 1 ? C.shutterBlue : C.tankWhite)
     ctx.rust(-11.6, 2.2, 9.3, 0.4, 2)
+    // After Exp2 (Task 8): a display of metal samples in a blue tray, on a
+    // table in the yard with a plain white board behind it.
+    if (ctx.town.workshopSamples) {
+      k.block(-0.6, 0.4, 11, 5.2, 1.3, 2, C.timber)
+      k.box(-0.6, 1.85, 11, 4.6, 0.3, 1.5, C.shutterBlue)
+      for (let i = 0; i < 6; i++) k.box(-2.6 + i * 0.8, 2.5, 11, 0.36, 1.3, 0.14, i % 3 === 0 ? C.steelPale : i % 3 === 1 ? C.steel : C.zincDark, 0, 'metal')
+      for (const px of [-3, 1.8]) k.block(px, 0.4, 9.9, 0.2, 4.6, 0.2, C.timberDark)
+      k.box(-0.6, 4, 9.9, 5.4, 2.4, 0.16, C.whitewash)
+      ctx.piece('workshop-display')
+    }
   })
   ctx.anchorLocation('materials-workshop', s.x, y0 + 17, s.z)
 }
@@ -234,8 +276,15 @@ function shipyard(ctx: PlaceContext): void {
     ctx.rust(5.4, 5.2, 6, 1.9, 1, Math.PI / 2)
     ctx.rust(5.1, 7.6, 14, 1.4, 0, Math.PI / 2)
     ctx.rust(-4.4, 3.6, 18, 1.3, 2, -Math.PI / 2)
-    // The sacrificial zinc anode: the one bright glint, low on the hull.
-    k.box(5.25, 3.4, 9, 0.5, 1.2, 3.4, C.zincSpark, 0, 'metal')
+    // The sacrificial zinc anodes, only once the learner's shipyard decision
+    // chose them (Task 8): a bright block low on each side of the hull, below
+    // the waterline, touching the steel.
+    if (ctx.town.shipyardAnode) {
+      for (const side of [-1, 1]) {
+        k.box(side * 5.0, 4.0, 3, 0.6, 1.3, 3.6, C.zincSpark) // matte: reads in the hull's shade
+        ctx.piece('shipyard-anode')
+      }
+    }
     // Gantry crane spanning the slipway.
     const legs: [number, number][] = [[-11, -4], [11, -4], [-11, 20], [11, 20]]
     for (const [lx, lz] of legs) {
@@ -302,6 +351,18 @@ function market(ctx: PlaceContext): void {
     // Basins and bowls on mats.
     for (let i = 0; i < 5; i++) k.cyl(-18 + i * 2.2, 0.45, 15.5, 0.9, 0.35, i % 2 ? C.steelPale : C.shutterBlue, i % 2 ? 'metal' : 'matte')
     ctx.rust(-14.7, 3.4, -9.6, 0.35, 0) // a little rust at the foot of an old column
+    // After Exp4 (Task 8): a coating demo stall at the front of the square,
+    // under a white awning, with coated and bare aluminium pans side by side.
+    if (ctx.town.marketCoatingStall) {
+      k.block(10, 0.4, 15.4, 6.4, 1.3, 2.4, C.timber)
+      for (const [px, pz] of [[7.2, 14.4], [12.8, 14.4], [7.2, 16.4], [12.8, 16.4]] as const) k.beam(px, 0.4, pz, px, 4.6, pz, 0.1, C.trim)
+      k.slab(10, 4.7, 15.4, 7.2, 0.25, 3.4, C.whitewash, -0.18, 0, 0)
+      for (let j = 0; j < 4; j++) {
+        const coated = j % 2 === 0
+        k.cyl(7.9 + j * 1.4, 1.7, 15.4, 0.55, 0.5, coated ? C.coatPaint : C.steelPale, coated ? 'matte' : 'metal')
+      }
+      ctx.piece('market-stall')
+    }
   })
   ctx.anchorLocation('market', s.x, y0 + 18, s.z - 2)
   ctx.anchorStructure('market', s.x, y0 + 18, s.z - 2)

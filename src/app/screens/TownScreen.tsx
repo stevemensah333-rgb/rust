@@ -28,6 +28,7 @@ import { rankForCompleted } from '../../content/ranks'
 import { sound } from '../../audio/sound'
 import { afterMeasure, decideRender, type TownRender } from '../../town/renderMode'
 import { hubModel, initialSelection, type HubLocation, type HubModel } from '../../town/hub'
+import type { TownVisualState } from '../../town/townLook'
 import { readSelected, writeSelected } from '../town/townSelection'
 import { viewportKind, type ViewportKind } from '../../town/viewport'
 import { IllustratedMap } from '../../ui/townmap/IllustratedMap'
@@ -127,7 +128,7 @@ function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): num
   return height
 }
 
-type HubState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; model: HubModel }
+type HubState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; model: HubModel; visual: TownVisualState }
 
 /**
  * The learner the town shows: the independent learner, or a class learner
@@ -149,7 +150,8 @@ function useTownScope(): string {
 /**
  * The learner's real hub model, in their own scope. A class learner's
  * assigned labs are always open on the route (teacher override). A failed
- * load shows no progress at all, never a guess.
+ * load shows no progress at all, never a guess. The town's look (V3.2 Task 8)
+ * is worked out from the same evidence on every load and never stored.
  */
 function useHubModel(storage: ReturnType<typeof useStorageState>, scope: string): HubState {
   const [state, setState] = useState<HubState>({ status: 'loading' })
@@ -157,10 +159,15 @@ function useHubModel(storage: ReturnType<typeof useStorageState>, scope: string)
     if (storage === 'pending') return
     let live = true
     setState({ status: 'loading' })
-    import('../../data/tasks')
-      .then((data) => Promise.all([data.loadTaskProjection(scope), data.loadAssignedExperimentIds(scope)]))
-      .then(([projection, assignedIds]) => hubModel(projection, { assignedIds }))
-      .then((model) => live && setState({ status: 'ready', model }))
+    // Loaded with the data layer, not on the first screen.
+    Promise.all([import('../../data/tasks'), import('../../tasks/projection'), import('../../town/restoration')])
+      .then(([data, tasks, restoration]) =>
+        Promise.all([data.loadTaskEvidence(scope), data.loadTaskPreference(scope), data.loadAssignedExperimentIds(scope)]).then(([evidence, preference, assignedIds]) => {
+          const visual = restoration.townVisualState(evidence)
+          return { model: hubModel(tasks.projectTasks(evidence, preference), { assignedIds, visual }), visual }
+        }),
+      )
+      .then(({ model, visual }) => live && setState({ status: 'ready', model, visual }))
       .catch(() => live && setState({ status: 'failed' }))
     return () => {
       live = false
@@ -173,6 +180,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
   const scope = useTownScope()
   const hub = useHubModel(storage, scope)
   const model = hub.status === 'ready' ? hub.model : null
+  const visual = hub.status === 'ready' ? hub.visual : null
   const { kind, layout } = useViewport()
   const mainRef = useRef<HTMLElement>(null)
   const height = useFillHeight(mainRef, layout === 'side')
@@ -285,6 +293,10 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
       data-town-diorama-meshes={stats?.meshes}
       data-town-frame-ms={perf?.medianMs ?? undefined}
       data-town-ready-ms={perf?.readyMs}
+      data-town-pier={visual?.pier}
+      data-town-shipyard-anode={visual ? String(visual.shipyardAnode) : undefined}
+      data-town-workshop-display={visual ? String(visual.workshopSamples) : undefined}
+      data-town-market-stall={visual ? String(visual.marketCoatingStall) : undefined}
       style={height !== undefined ? { height } : undefined}
     >
       <div className="th-stage">
@@ -303,10 +315,11 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
               onFail={onFail}
               onStats={setStats}
               onPerf={onPerf}
+              town={visual ?? undefined}
             />
           </Suspense>
         ) : (
-          <IllustratedMap locations={model.locations} selectedId={selected?.locationId ?? null} onSelect={onPinSelect} label={s.mapLabel} />
+          <IllustratedMap locations={model.locations} selectedId={selected?.locationId ?? null} onSelect={onPinSelect} label={s.mapLabel} town={visual ?? undefined} />
         )}
         {decision.offer3d && kind === 'full' && modeSwitch}
         {showDiorama && decision.lite && <p className="th-lite-note">{s.lite3d}</p>}
@@ -372,6 +385,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
             {s.allTasks}
           </a>
         )}
+        <p className="th-model-caption">{s.modelCaption}</p>
       </div>
 
       <p role="status" className="th-status">
@@ -424,7 +438,7 @@ function RouteKey() {
  * the same lab is still offered as a quieter link (the lock is map-only).
  */
 function SelectedPlace({ location, locations, onGoTo }: { location: HubLocation; locations: readonly HubLocation[]; onGoTo: (id: InvestigationLocationId) => void }) {
-  const { place, number, title, contextTitle, question, status, statusLabel, next, actionLabel, href, routeState, isNext, lockedBy, applications } = location
+  const { place, number, title, contextTitle, question, status, statusLabel, next, actionLabel, href, routeState, isNext, lockedBy, applications, townChange } = location
   const previous = lockedBy ? locations.find((l) => l.experimentId === lockedBy) : undefined
   const locked = routeState === 'locked' && previous !== undefined
   // After "Go to stop N" the panel shows that stop: keep keyboard focus on its main action, not lost on the page.
@@ -456,6 +470,11 @@ function SelectedPlace({ location, locations, onGoTo }: { location: HubLocation;
         {routeState === 'mastered' && <span className="th-selected-step">{s.masteredNote}</span>}
         {next && <span className="th-selected-step">{next}</span>}
       </p>
+      {townChange && (
+        <p className="th-town-change" data-testid="town-change">
+          {townChange}
+        </p>
+      )}
       {locked ? (
         <>
           <p className="th-locked">

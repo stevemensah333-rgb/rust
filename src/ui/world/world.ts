@@ -9,10 +9,11 @@
 import * as THREE from 'three'
 import type { InvestigationLocationId } from '../../content/investigations'
 import type { TownStructureId } from '../../content/types'
+import { DEFAULT_TOWN_VISUAL, type TownVisualState } from '../../town/townLook'
 import { createFinishes, Kit, templateFrom } from './kit'
 import { COLORS as C, RUST } from './palette'
 import { BOUNDS, BRIDGE, clearPads, hash, heightAt, lagoonX, registerPads, roadPaths, ROAD_Z, SEA_LEVEL, shoreZ, vegetationSpots } from './geo'
-import { buildPlaces, canoe, fishingBoat } from './places'
+import { buildPlaces, canoe, fishingBoat, type RestorationPiece } from './places'
 import { discTerrainGeometry, ribbonGeometry, terrainGeometry, type Clip } from './terrain'
 
 export interface Floater {
@@ -34,6 +35,8 @@ export interface WorldStats {
   rustByStructure: Partial<Record<TownStructureId, number>>
   /** Summed rust stain size: falls as a place's level falls. */
   rustArea: number
+  /** Restoration pieces drawn (V3.2 Task 8), by kind. */
+  restoration: Partial<Record<RestorationPiece, number>>
 }
 
 export interface CoastWorld {
@@ -56,6 +59,20 @@ export interface CoastWorldOptions {
   clip?: Clip
   /** Fewer trees and coarser ground for small or slow screens. */
   lite?: boolean
+  /**
+   * The town's look from the learner's evidence (V3.2 Task 8). Missing: the
+   * default town (rusty pier, no anode, no display, no stall).
+   */
+  town?: TownVisualState
+}
+
+/**
+ * Rust levels a town look sets: painted or galvanised pier legs carry no old
+ * rust (cleaned back to bare steel, or new). Zinc anodes leave the
+ * splash-zone rust as it was. Explicit `levels` still win.
+ */
+export function restorationLevels(town: TownVisualState): Partial<Record<TownStructureId, number>> {
+  return town.pier === 'painted' || town.pier === 'galvanised' ? { pier: 0 } : {}
 }
 
 /** Ground height at (x, z) for the world last built (for pinning effects to the ground). */
@@ -180,7 +197,9 @@ function clipGeo(g: THREE.BufferGeometry, clip: Clip | undefined): THREE.BufferG
 export function buildCoastWorld(opts: CoastWorldOptions = {}): CoastWorld {
   const clip = opts.clip
   const lite = opts.lite ?? false
-  const levelOf = (id: TownStructureId | null) => (id ? (opts.levels?.[id] ?? 0.85) : 0.7)
+  const town = opts.town ?? DEFAULT_TOWN_VISUAL
+  const levels = { ...restorationLevels(town), ...opts.levels }
+  const levelOf = (id: TownStructureId | null) => (id ? (levels[id] ?? 0.85) : 0.7)
 
   clearPads()
   registerPads()
@@ -204,6 +223,7 @@ export function buildCoastWorld(opts: CoastWorldOptions = {}): CoastWorld {
   const rustByStructure: Partial<Record<TownStructureId, number>> = {}
   let rustPatches = 0
   let rustArea = 0
+  const restoration: Partial<Record<RestorationPiece, number>> = {}
   const locations = new Map<InvestigationLocationId, THREE.Vector3>()
   const structures = new Map<TownStructureId, THREE.Vector3>()
   const floaters: Floater[] = []
@@ -227,6 +247,10 @@ export function buildCoastWorld(opts: CoastWorldOptions = {}): CoastWorld {
     anchorLocation: (id, x, y, z) => locations.set(id, new THREE.Vector3(x, y, z)),
     anchorStructure: (id, x, y, z) => structures.set(id, new THREE.Vector3(x, y, z)),
     floater: (kind, x, z, ry, colors) => floaterSpecs.push({ kind, x, z, ry, colors }),
+    town,
+    piece: (name) => {
+      restoration[name] = (restoration[name] ?? 0) + 1
+    },
   })
   for (const mesh of kit.build(finishes, 'places')) track(mesh)
   for (const mesh of rustKit.build({ ...finishes, matte: finishes.matte }, 'rust')) {
@@ -394,6 +418,7 @@ export function buildCoastWorld(opts: CoastWorldOptions = {}): CoastWorld {
       rustPatches,
       rustByStructure,
       rustArea,
+      restoration,
     },
     dispose: () => {
       root.traverse((o) => {

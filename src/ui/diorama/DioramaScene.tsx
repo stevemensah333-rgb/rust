@@ -15,6 +15,7 @@ import type { HubLocation } from '../../town/hub'
 import type { InvestigationLocationId } from '../../content/investigations'
 import { MEASURE_MAX_MS, measuredMedian } from '../../town/renderMode'
 import { walkedLegs } from '../../town/route'
+import { DEFAULT_TOWN_VISUAL, townVisualKey, type TownVisualState } from '../../town/townLook'
 import { LocationPin } from '../townmap/LocationPin'
 import type { CoastWorld } from '../world/world'
 
@@ -46,6 +47,8 @@ export interface DioramaSceneProps {
   onFail: () => void
   onStats?: (stats: DioramaStats) => void
   onPerf?: (perf: DioramaPerf) => void
+  /** The town's look from the learner's evidence (V3.2 Task 8); the default town when missing. */
+  town?: TownVisualState
 }
 
 interface DioramaApi {
@@ -54,6 +57,8 @@ interface DioramaApi {
   focus: (id: InvestigationLocationId) => void
   /** Redraws the expedition route for this progress (one flag per leg). */
   route: (walked: readonly boolean[]) => void
+  /** Rebuilds the world for a new town look (only called when the look changed). */
+  town: (town: TownVisualState) => void
 }
 
 /** Game value: frames measured after the scene opens (the first ten are warm-up). */
@@ -67,7 +72,7 @@ const MIN_HALF = 26
 const MAX_HALF = 170
 const PAN = { minX: -40, maxX: 330, minZ: 10, maxZ: 230 } as const
 
-export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onFail, onStats, onPerf }: DioramaSceneProps) {
+export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onFail, onStats, onPerf, town = DEFAULT_TOWN_VISUAL }: DioramaSceneProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const spotRefs = useRef(new Map<string, HTMLElement>())
@@ -80,6 +85,10 @@ export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onF
   onStatsRef.current = onStats
   const onPerfRef = useRef(onPerf)
   onPerfRef.current = onPerf
+  const townRef = useRef(town)
+  townRef.current = town
+  // The look the world was last built with, so it is rebuilt only when the look changes.
+  const builtTownKey = useRef<string | null>(null)
   const [ready, setReady] = useState(false)
   // Small stages show each pin's number only, and the selected pin's name.
   const [compact, setCompact] = useState(false)
@@ -121,19 +130,23 @@ export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onF
       canvas.addEventListener('webglcontextlost', onContextLost)
 
       const light = lite || !finePointer || software
-      let build: CoastWorld | null = worldMod.buildCoastWorld({ lite: light })
+      let build: CoastWorld | null = worldMod.buildCoastWorld({ lite: light, town: townRef.current })
+      builtTownKey.current = townVisualKey(townRef.current)
       // The expedition route: its own few meshes beside the merged world, so progress swaps materials only.
       const route = routeMod.buildExpeditionRoute()
       route.setWalked(walkedLegs(locationsRef.current.map((l) => ({ state: l.routeState }))))
-      const { stats } = build
-      onStatsRef.current?.({
-        geometries: stats.geometries + route.stats.geometries,
-        materials: stats.materials + route.stats.materials,
-        meshes: stats.meshes + route.stats.meshes,
-        rustPatches: stats.rustPatches,
-        triangles: stats.triangles,
-      })
-      const anchors = build.locations
+      const reportStats = (world: CoastWorld) => {
+        const { stats } = world
+        onStatsRef.current?.({
+          geometries: stats.geometries + route.stats.geometries,
+          materials: stats.materials + route.stats.materials,
+          meshes: stats.meshes + route.stats.meshes,
+          rustPatches: stats.rustPatches,
+          triangles: stats.triangles,
+        })
+      }
+      reportStats(build)
+      let anchors = build.locations
       const scene = new THREE.Scene()
       scene.add(build.root)
       scene.add(route.group)
@@ -359,6 +372,20 @@ export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onF
           route.setWalked(walked)
           dirty = true
         },
+        town: (next) => {
+          // The learner's evidence changed the town's look: build the new world, then swap it in.
+          const fresh = worldMod.buildCoastWorld({ lite: light, town: next })
+          if (build) {
+            scene.remove(build.root)
+            build.dispose()
+          }
+          build = fresh
+          scene.add(fresh.root)
+          anchors = fresh.locations
+          builtTownKey.current = townVisualKey(next)
+          reportStats(fresh)
+          dirty = true
+        },
       }
       setReady(true)
 
@@ -398,6 +425,12 @@ export function DioramaScene({ locations, selectedId, onSelect, focus, lite, onF
   useEffect(() => {
     if (focusId && ready) apiRef.current?.focus(focusId)
   }, [focusId, focusKey, ready])
+
+  // The town's look changed (a new decision or lab in this learner's evidence): rebuild the world once.
+  const townKey = townVisualKey(town)
+  useEffect(() => {
+    if (ready && builtTownKey.current !== townKey) apiRef.current?.town(townRef.current)
+  }, [townKey, ready])
 
   // Progress changed: swap the route legs' look (walked or ahead), no rebuild.
   const walkedKey = walkedLegs(locations.map((l) => ({ state: l.routeState }))).join(',')
