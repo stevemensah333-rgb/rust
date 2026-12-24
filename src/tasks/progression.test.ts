@@ -249,3 +249,15 @@ describe('the pier decision (V3.2 Task 7)', () => {
   })
 
 })
+
+describe('gating the shipyard (owner ruling, 24 Dec) leaves earned work alone', () => {
+  it('a saved shipyard decision still gives its Applied mark, Protection specialist and Mastered with Exp3', () => {
+    const e = input({ labSessions: { 'fruit-juice-objective': done('fruit-juice-objective') }, applications: { 'shipyard-anode': challenge() } })
+    expect(marksFor(e)['fruit-juice-objective']).toEqual({ completed: true, applied: true })
+    expect(ids(e)).toContain('protection-specialist')
+    const p = projectTasks(e)
+    expect(routeStates(p, { applied: appliedExperiments(p) })[2]!.state).toBe('mastered')
+    // Saved before Exp3 was completed: still counted as applied.
+    expect(marksFor(input({ applications: { 'shipyard-anode': challenge() } }))['fruit-juice-objective'].applied).toBe(true)
+  })
+})

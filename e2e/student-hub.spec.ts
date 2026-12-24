@@ -125,9 +125,11 @@ test('the catalogue shows each investigation with its number, place, question an
     // The picture is decoration; the text carries the meaning.
     await expect(row.locator('svg.place-thumb')).toHaveAttribute('aria-hidden', 'true')
   }
-  // Optional tasks stay out of the official list.
+  // Optional tasks stay out of the official list. The shipyard decision opens
+  // after Exp3 (owner ruling, 24 Dec), so a fresh learner is not offered it yet.
   await expect(page.locator('.task-catalogue')).not.toContainText('Protect Kojo')
-  await expect(page.getByRole('region', { name: 'Optional' })).toContainText('Protect Kojo')
+  await expect(page.getByRole('region', { name: 'Optional' })).toContainText('Spot visible corrosion')
+  await expect(page.getByRole('region', { name: 'Optional' })).not.toContainText('Protect Kojo')
   // No teacher-assignment note in the independent explore profile.
   await expect(page.locator('.tasks-assign')).toHaveCount(0)
 })
@@ -202,18 +204,19 @@ test('choosing a different next step is a remembered preference that changes no 
 test('an optional task can be skipped and brought back; it never touches the six', async ({ page }) => {
   await page.goto('/#/tasks')
   const optional = page.getByRole('region', { name: 'Optional' })
-  const row = optional.locator('.task-row').filter({ hasText: 'Protect Kojo' })
+  // A field task: the application decisions wait for their labs on a fresh learner.
+  const row = optional.locator('.task-row').filter({ hasText: 'Spot visible corrosion' })
   await row.getByRole('button', { name: /Skip for now/ }).click()
   await expect(row).toHaveAttribute('data-skipped', '')
   await expect(row.locator('.task-status')).toHaveText('Skipped for now')
-  await expect(row.getByRole('link', { name: /Open the challenge/ })).toHaveCount(0)
+  await expect(row.getByRole('link', { name: /Open Field Scan/ })).toHaveCount(0)
   await expect(page.locator('.tasks-said')).toContainText('skipped for now')
   await expect(page.getByRole('main').getByText('0 of 6 investigations complete')).toBeVisible()
   await page.reload()
   await expect(row.locator('.task-status')).toHaveText('Skipped for now')
   await row.getByRole('button', { name: /Bring it back/ }).click()
   await expect(row).not.toHaveAttribute('data-skipped', '')
-  await expect(row.getByRole('link', { name: /Open the challenge/ })).toBeVisible()
+  await expect(row.getByRole('link', { name: /Open Field Scan/ })).toBeVisible()
 })
 
 test('Tasks preferences are keyboard operable', async ({ page }) => {

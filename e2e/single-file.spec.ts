@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect, exploreCreatedAt, loadedFonts, test } from './helpers.ts'
+import { completeExp1, savedChallengeAttempts } from './labRun.ts'
 
 const url = pathToFileURL(resolve('dist-single/rust-coast.html')).href
 
@@ -36,10 +37,11 @@ test('the landing hero still decodes from its inlined data: URL under file://', 
   expect(decoded.src).toBe('data:image/webp;base64')
 })
 
-test('the optional shipyard challenge, a lazy chunk, opens from file://', async ({ page }) => {
+test('the optional shipyard challenge, a lazy chunk, opens from file:// and waits for its lab', async ({ page }) => {
   await page.goto(url + '#/challenge/shipyard-anode')
   await expect(page.getByRole('heading', { name: 'The shipyard challenge' })).toBeVisible()
-  await expect(page.getByText(/simplified classroom model of galvanic protection/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Finish the lab first' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open the Fruit Juice Objective lab' })).toHaveAttribute('href', '#/experiment/fruit-juice-objective?from=challenge')
 })
 
 test('the optional pier decision opens from file:// and waits for its lab (V3.2 Task 7)', async ({ page }) => {
@@ -47,6 +49,26 @@ test('the optional pier decision opens from file:// and waits for its lab (V3.2 
   await expect(page.getByRole('heading', { name: 'The pier decision' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Finish the lab first' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open the Rusting Pier lab' })).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=challenge')
+})
+
+test('a pier decision is saved from file:// after completing Exp1 through the real lab', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto(url + '#/experiment/corrosion-exposure')
+  await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
+  await expect(page.locator('[data-storage]')).not.toHaveAttribute('data-storage', 'pending')
+  test.skip((await page.locator('[data-storage]').getAttribute('data-storage')) === 'unavailable', 'storage is blocked under file:// here')
+  await completeExp1(page)
+  await page.getByRole('link', { name: 'Try the pier decision' }).click()
+  await expect(page.getByRole('heading', { name: 'The pier decision' })).toBeVisible()
+  await page.getByRole('radio', { name: /Clean the legs back to bare steel/ }).check()
+  await page.getByRole('radio', { name: /keeps seawater and air off the steel/ }).check()
+  await page.getByRole('button', { name: 'Check my plan' }).click()
+  await expect(page.locator('[data-outcome="paint-coat"]')).toBeVisible()
+  // Saved on the device: once the write lands, a reload brings the decision back.
+  await expect.poll(() => savedChallengeAttempts(page, 'explore', 'pier-protection')).toBe(1)
+  await page.reload()
+  await expect(page.locator('[data-outcome="paint-coat"]')).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Clean the legs back to bare steel/ })).toBeChecked()
 })
 
 test('storage works or the warning shows', async ({ page }, testInfo) => {

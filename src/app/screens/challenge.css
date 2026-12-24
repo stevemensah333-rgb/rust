@@ -67,3 +67,7 @@
 .challenge-screen {
   padding: 1rem;
 }
+
+.challenge-already-done {
+  font-weight: 600;
+}

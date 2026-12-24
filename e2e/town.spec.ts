@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, startLabAttempt, test } from './helpers.ts'
-import { completeExp1 } from './labRun.ts'
+import { completeExp1, completeExp3 } from './labRun.ts'
 
 // Old mission routes are gone (the pre-cKit shipyard mission retired on
 // 2026-12-23; the others were scenery since C05): no
@@ -140,12 +140,22 @@ test.describe('the town hub at 1366×768', () => {
     await expect(page.locator('main a[href^="#/experiment/"]')).toHaveCount(1)
   })
 
-  test('the optional shipyard decision sits with Exp3 and is labelled optional', async ({ page }) => {
+  test('the optional shipyard decision sits with Exp3, opens after Exp3, and is labelled optional', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'the full Exp3 run is Chromium-scoped, like exp3-journey')
+    test.setTimeout(120_000)
     await openHub(page)
     await pin(page, 'shipyard').click()
     const app = selectedCard(page).locator('.th-app')
+    // Owner ruling (24 Dec): each decision opens after its own lab.
+    await expect(app).toHaveCount(0)
+    await page.goto('#/experiment/fruit-juice-objective?from=town')
+    await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
+    await completeExp3(page)
+    await openHub(page)
+    await pin(page, 'shipyard').click()
     await expect(app).toContainText('Optional')
     await expect(app.getByRole('link')).toHaveAttribute('href', '#/challenge/shipyard-anode')
+    // Exp3 does not open the pier.
     await pin(page, 'harbour').click()
     await expect(selectedCard(page).locator('.th-app')).toHaveCount(0)
   })

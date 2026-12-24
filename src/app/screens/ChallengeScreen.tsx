@@ -4,8 +4,9 @@
 // decision (Exp1, V3.2 Task 7). Unknown ids get an honest not-found page.
 // Completion is recorded separately from labs (src/data/townChallenges.ts)
 // and never changes a lab result, the 6/6 count or the rust already drawn.
-// The pier opens only after Exp1 is officially completed (or once a decision
-// is recorded); the shipyard has always been open.
+// Each opens only after its lab is officially completed (owner ruling,
+// 24 Dec 2026: "gate both"), or once a decision is already recorded: saved
+// decisions are never hidden.
 import { useEffect, useState, type ReactElement } from 'react'
 import { sound } from '../../audio/sound'
 import { characters } from '../../content/characters'
@@ -53,6 +54,8 @@ interface DecisionText {
   labBefore: string
   labAfter: string
   labLink: string
+  waitingTitle: string
+  waitingBody: string
 }
 
 interface DecisionConfig {
@@ -157,8 +160,8 @@ function DecisionChallenge({ config, labId, opensAfterLab }: { config: DecisionC
       <PageLayout title={text.title} intro={text.intro} className="challenge-page">
         <main data-challenge={challengeId} data-waiting="">
           <section className="coast-card" aria-labelledby="challenge-waiting-title">
-            <h2 id="challenge-waiting-title">{strings.pierChallenge.waitingTitle}</h2>
-            <p>{strings.pierChallenge.waitingBody}</p>
+            <h2 id="challenge-waiting-title">{text.waitingTitle}</h2>
+            <p>{text.waitingBody}</p>
             <p>
               <a className="coast-btn coast-btn--primary" href={investigationHref(labId, scope, 'challenge')}>
                 {text.labLink}
@@ -284,6 +287,17 @@ function DecisionChallenge({ config, labId, opensAfterLab }: { config: DecisionC
                   <a className="back-link" href={challengeLeaveHref(scope)}>{t.leave}</a>
                 </p>
               </>
+            ) : record?.completed ? (
+              // Completion latches: a later check with another pair never undoes it,
+              // so the page says so instead of contradicting Tasks and the town.
+              <>
+                <p className="challenge-already-done" role="note">
+                  {t.alreadyDone}
+                </p>
+                <p>
+                  <a className="back-link" href={challengeLeaveHref(scope)}>{t.leave}</a>
+                </p>
+              </>
             ) : (
               <p className="coast-help">{text.retryHint}</p>
             )}
@@ -377,13 +391,13 @@ function ShipyardDiagram({ outcome }: { outcome: string | null }) {
  * latest check: a coat over the legs, galvanised (zinc-coated) legs, zinc
  * blocks under the water that leave the splash zone unprotected, or rust
  * spreading after a seawater hosing. The rust already there is drawn in
- * every state but galvanise (that plan is new legs) — protection never
- * un-rusts steel. */
+ * every state but galvanise (new legs) and the coat (cleaned back to bare
+ * steel first) — protection alone never un-rusts steel. */
 function PierDiagram({ outcome }: { outcome: string | null }) {
   const p = strings.pierChallenge
   const d = p.diagram
   const legend: string[] = [d.steelLegs, d.splashZone, d.underSea]
-  if (outcome === 'paint-coat') legend.push(d.existingRustStays, d.coat)
+  if (outcome === 'paint-coat') legend.push(d.coat)
   else if (outcome === 'galvanise') legend.push(d.zincCoat)
   else if (outcome === 'zinc-anodes') legend.push(d.existingRustStays, d.zincBlocks, d.splashUnprotected)
   else if (outcome === 'seawater-rinse') legend.push(d.rustFaster)
@@ -413,8 +427,9 @@ function PierDiagram({ outcome }: { outcome: string | null }) {
             ))}
           </g>
         )}
-        {/* Rust already on the legs in the splash zone (galvanised legs are new). */}
-        {outcome !== 'galvanise' &&
+        {/* Rust already on the legs in the splash zone (galvanised legs are new;
+            the coat plan cleans the legs back to bare steel first). */}
+        {outcome !== 'galvanise' && outcome !== 'paint-coat' &&
           legs.map((x) => (
             <path
               key={x}

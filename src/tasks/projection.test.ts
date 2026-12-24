@@ -78,9 +78,9 @@ describe('task definitions', () => {
       expect(experimentDefFor(t.linkedExperimentId)).toBeDefined()
       expect(decisionFor(t.challengeId)?.challengeId).toBe(t.challengeId)
     }
-    // The shipyard has always been open; the pier (Exp1) opens after its lab.
+    // Owner ruling (24 Dec): both decisions open after their own lab.
     expect(applicationTasks.map((t) => [t.challengeId, t.linkedExperimentId, t.opensAfterLinkedLab])).toEqual([
-      ['shipyard-anode', 'fruit-juice-objective', false],
+      ['shipyard-anode', 'fruit-juice-objective', true],
       ['pier-protection', 'corrosion-exposure', true],
     ])
   })
@@ -249,9 +249,11 @@ describe('view props for the Tasks view (A19)', () => {
     expect(card.optional).toBe(true)
   })
 
-  it('the application challenge opens in the learner’s own scope', () => {
-    expect(taskListProps(projectTasks(input())).groups[2]!.tasks[0]!.href).toBe('#/challenge/shipyard-anode')
-    expect(taskListProps(projectTasks(input({ scope: 'student:c1:ama' }))).groups[2]!.tasks[0]!.href).toBe('#/challenge/shipyard-anode?profile=student%3Ac1%3Aama')
+  it('the application challenge opens in the learner’s own scope, once its lab is completed', () => {
+    const exp3 = { 'fruit-juice-objective': completeOfficially(def('fruit-juice-objective')) }
+    expect(taskListProps(projectTasks(input({ labSessions: exp3 }))).groups[2]!.tasks[0]!.href).toBe('#/challenge/shipyard-anode')
+    expect(taskListProps(projectTasks(input({ scope: 'student:c1:ama', labSessions: exp3 }))).groups[2]!.tasks[0]!.href).toBe('#/challenge/shipyard-anode?profile=student%3Ac1%3Aama')
+    expect(taskListProps(projectTasks(input())).groups[2]!.tasks[0]!.href).toBeNull()
   })
 
   it('a mastered investigation says so', () => {
@@ -274,8 +276,8 @@ describe('the pier decision opens after Exp1 (V3.2 Task 7)', () => {
     const started = { 'corrosion-exposure': completeOfficially(def('corrosion-exposure'), { only: ['water'] }) }
     expect(task(projectTasks(input({ labSessions: started })), 'application:pier-protection').available).toBe(false)
     expect(task(projectTasks(input({ labSessions: exp1Done })), 'application:pier-protection').available).toBe(true)
-    // The shipyard has always been open.
-    expect(task(projectTasks(input()), 'application:shipyard-anode').available).toBe(true)
+    // Exp1 does not open the shipyard.
+    expect(task(projectTasks(input({ labSessions: exp1Done })), 'application:shipyard-anode').available).toBe(false)
   })
 
   it('never hides a recorded decision, and never changes the official count', () => {
@@ -310,5 +312,33 @@ describe('the pier decision opens after Exp1 (V3.2 Task 7)', () => {
   it('a repeated or re-imported record projects identically', () => {
     const e = input({ labSessions: exp1Done, applications: { 'pier-protection': pier() } })
     expect(JSON.stringify(projectTasks(structuredClone(e)))).toBe(JSON.stringify(projectTasks(e)))
+  })
+})
+
+describe('the shipyard decision opens after Exp3 (owner ruling, 24 Dec: gate both)', () => {
+  const exp3Done = { 'fruit-juice-objective': completeOfficially(def('fruit-juice-objective')) }
+
+  it('waits before Exp3 is completed, and opens after it', () => {
+    expect(task(projectTasks(input()), 'application:shipyard-anode').available).toBe(false)
+    const started = { 'fruit-juice-objective': completeOfficially(def('fruit-juice-objective'), { only: ['mg'] }) }
+    expect(task(projectTasks(input({ labSessions: started })), 'application:shipyard-anode').available).toBe(false)
+    expect(task(projectTasks(input({ labSessions: exp3Done })), 'application:shipyard-anode').available).toBe(true)
+    const pref = { version: 1, activeTaskId: 'application:shipyard-anode', skipped: [] }
+    expect(projectTasks(input(), pref).active).toBe('official:corrosion-exposure')
+  })
+
+  it('a shipyard decision saved before this change stays visible and counted, even without Exp3', () => {
+    const saved = challenge({ completed: true, firstTryComplete: true, choiceId: 'zinc-anode', justificationId: 'zinc-more-reactive' })
+    const p = projectTasks(input({ applications: { 'shipyard-anode': saved } }))
+    expect(task(p, 'application:shipyard-anode')).toMatchObject({ status: 'done', available: true })
+    const card = taskListProps(p).groups[2]!.tasks.find((c) => c.id === 'application:shipyard-anode')!
+    expect(card.href).toBe('#/challenge/shipyard-anode')
+    expect(card.statusLabel).toBe('Done')
+    // An unfinished saved attempt is not hidden either.
+    expect(task(projectTasks(input({ applications: { 'shipyard-anode': challenge() } })), 'application:shipyard-anode').available).toBe(true)
+    // Its mark still counts once Exp3 is done, and the official count is untouched.
+    expect(p.official.completed).toBe(0)
+    const withLab = projectTasks(input({ labSessions: exp3Done, applications: { 'shipyard-anode': saved } }))
+    expect(task(withLab, 'application:shipyard-anode').status).toBe('done')
   })
 })

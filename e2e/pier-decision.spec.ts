@@ -9,7 +9,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from './helpers.ts'
-import { completeExp1 } from './labRun.ts'
+import { completeExp1, savedChallengeAttempts } from './labRun.ts'
 
 const pin = (page: Page, id: string) => page.locator(`main .th-pin[data-location="${id}"]`)
 const selectedCard = (page: Page) => page.locator('.th-selected')
@@ -28,9 +28,10 @@ test('before Exp1 the pier decision waits: not offered yet, and its page points 
   await pin(page, 'harbour').click()
   await expect(selectedCard(page).locator('.th-app')).toHaveCount(0)
 
-  // Tasks lists only optional tasks with somewhere to go: the shipyard yes, the pier not yet.
+  // Tasks lists only optional tasks with somewhere to go: neither decision yet (each waits for its lab).
   await page.goto('#/tasks')
-  await expect(page.getByRole('region', { name: 'Optional' })).toContainText('Protect Kojo')
+  await expect(page.getByRole('region', { name: 'Optional' })).toContainText('Spot visible corrosion')
+  await expect(page.getByRole('region', { name: 'Optional' })).not.toContainText('Protect Kojo')
   await expect(pierRow(page)).toHaveCount(0)
 
   await page.goto('#/challenge/pier-protection')
@@ -129,4 +130,31 @@ test('complete Exp1, decide for the pier from the complete panel, and see the ro
   await page.goto('#/challenge/pier-protection')
   await expect(page.locator('[data-outcome="zinc-anodes"]')).toBeVisible()
   await expect(page.getByRole('radio', { name: /Bolt zinc blocks to the legs/ })).toBeChecked()
+})
+
+test('a later wrong check never undoes a done decision, and the page says so', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the full Exp1 run is Chromium-scoped, like exp1-journey')
+  test.setTimeout(180_000)
+  await page.goto('#/experiment/corrosion-exposure?from=town')
+  await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
+  await completeExp1(page)
+  await page.getByRole('link', { name: 'Try the pier decision' }).click()
+  await page.getByRole('radio', { name: /Use galvanised steel/ }).check()
+  await page.getByRole('radio', { name: /keeps seawater and air off the steel/ }).check()
+  await page.getByRole('button', { name: 'Check my plan' }).click()
+  await expect(page.locator('[data-outcome="galvanise"]')).toContainText('Both reasons fit this plan.')
+
+  await page.getByRole('radio', { name: /Hose the legs with seawater/ }).check()
+  await page.getByRole('button', { name: 'Check my plan' }).click()
+  const outcome = page.locator('[data-outcome="seawater-rinse"]')
+  await expect(outcome).toContainText('Your decision here is already done.')
+  await expect.poll(() => savedChallengeAttempts(page, 'explore', 'pier-protection')).toBe(2)
+  await page.reload()
+  await expect(page.locator('[data-outcome="seawater-rinse"]')).toContainText('Your decision here is already done.')
+
+  // Tasks and the town agree: still done.
+  await page.goto('#/tasks')
+  await expect(pierRow(page).locator('.task-status')).toHaveText('Done')
+  await openHub(page)
+  await expect(pin(page, 'harbour')).toHaveAttribute('data-route-state', 'mastered')
 })

@@ -77,13 +77,21 @@ describe('hubModel', () => {
     }
   })
 
-  it('attaches the optional shipyard decision to Exp3 only, and in each learner’s own scope', () => {
-    const explore = hubModel(projectTasks(input()))
+  it('attaches the optional shipyard decision to Exp3 only, once Exp3 is completed, in each learner’s own scope', () => {
+    expect(hubModel(projectTasks(input())).locations.filter((l) => l.applications.length > 0)).toEqual([])
+    const exp3 = { 'fruit-juice-objective': completeOfficially(experimentDefFor('fruit-juice-objective')!) }
+    const explore = hubModel(projectTasks(input({ labSessions: exp3 })))
     const withApps = explore.locations.filter((l) => l.applications.length > 0)
     expect(withApps.map((l) => l.experimentId)).toEqual(['fruit-juice-objective'])
     expect(withApps[0]!.applications[0]!.href).toBe('#/challenge/shipyard-anode')
-    const klass = hubModel(projectTasks(input({ scope: 'student:class-1:kofi' })))
+    const klass = hubModel(projectTasks(input({ scope: 'student:class-1:kofi', labSessions: exp3 })))
     expect(klass.locations.find((l) => l.experimentId === 'fruit-juice-objective')!.applications[0]!.href).toBe('#/challenge/shipyard-anode?profile=student%3Aclass-1%3Akofi')
+  })
+
+  it('a saved shipyard decision stays at the shipyard even before Exp3 (never hidden)', () => {
+    const saved = { version: 1 as const, challengeId: 'shipyard-anode', completed: true, firstTryComplete: true, choiceId: 'zinc-anode', justificationId: 'zinc-more-reactive', attempts: 1, updatedAt: 1 }
+    const shipyard = hubModel(projectTasks(input({ applications: { 'shipyard-anode': saved } }))).locations[2]!
+    expect(shipyard.applications.map((a) => [a.href, a.statusLabel])).toEqual([['#/challenge/shipyard-anode', 'Done']])
   })
 
   it('shows the pier decision at the harbour only once Exp1 is completed, in the learner’s own scope (V3.2 Task 7)', () => {

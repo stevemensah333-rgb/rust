@@ -65,7 +65,8 @@ export interface ApplicationTaskDef {
   /**
    * True when the decision opens only once the linked investigation is
    * officially completed (or a decision is already recorded). Derived every
-   * time from evidence, never stored. The shipyard has always been open.
+   * time from evidence, never stored. Owner ruling 24 Dec 2026 ("gate
+   * both"): true for every decision.
    */
   opensAfterLinkedLab: boolean
 }
@@ -115,7 +116,7 @@ export const fieldTasks: readonly FieldTaskDef[] = [
 // The application decisions (src/town/challenge.ts, tables in
 // src/content/challenges.ts): the shipyard applies the Exp3 cell's
 // anode/cathode idea; the pier (V3.2 Task 7) applies Exp1's rust cell to the
-// Rusting Pier's steel legs and opens once Exp1 is completed.
+// Rusting Pier's steel legs. Each opens once its lab is completed.
 export const applicationTasks: readonly ApplicationTaskDef[] = [
   {
     id: 'application:shipyard-anode',
@@ -124,7 +125,7 @@ export const applicationTasks: readonly ApplicationTaskDef[] = [
     brief: 'Choose how to protect the steel hull and say why your plan should work.',
     challengeId: 'shipyard-anode',
     linkedExperimentId: 'fruit-juice-objective',
-    opensAfterLinkedLab: false,
+    opensAfterLinkedLab: true,
   },
   {
     id: 'application:pier-protection',

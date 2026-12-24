@@ -44,7 +44,9 @@ test('the optional shipyard challenge opens offline, from the cached lazy chunk'
   const fresh = await context.newPage()
   await fresh.goto('/#/challenge/shipyard-anode')
   await expect(fresh.getByRole('heading', { name: 'The shipyard challenge' })).toBeVisible()
-  await expect(fresh.getByText(/simplified classroom model of galvanic protection/)).toBeVisible()
+  // A fresh learner has not completed Exp3: the decision waits, with the lab one link away.
+  await expect(fresh.getByRole('heading', { name: 'Finish the lab first' })).toBeVisible()
+  await expect(fresh.getByRole('link', { name: 'Open the Fruit Juice Objective lab' })).toHaveAttribute('href', '#/experiment/fruit-juice-objective?from=challenge')
 })
 
 test('the optional pier decision opens offline, from the same cached chunk (V3.2 Task 7)', async ({ page, context }) => {

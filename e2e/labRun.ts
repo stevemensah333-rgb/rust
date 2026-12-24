@@ -162,3 +162,53 @@ export async function completeExp1(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Finish the investigation' }).click()
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 }
+
+/**
+ * Completes Experiment 3 through the real lab UI, as teacher-core-gate does:
+ * the magnesium pair, the explanation (all right first time), then the other
+ * guide pairs and the glass control. Start on the lab's setup stage.
+ */
+export async function completeExp3(page: Page): Promise<void> {
+  const lab = 'fruit-juice-objective'
+  await runCondition(page, lab, 'mg')
+  await page.getByRole('button', { name: 'Explain your results' }).click()
+  for (const answer of [/different potentials, so a voltage appears/, /Electrons travel through the metal wire/]) {
+    await page.getByLabel(answer).check()
+    await page.getByRole('button', { name: 'Check answer' }).click()
+  }
+  await page.getByLabel('From the anode to the cathode.').check()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByRole('button', { name: /Move “The anode metal gives up electrons” up/ }).click()
+  await page.getByRole('button', { name: /Move “Electrons arrive at the cathode” down/ }).click()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  for (const answer of [
+    /reading changes sign, but the sample strip is still the anode/,
+    /No complete circuit — so no meaningful reading/,
+    /Essentially no current flows/,
+    /zinc corrodes sacrificially/,
+  ]) {
+    await page.getByLabel(answer).check()
+    await page.getByRole('button', { name: 'Check answer' }).click()
+  }
+  await finishRemaining(page, lab, ['al', 'zn', 'fe', 'sn', 'pb', 'glass'])
+}
+
+/** How many checks the saved town-challenge record holds (0 when none is saved yet), read from IndexedDB. */
+export async function savedChallengeAttempts(page: Page, scope: string, challengeId: string): Promise<number> {
+  return page.evaluate(async (key) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open('rust-coast')
+      open.onsuccess = () => resolve(open.result)
+      open.onerror = () => reject(open.error)
+    })
+    try {
+      return await new Promise<number>((resolve, reject) => {
+        const req = db.transaction('meta', 'readonly').objectStore('meta').get(key)
+        req.onsuccess = () => resolve((req.result as { value?: { attempts?: number } } | undefined)?.value?.attempts ?? 0)
+        req.onerror = () => reject(req.error)
+      })
+    } finally {
+      db.close()
+    }
+  }, `townChallenge:${scope}:${challengeId}`)
+}

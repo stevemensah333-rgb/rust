@@ -81,14 +81,15 @@ export const strings = {
   challenge: {
     // The optional town challenge (src/app/screens/ChallengeScreen.tsx): a
     // fictional decision model at the shipyard. It is not a lab and awards
-    // nothing — completion is recorded separately and
-    // only changes town dressing (the zinc block), never a lab result.
+    // nothing — completion is recorded separately and never changes a lab
+    // result. It opens after the Fruit Juice Objective lab (owner, 24 Dec).
+    // Shared screen words (loading, check, skip, leave, alreadyDone) live here.
     leaveNav: 'Leave the town challenge',
     leave: 'Back to the town',
     loading: 'Loading the town challenge',
     notFound: "We couldn't find that town challenge.",
     title: 'The shipyard challenge',
-    intro: 'An optional decision at the shipyard, with Engineer Ama. It does not count towards any lab, and no lab comes before it.',
+    intro: 'An optional decision at the shipyard, with Engineer Ama. It uses what you found in the Fruit Juice Objective lab, and it does not change that lab.',
     modelNote:
       'Decision model: a simplified classroom model of galvanic protection. Real boats need qualified corrosion advice and proper inspection. No real corrosion rates, anode sizes or costs are shown here.',
     skipDialogue: "Skip Ama's lines",
@@ -126,6 +127,7 @@ export const strings = {
         'The model shows the steel rusting faster beside the new copper. Copper is the nobler metal of the pair, so bolted to steel in seawater it makes the steel the part that corrodes. You have bolted on a second attacker.',
     },
     retryHint: 'Change your choices and check again — the town only changes when the plan and its reason both fit the model.',
+    alreadyDone: 'Your decision here is already done. Trying other plans does not change it.',
     townChange: 'Back in town, the shipyard now shows its zinc block on the hull. The patch of rust at the waterline is still there: protection, not magic.',
     diagramLabel: 'Model diagram: a steel hull and a copper fitting sharing the same seawater.',
     diagram: {
@@ -141,10 +143,12 @@ export const strings = {
       copperPlate: 'New copper plate',
     },
     labTitle: 'Test the idea in the lab (optional)',
-    labBefore:
-      'The challenge is open now, with or without the lab. For evidence first, the galvanic lab pairs zinc, steel and copper in the same liquid and reads their voltages.',
-    labAfter: 'You have completed the galvanic lab. This challenge is extra practice either way — it does not change your lab result.',
+    labBefore: 'For evidence, the galvanic lab pairs zinc, steel and copper in the same liquid and reads their voltages.',
+    labAfter: 'You have completed the galvanic lab. This challenge is extra practice. It does not change your lab result.',
     labLink: 'Open the Fruit Juice Objective lab',
+    waitingTitle: 'Finish the lab first',
+    waitingBody:
+      'This decision opens after you complete the Fruit Juice Objective lab (Experiment 3). It uses what you find there.',
   },
   // The optional pier decision (V3.2 Task 7; table in content/challenges.ts).
   // Shared screen words (loading, check, skip, leave) are in `challenge`.
@@ -163,7 +167,7 @@ export const strings = {
       'The pier’s legs are steel. The bottom of each leg is always under the sea. Above that is the splash zone, where waves wet the steel and then it dries, again and again. Rust is already on the legs. What will help protect the steel?',
     choiceLegend: 'Choose a protection plan',
     choices: {
-      'paint-coat': 'Clean off the loose rust, then paint the legs with a thick coat.',
+      'paint-coat': 'Clean the legs back to bare steel, then paint them with a thick coat.',
       galvanise: 'Use galvanised steel (steel with a coat of zinc) for new legs.',
       'zinc-anodes': 'Bolt zinc blocks to the legs under the water, touching the steel.',
       'seawater-rinse': 'Hose the legs with seawater every day to wash the rust off.',
@@ -176,20 +180,20 @@ export const strings = {
     },
     outcomes: {
       'paint-coat':
-        'The coat keeps seawater and air off the steel, so rust cannot start under it. But it only works while it stays whole. Waves and spray in the splash zone wear it, and a scratch lets rust start again. The coat needs checking and fixing.',
+        'With the rust cleaned off, the coat sits on bare steel and keeps seawater and air off it, so the rust cell cannot work. But it only works while it stays whole. Waves and spray in the splash zone wear it, and a scratch lets rust start again. The coat needs checking and fixing.',
       galvanise:
         'The zinc coat keeps water off the steel. Where the coat gets scratched, the zinc next to the scratch corrodes first, so the bare steel is spared. Both reasons fit this plan. Over time the zinc gets used up, so the legs still need checking.',
       'zinc-anodes':
-        'Under the water, the zinc blocks slowly corrode in place of the steel. But in the splash zone the steel is not always in the water, so the blocks cannot protect it there. That part still needs a coat. One day the worn blocks need replacing.',
+        'Under the water, the zinc blocks slowly corrode in place of the steel. But in the splash zone the steel is not always in the water, so the blocks cannot protect it there. That part needs another kind of protection, such as a coat. One day the worn blocks need replacing.',
       'right-move-wrong-reason':
         'Good plan, but that is not why it works. A coat works by keeping seawater and air off the steel. Zinc works because it is more reactive than steel, so it corrodes first. Choose the reason that fits your plan and check again.',
       'seawater-rinse':
         'The model shows the rust spreading faster. In the lab, the wool in salt water changed sooner than the wool in plain water: salt helps the rust cell. Hosing with seawater gives the steel more of what rusts it.',
     },
-    tradeOff: 'There is no one best plan for every pier. Each plan has a weak spot, and real piers often use a coat and zinc blocks together.',
+    tradeOff: 'There is no one best plan for every pier. Each plan has a weak spot. Real structures in the sea can use a coat and anodes together.',
     retryHint: 'Change your choices and check again. Your decision counts when the plan and its reason both fit the model.',
     decisionSaved:
-      'Your decision is saved, and the Rusting Pier lab gets its Applied in town mark. The rust already on the pier is still there: protection stops new rust, it does not undo old rust.',
+      'Your decision is saved, and the Rusting Pier lab gets its Applied in town mark. Protection stops new rust. It does not give back steel the rust has already eaten.',
     diagramLabel: 'Model diagram: a steel pier leg standing in the sea, with the splash zone just above the water.',
     diagram: {
       steelLegs: 'Steel pier legs',
@@ -197,7 +201,7 @@ export const strings = {
       underSea: 'Always under the sea',
       existingRust: 'Rust already there',
       existingRustStays: 'Rust already there: still rust',
-      coat: 'Paint coat over cleaned steel',
+      coat: 'Paint coat on steel cleaned back to bare metal',
       zincCoat: 'Galvanised legs with a zinc coat',
       zincBlocks: 'Zinc blocks, wasting away in place of the steel',
       splashUnprotected: 'Splash zone: the blocks cannot reach it',
