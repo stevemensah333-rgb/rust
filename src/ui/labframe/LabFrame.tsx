@@ -36,7 +36,9 @@ import {
   explanationOpen,
   hiddenGuideChannels,
   lookAt,
+  missedLookNote,
   noteBeforeExampleChannel,
+  pendingLookNote,
   type RequirementResult,
 } from '../../sim/completion'
 import { challengeHref, parseExperimentProfileId } from '../../app/router'
@@ -497,6 +499,17 @@ function StagePanel({ api, onRetry }: { api: FrameApi; onRetry: (el: HTMLElement
   }
 }
 
+/**
+ * Exp1 15–20 minutes (rules version 2): what the trial still needs before it
+ * may move on or explain, in words, or null when nothing is owed.
+ */
+function owedNoteMessage(def: ExperimentDefinition, state: ExperimentSessionState): string | null {
+  const owed = pendingLookNote(def, state)
+  if (owed) return state.simulatedMinutes < owed.minutes ? t.lookMoveFirst(owed.label) : t.lookNoteOwed(owed.label)
+  const missed = missedLookNote(def, state)
+  return missed ? t.lookNoteMissed(missed.label) : null
+}
+
 /** Advances one legal domain transition, or says why advancing is not yet possible. */
 function advance(api: FrameApi): void {
   const { def, state, dispatch, say } = api
@@ -510,6 +523,10 @@ function advance(api: FrameApi): void {
     say(problems.length ? t.stillNeeded(problemLabels(def, problems)) : t.stageHint.setup)
   } else if (state.phase === 'predict') {
     say(t.predictFirst)
+  } else {
+    // Exp1 15–20 minutes: the note (and its reveal) comes before moving on or explaining.
+    const why = owedNoteMessage(def, state)
+    if (why) say(why)
   }
 }
 
@@ -836,7 +853,7 @@ function ObservePanel({ api }: { api: FrameApi }) {
             </button>
           ) : (
             <span className="labframe-note" data-testid="explain-locked">
-              {t.explainAfterAll}
+              {owedNoteMessage(def, state) ?? t.explainAfterAll}
             </span>
           )
         ) : evaluation.complete ? (
@@ -871,6 +888,9 @@ function LookStepper({ api }: { api: FrameApi }) {
   const looks = def.looks ?? []
   const current = lookAt(def, state.simulatedMinutes)
   const nextLook = looks.find((l) => l.minutes > state.simulatedMinutes)
+  // Exp1 15–20 minutes: the clock cannot pass a look whose note is still owed.
+  const owed = pendingLookNote(def, state)
+  const blocked = owed !== undefined && nextLook !== undefined && nextLook.minutes > (owed.maxMinutes ?? owed.minutes)
   return (
     <div className="labframe-looks">
       <h3>{t.lookTitle}</h3>
@@ -895,8 +915,10 @@ function LookStepper({ api }: { api: FrameApi }) {
         <button
           type="button"
           className="labframe-step"
+          aria-disabled={blocked || undefined}
           onClick={() => {
             if (dispatch({ type: 'advanceTime', minutes: nextLook.minutes })) say(t.lookNow(nextLook.label))
+            else if (owed) say(owedNoteMessage(def, state) ?? t.lookNoteOwed(owed.label))
           }}
         >
           {t.lookAdvance(nextLook.label)}
@@ -1165,6 +1187,7 @@ function ExplainPanel({ api }: { api: FrameApi }) {
   const { def, state, dispatch } = api
   const uid = useId().replace(/:/g, '')
   const item = def.explanation[state.explainIndex]
+  const recapHidden = new Set(hiddenGuideChannels(def, state, state.attempt))
   const [picked, setPicked] = useState<string[]>([])
   const [order, setOrder] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -1235,7 +1258,8 @@ function ExplainPanel({ api }: { api: FrameApi }) {
           <h3>{t.evidenceRecapTitle}</h3>
           <p>{t.evidenceRecapIntro}</p>
           <dl>
-            {state.observations.map((o) => (
+            {/* A guide example still waiting for its note (Exp1 15–20 minutes) is never recapped. */}
+            {state.observations.filter((o) => !(o.status === 'reading' && recapHidden.has(o.channelId))).map((o) => (
               <div key={o.channelId} className="labframe-recap-row">
                 <dt>{def.channels.find((c) => c.id === o.channelId)?.label ?? o.channelId}</dt>
                 <dd>
