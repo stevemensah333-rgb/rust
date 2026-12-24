@@ -14,6 +14,7 @@ import {
   gradePierChallenge,
   gradeShipyardChallenge,
   isCompleteOutcome,
+  nextChallengeRecord,
   validTownChallengeRecord,
   type PierChoiceId,
   type PierJustificationId,
@@ -113,5 +114,50 @@ describe('validTownChallengeRecord for the pier', () => {
   it('a completion latched over later attempts still validates', () => {
     const latched = { ...good, completed: true, attempts: 3 }
     expect(validTownChallengeRecord(latched, PIER_PROTECTION_CHALLENGE_ID)?.completed).toBe(true)
+  })
+})
+
+describe('nextChallengeRecord: keep the winning plan (owner ruling, 24 Dec 2026)', () => {
+  const pier = decisionFor('pier-protection')!
+  const shipyard = decisionFor('shipyard-anode')!
+
+  it('done, then a wrong check: the completing pair stays, attempts go up, and it reloads as the completing plan', () => {
+    const first = nextChallengeRecord(pier, null, 'galvanise', 'keeps-water-off', 10)
+    expect(first).toMatchObject({ completed: true, firstTryComplete: true, choiceId: 'galvanise', justificationId: 'keeps-water-off', attempts: 1, updatedAt: 10 })
+    const wrong = nextChallengeRecord(pier, first, 'seawater-rinse', 'harder-surface', 20)
+    expect(wrong).toMatchObject({ completed: true, firstTryComplete: true, choiceId: 'galvanise', justificationId: 'keeps-water-off', attempts: 2, updatedAt: 20 })
+    const wrongReason = nextChallengeRecord(pier, wrong, 'zinc-anodes', 'keeps-water-off', 30)
+    expect(wrongReason).toMatchObject({ choiceId: 'galvanise', justificationId: 'keeps-water-off', attempts: 3 })
+    // What a reload reads: the validated record still grades as complete.
+    const reloaded = validTownChallengeRecord(JSON.parse(JSON.stringify(wrongReason)), 'pier-protection')!
+    expect(reloaded).toEqual(wrongReason)
+    expect(gradeDecision(pier, reloaded.choiceId!, reloaded.justificationId!).complete).toBe(true)
+  })
+
+  it('a later check that also completes saves its own plan', () => {
+    const first = nextChallengeRecord(pier, null, 'paint-coat', 'keeps-water-off', 1)
+    const switched = nextChallengeRecord(pier, first, 'zinc-anodes', 'zinc-corrodes-instead', 2)
+    expect(switched).toMatchObject({ completed: true, choiceId: 'zinc-anodes', justificationId: 'zinc-corrodes-instead', attempts: 2 })
+  })
+
+  it('before the decision is done, each check saves its own pair', () => {
+    const a = nextChallengeRecord(pier, null, 'seawater-rinse', 'keeps-water-off', 1)
+    expect(a).toMatchObject({ completed: false, firstTryComplete: false, choiceId: 'seawater-rinse', attempts: 1 })
+    const b = nextChallengeRecord(pier, a, 'paint-coat', 'harder-surface', 2)
+    expect(b).toMatchObject({ completed: false, choiceId: 'paint-coat', justificationId: 'harder-surface', attempts: 2 })
+    const c = nextChallengeRecord(pier, b, 'paint-coat', 'keeps-water-off', 3)
+    expect(c).toMatchObject({ completed: true, firstTryComplete: false, choiceId: 'paint-coat', attempts: 3 })
+  })
+
+  it('applies to the shipyard too (one shared screen)', () => {
+    const done = nextChallengeRecord(shipyard, null, 'zinc-anode', 'zinc-more-reactive', 1)
+    const wrong = nextChallengeRecord(shipyard, done, 'copper-plate', 'seals-out-water', 2)
+    expect(wrong).toMatchObject({ completed: true, choiceId: 'zinc-anode', justificationId: 'zinc-more-reactive', attempts: 2 })
+  })
+
+  it('a record saved before the ruling with a wrong latest pair keeps that pair (nothing is invented)', () => {
+    const legacy = { version: 1 as const, challengeId: 'pier-protection', completed: true, firstTryComplete: true, choiceId: 'seawater-rinse', justificationId: 'harder-surface', attempts: 2, updatedAt: 5 }
+    const next = nextChallengeRecord(pier, legacy, 'zinc-anodes', 'keeps-water-off', 6)
+    expect(next).toMatchObject({ completed: true, choiceId: 'seawater-rinse', justificationId: 'harder-surface', attempts: 3 })
   })
 })

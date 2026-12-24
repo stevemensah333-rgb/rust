@@ -56,7 +56,7 @@ describe('townVisualState', () => {
     expect(look({ applications: { 'pier-protection': pier({ completed: false, firstTryComplete: false, choiceId: null, justificationId: null, attempts: 0 }) } })).toEqual(DEFAULT_TOWN_VISUAL)
   })
 
-  it('a done decision whose latest check does not fit never draws that wrong plan (completion latches)', () => {
+  it('a record saved before the keep-the-winning-plan ruling, done but with a later wrong pair, never draws that wrong plan', () => {
     // Done with galvanise, then checked again with zinc blocks for the wrong reason.
     const wrongReason = look({ applications: { 'pier-protection': pier({ choiceId: 'zinc-anodes', justificationId: 'keeps-water-off', attempts: 2 }) } })
     expect(wrongReason.pier).toBe('corroded')
@@ -114,6 +114,8 @@ describe('townVisualState', () => {
       (['corroded', 'painted', 'galvanised', 'anode'] as const).map((p) => townVisualKey({ ...DEFAULT_TOWN_VISUAL, pier: p })),
     )
     expect(keys.size).toBe(4)
+    // Words-only changes never rebuild the 3D town.
+    expect(townVisualKey({ ...DEFAULT_TOWN_VISUAL, pierPlanUnknown: true })).toBe(townVisualKey(DEFAULT_TOWN_VISUAL))
   })
 
   it('completingPlan: null when not done or unknown', () => {

@@ -149,8 +149,12 @@ test('a later wrong check never undoes a done decision, and the page says so', a
   const outcome = page.locator('[data-outcome="seawater-rinse"]')
   await expect(outcome).toContainText('Your decision here is already done.')
   await expect.poll(() => savedChallengeAttempts(page, 'explore', 'pier-protection')).toBe(2)
+  // Keep the winning plan (owner ruling, 24 Dec 2026): after a reload the
+  // page shows the saved galvanised plan, not the wrong check.
   await page.reload()
-  await expect(page.locator('[data-outcome="seawater-rinse"]')).toContainText('Your decision here is already done.')
+  await expect(page.locator('[data-outcome="galvanise"]')).toContainText('Both reasons fit this plan.')
+  await expect(page.getByRole('radio', { name: /Use galvanised steel/ })).toBeChecked()
+  await expect(page.locator('[data-outcome="seawater-rinse"]')).toHaveCount(0)
 
   // Tasks and the town agree: still done.
   await page.goto('#/tasks')

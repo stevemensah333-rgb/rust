@@ -5,17 +5,20 @@
 //
 // - The pier: rusty, or the plan of the learner's done pier decision
 //   (painted, galvanised or zinc anodes).
-// - The shipyard: its zinc block on the hull only when the done shipyard
+// - The shipyard: its zinc blocks on the hull only when the done shipyard
 //   decision chose the anode.
 // - The materials workshop: a sample display once Experiment 2 is officially
 //   complete.
 // - The market: a coating demo stall once Experiment 4 is officially complete.
 //
-// A decision record holds the latest pair the learner checked, while
-// "completed" latches (src/town/challenge.ts). So the town draws the plan
-// that completed the decision: the saved pair when it still grades as
-// complete, or the decision's only accepted plan when there is just one (the
-// shipyard). It never draws a plan after a later check that does not fit.
+// Since the owner's "keep the winning plan" ruling (24 Dec 2026), a done
+// decision keeps its completing pair when it is checked again with a pair
+// that does not fit (nextChallengeRecord, src/town/challenge.ts), so the
+// saved pair is the winning plan. Records saved before the ruling can hold
+// a later wrong pair with "completed" latched. For those the town draws the
+// saved pair only if it still grades as complete, else the decision's only
+// accepted plan (the shipyard), else no plan (`pierPlanUnknown`). It never
+// draws a wrong plan.
 import { experimentDefFor } from '../content/experimentDefs'
 import type { PierChoiceId } from '../content/challenges'
 import type { ApplicationTaskId } from '../content/tasks'
@@ -34,6 +37,8 @@ const PIER_LOOK: Readonly<Record<PierChoiceId, PierLook>> = {
   'paint-coat': 'painted',
   galvanise: 'galvanised',
   'zinc-anodes': 'anode',
+  // Never reached: an unaccepted plan never completes, so completingPlan
+  // never returns it. Listed only so the table covers every plan.
   'seawater-rinse': 'corroded',
 }
 

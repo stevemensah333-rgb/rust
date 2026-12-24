@@ -21,6 +21,7 @@ import {
   decisionFor,
   gradeDecision,
   isCompleteOutcome,
+  nextChallengeRecord,
   type AnyDecisionTable,
   type TownChallengeRecord,
 } from '../../town/challenge'
@@ -63,7 +64,7 @@ interface DecisionConfig {
   text: DecisionText
   /** Lines shown under a completing outcome. */
   doneLines: readonly string[]
-  /** The outcome to show for a completed record whose latest check was another pair (shipyard). */
+  /** The outcome to show for a completed record saved with another pair (shipyard records saved before the 24 Dec "keep the winning plan" ruling). */
   latchedOutcome?: string
   Diagram: (props: { outcome: string | null }) => ReactElement
 }
@@ -176,18 +177,10 @@ function DecisionChallenge({ config, labId, opensAfterLab }: { config: DecisionC
   const onCheck = () => {
     if (!choice || !justification) return
     const grade = gradeDecision(table, choice, justification)
-    const attempts = (record?.attempts ?? 0) + 1
-    const completed = (record?.completed ?? false) || grade.complete
-    const next: TownChallengeRecord = {
-      version: 1,
-      challengeId,
-      completed,
-      firstTryComplete: record?.firstTryComplete ?? (grade.complete && attempts === 1),
-      choiceId: choice,
-      justificationId: justification,
-      attempts,
-      updatedAt: Date.now(),
-    }
+    // Keep the winning plan (owner, 24 Dec): a done decision checked again
+    // with a pair that does not fit keeps its completing pair; this visit
+    // still shows the outcome of the pair just checked.
+    const next = nextChallengeRecord(table, record, choice, justification, Date.now())
     setRecord(next)
     setOutcome(grade.outcome)
     sound.play(grade.complete ? 'chime' : 'click')

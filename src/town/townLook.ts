@@ -9,9 +9,10 @@ export type PierLook = 'corroded' | 'painted' | 'galvanised' | 'anode'
 export interface TownVisualState {
   pier: PierLook
   /**
-   * The pier decision is done, but the latest check named a plan that does
-   * not fit, so which plan completed it is not known: the pier stays rusty
-   * and the panel says how to show a plan again.
+   * Only for records saved before the "keep the winning plan" ruling
+   * (24 Dec 2026): the pier decision is done, but its saved pair is a later
+   * check that does not fit, so which plan completed it is not known. The
+   * pier stays rusty and the panel says how to show a plan again.
    */
   pierPlanUnknown: boolean
   shipyardAnode: boolean
@@ -28,7 +29,10 @@ export const DEFAULT_TOWN_VISUAL: TownVisualState = Object.freeze({
   marketCoatingStall: false,
 })
 
-/** A short stable key, so the 3D town rebuilds only when the look changes. */
+/**
+ * A short stable key of what the 3D town draws, so it rebuilds only when the
+ * drawing changes. `pierPlanUnknown` changes words only, not meshes.
+ */
 export function townVisualKey(v: TownVisualState): string {
-  return [v.pier, v.pierPlanUnknown ? 1 : 0, v.shipyardAnode ? 1 : 0, v.workshopSamples ? 1 : 0, v.marketCoatingStall ? 1 : 0].join('|')
+  return [v.pier, v.shipyardAnode ? 1 : 0, v.workshopSamples ? 1 : 0, v.marketCoatingStall ? 1 : 0].join('|')
 }

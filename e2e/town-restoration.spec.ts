@@ -3,13 +3,14 @@
 // display and no market stall, with the "this town is a model" caption.
 // After completing Exp1 through the real lab and making the pier decision,
 // the map draws the chosen plan and the harbour panel names it in words. A
-// later check that does not fit never draws a wrong plan. Clearing local
+// later check that does not fit keeps the winning plan, after a reload too
+// (owner ruling, 24 Dec 2026). Clearing local
 // data brings the default town back: the town stores nothing of its own.
 // The full Exp1 run is Chromium-scoped, like the other Exp1 journeys; the
 // mapping and the 3D meshes are covered by unit tests.
 import type { Page } from '@playwright/test'
 import { expect, test } from './helpers.ts'
-import { completeExp1 } from './labRun.ts'
+import { completeExp1, savedChallengeAttempts } from './labRun.ts'
 
 const town = (page: Page) => page.locator('main.th')
 const mapArt = (page: Page) => page.getByTestId('town-map').locator('svg g[data-pier]')
@@ -73,17 +74,24 @@ test('the pier decision changes the town, a later wrong check never draws a wron
   await expect(town(page)).toHaveAttribute('data-town-shipyard-anode', 'false')
   await expect(town(page)).toHaveAttribute('data-town-market-stall', 'false')
 
-  // A later check that does not fit: the decision stays done, but no wrong plan is drawn.
+  // A later check that does not fit (owner ruling, 24 Dec 2026: keep the
+  // winning plan): the wrong outcome shows for this visit only, the saved
+  // plan stays the painted one, and the town keeps drawing it.
   await page.goto('#/challenge/pier-protection')
   await expect(page.locator('[data-outcome="paint-coat"]')).toBeVisible()
   await page.getByRole('radio', { name: /Hose the legs with seawater/ }).check()
   await page.getByRole('button', { name: 'Check my plan' }).click()
   await expect(page.locator('[data-outcome="seawater-rinse"]')).toContainText('Your decision here is already done.')
+  await expect.poll(() => savedChallengeAttempts(page, 'explore', 'pier-protection')).toBe(2)
+  await page.reload()
+  await expect(page.locator('[data-outcome="paint-coat"]')).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Clean the legs back to bare steel/ })).toBeChecked()
   await openHub(page)
   await expect(pin(page, 'harbour')).toHaveAttribute('data-route-state', 'mastered')
-  await expect(town(page)).toHaveAttribute('data-town-pier', 'corroded')
+  await expect(town(page)).toHaveAttribute('data-town-pier', 'painted')
+  await expect(mapArt(page)).toHaveAttribute('data-pier', 'painted')
   await pin(page, 'harbour').click()
-  await expect(townChange(page)).toHaveText(/Check a plan that fits to show it here/)
+  await expect(townChange(page)).toHaveText(/pier legs are cleaned back to bare steel and painted/)
 
   // Checking a plan that fits again shows it: galvanised legs.
   await page.goto('#/challenge/pier-protection')

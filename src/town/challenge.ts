@@ -115,6 +115,37 @@ export interface TownChallengeRecord {
 }
 
 /**
+ * The record a check saves (owner ruling, 24 Dec 2026: "keep the winning
+ * plan"). Every check counts as an attempt. Completion latches, and once a
+ * decision is done a check that does not complete keeps the saved
+ * completing pair: the wrong outcome shows for that visit only, and a
+ * reload shows the plan that completed it. A check that completes always
+ * saves its own pair (the learner may switch to another accepted plan).
+ * The record format is unchanged.
+ */
+export function nextChallengeRecord(
+  table: AnyDecisionTable,
+  record: TownChallengeRecord | null,
+  choiceId: string,
+  justificationId: string,
+  now: number,
+): TownChallengeRecord {
+  const grade = gradeDecision(table, choiceId, justificationId)
+  const attempts = (record?.attempts ?? 0) + 1
+  const keepWinning = record?.completed === true && !grade.complete
+  return {
+    version: 1,
+    challengeId: table.challengeId,
+    completed: (record?.completed ?? false) || grade.complete,
+    firstTryComplete: record?.firstTryComplete ?? (grade.complete && attempts === 1),
+    choiceId: keepWinning ? record.choiceId : choiceId,
+    justificationId: keepWinning ? record.justificationId : justificationId,
+    attempts,
+    updatedAt: now,
+  }
+}
+
+/**
  * Strict validation, in the labframe-checkpoint style: anything malformed,
  * or for a challenge that does not exist, loads as no record, never as a
  * guess. Plan and reason must be ones that challenge offers. A completed
