@@ -16,6 +16,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ACHIEVEMENT_IDS } from '../content/achievements'
 import { experimentDefFor } from '../content/experimentDefs'
+import { fieldTasks } from '../content/tasks'
 import { OFFICIAL_EXPERIMENT_IDS, type OfficialExperimentId } from '../content/investigations'
 import { ranks, rankForCompleted } from '../content/ranks'
 import { createClassPackText, parseClassPack, parseResultFile, type ResultData } from '../classroom/contracts'
@@ -64,8 +65,16 @@ async function check(scope: string, challengeId: string, choiceId: string, justi
   await saveTownChallenge(scope, nextChallengeRecord(decisionFor(challengeId)!, record, choiceId, justificationId, now), db)
 }
 
-/** The record FieldScanScreen.save builds: confirmed, the learner's own words, never a photo or a model result. */
-function fieldNote(scope: string, id: string, taskId: FieldObservationRecord['taskId'], tags: FieldObservationRecord['tags'], provenance: FieldProvenance, createdAt: number): FieldObservationRecord {
+/** Marks every field note's words, so a note that leaked into a teacher file would be found. */
+const FIELD_NOTE_MARKER = 'G11-FIELD-NOTE'
+
+/**
+ * The record FieldScanScreen.save builds: confirmed, the learner's own words,
+ * linked to the field task's first related lab (as the screen does), never a
+ * photo or a model result.
+ */
+function fieldNote(scope: string, id: string, taskId: NonNullable<FieldObservationRecord['taskId']>, tags: FieldObservationRecord['tags'], provenance: FieldProvenance, createdAt: number): FieldObservationRecord {
+  const task = fieldTasks.find((t) => t.id === taskId)!
   return {
     version: 2,
     id,
@@ -73,9 +82,9 @@ function fieldNote(scope: string, id: string, taskId: FieldObservationRecord['ta
     taskId,
     tags,
     provenance,
-    description: `TEST NOTE ${id}`,
+    description: `${FIELD_NOTE_MARKER} ${id}`,
     confirmed: true,
-    relatedExperimentId: null,
+    relatedExperimentId: task.relatedExperimentIds[0] ?? null,
     photo: null,
     classification: null,
     createdAt,
@@ -123,7 +132,7 @@ async function evidenceKeys() {
 
 // Keys a teacher results file may carry per experiment (C14 v2, unchanged by V3.2).
 const RESULT_EXPERIMENT_KEYS = new Set(['experimentId', 'completed', 'mastered', 'predictionGrade', 'explanationAttempts', 'explanationFirstTryAll', 'reflection', 'predictionChoice', 'firstTryMisses', 'evidence'])
-const V32_WORDS = /townChallenge|challengeId|choiceId|justificationId|pier-protection|shipyard-anode|application|achievement|announced|rank|applied|harbour-protector|fieldObservation|provenance|TEST NOTE|townVisual|galvan/i
+const V32_WORDS = /townChallenge|challengeId|choiceId|justificationId|pier-protection|shipyard-anode|application|achievement|announced|rank|applied|harbour-protector|fieldObservation|provenance|relatedExperimentId|G11-FIELD-NOTE|townVisual|galvan/i
 
 /** The teacher file is unchanged in shape: six labs only, existing fields only, nothing from V3.2. */
 function expectTeacherFileClean(text: string) {
@@ -287,6 +296,13 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     const { explore } = await audit('explore')
     expectOfficialUnchanged(before, explore)
     expect((await evidenceKeys()).fieldNotes).toHaveLength(3)
+    // Each note is linked to a lab (Exp1 or Exp4), as Field Scan saves it, and still moves nothing official.
+    expect((await loadTaskView(EXPLORE, db)).evidence.fieldObservations.map((o) => [o.id, o.relatedExperimentId])).toEqual([
+      ['note-rust', 'corrosion-exposure'],
+      ['note-coat', 'poly-coat'],
+      ['note-pair', 'poly-coat'],
+    ])
+    expect(statusOf(explore, 'official:poly-coat')?.status).toBe('in-progress')
     expect(explore.projection.tasks.filter((t) => t.category === 'field').map((t) => t.status)).toEqual(['done', 'done', 'done'])
     expect(explore.achievements).toContain('field-researcher')
     expect(explore.visual).toEqual(before.visual)
@@ -344,7 +360,8 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     const file = parseResultFile(lab.teacher)
     expect(file.ok && file.value.experiments.map((e) => [e.experimentId, e.completed, e.firstTryMisses])).toEqual([['fruit-juice-objective', true, ['fruit-juice-transfer-shipyard']]])
 
-    await saveFieldObservation(fieldNote(CLASS, 'note-rust', 'field:visible-corrosion', ['visible-corrosion'], 'field-manual', 400), db)
+    // Linked to Exp4, which this class is assigned: a leak would add Exp4 to the teacher file.
+    await saveFieldObservation(fieldNote(CLASS, 'note-coat', 'field:protective-coating', ['protective-coating'], 'field-manual', 400), db)
     await check(CLASS, SHIPYARD_ANODE_CHALLENGE_ID, 'paint-over-rust', 'seals-out-water', 401)
     await check(CLASS, SHIPYARD_ANODE_CHALLENGE_ID, 'zinc-anode', 'zinc-more-reactive', 402)
     const { cls, teacher } = await audit('class')
@@ -359,7 +376,7 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
       'fieldObservation:explore:note-coat',
       'fieldObservation:explore:note-pair',
       'fieldObservation:explore:note-rust',
-      `fieldObservation:${CLASS}:note-rust`,
+      `fieldObservation:${CLASS}:note-coat`,
     ])
   })
 
