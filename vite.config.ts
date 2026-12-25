@@ -29,6 +29,9 @@ export default defineConfig(({ mode }) => {
       __BUILD_ID__: JSON.stringify(process.env.BUILD_ID ?? new Date().toISOString()),
     },
     build: single ? { outDir: 'dist-single', emptyOutDir: true } : {},
+    // The rust checker's worker is inlined (src/fieldscan/checkerClient.ts),
+    // so the portable single file stays one file.
+    worker: { format: 'es' as const },
     plugins: [
       react(),
       styleGuideDevOnly(),
@@ -54,8 +57,10 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,mp3,ogg,json}'],
           // The plugin also precaches the manifest icons itself; excluding
           // them here keeps each icon in the manifest exactly once. The
-          // optional Field Scan pack is never precached (opt-in download only).
-          globIgnores: ['**/icon.svg', '**/icon-192.png', '**/icon-512.png', '**/fieldscan-pack/**'],
+          // optional Field Scan rust checker (public/fieldscan/) is never
+          // precached: it downloads only when the learner taps Download, and
+          // scripts/check-budgets.mjs fails the build if sw.js names it.
+          globIgnores: ['**/icon.svg', '**/icon-192.png', '**/icon-512.png', '**/fieldscan/**', '**/fieldscan-pack/**'],
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
         },
