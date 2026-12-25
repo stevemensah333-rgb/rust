@@ -174,7 +174,7 @@ test('C08: field notes appear in the notebook and survive a backup round trip wi
   await expect(fresh.getByRole('main').getByText('0 of 6 investigations complete')).toBeVisible()
 })
 
-test('Field Scan v1 model is off unless the experimental demo is turned on: no download, no suggestion, manual notes work', async ({ page }) => {
+test('the rust checker is off unless its preview is turned on: no download, no result, manual notes work', async ({ page }) => {
   const requests: string[] = []
   page.on('request', (r) => requests.push(r.url()))
   await page.goto('/#/field-scan')
@@ -182,10 +182,10 @@ test('Field Scan v1 model is off unless the experimental demo is turned on: no d
   await page.getByLabel('I will add a photo too').check()
   await page.locator('.fs-photo input[type=file]').setInputFiles({ name: 'scene.jpg', mimeType: 'image/jpeg', buffer: readFileSync('e2e/fixtures/fieldscan/scene-480x360.jpg') })
   await expect(page.locator('.fs-photo-frame img')).toBeVisible()
-  // Off by default: no demo block, metal question, ask button or suggestion text.
-  await expect(page.locator('[data-demo-suggestion]')).toHaveCount(0)
-  await expect(page.getByText('Ask for a suggestion')).toHaveCount(0)
-  await expect(page.getByText(/Possible corrosion|can’t tell reliably|made of metal/)).toHaveCount(0)
+  // Off by default: no checker block, download, check button or result text.
+  await expect(page.locator('[data-rust-checker]')).toHaveCount(0)
+  await expect(page.getByText('Check this photo')).toHaveCount(0)
+  await expect(page.getByText(/Possible corrosion|No obvious corrosion|Download the rust checker/)).toHaveCount(0)
   await page.getByLabel('Describe it in your own words').fill('Brown patches on a gate hinge.')
   await page.getByLabel('I can see rust or other corrosion').check()
   await page.getByRole('button', { name: 'Save to notebook' }).click()
@@ -203,5 +203,5 @@ test('Field Scan v1 model is off unless the experimental demo is turned on: no d
   expect(stored).toContain('"photo":null')
   expect(stored).toContain('"classification":null')
   expect(stored).not.toMatch(/corrosion_score|score|data:image|blob:/)
-  expect(requests.filter((u) => /fieldscan-pack|\.onnx|\.wasm|onnxruntime|manifest\.json$/.test(u) && !u.endsWith('manifest.webmanifest'))).toEqual([])
+  expect(requests.filter((u) => /\/fieldscan\/|fieldscan-pack|\.onnx|\.wasm|onnxruntime|manifest\.json$/.test(u) && !u.endsWith('manifest.webmanifest'))).toEqual([])
 })

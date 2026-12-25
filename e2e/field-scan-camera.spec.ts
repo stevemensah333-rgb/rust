@@ -135,33 +135,6 @@ test('rapid photo changes keep only the last one, and old photo URLs are release
   expect(loads).toBe(false)
 })
 
-test('Experimental AI turned on without its files: a short note, and Field Scan works as usual', async ({ page }) => {
-  await page.goto('/#/data')
-  await page.getByLabel('Turn on the experimental AI demo on this device').check()
-  await expect(page.locator('.data-demo')).toHaveAttribute('data-demo-state', 'no-files')
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          new Promise<boolean>((resolve) => {
-            const req = indexedDB.open('rust-coast-fieldscan-demo')
-            req.onsuccess = () => {
-              const db = req.result
-              if (!db.objectStoreNames.contains('meta')) return resolve(false)
-              const g = db.transaction('meta').objectStore('meta').get('optIn')
-              g.onsuccess = () => resolve(g.result !== undefined)
-            }
-          }),
-      ),
-    )
-    .toBe(true)
-  await openPhotoPath(page)
-  await page.locator('.fs-photo input[type=file]').setInputFiles('e2e/fixtures/fieldscan/scene-480x360.png')
-  await expect(page.locator('[data-demo-missing]')).toContainText('its files are not on this device')
-  await expect(page.locator('[data-demo-missing]').getByRole('link', { name: 'Your data' })).toHaveAttribute('href', '#/data')
-  await expect(page.getByRole('button', { name: 'Ask for a suggestion' })).toHaveCount(0)
-})
-
 test('changing learner gives a fresh Field Scan: the photo does not carry over', async ({ page }) => {
   await openPhotoPath(page)
   await page.locator('.fs-photo input[type=file]').setInputFiles('e2e/fixtures/fieldscan/scene-480x360.png')
