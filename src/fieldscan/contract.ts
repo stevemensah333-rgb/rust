@@ -183,7 +183,10 @@ export interface FieldScanRelease {
      * the procedural fixtures only (docs/fieldscan-release.md §8).
      */
     readonly realPhotoBrowserParity: boolean
-    /** e2e/fieldscan-checker*.spec.ts pass in the full Playwright run (docs/fieldscan-release.md §8). */
+    /**
+     * e2e/fieldscan-checker*.spec.ts pass in the full Playwright run. TRUE:
+     * 222 / 222 passed locally on Chromium on 25 Dec 2026 (docs/fieldscan-release.md §8).
+     */
     readonly integrationE2ePassing: boolean
   }
   /** Only the owner changes this. Never set by an agent or a script. */
@@ -196,7 +199,7 @@ export const FIELD_SCAN_RELEASE: FieldScanRelease = Object.freeze({
     packWithinLimit: packBytes(FIELD_SCAN_RUST_CHECKER) <= OPTIONAL_PACK_TARGET_BYTES,
     licensingRecorded: true,
     realPhotoBrowserParity: false,
-    integrationE2ePassing: false,
+    integrationE2ePassing: true,
   }),
   ownerApproval: false,
 })

@@ -201,7 +201,7 @@ export function RustChecker({
         <>
           {!installed && !downloading && (
             <>
-              {status.install === 'damaged' && <p className="fs-note">{t.damaged}</p>}
+              {status.install === 'damaged' && phase.kind !== 'error' && <p className="fs-note">{t.damaged}</p>}
               <p className="fs-photo-actions">
                 <button type="button" ref={focusRef} className="rc-btn rc-btn--sm" onClick={() => void download()}>
                   {phase.kind === 'failed' ? t.retry : status.install === 'damaged' ? t.downloadAgain : t.download(mb(TOTAL))}

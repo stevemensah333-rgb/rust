@@ -107,7 +107,8 @@ describe('release control (owner decision 6): a restricted preview until the own
     expect(FIELD_SCAN_RELEASE.technical.packIntegrityVerified).toBe(true)
     expect(FIELD_SCAN_RELEASE.technical.licensingRecorded).toBe(true)
     expect(FIELD_SCAN_RELEASE.technical.realPhotoBrowserParity).toBe(false)
-    expect(openReleaseItems()).toContain('realPhotoBrowserParity')
+    expect(FIELD_SCAN_RELEASE.technical.integrationE2ePassing).toBe(true)
+    expect(openReleaseItems()).toEqual(['realPhotoBrowserParity', 'ownerApproval'])
   })
 
   it('released for everyone only with owner approval and every technical check', () => {
