@@ -39,7 +39,7 @@ through play. The town and the experiments are one game, not two curricula.
 | Expedition hub (town) | The game's home: one active objective, the six places, progress, resume |
 | Tasks | Official investigations, optional field tasks and optional application decisions; one evidence-derived record |
 | Lab | Discover through apparatus-first play; one canonical state and evidence record per attempt |
-| Field Scan | Bring real observations into the learning loop; manual first; recognition only if a validated model exists |
+| Field Scan | Bring real observations into the learning loop; manual first; an optional rust checker (educational prototype) only through the release control in §9.2 |
 | Notebook | Predictions, observations, results, explanations, field notes and reflections |
 | Ama | Short, on-request, contextual hints from fixed rules |
 | Teacher | Assign, inspect and assess the same official investigations through local file exchange |
@@ -505,19 +505,27 @@ the landing page, hub, Tasks and Notebook, and it opens from field tasks.
 
 ### 9.2 Field Scan model gates
 
-These gates come from the Field Scan and Ama playbook. They bind
-`src/fieldscan/contract.ts` and [fieldscan-model-v1.md](fieldscan-model-v1.md).
+These rules come from the Field Scan and Ama playbook, as changed by the
+owner on 25 Dec 2026. They bind `src/fieldscan/contract.ts` and
+[fieldscan-release.md](fieldscan-release.md); v1 history is in
+[fieldscan-model-v1.md](fieldscan-model-v1.md).
 
-**Current status.** Model v1 is not released. The C11 independent
-evaluation failed (at the locked 0.98 threshold it suggested corrosion for
-2 of 32 corrosion photos), and all eight release gates in
-`FIELD_SCAN_RELEASE_GATES` are false. After C11 the owner decided: no
-retraining, no new threshold and no substitute model. Only a private,
-opt-in experimental demonstration exists: a person imports the 13.19 MB
-pack (over the 10 MB target) in Your data; it is SHA-256 verified, stored
-in its own IndexedDB (`rust-coast-fieldscan-demo`), and never shipped,
-committed, backed up or exported. It is not validated recognition. Do not
-retrain, replace or retune the model or its 0.98 threshold.
+**Current status (owner decisions, 25 Dec 2026).** The rust checker is an
+educational prototype for ages 13 to 18 that helps learners notice
+obvious visible rust in a photo. It is not inspection, not a safety or
+structural tool and not professionally validated, so industrial accuracy
+gates do not apply. The shipped model is the supplied development
+candidate `refit-robust-dev-20261225` (locked 0.55 score cut, not a
+probability), chosen over v1 on development validation evidence only
+(fieldscan-release.md §2, with its caveats). v1 failed C11 (2 of 32 at
+0.98), is kept as a record and can no longer run. The package is
+committed, downloads only on request, is verified by SHA-256 and lives in
+its own IndexedDB (`rust-coast-fieldscan-demo`), never in backups or
+exports. It gives exactly three outcomes with no number. **Release
+control:** evidence-backed technical checks plus `ownerApproval`, which is
+false; until the owner sets it, the checker is a restricted preview shown
+only to a person who turns on the preview in Your data. Do not train,
+retune or replace the model or its threshold.
 
 **Release stages.**
 
@@ -527,6 +535,11 @@ retrain, replace or retune the model or its 0.98 threshold.
 | B. ML rust detector | Visible iron/steel rust vs no visible rust on metal, with hard negatives and a separate "unable to classify" | Real trained model, independently evaluated; uncertainty shown |
 | C. Wider visual patterns (optional) | Widespread rust-like, pit-like, copper patina-like, silver tarnish-like | Per-class real held-out validation; no mechanism claims |
 | D. Contextual investigation | Tentative result + learner context + reviewed Ama text → related lab | Traced explanations; learner in control; no diagnosis |
+
+The rust checker built on 25 Dec is a reduced stage B under the owner's
+decisions above: three outcomes, development validation only. Stage B's
+"independently evaluated" acceptance is not met and is not claimed; the
+training and pilot-gate rules below describe a future validated model.
 
 **Data and rights.**
 - No scraping. Inspect each source's version, labels, licence and access
@@ -568,22 +581,23 @@ retrain, replace or retune the model or its 0.98 threshold.
   Never fake a model, a confidence or a metric.
 
 **Pack and runtime.**
-- The optional pack (weights, runtime JS, WASM, manifest, model card,
-  licences, thresholds, hashes) is separate from the core, installed only
-  by explicit opt-in from the same origin or a local file, never at
-  startup, never precached, never from a CDN. Target ≤ 10 MB for the whole
-  pack, measured. Open question: whether that target means transfer size
-  (4.6 MB gzip, under) or stored size (13.19 MB, over).
+- The optional package (weights, runtime JS, WASM, manifest, licences) is
+  separate from the core, downloaded only after the learner taps Download,
+  from the same origin's versioned folder, never at startup, never
+  precached, never from a CDN. **Limit: 15,000,000 bytes for the whole
+  package, as stored** (owner decision, 25 Dec 2026; was a 10 MB target).
+  Measured: 13,515,765 bytes.
 - Same preprocessing in Python and browser, checked for parity. Only
   allowlisted packs run; never execute code from a user file.
 - No model pack may block labs. The core portable file keeps manual Field
   Scan and Ama and never embeds model weights.
 
-**The eight release gates** (all must be true by a reviewed change before
-a learner sees a model suggestion): independent locked evaluation; rights
-and attribution cleared; pack size within an approved limit; real-photo
-browser parity; physical low-end Android test; educator-reviewed wording;
-CI green with no regression; explicit owner approval.
+**Release control** (replaces the eight v1 gates, 25 Dec 2026): pack
+integrity verified against the manifest; package within 15,000,000 bytes;
+licensing and attribution recorded; real-photo browser parity passing;
+integration end-to-end tests passing; and explicit owner approval. Each
+technical item is true only with evidence in the repository. Today
+real-photo parity and owner approval are open (fieldscan-release.md §6).
 
 ### 9.3 Ama
 
@@ -743,8 +757,11 @@ engine, no video dependency. Every imported asset is licensed and credited.
   by browser, so test it and point to `.rustcoast` export.
 - Both builds support the full student and teacher workflow offline.
 - Budgets (enforced by `scripts/check-budgets.mjs`): each core output under
-  5 MB; first-screen JS under 500 KB gzip; landing hero stills ≤ 200 KB;
-  no model files or engine code in the core outputs.
+  5 MB (the PWA measured without `dist/fieldscan/`); first-screen JS
+  under 500 KB gzip; landing hero stills ≤ 200 KB; no model files or
+  engine code in the core outputs, the precache or the portable file; the
+  optional rust checker package at most 15,000,000 bytes and matching its
+  contract.
 - Targets still to measure on real hardware: stable 30 FPS on a
   representative school laptop or low-end phone (60 where capable), cached
   start-up within 3 seconds, no unbounded memory growth across scene
@@ -819,14 +836,16 @@ accessibility, required documents or source delivery.
 | 23 Dec | Lab bench stays Standard 3D on software graphics | §14 |
 | 23 Dec | After C11 failed: no retraining or retuning; opt-in private demo only | §9.2 |
 | 23 Dec | V3.2: map-only soft lock; two marks; Exp1 pier decision (needs educator review); backup v7 per learner | §5.3 |
+| 25 Dec | Field Scan rust checker: educational prototype; candidate `refit-robust-dev-20261225` at 0.55 replaces v1; assets committed; CC BY 4.0 sources approved; package limit 15,000,000 bytes; release control with `ownerApproval` (false) and a preview switch | §9.2, fieldscan-release.md |
 
 ## 19. Open questions
 
 - Educator or AMPP review of all six labs, lesson plans, Ama text, curated
   field examples, career link lines, Break the ACME, the open Exp1 points
   in science-sources.md §7, and the V3.2 framing copy (issue #38).
-- Field Scan pack target: transfer size or stored size? Who confirms the
-  training resize method and supplies a new independent evaluation set?
+- Field Scan rust checker: owner approval; real CC0 or own photos for
+  browser parity; the upstream ImageNet-pretrained MobileNetV3-Small weight
+  notice; physical-device tests (fieldscan-release.md §10–11).
 - Real-device evidence: frame rate, memory and start-up on a school laptop
   and a low-end Android phone; a probe for the current hub and benches.
 - Firefox and Safari behaviour of the portable file on `file://`.

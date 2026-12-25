@@ -15,7 +15,8 @@ contributor and coding agent are in [AGENTS.md](../AGENTS.md).
 | [storage.md](storage.md) | IndexedDB, `.rustcoast` backups, class packs, results files, migrations, `file://` storage |
 | [experiment-domain.md](experiment-domain.md) | The lab session domain and completion rules |
 | [science-sources.md](science-sources.md) | Every scientific value and its source (read by a unit test) |
-| [fieldscan-model-v1.md](fieldscan-model-v1.md) | Field Scan model contract, C11 evaluation, experimental demo |
+| [fieldscan-release.md](fieldscan-release.md) | Field Scan rust checker: what ships, evidence, contract, release control, tests, limits |
+| [fieldscan-model-v1.md](fieldscan-model-v1.md) | Field Scan v1 (superseded): contract, C11 evaluation, experimental demo |
 
 ## Reviews and evidence
 

@@ -3998,3 +3998,70 @@ decision for Exp3.
   status line still reads "Completed, every answer right first time"
   (A14, pre-V3.2). It is not a mark, route state, rank or achievement,
   so it was left as it is.
+
+## Field Scan rust checker: restricted preview (25 Dec 2026, branch `fieldscan-release`)
+
+Owner brief of 25 Dec 2026 (decisions recorded in
+[fieldscan-release.md](../fieldscan-release.md) §1). Not merged; not pushed.
+
+- **Model.** The supplied development candidate `refit-robust-dev-20261225`
+  (SHA-256 `9f54c738…c3563`, input `image` float32 [1,3,160,160] RGB 0–1,
+  output `corrosion_score`, threshold 0.55 locked, not a probability) is the
+  only entry in `ALLOWLISTED_MODELS`. `FIELD_SCAN_V1_FP16` stays as a record
+  with its 0.98 (`decision.threshold`); downloader, store and engine refuse
+  it. The choice rests on development validation only
+  (`locked_validation_predictions.csv`): v1 @ 0.98 found 40/72 rust,
+  candidate @ 0.55 found 72/72 with 0/16 clean and 2/120 other flagged, on
+  the set its head and threshold were selected on (optimistic). Historical
+  VDOT regression: 40/40 against 22/40.
+- **Assets.** Eight files copied byte for byte from
+  `~/Downloads/fieldscan_DEVELOPMENT_optional_assets/` (no script there was
+  run) to `public/fieldscan/refit-robust-dev-20261225/`; every SHA-256
+  matched `model_manifest.json` and the runtime metadata; 13,515,765 bytes.
+  `.gitignore` keeps `*.onnx`, `*.wasm` and `fieldscan-pack/` with two
+  negations for that folder only.
+- **Download and store** (`packLoader.ts`, `packStore.ts`). Same-origin,
+  versioned folder, only after the tap; bounded streaming reads with
+  progress; size and SHA-256 per file; the manifest also parsed against the
+  contract; storage estimate first; one transaction into the 23 Dec
+  database `rust-coast-fieldscan-demo` (preview switch under meta key
+  `preview`, install record, files); re-hashed on every start, damaged
+  stores marked. Problems: offline-file, not-same-origin, network,
+  interrupted, verify-failed, cancelled, crypto-unavailable, storage-full,
+  storage-failed.
+- **Inference.** `checker.worker.ts` (ES module worker, inlined with
+  `?worker&inline` so `dist-single/` stays one file) gets the verified bytes
+  by transfer, imports the unmodified IIFE `ort.js` as a blob module with
+  `export default ort;` appended in memory, 1 thread, WASM, no proxy, blob
+  URLs for glue and WASM, and returns only an outcome. Fallback: page
+  decodes when a worker has no `OffscreenCanvas`.
+- **Outcomes** (`policy.ts`): ≥ 0.55 possible corrosion; < 0.55 no obvious
+  corrosion; anything invalid (NaN, outside 0–1, wrong length, decode
+  failure, upright side under 64 px, runtime failure) "couldn't check".
+- **UI.** `RustChecker.tsx` under the photo in Field Scan (download with
+  progress, polite announcements, Cancel, Try again, Installed, Check this
+  photo, Remove; Describe and Ama after a result) and `CheckerPanel.tsx` in
+  Your data (preview switch, status, Remove, sources). The v1 import panel,
+  the v1 demo suggestion block, `demoEngine.ts` and `messages.ts` were
+  removed.
+- **Release control.** `FIELD_SCAN_RELEASE`: packIntegrityVerified,
+  packWithinLimit (computed), licensingRecorded, realPhotoBrowserParity
+  (false), integrationE2ePassing, and ownerApproval (false).
+- **Build.** Precache ignores `fieldscan/`; `check-budgets.mjs` measures
+  core `dist/` without `dist/fieldscan/`, checks the package against the
+  contract and the 15,000,000-byte limit, and fails on any package file in
+  the core, the service worker or `dist-single/`.
+- **Parity** (`checker-parity.mjs` + `parity_reference.py`, Python venv in
+  the session scratchpad: Python 3.13.11, onnxruntime 1.32.0, numpy 2.5.5,
+  Pillow 12.2.0): 7 images (3 committed procedural fixtures, 4 synthetic
+  made in the scratchpad), decisions agree 7/7, max abs score diff
+  2.69 × 10⁻⁵ (alpha PNG; six inputs byte-identical to Pillow). No real
+  photograph: none local is CC0 or the team's own. All scored below 0.55.
+- **Found, not fixed:** the app bar's sound button overflows by 30 px at
+  768 px on Your data and Tasks (shell, unchanged by this work).
+- **QA:** typecheck exit 0; Vitest 972 / 90 files; build within budgets
+  (dist core 4139.6 KB, single 2099.7 KB, first-screen JS 244.8 KB gzip,
+  package 13,515,765 / 15,000,000 bytes); Playwright full suite 222 passed
+  on Chromium (pwa-chromium, single-chromium, pwa-update; Firefox would not
+  start locally and Edge is not installed, so those run in CI only); the
+  four Field Scan specs rerun after the last UI fix: 23 passed.

@@ -1,5 +1,10 @@
 # Field Scan v1 model — contract, evidence and release status
 
+> **Superseded on 25 Dec 2026.** The owner chose the development candidate
+> `refit-robust-dev-20261225` over v1; v1 no longer runs. What ships and why:
+> [fieldscan-release.md](fieldscan-release.md). This file is kept unchanged as
+> the v1 record.
+
 **Status (23 Dec 2026): experimental. Not released.** The C11 independent
 evaluation **failed** (§6). Every release gate in `src/fieldscan/contract.ts`
 is `false`. An **opt-in experimental demo** (§7) can run the exact v1 model

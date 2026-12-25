@@ -168,13 +168,13 @@ must do), and [docs/README.md](docs/README.md) (all documentation).
 
 ## Limitations
 
-- **Field Scan has no released AI.** The C11 independent evaluation of the
-  v1 corrosion model failed, and every release gate in
-  `src/fieldscan/contract.ts` is false. The only model feature is a
-  private, opt-in demonstration: a person imports a 13.19 MB model pack (over
-  the 10 MB target) into its own local database. The pack is never shipped,
-  committed, backed up or exported, and it is not validated recognition.
-  See [docs/fieldscan-model-v1.md](docs/fieldscan-model-v1.md).
+- **Field Scan has no released AI.** An optional rust checker (an
+  educational prototype, development validation only) is built as a
+  restricted preview: a person turns it on in Your data and downloads its
+  13.5 MB package on request; it gives one of three outcomes and never a
+  score. `ownerApproval` in `src/fieldscan/contract.ts` is false. See
+  [docs/fieldscan-release.md](docs/fieldscan-release.md); v1 (which failed
+  its C11 evaluation) is in [docs/fieldscan-model-v1.md](docs/fieldscan-model-v1.md).
 - **No educator review yet.** A review was requested in issue #38 with the
   pack in [docs/educator-review-checklist.md](docs/educator-review-checklist.md).
   No educator or AMPP reviewer has approved the labs or text.

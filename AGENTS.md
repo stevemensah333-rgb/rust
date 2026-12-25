@@ -20,7 +20,9 @@ Claude-specific notes and defers to this file.
 - Supporting references: [docs/storage.md](docs/storage.md),
   [docs/experiment-domain.md](docs/experiment-domain.md),
   [docs/science-sources.md](docs/science-sources.md),
-  [docs/fieldscan-model-v1.md](docs/fieldscan-model-v1.md).
+  [docs/fieldscan-release.md](docs/fieldscan-release.md) (the shipped
+  rust checker) and [docs/fieldscan-model-v1.md](docs/fieldscan-model-v1.md)
+  (v1 history).
 - Older proposals, playbooks and plans are in `docs/archive/` for history
   only. Where they conflict with product-spec.md, product-spec.md wins.
 
@@ -39,7 +41,7 @@ Claude-specific notes and defers to this file.
   operation come before graphics. No fake controls, mock state or
   placeholder features presented as working.
 
-## Current status (24 December 2026)
+## Current status (25 December 2026)
 
 - Six official labs are built and playable. Official completion comes only
   from the per-experiment evidence rules in `src/content/experimentDefs.ts`
@@ -54,15 +56,21 @@ Claude-specific notes and defers to this file.
   teacher results.
 - Ama is the deterministic on-request guide (`src/app/ama`), not an LLM.
 - Zustand was removed (commit 972c374) and is not part of the stack.
-- **Field Scan model v1 is NOT released.** The C11 independent evaluation
-  failed (2/32 corrosion photos suggested at the locked 0.98; all release
-  criteria fail) and every gate in `src/fieldscan/contract.ts` stays false.
-  Only a private, opt-in experimental demonstration exists: a person
-  imports the private 13.19 MB pack (over the 10 MB target) in Your data;
-  it is verified by SHA-256, stored in its own IndexedDB, and never
-  shipped, committed, backed up or exported. It is not public validated
-  recognition. **Do not retrain, replace or retune the model or its 0.98
-  threshold.** Evidence: docs/fieldscan-model-v1.md §6–9.
+- **Field Scan rust checker (owner decisions, 25 Dec 2026; branch
+  `fieldscan-release`, not merged):** the supplied candidate
+  `refit-robust-dev-20261225` (locked 0.55 score cut, not a probability)
+  replaces v1, which stays in `src/fieldscan/contract.ts` as a record and
+  can no longer run. Its 13.5 MB package is committed under
+  `public/fieldscan/refit-robust-dev-20261225/` and downloads only when a
+  learner taps Download in Field Scan; it is verified by SHA-256, stored
+  in its own IndexedDB and never backed up or exported. It gives one of
+  three outcomes with no number. **`ownerApproval` is false and only the
+  owner changes it**: until then the checker is a restricted preview,
+  hidden unless the person turns on the preview in Your data. It is an
+  educational prototype, not inspection, safety or validated recognition.
+  **Do not train, retune or replace the model or its 0.55 threshold.**
+  Evidence and limits: docs/fieldscan-release.md (v1 history:
+  docs/fieldscan-model-v1.md).
 - V3.2 progression is built (Tasks 1–12): route soft lock, marks, ranks,
   achievements, careers audit, landing, the Exp1 pier decision, visual
   town restoration, the G11 integration test and the G12 journey
@@ -76,24 +84,26 @@ Claude-specific notes and defers to this file.
   are bundled.
 - No server, no accounts, no backend, no telemetry, no data leaving the
   device. No student data transmission.
-- The optional Field Scan model/runtime pack is an explicit same-origin or
-  local install, verified for offline use, never a startup or precache
-  dependency, and never able to block the labs.
+- The optional Field Scan rust checker package is an explicit
+  same-origin download on request, verified for offline use, never a
+  startup or precache dependency, and never able to block the labs.
 - Student photos stay on the device: opt-in retention only, compressed,
   bounded and deletable, excluded from default backups and teacher
   exports. Field Scan suggests visible patterns; it never diagnoses
-  mechanisms or structural safety, and never fakes a prediction. A model
-  may reach learners only after the gates in product-spec.md §9.2 pass;
-  otherwise ship manual only.
+  mechanisms or structural safety, and never fakes a prediction. The rust
+  checker reaches all learners only through the release control in
+  product-spec.md §9.2 (technical checks plus owner approval); until then
+  it is a preview a person turns on in Your data.
 
 ### Builds and budgets
 - `npm run build` must produce both outputs: the PWA in `dist/` and a
   single self-contained `dist-single/rust-coast.html` that works when
   opened from `file://`.
 - Complete core: PWA and standalone each under 5 MB. First-screen JS under
-  500 KB gzipped. The optional Field Scan pack is measured separately,
-  target ≤ 10 MB including JS, WASM and weights, and is never needed for
-  the core. Manual Field Scan and Ama must work in the standalone HTML.
+  500 KB gzipped. The optional Field Scan package is measured separately,
+  limit 15,000,000 bytes including JS, WASM, weights, manifest and
+  licences (owner decision, 25 Dec 2026), and is never needed for the
+  core. Manual Field Scan and Ama must work in the standalone HTML.
   Do not relax a budget silently.
 
 ### Data and files
@@ -127,9 +137,13 @@ Claude-specific notes and defers to this file.
   CREDITS.md.
 - Audit dataset provenance, permission and model-weight redistribution
   rights. Ask for explicit approval for any other licence, including
-  CC BY. No raw datasets, model weights or unapproved model assets in git.
+  CC BY (approved on 25 Dec 2026 for the rust checker's sources only, see
+  CREDITS.md). No raw datasets, model weights or unapproved model assets
+  in git.
 - Never commit secrets, raw contest-kit files, raw team documents, private
-  team information, `.claude/`, `.superpowers/`, or the Field Scan pack.
+  team information, `.claude/`, `.superpowers/`, raw datasets, research
+  evidence or any model other than the one owner-approved rust checker
+  package in `public/fieldscan/refit-robust-dev-20261225/`.
 
 ### Design and accessibility
 - Palette, type and shape rules: product-spec.md §12. Rust colours only for

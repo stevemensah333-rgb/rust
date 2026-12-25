@@ -29,17 +29,11 @@ Feature freeze starts here: only verified fixes go in after this.
 
 ## Not done or not claimed
 
-- **Field Scan photo model is not released.** The C11 independent test
-  failed: 2 of 32 corrosion photos were suggested at 0.98. Every release
-  gate stays false. There is only an **opt-in experimental demo** that runs
-  from files you import yourself in Your data. The weights are not shipped
-  or committed, and their rights are unresolved. The pack is 13.19 MB,
-  over the 10 MB target, and the real model was run on Chromium only.
-  The final audit (§9) matched in-app inference to native ONNX Runtime
-  and found no data sent or saved. Its inputs never reached the
-  "Possible corrosion" line. Physical Android and iPhone tests are
-  pending. Manual Field Scan is complete without it. See
-  `docs/fieldscan-model-v1.md` §6–9.
+- **Field Scan rust checker is not released.** On branch
+  `fieldscan-release` (25 Dec 2026, not merged) the owner-chosen candidate
+  `refit-robust-dev-20261225` ships as an optional 13.5 MB download behind
+  a preview switch; `ownerApproval` is false. v1 no longer runs. See the
+  Field Scan section below and `docs/fieldscan-release.md`.
 - **Educator or AMPP review:** not done.
 - **Classroom playtest with real learners:** not done
   (`docs/playtest-script.md`).
@@ -64,13 +58,55 @@ Feature freeze starts here: only verified fixes go in after this.
 - [ ] Open https://rust-sepia.vercel.app/ once online, then offline,
       and check that the six places and a lab work.
 - [ ] Open `rust-coast.html` from a USB stick on a school machine.
-- [ ] For the AI demo: in Your data, turn it on and add the files from
-      `Downloads/rust_coast_fieldscan_v1_demo_pack`. Present it as an
-      unvalidated experiment, as the app says. Do not upload or share
-      that folder.
+- [ ] Field Scan rust checker: follow "Field Scan rust checker
+      (preview)" below, then decide on `ownerApproval`.
 - [ ] Optional: run `docs/playtest-script.md` with one or two learners.
 - [ ] Optional: record the ≤3 min demo video (`docs/demo-video.md`).
 - [ ] Submit through the official portal and keep the confirmation.
+
+## Field Scan rust checker (preview)
+
+Branch `fieldscan-release`; details, evidence and limits in
+`docs/fieldscan-release.md`.
+
+**Try the preview**
+1. `npm ci && npm run build && npm run preview`, then open
+   http://localhost:4173/ (or the deployed site once the branch is
+   merged). The portable file cannot download the checker.
+2. Your data → This device → Rust checker: tick "Turn on the rust checker
+   preview on this device". Field Scan works fully without it.
+3. Field Scan → "I will add a photo too" → take or choose a photo.
+4. Tap "Download the rust checker (13.5 MB)". Watch the progress; try
+   Cancel, then "Try again". When it says "Installed", tap "Check this
+   photo". You get one of three lines, never a number.
+5. Offline test: after installing, switch the device to airplane mode,
+   reload, add a photo and check it.
+6. Remove: "Remove the rust checker" in Field Scan or in Your data.
+   "Clear local data" also removes it and turns the preview off.
+
+**What the owner must check before approving**
+- [ ] The wording of the three outcomes and the Your data text
+      (`src/content/strings.ts`, `fieldScanChecker`), ideally with an
+      educator.
+- [ ] The upstream ImageNet-pretrained MobileNetV3-Small weight notice
+      (open licensing note from the supplier's report).
+- [ ] A few real photos, CC0 or the team's own, including obvious rust:
+      run `node scripts/fieldscan/checker-parity.mjs --python <venv
+      python> --out <folder outside the repo> <photos…>` and confirm the
+      decisions agree. Only then may `realPhotoBrowserParity` be set true.
+- [ ] The physical-device checklist in `docs/fieldscan-release.md` §11.
+- [ ] That the supplied manifest's "DEVELOPMENT ONLY" status text, kept
+      byte for byte, is acceptable in a public release.
+
+**What flipping `ownerApproval` does** (`src/fieldscan/contract.ts`,
+`FIELD_SCAN_RELEASE`): when it and every technical check are true, the
+checker shows under a photo in Field Scan for every learner, still
+optional and downloaded only on request, without the preview tag; the
+Your data switch is replaced by status and Remove. While any technical
+check is false (today `realPhotoBrowserParity`), flipping `ownerApproval`
+alone changes nothing for learners. Only the owner changes it; the unit
+test in `src/fieldscan/contract.test.ts` must be updated in the same
+reviewed change.
 
 ## How to reproduce
 

@@ -27,7 +27,7 @@ runs from `file://` where there is no server to answer other paths.
 | `src/classroom/` | Class pack and results file contracts and checksums (`contracts.ts`), import and export service, evidence summaries and the teacher follow-up column, the teacher PIN | Results carry the six official labs only |
 | `src/app/` | `App.tsx`, the router, the student shell (`AppShell.tsx`), screens (landing, town, tasks, Field Scan, notebook, teacher, Your data, experiment, challenge), Ama's rules (`ama/amaRules.ts`), the update prompt and storage warning | Screens call `src/data` and pure modules; no science here |
 | `src/ui/` | Presentation: the lab frame and the six 2D benches (`labframe/`), the optional 3D bench (`labbench/`), the 3D coast (`world/`), the 2D illustrated map (`townmap/`), Ama's panel, render quality tiers (`render/`), characters | Renders domain state; never decides science or completion |
-| `src/fieldscan/` | The experimental, unreleased model code: contract and release gates, policy, image input and preprocessing, integrity checks, pack loader and store, ONNX Runtime adapter | Only the Field Scan demo UI and Your data may import it, and the engine only lazily (tested). All release gates are false |
+| `src/fieldscan/` | The optional rust checker: contract and release control (`contract.ts`), the three-outcome rule (`policy.ts`), image input and Pillow-exact preprocessing, integrity checks, downloader (`packLoader.ts`) and separate store (`packStore.ts`), ONNX Runtime adapter, the Web Worker (`checker.worker.ts`) and its client (`checkerClient.ts`) | Only the Field Scan checker UI (`src/app/fieldscan/`) and Your data may import it, and the client, worker and engine only lazily (tested). `ownerApproval` is false: a preview a person turns on in Your data (docs/fieldscan-release.md) |
 | `src/audio/` | Short sound cues and the mute setting | |
 | `src/styles/` | Design tokens, palette, shared components, contrast and colour-vision checks | Contrast and "no crimson in scenery" are tested |
 | `src/dev/` | The style guide, served only by the dev server | Never built |
@@ -89,8 +89,12 @@ runs from `file://` where there is no server to answer other paths.
   preview, asks, then replaces in one transaction (rolled back on failure).
 - **Classroom files** (`src/classroom/contracts.ts`): class pack and
   results, version 2; version 1 is refused as older.
-- **Field Scan demo pack**: a separate database,
-  `rust-coast-fieldscan-demo`, never in backups or exports.
+- **Field Scan rust checker**: a separate database,
+  `rust-coast-fieldscan-demo` (name kept from the 23 Dec demo): the
+  preview switch, the install record and the eight verified package files,
+  hashed again on every start. Never in backups, class packs, results or
+  exports; Clear local data removes it. Check results and photos are never
+  stored anywhere.
 - The app asks once for persistent storage. If IndexedDB is unavailable
   (possible on `file://`), every screen warns that nothing will be saved.
 
@@ -111,8 +115,8 @@ runs from `file://` where there is no server to answer other paths.
 
 1. `tsc -b` (type check);
 2. `vite build` → `dist/`, the PWA (vite-plugin-pwa, prompt-to-update
-   service worker, Workbox precache; the Field Scan pack path is never
-   precached);
+   service worker, Workbox precache; `public/fieldscan/` is copied to
+   `dist/fieldscan/` for on-request download and is never precached);
 3. `vite build --mode single` → `dist-single/`, one HTML file with
    everything inlined (vite-plugin-singlefile, relative base, no service
    worker);
@@ -121,12 +125,17 @@ runs from `file://` where there is no server to answer other paths.
 5. `scripts/copy-portable.mjs` copies it to `dist/rust-coast-portable.html`
    for the landing page's download link;
 6. `scripts/check-budgets.mjs` fails the build on any budget breach: each
-   output under 5 MB, first-screen JS under 500 KB gzip, hero stills
-   ≤ 200 KB, no model or runtime files in the outputs, no model engine in
-   first-screen JS, engine chunk ≤ 30 KB.
+   core output under 5 MB (`dist/` measured without `dist/fieldscan/`),
+   first-screen JS under 500 KB gzip, hero stills ≤ 200 KB; the rust
+   checker package ≤ 15,000,000 bytes and byte-for-byte equal to its
+   contract, with no package file elsewhere in `dist/`, in the service
+   worker or in `dist-single/`; no engine in first-screen JS; the lazy
+   checker chunk ≤ 60 KB.
 
 Developer-only scripts, not part of the build: `scripts/render-hero.mjs`
-(needs a GPU) and `scripts/fieldscan/*` (need the private pack).
+(needs a GPU), `scripts/fieldscan/checker-parity.mjs` with
+`parity_reference.py` (browser vs Python parity; needs a Python venv
+outside the repo) and the historical v1 scripts in `scripts/fieldscan/`.
 
 ## Testing layers
 

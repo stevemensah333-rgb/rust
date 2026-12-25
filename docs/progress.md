@@ -37,8 +37,10 @@ or the history file.
   first-try record stays teacher-only (owner, 24 Dec 2026).
 
 **Not released / not done:**
-- Field Scan model v1: not released. C11 failed; all release gates false;
-  only the private opt-in demo exists (docs/fieldscan-model-v1.md).
+- Field Scan rust checker: built on branch `fieldscan-release` as a
+  restricted preview (owner decisions, 25 Dec 2026); `ownerApproval` is
+  false; real-photo parity and physical-device tests are open
+  (docs/fieldscan-release.md). v1 no longer runs.
 - No educator or AMPP review (issue #38), no classroom trial, no physical
   device or screen reader testing.
 - Contest templates: summary and teacher guide content is ready in
@@ -69,6 +71,7 @@ and [release-handoff.md](release-handoff.md).
 | 24 Dec | V3.2 Task 8: visual town restoration (G06): pier, shipyard anodes, workshop display and market stall drawn from evidence in 3D and on the map, named in words, never stored; roads and surf now face up; edge pins stay on the map at 390 px |
 | 24 Dec | V3.2 Task 11: G11 unified progression integration test (`src/tasks/progression.integration.test.ts`, 11 steps); no bugs found; checklist below |
 | 24 Dec | V3.2 Task 12: G12 journey e2e (landing → Exp1 → pier decision → town → field note → Notebook → save → load on a fresh device), from `file://` too, plus class override, direct links, keyboard, axe, reduced motion, 2D map and offline checks; full QA: 967 unit tests, build in budget, Playwright 217 passed and 3 skipped (demo pack); no bugs found. **V3.2 Tasks 1–12 built** |
+| 25 Dec | Field Scan rust checker (branch `fieldscan-release`, not merged): candidate `refit-robust-dev-20261225` at the locked 0.55 replaces v1; package committed (13,515,765 bytes, limit 15,000,000); download on request into its own store with hash checks; Web Worker inference; three outcomes, no numbers; restricted preview until the owner approves; Playwright 222 / 222 on Chromium locally (Firefox and Edge left to CI) |
 
 ## G11 checklist (V3.2 Task 11, 24 December 2026)
 
