@@ -1,0 +1,49 @@
+{
+  "status": "DEVELOPMENT ONLY - DO NOT RELEASE",
+  "model": "model.onnx",
+  "version": "refit-robust-dev-20261225",
+  "sha256": "9f54c738b3fa493a14f9cd1566bc28169e6198c4eb771ab81bd96f0dcd8c3563",
+  "input": {
+    "name": "image",
+    "shape": [
+      1,
+      3,
+      160,
+      160
+    ],
+    "dtype": "float32",
+    "color": "RGB",
+    "range": [
+      0,
+      1
+    ],
+    "resize": "bilinear"
+  },
+  "output": {
+    "name": "corrosion_score",
+    "threshold": 0.55,
+    "calibrated_probability": false
+  },
+  "runtime": "onnxruntime-web@1.22.0",
+  "positive_wording": "Possible visible corrosion; not a diagnosis or safety assessment.",
+  "negative_wording": "No confident suggestion; not evidence that the object is corrosion-free.",
+  "release_enabled": false,
+  "assets": {
+    "ort.js": {
+      "bytes": 48327,
+      "sha256": "65e09376df69107e881b5c34d2d37aed333a366b6d941073ec518168e269b87d"
+    },
+    "ort-wasm-simd-threaded.wasm": {
+      "bytes": 11210254,
+      "sha256": "71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4"
+    },
+    "ort-wasm-simd-threaded.mjs": {
+      "bytes": 20856,
+      "sha256": "30dd851d9c00622940500f71ddd2ff8820c5cb65270816080175b958705385a8"
+    },
+    "model.onnx": {
+      "bytes": 1905880,
+      "sha256": "9f54c738b3fa493a14f9cd1566bc28169e6198c4eb771ab81bd96f0dcd8c3563"
+    }
+  }
+}

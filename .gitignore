@@ -14,3 +14,7 @@ playwright-report
 *.wasm
 *.zip
 fieldscan-pack/
+# Except the one owner-approved rust checker pack (25 Dec 2026): byte-for-byte
+# copies, verified against src/fieldscan/contract.ts. Nothing else.
+!public/fieldscan/refit-robust-dev-20261225/model.onnx
+!public/fieldscan/refit-robust-dev-20261225/ort-wasm-simd-threaded.wasm
