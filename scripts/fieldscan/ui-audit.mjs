@@ -1,3 +1,7 @@
+// HISTORICAL (v1, 23 Dec 2026). The app no longer imports or runs v1 (owner
+// decisions, 25 Dec 2026); this script targets the removed v1 flow and is kept
+// only as the record behind docs/fieldscan-model-v1.md. For the shipped rust
+// checker use scripts/fieldscan/checker-parity.mjs.
 // Field Scan final integration audit (developer tool, not shipped).
 //
 // Drives the BUILT app (dist/ and dist-single/) in Chromium with the real
