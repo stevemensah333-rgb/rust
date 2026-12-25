@@ -38,7 +38,7 @@ infrastructure, no data leaving the device.
 
 | Area | Proposal |
 |---|---|
-| Image recognition | The Field Scan model is **not released; the C11 independent evaluation failed** (`docs/fieldscan-model-v1.md` §6–9). Manual Field Scan stays the supported route. Any new recognition work needs new rights-cleared data, then independent validation that passes. Without both, we ship manual-only. |
+| Image recognition | The optional rust checker is an educational prototype and a restricted preview until the owner approves it (`docs/fieldscan-release.md`). Next: browser parity on licence-clear real photos, an educator review of its three lines, and real Android and iPhone tests. Independent validation on new rights-cleared photos would be needed before any stronger claim. Manual Field Scan stays the supported route. |
 | Field investigations | More safe, observation-only field tasks; a printable observation sheet for use without a device. |
 | Mechanisms | Short, reviewed visual explanations for more of the six labs, in the style of the optional Atomic Zoom idea. |
 | Teacher tools | Class-wide summaries from the existing results files; printable answer keys and lesson plans for each lab. |

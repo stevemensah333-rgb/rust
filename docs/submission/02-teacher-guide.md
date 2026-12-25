@@ -62,9 +62,11 @@ has no service worker.
    reachable things and never touch rusty or sharp edges. A photo is
    optional (in-page camera or a chosen file), stays on screen only and
    is never saved. Field notes never change the investigation count and
-   are not in results files. Classroom devices have no photo AI: an
-   "Experimental AI" demo exists only on a device where its private
-   files were imported by hand, and it is off by default.
+   are not in results files. An optional rust checker is a preview,
+   off by default: it appears only after someone turns it on in Your
+   data, then downloads (13.5 MB) when a learner taps Download. It
+   gives one of three plain lines with no score, saves nothing, and is
+   a classroom prototype, not an inspection or safety check.
 5. When done, **Save results file** in the Notebook (a few hundred
    bytes) and hand it back by the same file route.
 

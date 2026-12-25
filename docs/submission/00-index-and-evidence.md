@@ -121,23 +121,27 @@ rules is an owner-confirmation item (§7), flagged in
   - Exp1's 24-hour look is optional, as the official procedure allows.
   - Unmeasured simulation quantities are marked PLACEHOLDER in code and
     listed in `docs/science-sources.md`.
-- **Photo corrosion recognition is not shipped and not claimed.**
-  - The C11 independent evaluation of the v1 model failed. At the locked
-    0.98 threshold it suggested corrosion for 2 of 32 corrosion photos,
-    and every release gate stays false.
-  - Only a private, opt-in experimental demonstration exists. It runs
-    from a 13.2 MB pack that the owner imports on their own device. That
-    is over the 10 MB target, and the weights' redistribution rights are
-    unresolved.
-  - The pack is never in the app, the repository, backups or results
-    files.
-  - The final audit confirmed that real in-app inference matches native
-    ONNX Runtime (max difference 1.1 × 10⁻⁶) and sends nothing anywhere.
-    It ran on Chromium only. The audit inputs never reached the
-    "Possible corrosion" line.
+- **The Field Scan rust checker is an educational prototype, not
+  validated recognition** (`docs/fieldscan-release.md`).
+  - It is a restricted preview until the owner approves it: hidden unless
+    a person turns on the preview in Your data.
+  - It runs the development model `refit-robust-dev-20261225` at a locked
+    0.55 cut. The v1 model failed its C11 independent evaluation (2 of 32
+    corrosion photos at 0.98) and is kept as a record only.
+  - The candidate's figures come from the development validation set its
+    threshold was chosen on, so they are optimistic, not an independent
+    test.
+  - The 13.5 MB package (limit 15,000,000 bytes) is committed under
+    `public/fieldscan/`. It downloads only when a learner taps Download,
+    is checked by SHA-256, and is never in the precache, the single HTML
+    file, backups or results files.
+  - It shows one of three lines with no score, and never saves a photo or
+    a result. Browser and Python agree on 7 of 7 test images (largest
+    score difference 2.7 × 10⁻⁵); none were real photos, and none reached
+    "Possible corrosion".
   - Physical Android and iPhone tests are pending.
   - Manual Field Scan, including the camera or photo-file option, is
-    complete without the model (`docs/fieldscan-model-v1.md` §6–9).
+    complete without the checker and works in the single HTML file.
 - **Field notes** are not in teacher reports (owner decision).
 - **Build-time dependencies:** npm audit reports 4 moderate advisories
   in glob and minimatch, under vite-plugin-pwa → workbox-build. They are

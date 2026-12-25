@@ -111,18 +111,19 @@ yet. There are no consumables, reagents or disposal.
 - Manual Field Scan field tasks.
 
 **Not claimed:**
-- Photo corrosion recognition.
-  - A local v1 model exists, but its independent evaluation (C11)
-    failed: it found 2 of 32 corrosion photos. Its rights and size gates
-    are also unmet, so it is not shipped.
-  - A private, opt-in "Experimental AI" demonstration can run it from
-    files imported on the owner's own device. This is a demo, not
-    validated recognition.
-  - Even then it shows only one of two lines, "Possible corrosion — look
-    for surface changes" or "I can't tell reliably". It never shows a
-    score and never says something is clean or safe.
+- Validated photo corrosion recognition.
+  - Field Scan has an optional rust checker. It is an educational
+    prototype that helps learners notice obvious rust, not an inspection
+    or safety tool, and it is not independently validated.
+  - Until the owner approves it, it is a preview a person turns on in
+    Your data. It downloads (13.5 MB) only when asked and then works
+    offline.
+  - It shows only one of three lines: "Possible corrosion detected", "No
+    obvious corrosion detected. Try another photo." or "We couldn't check
+    this photo. Try another one." It never shows a score and never says
+    something is free of corrosion.
   - It never saves anything and never changes progress
-    (`docs/fieldscan-model-v1.md` §6–9).
+    (`docs/fieldscan-release.md`).
 - A demo video (not produced).
 
 ## Honest status
