@@ -2,7 +2,8 @@
 
 Status on 25 December 2026: **built as a restricted preview, not released.**
 `ownerApproval` in `src/fieldscan/contract.ts` is `false`, and only the
-owner changes it. Branch `fieldscan-release`; nothing is merged to `main`.
+owner changes it. Merged to `main` on 25 Dec 2026 (commit 9a70aea); CI run 51845728640
+passed (Chromium and Firefox).
 
 This document supersedes [fieldscan-model-v1.md](fieldscan-model-v1.md)
 for what ships. That file stays as the record of v1 and of the C11 result.

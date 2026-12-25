@@ -29,8 +29,8 @@ Feature freeze starts here: only verified fixes go in after this.
 
 ## Not done or not claimed
 
-- **Field Scan rust checker is not released.** On branch
-  `fieldscan-release` (25 Dec 2026, not merged) the owner-chosen candidate
+- **Field Scan rust checker is not released.** On main
+  (merged 25 Dec 2026, commit 9a70aea) the owner-chosen candidate
   `refit-robust-dev-20261225` ships as an optional 13.5 MB download behind
   a preview switch; `ownerApproval` is false. v1 no longer runs. See the
   Field Scan section below and `docs/fieldscan-release.md`.
@@ -66,7 +66,7 @@ Feature freeze starts here: only verified fixes go in after this.
 
 ## Field Scan rust checker (preview)
 
-Branch `fieldscan-release`; details, evidence and limits in
+On main since 9a70aea (25 Dec 2026); details, evidence and limits in
 `docs/fieldscan-release.md`.
 
 **Try the preview**

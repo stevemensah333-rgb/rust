@@ -56,8 +56,8 @@ Claude-specific notes and defers to this file.
   teacher results.
 - Ama is the deterministic on-request guide (`src/app/ama`), not an LLM.
 - Zustand was removed (commit 972c374) and is not part of the stack.
-- **Field Scan rust checker (owner decisions, 25 Dec 2026; branch
-  `fieldscan-release`, not merged):** the supplied candidate
+- **Field Scan rust checker (owner decisions, 25 Dec 2026;
+  merged to main on 25 Dec 2026, commit 9a70aea):** the supplied candidate
   `refit-robust-dev-20261225` (locked 0.55 score cut, not a probability)
   replaces v1, which stays in `src/fieldscan/contract.ts` as a record and
   can no longer run. Its 13.5 MB package is committed under
