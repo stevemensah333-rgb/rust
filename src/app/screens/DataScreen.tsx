@@ -17,8 +17,8 @@ import { readPersistence } from '../../data/persistence'
 import { shouldSuggestInstall } from '../../data/storage'
 import { loadTier, saveTier, type QualityTier } from '../../ui/render/quality'
 import { QualitySettings } from '../../ui/render/QualitySettings'
-import { DemoPackPanel } from '../fieldscan/DemoPackPanel'
-import { removeDemoPack } from '../../fieldscan/packStore'
+import { CheckerPanel } from '../fieldscan/CheckerPanel'
+import { removeCheckerPack } from '../../fieldscan/packStore'
 import { useSwReadiness } from '../landing/useSwReadiness'
 import { confirmKeyDown } from '../../ui/confirmTrap'
 import type { StorageStatus } from '../useStorageState'
@@ -191,8 +191,8 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
   async function onConfirmClear() {
     try {
       await clearAllData()
-      // The experimental demo files and the opt-in go too (own database).
-      await removeDemoPack(undefined, true).catch(() => undefined)
+      // The rust checker files and the preview choice go too (own database).
+      await removeCheckerPack(undefined, true).catch(() => undefined)
       { setMessage(t.cleared); setMessageTone('ok') }
       setSummaryRefresh((n) => n + 1)
     } catch {
@@ -321,7 +321,7 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
           <dt>{t.modelLabel}</dt>
           <dd data-model-state="unavailable">{t.modelStatus}</dd>
         </dl>
-        <DemoPackPanel key={summaryRefresh} />
+        <CheckerPanel key={summaryRefresh} />
         <div className="data-quality">
           <QualitySettings tier={tier} onChange={(next) => { setTier(next); saveTier(next) }} highPermitted={tier === 'high'} />
           <p className="coast-help">{t.qualityHelp}</p>

@@ -1,21 +1,20 @@
-// Experimental Field Scan demo: the locally imported pack (owner decision,
-// 23 Dec 2026). The person on this device picks the pack files themselves;
-// nothing is downloaded. Every file must match an allowlisted size and
-// SHA-256 before anything is stored, the files are written all together or
-// not at all, and they are hashed again each time the engine starts, so a
-// damaged pack is refused rather than run.
+// Field Scan rust checker: the separate on-device store and the preview
+// switch (owner decision, 25 Dec 2026).
 //
-// The pack lives in its own IndexedDB database, never in the app database:
-// it is not in .rustcoast backups, class packs or results files. Removing it
-// (or clearing local data) deletes it. The demo is not a release: the release
-// gates in contract.ts stay false.
+// The verified package lives in its own IndexedDB database, never in the app
+// database: it is not in .rustcoast backups, class packs or results files.
+// The database name is the one the 23 Dec experimental demo used, so its
+// remove action (and Clear local data) also clears any files left from that
+// demo. Files are written all together or not at all, and they are hashed
+// again each time the checker starts; a damaged package is marked damaged and
+// never run.
 
 import Dexie, { type Table } from 'dexie'
-import { FIELD_SCAN_V1_FP16, type FieldScanAsset, type FieldScanModelContract, packAssets, validatePackManifest } from './contract'
-import { sha256Hex, verifyAsset } from './integrity'
-import type { VerifiedPack } from './packLoader'
+import { FIELD_SCAN_RUST_CHECKER, type FieldScanModelContract, packAssets, packBytes, runtimeAssets } from './contract'
+import { verifyAsset } from './integrity'
+import { type DownloadOptions, type DownloadProblem, type VerifiedPack, downloadPack } from './packLoader'
 
-export const DEMO_DB_NAME = 'rust-coast-fieldscan-demo'
+export const FIELD_SCAN_DB_NAME = 'rust-coast-fieldscan-demo'
 
 interface PackFileRow {
   path: string
@@ -25,157 +24,158 @@ interface PackFileRow {
 }
 
 type MetaRow =
+  | { key: 'preview'; at: number }
+  /** Left by the 23 Dec demo; removed with everything else. */
   | { key: 'optIn'; at: number }
-  | { key: 'install'; modelId: string; modelVersion: string; paths: string[]; at: number }
+  | { key: 'install'; modelId: string; modelVersion: string; paths: string[]; at: number; damaged?: boolean }
 
-export class FieldScanDemoDb extends Dexie {
+export class FieldScanDb extends Dexie {
   files!: Table<PackFileRow, string>
   meta!: Table<MetaRow, string>
-  constructor(name = DEMO_DB_NAME) {
+  constructor(name = FIELD_SCAN_DB_NAME) {
     super(name)
     this.version(1).stores({ files: 'path', meta: 'key' })
   }
 }
 
-let shared: FieldScanDemoDb | null = null
-export function demoDb(): FieldScanDemoDb {
-  shared ??= new FieldScanDemoDb()
+let shared: FieldScanDb | null = null
+export function fieldScanDb(): FieldScanDb {
+  shared ??= new FieldScanDb()
   return shared
 }
 
-export type DemoInstall = 'none' | 'stored' | 'incomplete'
-export interface DemoStatus {
-  optedIn: boolean
-  install: DemoInstall
+/** 'damaged' also covers files from another model (for example the old demo) and partial packages. */
+export type CheckerInstall = 'none' | 'stored' | 'damaged'
+export interface CheckerStatus {
+  previewOn: boolean
+  install: CheckerInstall
 }
 
-/** Cheap status for screens: reads keys and the install record, never the 13 MB of bytes. */
-export async function readDemoStatus(db: FieldScanDemoDb = demoDb(), contract: FieldScanModelContract = FIELD_SCAN_V1_FP16): Promise<DemoStatus> {
-  const [opt, install, keys] = await Promise.all([db.meta.get('optIn'), db.meta.get('install'), db.files.toCollection().primaryKeys()])
-  const want = packAssets(contract).map((a) => a.path)
-  let state: DemoInstall = 'none'
+/** Cheap status for screens: reads keys and the install record, never the 13.5 MB of bytes. */
+export async function readCheckerStatus(db: FieldScanDb = fieldScanDb(), c: FieldScanModelContract = FIELD_SCAN_RUST_CHECKER): Promise<CheckerStatus> {
+  const [preview, install, keys] = await Promise.all([db.meta.get('preview'), db.meta.get('install'), db.files.toCollection().primaryKeys()])
+  const want = packAssets(c).map((a) => a.path)
+  let state: CheckerInstall = 'none'
   if (install && install.key === 'install') {
-    const matches = install.modelId === contract.id && install.modelVersion === contract.version
-    state = matches && want.every((p) => keys.includes(p)) ? 'stored' : 'incomplete'
-  } else if (keys.length > 0) state = 'incomplete'
-  return { optedIn: opt !== undefined, install: state }
+    const matches = install.modelId === c.id && install.modelVersion === c.version && install.damaged !== true
+    state = matches && want.every((p) => keys.includes(p)) && keys.length === want.length ? 'stored' : 'damaged'
+  } else if (keys.length > 0) state = 'damaged'
+  return { previewOn: preview !== undefined, install: state }
 }
 
-export async function setDemoOptIn(on: boolean, db: FieldScanDemoDb = demoDb()): Promise<void> {
-  if (on) await db.meta.put({ key: 'optIn', at: Date.now() })
-  else await db.meta.delete('optIn')
+export async function setCheckerPreview(on: boolean, db: FieldScanDb = fieldScanDb()): Promise<void> {
+  if (on) await db.meta.put({ key: 'preview', at: Date.now() })
+  else await db.meta.delete('preview')
 }
 
-/** What a picked file must offer (a browser File does). */
-export interface PickedFile {
-  readonly name: string
-  readonly size: number
-  arrayBuffer(): Promise<ArrayBuffer>
+export type StoreProblem = 'storage-full' | 'storage-failed'
+
+function isQuotaError(e: unknown): boolean {
+  const err = e as { name?: string; inner?: { name?: string } } | null
+  return err?.inner?.name === 'QuotaExceededError' || err?.name === 'QuotaExceededError'
 }
 
-export type ImportProblem =
-  | { reason: 'no-files' }
-  | { reason: 'too-many-files' }
-  | { reason: 'unknown-file'; name: string }
-  | { reason: 'manifest-invalid' }
-  | { reason: 'missing-files'; paths: string[] }
-  | { reason: 'crypto-unavailable' }
-  | { reason: 'storage-full' }
-  | { reason: 'storage-failed' }
-
-export type ImportResult = { ok: true; bytes: number } | ({ ok: false } & ImportProblem)
-
-/** The pack has four files; a manifest.json may come with them. Anything more is a wrong pick. */
-export const MAX_PICKED_FILES = 6
-const MAX_MANIFEST_BYTES = 16 * 1024
-
-/**
- * Checks every picked file against the allowlist (by size first, so nothing
- * large is read unless it could be a pack file), then stores the whole pack
- * in one transaction. On any problem nothing is stored and an existing pack
- * is left as it was. File names are not trusted: a file is identified by its
- * bytes.
- */
-export async function importPackFiles(
-  picked: readonly PickedFile[],
-  db: FieldScanDemoDb = demoDb(),
-  contract: FieldScanModelContract = FIELD_SCAN_V1_FP16,
-): Promise<ImportResult> {
-  if (picked.length === 0) return { ok: false, reason: 'no-files' }
-  if (picked.length > MAX_PICKED_FILES) return { ok: false, reason: 'too-many-files' }
-  const assets = packAssets(contract)
-  const found = new Map<string, { asset: FieldScanAsset; data: ArrayBuffer }>()
-  for (const file of picked) {
-    if (file.name === 'manifest.json' && file.size <= MAX_MANIFEST_BYTES) {
-      let raw: unknown
-      try {
-        raw = JSON.parse(new TextDecoder().decode(await file.arrayBuffer()))
-      } catch {
-        return { ok: false, reason: 'manifest-invalid' }
-      }
-      const check = validatePackManifest(raw, [contract])
-      if (!check.ok) return { ok: false, reason: 'manifest-invalid' }
-      continue
-    }
-    const sameSize = assets.filter((a) => a.bytes === file.size)
-    if (sameSize.length === 0) return { ok: false, reason: 'unknown-file', name: file.name }
-    const data = await file.arrayBuffer()
-    let hex: string
-    try {
-      hex = await sha256Hex(data)
-    } catch {
-      return { ok: false, reason: 'crypto-unavailable' }
-    }
-    const asset = sameSize.find((a) => a.sha256 === hex)
-    if (!asset) return { ok: false, reason: 'unknown-file', name: file.name }
-    found.set(asset.path, { asset, data })
-  }
-  const missing = assets.filter((a) => !found.has(a.path)).map((a) => a.path)
-  if (missing.length > 0) return { ok: false, reason: 'missing-files', paths: missing }
-
+/** Writes a fully verified package in one transaction, replacing anything stored before. */
+export async function storePack(
+  files: ReadonlyMap<string, Uint8Array>,
+  db: FieldScanDb = fieldScanDb(),
+  c: FieldScanModelContract = FIELD_SCAN_RUST_CHECKER,
+): Promise<{ ok: true } | { ok: false; reason: StoreProblem }> {
+  const assets = packAssets(c)
+  if (!assets.every((a) => files.get(a.path)?.byteLength === a.bytes)) return { ok: false, reason: 'storage-failed' }
+  const rows: PackFileRow[] = assets.map((a) => {
+    const view = files.get(a.path)!
+    const data = view.byteOffset === 0 && view.byteLength === view.buffer.byteLength && view.buffer instanceof ArrayBuffer ? view.buffer : view.slice().buffer
+    return { path: a.path, sha256: a.sha256, bytes: a.bytes, data }
+  })
   try {
     await db.transaction('rw', db.files, db.meta, async () => {
       await db.files.clear()
-      await db.files.bulkPut(assets.map((a) => ({ path: a.path, sha256: a.sha256, bytes: a.bytes, data: found.get(a.path)!.data })))
-      await db.meta.put({ key: 'install', modelId: contract.id, modelVersion: contract.version, paths: assets.map((a) => a.path), at: Date.now() })
+      await db.files.bulkPut(rows)
+      await db.meta.put({ key: 'install', modelId: c.id, modelVersion: c.version, paths: assets.map((a) => a.path), at: Date.now() })
     })
   } catch (e) {
-    const name = (e as { name?: string; inner?: { name?: string } } | null)?.inner?.name ?? (e as { name?: string } | null)?.name
-    return { ok: false, reason: name === 'QuotaExceededError' ? 'storage-full' : 'storage-failed' }
+    return { ok: false, reason: isQuotaError(e) ? 'storage-full' : 'storage-failed' }
   }
-  return { ok: true, bytes: assets.reduce((n, a) => n + a.bytes, 0) }
+  return { ok: true }
+}
+
+export type InstallProblem = DownloadProblem | StoreProblem
+export type InstallResult = { ok: true } | { ok: false; reason: InstallProblem }
+
+export interface InstallOptions extends DownloadOptions {
+  db?: FieldScanDb
+  /** navigator.storage.estimate, injectable for tests. */
+  estimate?: () => Promise<{ quota?: number; usage?: number }>
+}
+
+/** Download, verify, store. Refuses early when the browser says there is clearly not enough room. */
+export async function installChecker(opts: InstallOptions): Promise<InstallResult> {
+  const c = opts.contract ?? FIELD_SCAN_RUST_CHECKER
+  const estimate = opts.estimate ?? (typeof navigator !== 'undefined' && navigator.storage?.estimate ? () => navigator.storage.estimate() : undefined)
+  if (estimate) {
+    try {
+      const { quota, usage } = await estimate()
+      if (typeof quota === 'number' && typeof usage === 'number' && Number.isFinite(quota) && quota - usage < packBytes(c)) return { ok: false, reason: 'storage-full' }
+    } catch {
+      // No estimate: try anyway; a real quota error is still caught below.
+    }
+  }
+  const got = await downloadPack({ ...opts, contract: c })
+  if (!got.ok) return got
+  if (opts.signal?.aborted) return { ok: false, reason: 'cancelled' }
+  return storePack(got.files, opts.db, c)
 }
 
 export type StoredPack = { ok: true; pack: VerifiedPack } | { ok: false; reason: 'not-installed' | 'damaged' | 'crypto-unavailable' | 'storage-failed' }
 
-/** Reads the stored pack and hashes every file again. Damaged or partial packs are refused. */
-export async function loadStoredPack(db: FieldScanDemoDb = demoDb(), contract: FieldScanModelContract = FIELD_SCAN_V1_FP16): Promise<StoredPack> {
+async function markDamaged(db: FieldScanDb): Promise<void> {
+  try {
+    const row = await db.meta.get('install')
+    if (row && row.key === 'install') await db.meta.put({ ...row, damaged: true })
+  } catch {
+    // Status falls back to the key check.
+  }
+}
+
+/** Reads the stored package and hashes every file again. A damaged or partial package is marked and refused. */
+export async function loadStoredPack(db: FieldScanDb = fieldScanDb(), c: FieldScanModelContract = FIELD_SCAN_RUST_CHECKER): Promise<StoredPack> {
   let rows: (PackFileRow | undefined)[]
   try {
-    const status = await readDemoStatus(db, contract)
+    const status = await readCheckerStatus(db, c)
     if (status.install !== 'stored') return { ok: false, reason: status.install === 'none' ? 'not-installed' : 'damaged' }
-    rows = await db.files.bulkGet(packAssets(contract).map((a) => a.path))
+    rows = await db.files.bulkGet(packAssets(c).map((a) => a.path))
   } catch {
     return { ok: false, reason: 'storage-failed' }
   }
-  const bytes: Uint8Array[] = []
-  for (const [i, asset] of packAssets(contract).entries()) {
+  const byPath = new Map<string, Uint8Array>()
+  for (const [i, asset] of packAssets(c).entries()) {
     const row = rows[i]
-    if (!row || !(row.data instanceof ArrayBuffer)) return { ok: false, reason: 'damaged' }
+    if (!row || !(row.data instanceof ArrayBuffer)) {
+      await markDamaged(db)
+      return { ok: false, reason: 'damaged' }
+    }
     const view = new Uint8Array(row.data)
     const check = await verifyAsset(view, asset)
-    if (!check.ok) return { ok: false, reason: check.reason === 'crypto-unavailable' ? 'crypto-unavailable' : 'damaged' }
-    bytes.push(view)
+    if (!check.ok) {
+      if (check.reason === 'crypto-unavailable') return { ok: false, reason: 'crypto-unavailable' }
+      await markDamaged(db)
+      return { ok: false, reason: 'damaged' }
+    }
+    byPath.set(asset.path, view)
   }
-  const [js, glue, wasm, model] = bytes as [Uint8Array, Uint8Array, Uint8Array, Uint8Array]
-  return { ok: true, pack: { contract, js, glue, wasm, model } }
+  const [js, glue, wasm, model] = runtimeAssets(c).map((a) => byPath.get(a.path)!) as [Uint8Array, Uint8Array, Uint8Array, Uint8Array]
+  return { ok: true, pack: { contract: c, js, glue, wasm, model } }
 }
 
-/** Deletes the pack files. The opt-in choice is kept unless `everything` is set. */
-export async function removeDemoPack(db: FieldScanDemoDb = demoDb(), everything = false): Promise<void> {
+/** Deletes the package. The preview choice is kept unless `everything` is set. */
+export async function removeCheckerPack(db: FieldScanDb = fieldScanDb(), everything = false): Promise<void> {
   await db.transaction('rw', db.files, db.meta, async () => {
     await db.files.clear()
     await db.meta.delete('install')
-    if (everything) await db.meta.delete('optIn')
+    if (everything) {
+      await db.meta.delete('preview')
+      await db.meta.delete('optIn')
+    }
   })
 }

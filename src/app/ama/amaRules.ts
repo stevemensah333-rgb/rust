@@ -97,7 +97,7 @@ export function amaForFieldScan(level: number): AmaLine {
   return ladder('field-scan', [a.fieldSafety, a.fieldLook, a.fieldLimits], level)
 }
 
-/** After an experimental AI suggestion: look for yourself, you may disagree, what a photo cannot show. */
+/** After a rust checker result: look for yourself, you may disagree, what a photo cannot show. */
 export function amaForFieldSuggestion(level: number): AmaLine {
   return ladder('field-suggestion', [a.fieldSuggestionLook, a.fieldSuggestionDisagree, a.fieldLimits], level)
 }

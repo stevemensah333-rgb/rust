@@ -551,3 +551,5 @@
 .data-demo { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .data-demo h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
 .data-demo-optin { display: inline-flex; gap: 0.5rem; align-items: center; min-height: 44px; font-weight: 700; }
+.data-demo-about { margin: 0.5rem 0; }
+.data-demo-about summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }

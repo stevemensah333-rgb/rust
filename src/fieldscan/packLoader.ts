@@ -1,10 +1,14 @@
-// Optional Field Scan pack: fetch from the app's own origin, verify, hand over
-// bytes. Never called at startup and refused while the release gates are
-// closed. No CDN, no redirects, no other origins, no file:// (the portable
-// single file keeps manual Field Scan only). Caching for offline use is a
-// later, separately reviewed step (install / remove / status).
+// Field Scan rust checker: download the optional package from this app's own
+// origin, only after the learner taps Download. Never at startup, never in a
+// lab, never by the service worker (vite.config.ts keeps fieldscan/ out of
+// the precache), never from a CDN, never from file:// (the portable single
+// file keeps manual Field Scan only).
+//
+// Every file is read with a size bound, then checked against the allowlisted
+// size and SHA-256 before anything is kept. The verified bytes are handed to
+// packStore.ts, which stores them all together or not at all.
 
-import { ALLOWLISTED_MODELS, FIELD_SCAN_RELEASE_GATES, type FieldScanAsset, type FieldScanModelContract, type FieldScanReleaseGates, inferenceReleased, validatePackManifest } from './contract'
+import { FIELD_SCAN_RUST_CHECKER, type FieldScanAsset, type FieldScanModelContract, isAllowlisted, packAssets, packBytes, packFolder, validateModelManifest } from './contract'
 import { verifyAsset } from './integrity'
 
 export interface VerifiedPack {
@@ -15,33 +19,45 @@ export interface VerifiedPack {
   model: Uint8Array
 }
 
-export type PackLoad = { ok: true; pack: VerifiedPack } | { ok: false; reason: string }
+export type DownloadProblem = 'offline-file' | 'not-same-origin' | 'network' | 'interrupted' | 'verify-failed' | 'cancelled' | 'crypto-unavailable'
 
-const MAX_MANIFEST_BYTES = 16 * 1024
+export type DownloadResult = { ok: true; files: Map<string, Uint8Array> } | { ok: false; reason: DownloadProblem }
 
-/** Reads a response body, stopping as soon as it passes the limit. */
-export async function readBounded(res: Response, maxBytes: number, signal?: AbortSignal): Promise<Uint8Array | null> {
-  if (!res.body) return null
+type Read = { ok: true; bytes: Uint8Array } | { ok: false; reason: 'too-big' | 'interrupted' | 'cancelled' }
+
+/** Reads a response body, stopping as soon as it passes the limit. Reports each chunk. */
+export async function readBounded(res: Response, maxBytes: number, signal?: AbortSignal, onChunk?: (n: number) => void): Promise<Read> {
+  if (!res.body) return { ok: false, reason: 'interrupted' }
   const reader = res.body.getReader()
   const parts: Uint8Array[] = []
   let total = 0
   try {
     for (;;) {
       if (signal?.aborted) {
-        await reader.cancel()
-        return null
+        await reader.cancel().catch(() => undefined)
+        return { ok: false, reason: 'cancelled' }
       }
-      const { done, value } = await reader.read()
-      if (done) break
-      total += value.byteLength
+      let step: ReadableStreamReadResult<Uint8Array>
+      try {
+        step = await reader.read()
+      } catch {
+        return { ok: false, reason: signal?.aborted ? 'cancelled' : 'interrupted' }
+      }
+      if (step.done) break
+      total += step.value.byteLength
       if (total > maxBytes) {
-        await reader.cancel()
-        return null
+        await reader.cancel().catch(() => undefined)
+        return { ok: false, reason: 'too-big' }
       }
-      parts.push(value)
+      parts.push(step.value)
+      onChunk?.(step.value.byteLength)
     }
   } finally {
-    reader.releaseLock()
+    try {
+      reader.releaseLock()
+    } catch {
+      // A cancelled stream may already be released.
+    }
   }
   const out = new Uint8Array(total)
   let o = 0
@@ -49,7 +65,7 @@ export async function readBounded(res: Response, maxBytes: number, signal?: Abor
     out.set(p, o)
     o += p.byteLength
   }
-  return out
+  return { ok: true, bytes: out }
 }
 
 /** The pack folder must be on this page's own http(s) origin. */
@@ -68,55 +84,74 @@ export function resolvePackBase(base: string, pageHref: string): URL | null {
   return url
 }
 
-export interface LoadPackOptions {
+/** Whether this page can download the checker at all (not the portable file). */
+export function canDownloadHere(pageHref: string): boolean {
+  try {
+    const p = new URL(pageHref).protocol
+    return p === 'http:' || p === 'https:'
+  } catch {
+    return false
+  }
+}
+
+export interface DownloadOptions {
   pageHref: string
   fetchImpl?: typeof fetch
   signal?: AbortSignal
-  gates?: FieldScanReleaseGates
-  allowlist?: readonly FieldScanModelContract[]
+  /** Bytes received so far across all files, and the package total. */
+  onProgress?: (received: number, total: number) => void
+  contract?: FieldScanModelContract
 }
 
-export async function loadVerifiedPack(base: string, opts: LoadPackOptions): Promise<PackLoad> {
-  if (!inferenceReleased(opts.gates ?? FIELD_SCAN_RELEASE_GATES)) return { ok: false, reason: 'not-released' }
-  const root = resolvePackBase(base, opts.pageHref)
+export async function downloadPack(opts: DownloadOptions): Promise<DownloadResult> {
+  const c = opts.contract ?? FIELD_SCAN_RUST_CHECKER
+  if (!isAllowlisted(c)) return { ok: false, reason: 'verify-failed' }
+  if (!canDownloadHere(opts.pageHref)) return { ok: false, reason: 'offline-file' }
+  const root = resolvePackBase(packFolder(c), opts.pageHref)
   if (!root) return { ok: false, reason: 'not-same-origin' }
   const doFetch = opts.fetchImpl ?? fetch
-  const get = async (path: string, max: number): Promise<Uint8Array | null> => {
+  const total = packBytes(c)
+  let received = 0
+  opts.onProgress?.(0, total)
+
+  const fetchOne = async (a: FieldScanAsset): Promise<Uint8Array | DownloadProblem> => {
+    if (opts.signal?.aborted) return 'cancelled'
     let res: Response
     try {
-      res = await doFetch(new URL(path, root).href, { credentials: 'same-origin', redirect: 'error', cache: 'no-store', signal: opts.signal })
+      res = await doFetch(new URL(a.path, root).href, { credentials: 'same-origin', redirect: 'error', cache: 'no-store', signal: opts.signal })
     } catch {
-      return null
+      return opts.signal?.aborted ? 'cancelled' : 'network'
     }
-    if (!res.ok) return null
-    return readBounded(res, max, opts.signal)
+    if (!res.ok) return 'network'
+    const before = received
+    const read = await readBounded(res, a.bytes, opts.signal, (n) => {
+      received += n
+      opts.onProgress?.(received, total)
+    })
+    if (!read.ok) {
+      received = before
+      return read.reason === 'too-big' ? 'verify-failed' : read.reason
+    }
+    if (read.bytes.byteLength < a.bytes) return 'interrupted'
+    const check = await verifyAsset(read.bytes, a)
+    if (!check.ok) return check.reason === 'crypto-unavailable' ? 'crypto-unavailable' : 'verify-failed'
+    return read.bytes
   }
 
-  const manifestBytes = await get('manifest.json', MAX_MANIFEST_BYTES)
-  if (!manifestBytes) return { ok: false, reason: 'manifest-unavailable' }
-  let raw: unknown
-  try {
-    raw = JSON.parse(new TextDecoder().decode(manifestBytes))
-  } catch {
-    return { ok: false, reason: 'manifest-not-json' }
+  const files = new Map<string, Uint8Array>()
+  for (const a of packAssets(c)) {
+    const got = await fetchOne(a)
+    if (typeof got === 'string') return { ok: false, reason: got }
+    if (c.manifest && a.path === c.manifest.path) {
+      let raw: unknown
+      try {
+        raw = JSON.parse(new TextDecoder().decode(got))
+      } catch {
+        return { ok: false, reason: 'verify-failed' }
+      }
+      if (!validateModelManifest(raw, c).ok) return { ok: false, reason: 'verify-failed' }
+    }
+    files.set(a.path, got)
   }
-  const checked = validatePackManifest(raw, opts.allowlist ?? ALLOWLISTED_MODELS)
-  if (!checked.ok) return { ok: false, reason: `manifest-${checked.reason}` }
-  const c = checked.contract
-
-  const fetchOne = async (a: FieldScanAsset): Promise<Uint8Array | string> => {
-    const bytes = await get(a.path, a.bytes)
-    if (!bytes) return `missing-${a.path}`
-    const v = await verifyAsset(bytes, a)
-    return v.ok ? bytes : `${v.reason}-${a.path}`
-  }
-  const js = await fetchOne(c.runtime.files.js)
-  if (typeof js === 'string') return { ok: false, reason: js }
-  const glue = await fetchOne(c.runtime.files.glue)
-  if (typeof glue === 'string') return { ok: false, reason: glue }
-  const wasm = await fetchOne(c.runtime.files.wasm)
-  if (typeof wasm === 'string') return { ok: false, reason: wasm }
-  const model = await fetchOne(c.model)
-  if (typeof model === 'string') return { ok: false, reason: model }
-  return { ok: true, pack: { contract: c, js, glue, wasm, model } }
+  return { ok: true, files }
 }

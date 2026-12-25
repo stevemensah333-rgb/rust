@@ -5,8 +5,8 @@
 // screen only) or, if they cannot go out, uses a clearly labelled curated
 // example. They tick what they saw themselves and save one confirmed note to
 // their notebook. Nothing is inferred from a photo by default. The only model
-// path is the experimental AI demo (DemoSuggestion): opted in on this device,
-// asked for explicitly, never saved and never part of the note. A saved note
+// path is the optional rust checker (RustChecker): downloaded and asked for
+// explicitly, never saved and never part of the note. A saved note
 // can complete an optional field task; it never changes the six official
 // investigations.
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
@@ -24,7 +24,7 @@ import { PageLayout } from '../PageLayout'
 import type { StorageStatus } from '../useStorageState'
 import { AmaPanel } from '../../ui/ama/AmaPanel'
 import { amaForFieldScan } from '../ama/amaRules'
-import { DemoSuggestion } from '../fieldscan/DemoSuggestion'
+import { RustChecker } from '../fieldscan/RustChecker'
 import { CameraCapture } from '../fieldscan/CameraCapture'
 import { MAX_IMAGE_BYTES, checkImageBytes } from '../../fieldscan/imageInput'
 import './field-scan.css'
@@ -66,7 +66,7 @@ function FieldScanForLearner({ storage }: { storage: StorageStatus }) {
   })
   const [source, setSource] = useState<Source>('manual')
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
-  // In memory only, for the optional demo; never saved.
+  // In memory only, for the optional rust checker; never saved.
   const [photo, setPhoto] = useState<{ file: File; id: string } | null>(null)
   const [photoProblem, setPhotoProblem] = useState('')
   const [zoom, setZoom] = useState(false)
@@ -323,7 +323,7 @@ function FieldScanForLearner({ storage }: { storage: StorageStatus }) {
                             {t.photoRemove}
                           </button>
                         </p>
-                        {photo && <DemoSuggestion photo={photo.file} photoId={photo.id} scope={scope} taskId={taskId} describeId={`${uid}-words`} />}
+                        {photo && <RustChecker photo={photo.file} photoId={photo.id} scope={scope} taskId={taskId} describeId={`${uid}-words`} />}
                       </>
                     )}
                   </div>

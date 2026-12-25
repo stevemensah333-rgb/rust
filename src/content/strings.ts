@@ -974,65 +974,70 @@ export const strings = {
     fieldSafety: 'Stay safe: only look at things you can reach and are allowed to see. Do not touch rusty or sharp edges.',
     fieldLook: 'Look at the colour, the texture and where the change is. Is it the same all over, or only in some places?',
     fieldLimits: 'A photo cannot show how corrosion started. Write what you know: is another metal touching it? Is it often wet? Then test the idea in a lab.',
-    // After an experimental AI suggestion: the learner's own evidence comes first.
+    // After a rust checker result: the learner's own evidence comes first.
     fieldSuggestionLook: 'Before you trust the suggestion, look for yourself. What colour is it? Is the surface rough, flaky or smooth? Where on the object is the change?',
     fieldSuggestionDisagree: 'The suggestion can be wrong. If what you see does not match it, say so in your own words. Only your description goes in your notebook.',
     askAboutSuggestion: 'Ask Ama about this',
   },
-  // Field Scan optional model (v1, experimental). NOT SHOWN: release gates are
-  // closed (src/fieldscan/contract.ts). Wording from the v1 handoff (23 Dec
-  // 2026); needs educator review before any release. Never a score, a
-  // percentage, "safe", "clean" or "no corrosion".
-  fieldScanModel: {
-    metalQuestion: 'Do you know this object is made of metal?',
-    metalYes: 'Yes, it is metal',
-    metalNo: 'No',
-    metalUnsure: 'I am not sure',
-    metalNeeded: 'The suggestion only works for things you know are metal. Your own notes still count.',
-    localOnly: 'Your photo is checked on this device only. It is not saved or sent anywhere.',
-    ask: 'Ask for a suggestion',
-    possibleCorrosion: 'Possible corrosion — look for surface changes.',
-    cannotTell: 'I can\u2019t tell reliably from this image. Use your own observation.',
-    unavailable: 'Suggestions are not available. Your own notes still count.',
-    yourView: 'What do you see? You can disagree with the suggestion.',
-    // Experimental demo (owner decision, 23 Dec 2026). Not a release: the
-    // C11 independent test found corrosion in only 2 of 32 corrosion photos
-    // at the 0.98 cut. Wording needs educator review before any wider use.
-    demoTitle: 'Experimental AI',
-    demoWarning: 'A test, not a finished tool: in its last check it found only 2 of 32 photos of corrosion. It never says something is clean or safe. Your own observation is what counts.',
-    demoStop: 'Stop',
-    demoStopped: 'Stopped. Nothing was checked.',
-    demoNeedsFiles: 'Experimental AI is turned on, but its files are not on this device. Add them in Your data, or carry on with your own notes.',
-    demoDescribe: 'Describe what you see',
-    demoRunning: 'Checking the photo on this device…',
-    demoDamaged: 'The demo files did not pass their check, so the demo did not run. Remove them in Your data and add them again. Your own notes still count.',
-    demoNotInstalled: 'The demo files are not on this device any more. Your own notes still count.',
-    demoFailed: 'The demo could not run in this browser. Your own notes still count.',
-    demoSetupTitle: 'Experimental AI demo',
-    demoSetupBody:
-      'A test photo helper for demonstrations, ideally with a teacher. It has not passed its accuracy checks: in its last check it spotted corrosion in only 2 of 32 photos that showed corrosion. It never says something is clean or safe, and it never changes notes, tasks or the six investigations.',
-    demoOptIn: 'Turn on the experimental AI demo on this device',
-    demoAdd: 'Add the demo files',
-    demoAddHelp:
-      'Choose the four demo pack files together (13.2 MB in total; a manifest.json may come with them). Each file is checked against its expected fingerprint, then kept on this device only, separate from your backups. Nothing is downloaded. 13.2 MB is more than the 10 MB planned for a finished photo helper.',
-    demoChecking: 'Checking the files…',
-    demoAdded: 'Demo files added and checked. They work offline.',
-    demoRemove: 'Remove the demo files',
-    demoRemoved: 'Demo files removed.',
-    demoStatusOff: 'Off. Field Scan works fully without it.',
-    demoStatusNoFiles: 'On, but no demo files are on this device yet.',
-    demoStatusReady: 'On. The demo files are stored on this device and are checked again each time.',
-    demoStatusIncomplete: 'Some demo files are missing or do not match. Remove them and add them again.',
-    demoErrors: {
-      'no-files': 'No files were chosen.',
-      'too-many-files': 'Choose only the demo pack files. Nothing was added.',
-      'unknown-file': (name: string) => `“${name}” is not one of the demo files, or it has been changed. Nothing was added.`,
-      'manifest-invalid': 'The manifest.json does not match this version of the demo. Nothing was added.',
-      'missing-files': (names: string) => `Some demo files are missing: ${names}. Choose all of them together. Nothing was added.`,
-      'crypto-unavailable': 'This browser cannot check the files here. Nothing was added.',
-      'storage-full': 'There is not enough space on this device. Nothing was added.',
-      'storage-failed': 'The files could not be saved on this device. Nothing was added.',
+  // Field Scan rust checker (owner decisions, 25 Dec 2026;
+  // docs/fieldscan-release.md). An optional download, shown only to people
+  // who turn on the preview until the owner approves it. Exactly three
+  // outcomes, never a number or score. "Safe" appears only to say the checker
+  // cannot tell. Never "clean", "no corrosion" or "diagnosis".
+  fieldScanChecker: {
+    title: 'Rust checker',
+    previewTag: 'Preview',
+    intro: 'An optional helper that looks for obvious rust in your photo. It is a learning tool, not an inspection. Your photo is checked on this device only and is never saved or sent.',
+    download: (mb: string) => `Download the rust checker (${mb} MB)`,
+    downloadNote: 'It downloads once from this website, then works offline. Nothing starts until you tap Download.',
+    downloading: (got: string, total: string) => `Downloading: ${got} MB of ${total} MB`,
+    announceStart: 'Download started.',
+    announceStep: (percent: number) => `Download ${percent} percent done.`,
+    cancel: 'Cancel',
+    cancelled: 'Download cancelled. Nothing was kept.',
+    retry: 'Try again',
+    installed: 'Installed',
+    installedNote: 'The rust checker is on this device and works offline.',
+    check: 'Check this photo',
+    checking: 'Checking the photo on this device…',
+    remove: 'Remove the rust checker',
+    removed: 'The rust checker was removed from this device.',
+    fileUnavailable: 'The rust checker cannot be downloaded in this offline file. Open Rust Coast from its website to use it. You can still describe what you see.',
+    damaged: 'The rust checker files on this device did not pass their check, so it did not run. Download it again.',
+    downloadAgain: 'Download it again',
+    startFailed: 'The rust checker could not start in this browser. You can still describe what you see.',
+    describe: 'Describe what you see',
+    outcomes: {
+      possible: 'Possible corrosion detected',
+      possibleNext: 'Look closely at the colour, the texture and where the change is, and write it down. The checker cannot tell you if the metal is safe.',
+      none: 'No obvious corrosion detected. Try another photo.',
+      noneNext: 'This does not mean the metal has no rust. Try a closer or brighter photo, or describe what you see.',
+      unsuitable: 'We couldn\u2019t check this photo. Try another one.',
     },
+    errors: {
+      network: 'The download did not work. Check your connection and try again.',
+      interrupted: 'The download stopped before it finished. Nothing was kept. Try again.',
+      'verify-failed': 'The downloaded files did not pass their check, so nothing was kept. Try again.',
+      'crypto-unavailable': 'This browser cannot check the downloaded files, so nothing was kept.',
+      'storage-full': 'There is not enough space on this device. Free some space, then try again.',
+      'storage-failed': 'The rust checker could not be saved on this device. Try again.',
+    },
+    // Your data panel.
+    panelTitle: 'Rust checker',
+    panelBody:
+      'An optional photo helper for Field Scan. It looks for obvious rust and gives one of three answers. It is an educational prototype: not an inspection or safety tool, and not professionally checked. It never changes notes, tasks or the six investigations.',
+    previewSwitch: 'Turn on the rust checker preview on this device',
+    previewNote: 'This is a preview for testing. Field Scan works fully without it.',
+    statusOff: 'Preview off. Field Scan works fully without it.',
+    statusNone: 'Not downloaded. Add a photo in Field Scan, then tap Download.',
+    statusStored: 'Installed on this device. Its files are checked again each time it starts.',
+    statusDamaged: 'The rust checker files on this device are damaged or out of date. Remove them, then download it again in Field Scan.',
+    aboutTitle: 'About the rust checker and its sources',
+    about: [
+      'It was trained on public photos: the VDOT bridge corrosion photos (Bianchi and Hebdon, Corrosion Condition State Semantic Segmentation Dataset, CC0), DefectAtlas-20 (Buettner and others, CC BY 4.0), DOES (Schäfer and Faltings, CC BY 4.0), the Wood Species Dataset (Barmpoutis, CC BY 4.0) and Beach microplastic images (Lorenzo-Navarro and others, CC BY 4.0).',
+      'It runs with ONNX Runtime Web 1.22.0 (MIT licence, Microsoft). Full credits are in CREDITS.md.',
+      'It was only tested on photos like the ones it learned from, not by an independent test or by experts. It can be wrong.',
+    ],
   },
   // Field Scan (V3.1 A15): manual-first field notes. No model, no automatic finding.
   fieldScan: {
@@ -1353,7 +1358,7 @@ export const strings = {
     autosaveReady: 'Progress autosaves on this device as you work.',
     clearData: 'Clear local data',
     clearConfirm:
-      'This deletes all profiles, progress, classes and results stored on this device, and any experimental AI demo files. This cannot be undone — back up first if you might need the data.',
+      'This deletes all profiles, progress, classes and results stored on this device, and the rust checker if it was downloaded. This cannot be undone — back up first if you might need the data.',
     clearYes: 'Clear all data',
     cleared: 'Local data cleared. A fresh explorer profile has been created.',
     clearFailed: "Local data couldn't be cleared. Nothing was removed.",

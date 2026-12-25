@@ -200,7 +200,7 @@
   margin: 0.75rem 0 0;
 }
 
-/* Experimental AI demo (opt-in only): clearly set apart from the learner's own note. */
+/* Optional rust checker: clearly set apart from the learner's own note. */
 .fs-demo {
   margin-top: 1rem;
   padding: 0.9rem 1rem;
@@ -227,8 +227,18 @@
   font-size: 0.9rem;
   font-weight: 700;
 }
-.fs-demo-missing {
-  margin-top: 0.75rem;
+.fs-checker-progress {
+  margin: 0.5rem 0;
+}
+.fs-checker-progress label {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+.fs-checker-progress progress {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  height: 1rem;
 }
 .fs-camera {
   margin: 0.5rem 0;
