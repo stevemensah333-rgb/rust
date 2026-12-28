@@ -1498,8 +1498,8 @@ describe('C08: Exp2 ranking separates the evidence from the cKit reference order
     expect(experimentReducer(s, { type: 'answerExplain', answer: ['mg', 'al', 'zn', 'fe', 'sn', 'sn'] }, exp2)).toEqual(s)
   })
 
-  it('feedback names the reference order as the guide’s, separate from the evidence', () => {
-    expect(item.feedbackCorrect).toMatch(/cKit guide’s reference order is Mg, Al, Zn, Fe, Sn, Pb/)
+  it('feedback names the reference order, separate from the evidence', () => {
+    expect(item.feedbackCorrect).toMatch(/reference order is Mg, Al, Zn, Fe, Sn, Pb/)
     expect(item.feedbackCorrect).toMatch(/cannot separate them/)
     // The hint is a clue, not the order.
     expect(item.hint).not.toMatch(/Mg, Al|Aluminium follows|Tin and lead sit/)

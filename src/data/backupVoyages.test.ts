@@ -27,6 +27,7 @@ describe('voyages in backups (v7)', () => {
     const old = JSON.parse(await exportBackup()) as BackupFile
     old.schemaVersion = 6
     delete old.data.voyages
+    delete old.data.foundries
     old.checksum = backupChecksum(old)
     await saveVoyage('explore', record)
     const parsed = parseBackup(JSON.stringify(old))

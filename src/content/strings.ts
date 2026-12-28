@@ -298,7 +298,7 @@ export const strings = {
       'zn-dark-red-deposit': 'Dark/reddish copper deposit forms on the specimen',
       'fe-red-copper-deposit': 'Reddish copper deposit forms — deposited copper, not rust',
       'sn-slow-cloudy': 'Slow, subtle change — the solution turns cloudy, with little obvious deposit',
-      'pb-little-change': 'Little visible change in the guide interval',
+      'pb-little-change': 'Little visible change in the time we watched',
       'no-displacement': 'No copper pushed out',
       // Exp1 steel-wool guide observations (teacher guide pp. 3–8; proposal §6 table). Example outcomes, not kinetics.
       'wool-little-early-change': 'Little visible change',
@@ -437,9 +437,9 @@ export const strings = {
     // C08: what the learner observed, kept apart from the cKit reference order.
     dispObservedTitle: 'What you observed: all six metals',
     dispObservedNote: 'Compare your six results. Which reacted fastest? Which changed least? Some may be hard to tell apart.',
-    dispCompareTitle: 'cKit reference order in copper sulfate — most reactive first',
+    dispCompareTitle: 'Reference order in copper sulfate — most reactive first',
     dispCompareNote:
-      'This order comes from the cKit guide, not from your bench alone. The tags show what you observed. Speed can differ from position (aluminium waits behind its oxide film), and tin and lead changed too little here to separate.',
+      'This order comes from many tests, not from your bench alone. The tags show what you observed. Speed can differ from position (aluminium waits behind its oxide film), and tin and lead changed too little here to separate.',
     dispCopperRef: 'Copper reference — no displacement',
     dispOxideTitle: 'Optional schematic: aluminium’s oxide film',
     dispOxideShow: 'Show the oxide film schematic',

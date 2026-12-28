@@ -734,7 +734,7 @@ function ObservePanel({ api }: { api: FrameApi }) {
                     <th scope="row">{label}</th>
                     <td>{valueText}</td>
                     <td>{isReading ? o.unit : '—'}</td>
-                    <td>{isReading ? o.provenance.source : t.readingFrom}</td>
+                    <td>{isReading ? shownSource(o.provenance.source) : t.readingFrom}</td>
                   </tr>
                 )
               })}
@@ -1424,7 +1424,7 @@ function NotebookPanel({ def, state }: { def: ExperimentDefinition; state: Exper
                       {o.status === 'reading'
                         ? `${observationValueText(o.value)}${o.unit !== '—' ? ` ${o.unit}` : ''}`
                         : t.unavailable[o.reason ?? 'invalid']}
-                      <span className="labframe-source">{o.source}</span>
+                      <span className="labframe-source">{shownSource(o.source)}</span>
                     </li>
                   ))}
                 </ul>
@@ -1461,6 +1461,9 @@ function NotebookPanel({ def, state }: { def: ExperimentDefinition; state: Exper
     </div>
   )
 }
+
+/** Teacher-guide references stay in "About this investigation", not beside a learner's evidence. */
+const shownSource = (source: string) => (/teacher.guide/i.test(source) ? t.readingFrom : source)
 
 /** Sources and model limits: one section, closed until the learner opens it,
  *  so no reference material sits beside the apparatus by default. */

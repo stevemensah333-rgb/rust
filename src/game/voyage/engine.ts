@@ -7,6 +7,7 @@ import kaplay, { type KAPLAYCtx } from 'kaplay'
 import { steelWoolTraits } from '../../ui/labframe/steelWoolView'
 import { C, beaker, cabin, clipboard, crewArt, flask, people, rack, ship, town, wool } from './art'
 import { drawHull, type Guard } from './hullScene'
+import { foundryPainter, loadFoundryArt, type FoundryView } from '../foundry/foundryScene'
 import { CREW_ORDER, CUP_H, CUP_W, LAYOUTS, type StageLayout } from './layout'
 
 export interface StageView {
@@ -27,6 +28,9 @@ export interface StageView {
   onDocked?: () => void
 }
 
+/** Anything the one shared engine can draw. */
+export type AnyView = StageView | FoundryView
+
 interface CupLook {
   level: number
   rust: number
@@ -40,7 +44,7 @@ interface CupLook {
 interface Engine {
   host: HTMLDivElement
   k: KAPLAYCtx
-  view: StageView | null
+  view: AnyView | null
 }
 
 let engine: Engine | null = null
@@ -76,6 +80,8 @@ function start(): Engine {
   load('town', town)
   people.forEach((src, i) => load(`person-${i}`, src))
   for (const [id, src] of Object.entries(crewArt)) load(`crew-${id}`, src)
+
+  loadFoundryArt(k)
 
   const col = (h: string) => k.rgb(...hex(h))
   const mix = (a: string, b: string, t: number) => {
@@ -150,12 +156,19 @@ function start(): Engine {
     k.popTransform()
   }
 
+  const paintFoundry = foundryPainter(k, col, mix)
+
   k.onDraw(() => {
     const v = e.view
     if (!v) return
     const dt = v.still ? 1 : Math.min(k.dt(), 0.25)
     if (!v.still) clock += dt
     const t = clock
+    if (v.scene === 'foundry') {
+      scene = v.scene
+      paintFoundry(v, dt, t)
+      return
+    }
     if (scene !== v.scene) {
       scene = v.scene
       sail = 0
@@ -258,7 +271,7 @@ function start(): Engine {
 }
 
 /** Puts the picture into a container. Throws when this device cannot run WebGL. */
-export function mountStage(container: HTMLElement): { update: (v: StageView) => void; release: () => void } {
+export function mountStage(container: HTMLElement): { update: (v: AnyView) => void; release: () => void } {
   if (!engine) {
     const probe = document.createElement('canvas').getContext('webgl')
     if (!probe) throw new Error('no WebGL')

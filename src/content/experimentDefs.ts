@@ -464,7 +464,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'al-below-zinc',
             text: 'Aluminium is actually below zinc in the order, and its deposit came from something else.',
-            feedback: 'The guide places aluminium second, above zinc. Its later reaction is the film being got through — the position stays, the start is delayed.',
+            feedback: 'Aluminium belongs second, above zinc. Its later reaction is the film being got through — the position stays, the start is delayed.',
           },
         ],
         correctChoiceId: 'film-delays',
@@ -502,27 +502,27 @@ export const experimentDefs: ExperimentDefinition[] = [
       {
         id: 'displacement-sn-pb-boundary',
         kind: 'single',
-        prompt: 'Tin changed slowly and the solution clouded; lead showed little visible change in the guide interval. What is the honest reading?',
+        prompt: 'Tin changed slowly and the solution clouded; lead showed little visible change in the time we watched. What is the honest reading?',
         choices: [
           {
             id: 'near-copper-rate',
-            text: 'Both sit just above copper in the guide’s activity order. Slow/subtle (tin) and little-visible-in-this-interval (lead) describe observed rate — not a place below copper.',
+            text: 'Both sit just above copper in the activity order. Slow/subtle (tin) and little-visible-in-this-interval (lead) describe observed rate — not a place below copper.',
           },
           {
             id: 'lead-below',
             text: 'Lead showed nothing, so lead must sit below copper and can never displace it.',
-            feedback: 'A short interval with little visible change is a rate observation, not a position proof. The guide order places lead just above copper; “little seen in this interval” is the honest claim — and it is not the same as “below copper”.',
+            feedback: 'A short interval with little visible change is a rate observation, not a position proof. Lead belongs just above copper; “little seen in the time we watched” is the honest claim — and it is not the same as “below copper”.',
           },
           {
             id: 'tin-thick-copper',
             text: 'Tin’s cloudiness is a thick copper coating forming, like magnesium’s deposit.',
-            feedback: 'Cloudy solution is not a coating: the guide describes tin as slow and subtle with little obvious deposit. Cloudiness is its own observation — do not relabel it as a copper layer.',
+            feedback: 'Cloudy solution is not a coating: tin was slow and subtle, with little obvious deposit. Cloudiness is its own observation — do not relabel it as a copper layer.',
           },
         ],
         correctChoiceId: 'near-copper-rate',
-        hint: 'Compare position in the order with speed of visible change. What did the guide actually claim for tin and lead?',
+        hint: 'Compare position in the order with speed of visible change. What did you actually see for tin and lead?',
         feedbackCorrect: 'Right — near the copper boundary, small differences show up as rate differences. Keep “little visible in this interval” separate from “below copper”.',
-        feedbackIncorrect: 'Not quite — tin and lead sit just above copper in the guide order; what differs here is observed rate in the interval.',
+        feedbackIncorrect: 'Not quite — tin and lead sit just above copper in the order; what differs here is observed rate in the interval.',
         source: GUIDE_EXP2,
       },
       {
@@ -546,7 +546,7 @@ export const experimentDefs: ExperimentDefinition[] = [
         equivalentGroups: [['sn', 'pb']],
         hint: 'Start with the metal that reacted fastest. Then think about aluminium: did it start late because it is less active, or because of its oxide film?',
         feedbackCorrect:
-          'Right — your order fits the evidence. The cKit guide’s reference order is Mg, Al, Zn, Fe, Sn, Pb against copper. Aluminium sits second even though its oxide film delays the visible reaction. Tin and lead changed so little here that your bench cannot separate them; the guide lists tin first.',
+          'Right — your order fits the evidence. The reference order is Mg, Al, Zn, Fe, Sn, Pb against copper. Aluminium sits second even though its oxide film delays the visible reaction. Tin and lead changed so little here that your bench cannot separate them; other tests put tin first.',
         feedbackIncorrect: 'Not quite — magnesium is most reactive, then aluminium (delayed by its oxide film), zinc, iron, tin, and lead last of the six.',
         source: GUIDE_EXP2,
       },
@@ -595,7 +595,7 @@ export const experimentDefs: ExperimentDefinition[] = [
       'Outcomes are the teacher guide’s example observations (pp. 9–16): Mg rapid with bubbles and a reddish copper deposit; Al delayed by its oxide film then depositing copper as the blue fades; Zn dark/red deposit; Fe reddish copper deposit; Sn slow, subtle and cloudy; Pb little visible change in the guide interval.',
       '“Fast” is qualitative only (rapid / delayed / slow / little): no times, rates or quantities are modelled. Observed speed is not the activity order — aluminium’s delay is passivation, and tin/lead sit just above copper, so their subtle/little observations are rate statements, not positions below copper.',
       'This classroom activity series for copper sulfate (Mg → Al → Zn → Fe → Sn → Pb → Cu) is not the marine galvanic series used elsewhere in the app: the liquid, the purpose and aluminium’s/steel’s places differ (aluminium alloys vary in seawater). No boat or fitting choice should be derived from this beaker order.',
-      'Deposits are deposited copper metal; the iron trial’s reddish coating is explicitly not rust. Oxidation (the specimen dissolves) and reduction (copper deposits) are taught qualitatively — electron bookkeeping without quantities; balanced equations and moles are outside this lab.',
+      'Deposits are deposited copper metal; the iron trial’s reddish coating is explicitly not rust. Oxidation (the specimen dissolves) and reduction (copper deposits) are taught qualitatively — electron bookkeeping without quantities. The game shows five balanced equations from the source lesson as text; moles are outside this lab.',
     ],
   },
   {

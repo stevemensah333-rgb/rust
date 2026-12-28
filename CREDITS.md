@@ -17,8 +17,9 @@ nothing is fetched from a font CDN or any other external host at runtime.
 | React and ReactDOM 19.3.1 (`react`, `react-dom`) | Meta Open Source, https://github.com/facebook/react | MIT |
 | Dexie 4.4.7 (`dexie`) — the IndexedDB wrapper behind all on-device storage | Dexie.js contributors, https://github.com/dexie/Dexie.js | Apache-2.0 |
 | Motion 15.0.3 (`motion/react`, used by the dive transition) | Motion (Framer) contributors, https://github.com/motiondivision/motion | MIT |
-| KAPLAY 3001.0.19 (`kaplay`), loaded only for the Experiment 1 voyage scene | KAPLAY contributors, https://github.com/kaplayjs/kaplay | MIT |
+| KAPLAY 3001.0.19 (`kaplay`), loaded only for the Experiment 1 and 2 game scenes | KAPLAY contributors, https://github.com/kaplayjs/kaplay | MIT |
 | Voyage scene art (`src/game/voyage/art.ts`: ship's lab, cups, crew, ship, harbour) | Drawn in code for Rust Coast. Composition follows a Gemini-generated reference image supplied by the team; that image is not shipped | MIT (project) |
+| Foundry scene art (`src/game/foundry/foundryScene.ts`: workshop, test tubes, dancers, jar) | Drawn in code for Rust Coast | MIT (project) |
 | Workbox Window 7.4.1 (`workbox-window`, pulled in by `vite-plugin-pwa`'s register module for the service-worker update prompt) | GoogleChromeLabs, https://github.com/GoogleChrome/workbox | MIT |
 
 ## Not shipped: optional Field Scan model (experimental, switched off)

@@ -262,6 +262,13 @@ Backups v7 carry `data.voyages[]`. A v7 file replaces the voyages on the
 device; a v1–v6 file has none and leaves them as they are. Voyages are never
 in class packs or teacher results.
 
+## Experiment 2 foundry (28 Dec 2026; in backups since v8)
+
+Kept like the voyage: `meta` under `foundry:<profileId>`, checked by
+`validFoundryRecord`. Backups v8 carry `data.foundries[]`; a v1–v7 file has none
+and leaves them as they are. The six trials, the rankings tried, the answers and
+the log go to the ordinary experiment session.
+
 ## Field Scan notes (A15, 2026-12-23; in backups since v6, C08)
 
 Field Scan writes one confirmed `FieldObservationRecord` per note to `meta`

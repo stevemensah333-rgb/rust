@@ -7,6 +7,8 @@ import { fromSessionCheckpoint, toSessionCheckpoint, type ExperimentSessionCheck
 import { experimentSessionKey } from './sessionKey'
 import { VOYAGE_KEY_PREFIX, voyageKey } from './voyages'
 import { validVoyageRecord, type VoyageRecord } from '../game/voyage/voyageModel'
+import { FOUNDRY_KEY_PREFIX, foundryKey, readFoundry } from './foundries'
+import type { FoundryRecord } from '../game/foundry/foundryModel'
 import { validFieldObservation, type FieldObservationRecord } from '../tasks/fieldObservation'
 import { db, type RustCoastDb } from './db'
 import { ensureExploreProfile } from './records'
@@ -27,9 +29,9 @@ export const BACKUP_FORMAT = 'rust-coast-backup'
  * retires the pre-cKit shipyard mission: no mission progress, and classes
  * assign official investigations. v6 (V3.1 C08) adds Field Scan notes, with
  * no database change. v7 adds the Experiment 1 voyage game's progress and best
- * score. v1–v6 files still restore (see MIGRATIONS).
+ * score. v8 adds the same for the Experiment 2 foundry game. v1–v7 files still restore (see MIGRATIONS).
  */
-export const BACKUP_FILE_VERSION = 7
+export const BACKUP_FILE_VERSION = 8
 
 const SESSION_KEY_PREFIX = 'experimentSession:'
 const FIELD_KEY_PREFIX = 'fieldObservation:'
@@ -41,6 +43,13 @@ export interface VoyageBackup {
   record: VoyageRecord
 }
 
+/** One learner's Experiment 2 foundry game (v8+). */
+export interface FoundryBackup {
+  profileId: string
+  record: FoundryRecord
+}
+
+const foundryDef = experimentDefFor('mr-copper-miss-sulfate')!
 const voyageDef = experimentDefFor('corrosion-exposure')!
 const readVoyage = (value: unknown) =>
   validVoyageRecord(value, (voyageDef.looks ?? []).map((l) => l.id), voyageDef.explanation.length)
@@ -86,6 +95,8 @@ export interface BackupFile {
     fieldObservations?: FieldObservationRecord[]
     /** Voyage game progress (v7+). Absent in older files: restoring one keeps this device's. */
     voyages?: VoyageBackup[]
+    /** Foundry game progress (v8+). Absent in older files: restoring one keeps this device's. */
+    foundries?: FoundryBackup[]
   }
 }
 
@@ -196,6 +207,11 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
     const stamped: BackupFile = { ...b, schemaVersion: 7 }
     return { ...stamped, checksum: backupChecksum(stamped) }
   },
+  7: (b) => {
+    // v8 adds foundry progress; an older file leaves this device's alone.
+    const stamped: BackupFile = { ...b, schemaVersion: 8 }
+    return { ...stamped, checksum: backupChecksum(stamped) }
+  },
 }
 
 function migrateBackup(b: BackupFile): BackupFile {
@@ -241,13 +257,13 @@ async function exportFieldObservations(database: RustCoastDb): Promise<FieldObse
   return out.sort((a, b) => (a.profileId + ':' + a.id).localeCompare(b.profileId + ':' + b.id))
 }
 
-/** Voyage records from the meta table, each re-validated; one the game would not load is left out. */
-async function exportVoyages(database: RustCoastDb): Promise<VoyageBackup[]> {
-  const rows = await database.meta.where('key').startsWith(VOYAGE_KEY_PREFIX).toArray()
+/** Game records from the meta table, each re-validated; one the game would not load is left out. */
+async function exportGames<R>(database: RustCoastDb, prefix: string, read: (value: unknown) => R | null): Promise<{ profileId: string; record: R }[]> {
+  const rows = await database.meta.where('key').startsWith(prefix).toArray()
   return rows
     .flatMap((row) => {
-      const record = readVoyage(row.value)
-      return record ? [{ profileId: row.key.slice(VOYAGE_KEY_PREFIX.length), record }] : []
+      const record = read(row.value)
+      return record ? [{ profileId: row.key.slice(prefix.length), record }] : []
     })
     .sort((a, b) => a.profileId.localeCompare(b.profileId))
 }
@@ -265,7 +281,8 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
       results: await database.results.toArray(),
       experimentSessions: await exportSessions(database),
       fieldObservations: await exportFieldObservations(database),
-      voyages: await exportVoyages(database),
+      voyages: await exportGames(database, VOYAGE_KEY_PREFIX, readVoyage),
+      foundries: await exportGames(database, FOUNDRY_KEY_PREFIX, (x) => readFoundry(x, foundryDef)),
     },
   }
   file.checksum = backupChecksum(file)
@@ -365,15 +382,15 @@ function validFieldNotes(value: unknown, fileVersion: number, profiles: Row[]): 
   return true
 }
 
-/** Voyages are accepted only in v7+ files, once per learner the backup carries (or Explore), through the game's own check. */
-function validVoyages(value: unknown, fileVersion: number, profiles: Row[]): boolean {
-  if (fileVersion < 7 || !Array.isArray(value)) return false
+/** Game records are accepted only from the file version that added them, once per learner the backup carries (or Explore), through the game's own check. */
+function validGames(value: unknown, fileVersion: number, since: number, profiles: Row[], read: (value: unknown) => unknown): boolean {
+  if (fileVersion < since || !Array.isArray(value)) return false
   const profileIds = new Set(profiles.map((p) => p.id))
   const seen = new Set<string>()
   for (const row of value) {
     if (!isObject(row) || !isString(row.profileId) || seen.has(row.profileId)) return false
     if (row.profileId !== 'explore' && !(CLASS_PROFILE_RE.test(row.profileId) && profileIds.has(row.profileId))) return false
-    if (!readVoyage(row.record)) return false
+    if (!read(row.record)) return false
     seen.add(row.profileId)
   }
   return true
@@ -426,7 +443,10 @@ export function parseBackup(text: string): ParseResult {
   if (data.fieldObservations !== undefined && !validFieldNotes(data.fieldObservations, raw.schemaVersion as number, data.profiles as Row[])) {
     return { ok: false, error: strings.backup.damaged }
   }
-  if (data.voyages !== undefined && !validVoyages(data.voyages, raw.schemaVersion as number, data.profiles as Row[])) {
+  if (data.voyages !== undefined && !validGames(data.voyages, raw.schemaVersion as number, 7, data.profiles as Row[], readVoyage)) {
+    return { ok: false, error: strings.backup.damaged }
+  }
+  if (data.foundries !== undefined && !validGames(data.foundries, raw.schemaVersion as number, 8, data.profiles as Row[], (x) => readFoundry(x, foundryDef))) {
     return { ok: false, error: strings.backup.damaged }
   }
   if (raw.settings !== undefined) {
@@ -469,6 +489,7 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
   const sessions = backup.data.experimentSessions
   const fieldNotes = backup.data.fieldObservations
   const voyages = backup.data.voyages
+  const foundries = backup.data.foundries
   const { profiles, classes, results, meta } = database
   await database.transaction('rw', [profiles, classes, results, meta], async () => {
     await Promise.all([profiles.clear(), classes.clear(), results.clear()])
@@ -489,6 +510,10 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
     if (voyages !== undefined) {
       await meta.where('key').startsWith(VOYAGE_KEY_PREFIX).delete()
       await meta.bulkPut(voyages.map((x) => ({ key: voyageKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
+    }
+    if (foundries !== undefined) {
+      await meta.where('key').startsWith(FOUNDRY_KEY_PREFIX).delete()
+      await meta.bulkPut(foundries.map((x) => ({ key: foundryKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
     }
   })
 }

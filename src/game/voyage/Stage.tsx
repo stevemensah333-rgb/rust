@@ -2,10 +2,14 @@
 // target and label here is HTML, placed from the same layout numbers, so
 // keyboard and screen-reader users get the same game. If WebGL is missing the
 // controls stay and only the picture is lost.
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { voyageText as t } from '../../content/exp1Voyage'
 import { LAYOUTS, type StageLayout } from './layout'
-import type { StageView } from './engine'
+import type { AnyView } from './engine'
+
+type Bare<T> = T extends AnyView ? Omit<T, 'layout' | 'still'> : never
+/** The parts of a layout this frame needs, so each game can bring its own. */
+export type Frame = Pick<StageLayout, 'id' | 'w' | 'h'>
 
 export interface Spot {
   key: string
@@ -19,6 +23,12 @@ export interface Spot {
   note?: string
   state?: 'done' | 'picked' | undefined
   onTap?: (() => void) | undefined
+  /** Words for what the picture shows here; seen by screen readers, and by everyone when nothing can be drawn. */
+  sight?: string | undefined
+  /** Makes the button draggable under this id. */
+  drag?: string | undefined
+  /** Accepts a dragged item under this id. */
+  drop?: string | undefined
 }
 
 const query = (q: string) => (cb: () => void) => {
@@ -26,7 +36,7 @@ const query = (q: string) => (cb: () => void) => {
   m.addEventListener('change', cb)
   return () => m.removeEventListener('change', cb)
 }
-const useMedia = (q: string) => useSyncExternalStore(query(q), () => window.matchMedia(q).matches)
+export const useMedia = (q: string) => useSyncExternalStore(query(q), () => window.matchMedia(q).matches)
 
 export function useStageLayout(): StageLayout {
   return useMedia('(max-width: 44rem)') ? LAYOUTS.tall : LAYOUTS.wide
@@ -37,19 +47,25 @@ export function Stage({
   layout,
   spots,
   spotsLabel,
+  loading = t.loading,
+  noGraphics = t.noGraphics,
+  dragStart,
   children,
 }: {
-  view: Omit<StageView, 'layout' | 'still'>
-  layout: StageLayout
+  view: Bare<AnyView>
+  layout: Frame
   spots: readonly Spot[]
   spotsLabel: string
+  loading?: string
+  noGraphics?: string
+  dragStart?: ((e: ReactPointerEvent<HTMLElement>, id: string) => void) | undefined
   children?: ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const stage = useRef<{ update: (v: StageView) => void; release: () => void } | null>(null)
+  const stage = useRef<{ update: (v: AnyView) => void; release: () => void } | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'none'>('loading')
   const still = useMedia('(prefers-reduced-motion: reduce)')
-  const full: StageView = { ...view, layout: layout.id, still }
+  const full = { ...view, layout: layout.id, still } as AnyView
   const latest = useRef(full)
   latest.current = full
 
@@ -76,7 +92,8 @@ export function Stage({
   })
 
   // Without a picture the ship still has to arrive.
-  const { scene, onDocked } = view
+  const { scene } = view
+  const onDocked = 'onDocked' in view ? view.onDocked : undefined
   const docked = useRef(onDocked)
   docked.current = onDocked
   useEffect(() => {
@@ -87,7 +104,7 @@ export function Stage({
   return (
     <div className="voyage-stage" data-scene={view.scene} data-status={status} style={{ aspectRatio: `${layout.w} / ${layout.h}` }}>
       <div ref={box} className="voyage-picture" aria-hidden="true" />
-      {status !== 'ready' && <p className="voyage-stage-note" role="status">{status === 'loading' ? t.loading : t.noGraphics}</p>}
+      {status !== 'ready' && <p className="voyage-stage-note" role="status">{status === 'loading' ? loading : noGraphics}</p>}
       {spots.length > 0 && (
         <ul className="voyage-spots" aria-label={spotsLabel}>
           {spots.map((s) => {
@@ -101,12 +118,13 @@ export function Stage({
               <span className="voyage-tag">
                 <strong>{s.title}</strong>{' '}
                 {s.note && <span>{s.note}</span>}
+                {s.sight && <span className="stage-sight">{s.sight}</span>}
               </span>
             )
             return (
-              <li key={s.key} style={style} data-state={s.state}>
+              <li key={s.key} style={style} data-state={s.state} data-drop={s.drop}>
                 {s.onTap ? (
-                  <button type="button" aria-label={s.label} onClick={s.onTap}>
+                  <button type="button" aria-label={s.label} onClick={s.onTap} data-drag={s.drag} onPointerDown={s.drag && dragStart ? (e) => dragStart(e, s.drag!) : undefined}>
                     {inner}
                   </button>
                 ) : (

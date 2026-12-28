@@ -10,18 +10,18 @@ export const C = {
   zinc: '#a7b4c0', spark: '#3fe0c5', paper: '#ffffff', warm: '#f8f7f3', notebook: '#f9f6ed',
 } as const
 
-const uri = (w: number, h: number, scale: number, body: string) =>
+export const uri = (w: number, h: number, scale: number, body: string) =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}">${body}</svg>`,
   )}`
 
-const S = `stroke="${C.ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`
-const rivet = (x: number, y: number, r = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.steelTop}" stroke="${C.ink}" stroke-width="1.5"/>`
+export const S = `stroke="${C.ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`
+export const rivet = (x: number, y: number, r = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.steelTop}" stroke="${C.ink}" stroke-width="1.5"/>`
 /** A rust stain running down from a seam. Rust colours only ever mean rust. */
 const stain = (x: number, y: number, s = 1) =>
   `<path transform="translate(${x} ${y}) scale(${s})" d="M0 0h46c-3 10-9 9-11 24c-1 9-5 9-6 0c-1-7-5-5-6 6c-1 14-6 13-7 0c0-12-5-9-8-14c-4-6-6-9-8-16z" fill="${C.rust2}" opacity=".55"/>`
 
-const roundRect = (x: number, y: number, w: number, h: number, r: number) =>
+export const roundRect = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 -${r} ${r}h-${w - 2 * r}a${r} ${r} 0 0 1 -${r} -${r}v-${h - 2 * r}a${r} ${r} 0 0 1 ${r} -${r}z`
 
 /** The ship's lab: wall with an open porthole (the sea shows through), bench and table. */
@@ -97,11 +97,11 @@ export const flask = uri(90, 120, 2, `
   <path d="M34 6H56V44L82 100q6 14-10 14H18q-16 0-10-14L34 44z" fill="${C.paper}" fill-opacity=".35" ${S}/>
   <path d="M22 78H68L78 100q4 10-8 10H20q-12 0-8-10z" fill="${C.spray}"/><path d="M30 6H60" stroke="${C.ink}" stroke-width="6" stroke-linecap="round"/>`)
 
-const eyes = (x: number, y: number, gap = 13) =>
+export const eyes = (x: number, y: number, gap = 13) =>
   `<circle cx="${x - gap}" cy="${y}" r="8" fill="#fff" stroke="${C.ink}" stroke-width="2"/><circle cx="${x + gap}" cy="${y}" r="8" fill="#fff" stroke="${C.ink}" stroke-width="2"/><circle cx="${x - gap + 2}" cy="${y + 1}" r="3.6" fill="${C.ink}"/><circle cx="${x + gap + 2}" cy="${y + 1}" r="3.6" fill="${C.ink}"/>`
-const smile = (x: number, y: number, w = 12) => `<path d="M${x - w} ${y}q${w} ${w * 0.9} ${w * 2} 0" fill="none" ${S}/>`
+export const smile = (x: number, y: number, w = 12) => `<path d="M${x - w} ${y}q${w} ${w * 0.9} ${w * 2} 0" fill="none" ${S}/>`
 const electron = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="13" fill="${C.spark}" ${S}/><path d="M${x - 6} ${y}h12" ${S}/>`
-const legs = `<path d="M62 150v18h-10M98 150v18h10" fill="none" ${S}/>`
+export const legs = `<path d="M62 150v18h-10M98 150v18h10" fill="none" ${S}/>`
 
 export const crewArt: Readonly<Record<string, string>> = {
   anode: uri(160, 180, 2, `${legs}<path d="M34 60L58 34L96 28L128 58L130 112L104 146L58 150L30 116z" fill="${C.steel}" ${S}/>
@@ -122,7 +122,7 @@ export const ship = uri(420, 230, 2, `
   <path d="M10 126H410L372 214H52z" fill="${C.steel}" ${S}/><path d="M36 184H386L372 214H52z" fill="${C.steelDark}" ${S}/><path d="M18 138H404" stroke="${C.steelTop}" stroke-width="5"/>
   ${stain(120, 160, 0.9)}${stain(246, 158, 1.1)}${stain(320, 162, 0.7)}`)
 
-const person = (skin: string, top: string, hat: string) => uri(60, 110, 2, `
+export const person = (skin: string, top: string, hat: string) => uri(60, 110, 2, `
   <path d="M20 74v30M40 74v30" stroke="${C.ink}" stroke-width="9" stroke-linecap="round"/><path d="M12 80q0-34 18-34t18 34z" fill="${top}" ${S}/><circle cx="30" cy="30" r="15" fill="${skin}" ${S}/>${hat}
   <circle cx="25" cy="31" r="2" fill="${C.ink}"/><circle cx="35" cy="31" r="2" fill="${C.ink}"/><path d="M25 37q5 4 10 0" fill="none" stroke="${C.ink}" stroke-width="2"/>`)
 export const people = [

@@ -7,7 +7,10 @@ import { experiments, type Experiment } from '../../content/experiments'
 import { experimentDefFor } from '../../content/experimentDefs'
 import { strings } from '../../content/strings'
 import { voyageText } from '../../content/exp1Voyage'
+import { foundryText } from '../../content/exp2Foundry'
+import { loadFoundry } from '../../data/foundries'
 import { loadVoyage } from '../../data/voyages'
+import type { FoundryRecord } from '../../game/foundry/foundryModel'
 import type { VoyageRecord } from '../../game/voyage/voyageModel'
 import { loadExperimentSession } from '../../data/experimentSessions'
 import { EXPLORE_PROFILE_ID } from '../../data/records'
@@ -16,9 +19,11 @@ import { LabFrame } from '../../ui/labframe/LabFrame'
 import { routeHref } from '../router'
 import './experiment-screen.css'
 
-// Experiment 1 opens as the voyage game; its code loads only when it is needed.
+// Experiments 1 and 2 open as games; their code loads only when it is needed.
 const VoyageGame = lazy(() => import('../../game/voyage/VoyageGame').then((m) => ({ default: m.VoyageGame })))
+const FoundryGame = lazy(() => import('../../game/foundry/FoundryGame').then((m) => ({ default: m.FoundryGame })))
 const VOYAGE_LAB = 'corrosion-exposure'
+const FOUNDRY_LAB = 'mr-copper-miss-sulfate'
 
 export function ExperimentScreen({ experimentId, profileId = EXPLORE_PROFILE_ID }: { experimentId: string; profileId?: string }) {
   const exp = experiments.find((e) => e.id === experimentId)
@@ -38,16 +43,17 @@ export function ExperimentScreen({ experimentId, profileId = EXPLORE_PROFILE_ID 
 
 function LoadedExperiment({ exp, profileId }: { exp: Experiment; profileId: string }) {
   const def = experimentDefFor(exp.id)!
-  const [loaded, setLoaded] = useState<{ state: ExperimentSessionState; damaged: boolean; voyage: VoyageRecord | null } | null>(null)
+  const [loaded, setLoaded] = useState<{ state: ExperimentSessionState; damaged: boolean; voyage: VoyageRecord | null; foundry: FoundryRecord | null } | null>(null)
   const hasVoyage = exp.id === VOYAGE_LAB
+  const hasFoundry = exp.id === FOUNDRY_LAB
   // Null until the learner picks a version themselves.
-  const [picked, setPicked] = useState<'voyage' | 'simple' | null>(null)
+  const [picked, setPicked] = useState<'game' | 'simple' | null>(null)
   useEffect(() => {
     let live = true
     // Both versions share one saved attempt, so switching reads it again.
     setLoaded(null)
-    void Promise.all([loadExperimentSession(profileId, def), hasVoyage ? loadVoyage(profileId, def) : null]).then(([result, voyage]) => {
-      if (live) setLoaded({ ...result, voyage })
+    void Promise.all([loadExperimentSession(profileId, def), hasVoyage ? loadVoyage(profileId, def) : null, hasFoundry ? loadFoundry(profileId, def) : null]).then(([result, voyage, foundry]) => {
+      if (live) setLoaded({ ...result, voyage, foundry })
     })
     return () => {
       live = false
@@ -62,15 +68,17 @@ function LoadedExperiment({ exp, profileId }: { exp: Experiment; profileId: stri
     )
   }
   const frame = <LabFrame exp={exp} def={def} profileId={profileId} initial={loaded.state} damaged={loaded.damaged} />
-  if (!hasVoyage) return frame
-  // Work begun in the lab frame, with no voyage yet, resumes where it was left.
+  if (!hasVoyage && !hasFoundry) return frame
+  // Experiment 1 work begun in the lab frame, with no voyage yet, resumes there.
+  // Experiment 2 always opens the game: a save it cannot read must never leave a
+  // learner on the plain version. Lab evidence is kept either way.
   const begun = loaded.state.phase !== 'setup' || loaded.state.checkpoints.length > 0
-  if (picked === 'simple' || (picked === null && loaded.voyage === null && begun)) {
+  if (picked === 'simple' || (picked === null && hasVoyage && loaded.voyage === null && begun)) {
     return (
       <>
         <p className="experiment-switch">
-          <button type="button" className="labframe-step" onClick={() => setPicked('voyage')}>
-            {voyageText.play}
+          <button type="button" className="labframe-step" onClick={() => setPicked('game')}>
+            {hasFoundry ? foundryText.play : voyageText.play}
           </button>
         </p>
         {frame}
@@ -79,7 +87,19 @@ function LoadedExperiment({ exp, profileId }: { exp: Experiment; profileId: stri
   }
   return (
     <Suspense fallback={<main className="experiment-screen"><p role="status">{strings.lab.loading}</p></main>}>
-      <VoyageGame def={def} profileId={profileId} session={loaded.state} record={loaded.voyage} onSimple={() => setPicked('simple')} />
+      {hasFoundry ? (
+        <FoundryGame
+          def={def}
+          profileId={profileId}
+          session={loaded.state}
+          record={loaded.foundry}
+          onSimple={() => setPicked('simple')}
+          simpleLabel={voyageText.simple}
+          simpleHint={voyageText.simpleHint}
+        />
+      ) : (
+        <VoyageGame def={def} profileId={profileId} session={loaded.state} record={loaded.voyage} onSimple={() => setPicked('simple')} />
+      )}
     </Suspense>
   )
 }

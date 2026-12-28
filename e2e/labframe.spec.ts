@@ -328,6 +328,7 @@ test('poly-coat: bare sample in strong acid reacts vigorously; liner comparison 
 test('qualitative readings show words, not derivation codes', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await openSimpleVersion(page)
   // The specimen radio is visually hidden inside its beaker label (Exp1 pattern): click the beaker.
   await page.locator('[data-specimen="Fe"]').click()
   await expect(page.getByLabel(/Fe — Steel/)).toBeChecked()
@@ -345,6 +346,7 @@ test('qualitative readings show words, not derivation codes', async ({ page }) =
 test('A11: Exp2 opens as a mystery blue solution with no reference order, explanation or ranked beakers', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await openSimpleVersion(page)
   await expect(page.locator('.labframe-briefing')).toContainText('mystery blue solution')
   await expect(page.getByText(/reference order/)).toHaveCount(0)
   await expect(page.locator('[data-compare-metal]')).toHaveCount(0)
@@ -357,6 +359,7 @@ test('A11: Exp2 opens as a mystery blue solution with no reference order, explan
 test('Exp2 bench: aluminium starts behind its oxide film, then deposits as the blue fades', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await openSimpleVersion(page)
   const beaker = page.locator('[data-specimen="Al"]')
   await expect(beaker).toHaveAttribute('data-film', 'intact')
   await beaker.click()
@@ -389,6 +392,7 @@ test('Exp2 bench: aluminium starts behind its oxide film, then deposits as the b
 test('Exp2 bench: zinc draws the dark copper deposit, tin only clouds — subtle stays subtle', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await openSimpleVersion(page)
   await page.locator('[data-specimen="Zn"]').click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('A copper coating forms on the specimen', { exact: true }).check()
@@ -402,6 +406,7 @@ test('Exp2 bench: zinc draws the dark copper deposit, tin only clouds — subtle
 test('Exp2 bench: tin shows a slow cloudy change with no deposit drawn', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await openSimpleVersion(page)
   await page.locator('[data-specimen="Sn"]').click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('Only a slow, subtle change', { exact: true }).check()
@@ -780,6 +785,7 @@ test('fruit cell: glass control shows no reading, reversed leads flip the sign, 
 
 test('learner recorder: a typed observation is kept in evidence and survives reload', async ({ page }) => {
   await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment 2: Mr. Copper and Miss Sulfate' })).toBeVisible()
   await page.locator('[data-specimen="Mg"]').click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
@@ -814,6 +820,8 @@ test('learner recorder: a typed observation is kept in evidence and survives rel
     )
     .toContain('Reddish coating spreading over the magnesium')
   await page.reload()
+  // The game opens first; the plain version still holds the note.
+  await openSimpleVersion(page)
   await expect(page.locator('.labframe-recorded')).toContainText(note)
 })
 
@@ -839,6 +847,7 @@ test('A16: Ama helps only when asked, one hint at a time, and gives focus back',
 
 test('A16: in Exp2, Ama never states the activity order before the comparison', async ({ page }) => {
   await page.goto('#/experiment/mr-copper-miss-sulfate')
+  await openSimpleVersion(page)
   await runCondition(page, 'mr-copper-miss-sulfate', 'al')
   await page.getByRole('button', { name: 'Ask Ama' }).click()
   const panel = page.getByRole('complementary', { name: 'Ama’s help' })

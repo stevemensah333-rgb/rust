@@ -3552,3 +3552,31 @@ steps tested. The game also plays without WebGL.
 
 **Open:** educator review of the close-up wording (a simplified picture, not to
 scale); add a favicon; Experiments 2, 4, 5 and 6 still mention the guide.
+
+## Experiment 2 as a playable foundry (28 Dec 2026, branch `v2`)
+
+**Done:** the owner's Experiment 2 brief, corrected against the lab's notes and
+the source lesson, built as a KAPLAY game: scrub, load six tubes, predict, watch
+ten speeded-up minutes, record, write a log, rank, find the hidden copper, see
+the dance, four reaction cards, seven questions, then payday. The learner is an
+intern under Afua, the materials engineer (renamed from Kofi everywhere), and is
+paid game money. The ship and its voyage stay in Experiment 1. Drag, tap and keyboard all work. No temperatures in
+degrees; aluminium starts late; tin turns cloudy; tin and lead may go in either
+order. The rewards exception now covers Experiment 2. Evidence goes through the
+session reducer; the previous screen is the "Simple version". Student text in
+Experiment 2 no longer mentions the teacher guide. Backup files are version 8.
+
+Experiment 2 always opens the game, even over a save it cannot read; the plain
+version appears only when chosen, and lab evidence is kept.
+
+**Evidence (Linux, system Chrome):** typecheck passed; Vitest 929 of 929; build
+and budgets passed (`dist/` 4,063 KB of 5,120 KB). Playwright (Chromium): 172
+passed, 3 skipped, 1 failed because it expected the plain version after a
+reload; updated, and it then passed. axe found no issues on the steps tested.
+The game also plays without WebGL.
+
+**Not run:** Firefox, Edge, real phones or tablets.
+
+**Open:** educator review of the story and cards; the official
+booklet's Lab 2 pages were not available to check wording. Other experiments'
+student text (4, 5, 6) still mentions the guide.

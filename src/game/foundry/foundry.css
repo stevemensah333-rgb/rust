@@ -1,0 +1,280 @@
+/* Experiment 2 foundry. Builds on voyage.css; design tokens only. */
+.stage-sight {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* Nothing can be drawn: the words that describe each tube become visible. */
+.voyage-stage[data-status='none'] .voyage-tag .stage-sight {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+.foundry [data-drag] {
+  touch-action: none;
+  cursor: grab;
+}
+.voyage-spots [data-drop]:has(button) button {
+  border-color: rgb(255 255 255 / 0.75);
+  border-style: dashed;
+}
+/* Strips in the tray carry their name beside them. */
+.voyage-spots li:has([data-drag]):not([data-drop]) .voyage-tag {
+  pointer-events: none;
+}
+.foundry[data-step='load'] .voyage-spots li:has([data-drag]) .voyage-tag {
+  top: 50%;
+  left: 38%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  transform: translateY(-50%);
+}
+.foundry[data-step='load'] .voyage-spots li:has([data-drag]) button:hover {
+  border-color: var(--ink-soft);
+}
+.foundry[data-step='load'] .voyage-spots li:has([data-drag])[data-state='picked'] button {
+  border-color: var(--ink);
+}
+.foundry .voyage-tag {
+  max-width: 7.4rem;
+  padding: 0.15rem 0.45rem 0.25rem;
+}
+.foundry .voyage-tag > span:not(.stage-sight) {
+  font-size: 0.95rem;
+}
+.foundry-ghost {
+  position: fixed;
+  z-index: 20;
+  padding: 0.5rem 0.9rem;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--spray);
+  font-weight: 700;
+  pointer-events: none;
+  transform: translate(-50%, -130%);
+}
+.foundry-signs {
+  position: absolute;
+  top: 25%;
+  left: 1.2%;
+  width: 14.2%;
+  padding: 0.6rem 0.75rem;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--notebook);
+  font-size: clamp(0.75rem, 1.2vw, 1rem);
+  line-height: 1.3;
+}
+.foundry-signs p {
+  margin-top: 0.35em;
+}
+.foundry-timer {
+  max-width: 44rem;
+  height: 1rem;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+.foundry-timer span {
+  display: block;
+  height: 100%;
+  background: var(--harbour);
+  transform-origin: left;
+  animation: foundry-timer 10.4s linear both;
+}
+@keyframes foundry-timer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- Ranking panel ---------- */
+.foundry-rank {
+  position: absolute;
+  top: 15.5%;
+  right: 1.4%;
+  z-index: 1;
+  width: 20%;
+  padding: 0.55rem 0.7rem 0.6rem;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--notebook);
+  line-height: 1.2;
+}
+.foundry-rank h3 {
+  margin: 0;
+  font-size: var(--step-1);
+}
+.foundry-rank ol {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.2rem 0;
+}
+.foundry-end {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.foundry-rank li > * {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2.35rem;
+  padding: 0.15rem 0.6rem;
+  border: 2.5px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font: inherit;
+  text-align: left;
+}
+.foundry-rank button {
+  cursor: pointer;
+}
+.foundry-rank button:hover {
+  background: var(--surface-sunken);
+}
+.foundry-rank [data-full='true'] > * {
+  border: 2.5px solid var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+.foundry-rank .is-seventh[data-full='true'] > * {
+  background: var(--copper-top);
+}
+.foundry-rank [aria-pressed='true'] {
+  background: var(--spray);
+}
+.foundry-rank.is-inline {
+  position: static;
+  width: 100%;
+  max-width: 26rem;
+}
+.foundry-rank.is-inline li > button {
+  min-height: 2.9rem;
+}
+
+/* ---------- Dance, cards and pay ---------- */
+.foundry-equation {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+.foundry-formula {
+  position: absolute;
+  top: 27%;
+  left: 46.6%;
+  padding: 0.3rem 1.1rem 0.4rem;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 700;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.foundry-key {
+  position: absolute;
+  top: 6%;
+  left: 3%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.foundry-key span {
+  padding: 0.15rem 0.7rem 0.25rem;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--steel-top);
+  font-weight: 700;
+}
+.foundry-key [data-who='Cu'] {
+  background: var(--copper-top);
+}
+.foundry-key [data-who='SO4'] {
+  background: var(--sand);
+}
+.foundry-paid {
+  top: 26%;
+  left: 50%;
+  background: var(--sand);
+}
+.foundry-key.is-people {
+  inset: auto 0 1.5%;
+  left: 0;
+  flex-wrap: nowrap;
+}
+.foundry-key.is-people span {
+  position: absolute;
+  bottom: 0;
+  left: 34.7%;
+  background: var(--paper);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.foundry-key.is-people span + span {
+  left: 65.3%;
+}
+.foundry-slip {
+  max-width: 26rem;
+  padding: 0.7rem 0.9rem;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--notebook);
+}
+.foundry-slip h3 {
+  margin: 0;
+}
+.foundry-slip dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+.foundry-slip dd {
+  font-weight: 700;
+}
+.foundry-slip .is-total {
+  border-top: 2.5px solid var(--ink);
+  font-weight: 700;
+}
+
+@media (max-width: 44rem) {
+  .foundry .voyage-meters.is-three {
+    grid-template-columns: repeat(3, auto);
+  }
+  .foundry .voyage-tag {
+    max-width: 29vw;
+    padding: 0.1rem 0.25rem 0.15rem;
+  }
+  .foundry .voyage-tag > span:not(.stage-sight) {
+    font-size: 0.8rem;
+  }
+  .foundry[data-step='load'] .voyage-spots li:has([data-drag]) .voyage-tag {
+    left: 23%;
+    max-width: none;
+    line-height: 1.1;
+  }
+  .foundry-formula {
+    top: 20%;
+    left: 50%;
+    font-size: var(--step-1);
+  }
+  .foundry-key.is-people span {
+    left: 23%;
+  }
+  .foundry-key.is-people span + span {
+    left: 77%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foundry-timer span {
+    animation: none;
+  }
+}

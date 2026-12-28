@@ -66,7 +66,7 @@ test('the 3D town has the same six pins, and they select places like the map', a
   const go = page.locator('.th-selected').getByRole('link', { name: 'Start investigation' })
   await expect(go).toHaveAttribute('href', '#/experiment/mr-copper-miss-sulfate?from=town')
   await go.click()
-  await expect(page.getByRole('heading', { name: 'Experiment 2: Mr. Copper and Miss Sulfate' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Experiment 2: The mystery blue solution/ })).toBeVisible()
 })
 
 test('the 3D town measures its own frame time once it opens', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { expect, exploreCreatedAt, loadedFonts, test, waitForServiceWorker } from './helpers.ts'
-import { finishRemaining, nextCondition, recordNotes, runCondition } from './labRun.ts'
+import { finishRemaining, nextCondition, recordNotes, runCondition, openSimpleVersion } from './labRun.ts'
 
 test('works offline after the first visit', async ({ page, context }) => {
   await page.goto('/#/explore')
@@ -154,6 +154,7 @@ test('Exp2 completes fully offline', async ({ page, context }) => {
 
   const fresh = await context.newPage()
   await fresh.goto('/#/experiment/mr-copper-miss-sulfate')
+  await openSimpleVersion(fresh)
   await expect(fresh.getByRole('heading', { name: 'Experiment 2: Mr. Copper and Miss Sulfate' })).toBeVisible()
   await fresh.locator('[data-specimen="Mg"]').click()
   await fresh.getByRole('button', { name: 'Continue to prediction' }).click()
