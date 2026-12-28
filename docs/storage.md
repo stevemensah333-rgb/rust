@@ -255,6 +255,9 @@ result exports, and is cleared with local data. No Dexie schema change.
 Game progress and the best score live in `meta` under `voyage:<profileId>`,
 one record per learner, checked by `validVoyageRecord` on load and import.
 Lab evidence is not stored here: it stays in the experiment session.
+The record keeps the ship's log (up to 220 characters a look) and the protections
+watched; records from before these existed load with both empty. The log is also
+saved as the session's `reflection`.
 Backups v7 carry `data.voyages[]`. A v7 file replaces the voyages on the
 device; a v1–v6 file has none and leaves them as they are. Voyages are never
 in class packs or teacher results.

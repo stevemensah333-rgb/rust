@@ -6,10 +6,11 @@
 import kaplay, { type KAPLAYCtx } from 'kaplay'
 import { steelWoolTraits } from '../../ui/labframe/steelWoolView'
 import { C, beaker, cabin, clipboard, crewArt, flask, people, rack, ship, town, wool } from './art'
+import { drawHull, type Guard } from './hullScene'
 import { CREW_ORDER, CUP_H, CUP_W, LAYOUTS, type StageLayout } from './layout'
 
 export interface StageView {
-  scene: 'crew' | 'bench' | 'dock'
+  scene: 'crew' | 'bench' | 'hull' | 'dock'
   layout: StageLayout['id']
   met: readonly string[]
   /** Which liquid family each cup holds, for its tint. */
@@ -19,6 +20,9 @@ export interface StageView {
   /** Cup to point at, or null. */
   focus: number | null
   fix: string | null
+  /** The close-up shows this protection; run changes to play it again. */
+  guard: Guard
+  run: number
   still: boolean
   onDocked?: () => void
 }
@@ -85,6 +89,8 @@ function start(): Engine {
   let scene = ''
   let told = false
   let clock = 0
+  let shown = ''
+  let age = 0
 
   const sea = (x: number, y: number, w: number, h: number, t: number, storm: boolean) => {
     k.drawRect({ pos: k.vec2(x, y), width: w, height: h, gradient: storm ? [col('#6d808c'), col('#a9bac3')] : [col('#8cc3dc'), col(C.spray)] })
@@ -161,7 +167,15 @@ function start(): Engine {
     k.pushScale(k.vec2(fit))
     const ease = (from: number, to: number, speed: number) => (v.still ? to : from + (to - from) * Math.min(1, dt * speed))
 
-    if (v.scene === 'dock') {
+    if (v.scene === 'hull') {
+      const id = `${v.guard}:${v.run}`
+      if (shown !== id) {
+        shown = id
+        age = 0
+      }
+      age += dt
+      drawHull(k, col, l, v.guard, age, t, v.still)
+    } else if (v.scene === 'dock') {
       sea(0, 0, l.w, l.h, t, false)
       const wide = l.id === 'wide'
       const horizon = l.h * 0.62

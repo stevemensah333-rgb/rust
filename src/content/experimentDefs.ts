@@ -170,7 +170,7 @@ export const experimentDefs: ExperimentDefinition[] = [
       {
         id: 'exposure-conditions-compare',
         kind: 'single',
-        prompt: 'At the 24-hour look, which statement matches the guide’s comparison?',
+        prompt: 'At the 24-hour look, which statement matches what the cups showed?',
         choices: [
           {
             id: 'pattern-correct',
@@ -179,17 +179,17 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'all-rust',
             text: 'All four containers rust about equally by 24 hours.',
-            feedback: 'Compare the later observations: peroxide alone showed no visible rust in the guide example, and peroxide+salt had darkened and disintegrated — the conditions clearly differ.',
+            feedback: 'Compare the later observations: peroxide alone showed no visible rust, and peroxide+salt had darkened and disintegrated — the conditions clearly differ.',
           },
           {
             id: 'peroxide-fastest',
             text: 'Peroxide alone rusts fastest, because it is the strongest chemical.',
-            feedback: 'In the guide example peroxide alone showed little/no visible rust at both looks. “Strongest chemical” is not evidence — compare what was actually observed.',
+            feedback: 'Peroxide alone showed little/no visible rust at both looks. “Strongest chemical” is not evidence — compare what was actually observed.',
           },
         ],
         correctChoiceId: 'pattern-correct',
         hint: 'Use your evidence checkpoints: early look first, then the 24-hour look for each liquid.',
-        feedbackCorrect: 'Right — that is the guide’s pattern at 24 hours.',
+        feedbackCorrect: 'Right — that is the pattern at 24 hours.',
         feedbackIncorrect: 'Not quite — read the two checkpoints container by container.',
         source: GUIDE_EXP1,
       },
@@ -231,7 +231,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'hydrogen',
             text: 'The bubbles prove hydrogen gas is being made.',
-            feedback: 'An observed bubble is not an identification. The guide notes peroxide may produce oxygen bubbles — judge corrosion from the wool (darkened/disintegrated), not from fizz alone.',
+            feedback: 'An observed bubble is not an identification. Peroxide can produce oxygen bubbles — judge corrosion from the wool (darkened/disintegrated), not from fizz alone.',
           },
           {
             id: 'oxygen-irrelevant',
@@ -278,12 +278,12 @@ export const experimentDefs: ExperimentDefinition[] = [
         choices: [
           {
             id: 'qualitative',
-            text: 'Conditions affected visible change in this comparison; exact rates would need real measurements — these are qualitative guide observations, not universal kinetics.',
+            text: 'Conditions affected visible change in this comparison; exact rates would need real measurements — these are descriptions of what was seen, not universal rates.',
           },
           {
             id: 'always-stops',
             text: 'Peroxide always stops rust, in any real container, forever.',
-            feedback: 'The guide example showed no visible rust for peroxide alone in that setup. One example does not make a universal claim — concentrations and conditions vary.',
+            feedback: 'Peroxide alone showed no visible rust in this setup. One example does not make a universal claim — concentrations and conditions vary.',
           },
           {
             id: 'double-rate',

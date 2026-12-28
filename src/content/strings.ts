@@ -303,10 +303,10 @@ export const strings = {
       // Exp1 steel-wool guide observations (teacher guide pp. 3–8; proposal §6 table). Example outcomes, not kinetics.
       'wool-little-early-change': 'Little visible change',
       'wool-murky-early': 'Some murkiness or small particles',
-      'wool-peroxide-early': 'Little/no visible rust in the guide’s example',
-      'wool-extensive-early': 'Extensive visible reaction and disintegration in the example',
+      'wool-peroxide-early': 'Little or no visible rust',
+      'wool-extensive-early': 'Extensive visible reaction and disintegration',
       'wool-rust-late': 'Visible rust',
-      'wool-peroxide-late': 'No visible rust in the guide’s example',
+      'wool-peroxide-late': 'No visible rust',
       'wool-darkened-late': 'Darkened/disintegrated wool',
       // Exp4 can-sample guide observations (teacher guide pp. 23–28; proposal §6 table). Representative outcomes, not rates.
       'can-bare-water': 'Little detectable reaction in the test — the natural oxide film still protects the aluminium',
@@ -391,14 +391,14 @@ export const strings = {
     steelNotRecorded: 'Not recorded yet',
     steelChosen: 'Chosen',
     steelListTitle: 'Recorded observations by liquid',
-    steelNoReference: 'No guide picture for this look — write what you see',
+    steelNoReference: 'No picture for this look — write what you see',
     // C04 — official completion (requirements from src/content/experimentDefs.ts).
     lookTitle: 'Observation checkpoints',
     lookNow: (label: string) => `Now: ${label}`,
     lookAdvance: (label: string) => `Move the clock to ${label}`,
     lookAllDone: 'You have reached the last checkpoint for this liquid.',
     lookNoReference:
-      'The teacher guide gives no example result for this look. There is no right answer to copy — write what you can see, or say you could not tell.',
+      'There is no example result for this look and no right answer to copy — write what you can see, or say you could not tell.',
     lookNoteTitle: (label: string) => `Your note: ${label}`,
     certaintyLegend: 'How sure are you?',
     certainty: { observed: 'I saw this', unsure: 'Not sure', 'not-observed': 'I could not tell' },

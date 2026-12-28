@@ -41,7 +41,14 @@ export interface VoyageState {
   threatTries: number
   threatNamed: boolean
   fix: FixId | null
+  /** Protections already watched in the close-up. */
+  tested: FixId[]
+  /** Look id → the learner's own words. */
+  log: Record<string, string>
 }
+
+export const LOG_MAX = 220
+const LOG_START = 'Ship’s log. '
 
 export interface VoyageBest {
   points: number
@@ -71,6 +78,8 @@ export const newVoyage = (): VoyageState => ({
   threatTries: 0,
   threatNamed: false,
   fix: null,
+  tested: [],
+  log: {},
 })
 
 const MOST_CHANGED_CUP = 3
@@ -106,6 +115,17 @@ export function betterOf(best: VoyageBest | null, v: VoyageState): VoyageBest {
   return best ? { points: Math.max(best.points, now.points), stars: Math.max(best.stars, now.stars) } : now
 }
 
+export const hasLog = (v: VoyageState): boolean => Object.values(v.log).some((x) => x.trim() !== '')
+
+/** The log as one reflection for the notebook and teacher results. Words written in the simple version are kept in front. */
+export function reflectionOf(v: VoyageState, lookIds: readonly string[], names: Readonly<Record<string, string>>, before: string): string {
+  const entries = lookIds.flatMap((id) => (v.log[id]?.trim() ? [`${names[id] ?? id}: ${v.log[id]!.trim()}`] : []))
+  if (entries.length === 0) return before
+  const cut = before.indexOf(LOG_START)
+  const own = (cut >= 0 ? before.slice(0, cut) : before).trim()
+  return `${own ? `${own} ` : ''}${LOG_START}${entries.join(' | ')}`.slice(0, 1000)
+}
+
 const isCount = (n: unknown, max: number): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max
 const isFlags = (v: unknown, max: number): v is boolean[] => Array.isArray(v) && v.length <= max && v.every((x) => typeof x === 'boolean')
 
@@ -113,7 +133,8 @@ const isFlags = (v: unknown, max: number): v is boolean[] => Array.isArray(v) &&
 export function validVoyageRecord(value: unknown, lookIds: readonly string[], questions: number): VoyageRecord | null {
   if (typeof value !== 'object' || value === null) return null
   const r = value as Partial<VoyageRecord>
-  const v = r.current
+  // Records from before the ship's log and the hull close-up lack these two.
+  const v = r.current && typeof r.current === 'object' ? { ...r.current, tested: r.current.tested ?? [], log: r.current.log ?? {} } : r.current
   if (r.version !== 1 || typeof v !== 'object' || v === null) return null
   const crewIds = crew.map((c) => c.id)
   const ok =
@@ -128,6 +149,8 @@ export function validVoyageRecord(value: unknown, lookIds: readonly string[], qu
     isCount(v.question, questions) && isFlags(v.firstTry, questions) && typeof v.missed === 'boolean' &&
     isCount(v.mistakes, 9999) && isCount(v.threatTries, 9999) && typeof v.threatNamed === 'boolean' &&
     (v.fix === null || fixes.some((f) => f.id === v.fix)) &&
+    Array.isArray(v.tested) && new Set(v.tested).size === v.tested.length && v.tested.every((x) => fixes.some((f) => f.id === x)) &&
+    typeof v.log === 'object' && v.log !== null && Object.entries(v.log).every(([id, x]) => lookIds.includes(id) && typeof x === 'string' && x.length <= LOG_MAX) &&
     // A later step must have what the earlier ones give it.
     (indexOf(v.step) < 1 || v.met.length === 4) &&
     (indexOf(v.step) < 2 || v.poured.every(Boolean)) &&
@@ -138,5 +161,5 @@ export function validVoyageRecord(value: unknown, lookIds: readonly string[], qu
     (v.step !== 'dock' || v.fix !== null)
   const best = r.best
   const bestOk = best === null || (typeof best === 'object' && best !== undefined && isCount(best.points, 550) && isCount(best.stars, 3))
-  return ok && bestOk ? (r as VoyageRecord) : null
+  return ok && bestOk ? { version: 1, current: v, best: best ?? null } : null
 }

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ExperimentDefinition, ExplanationItemDef } from '../../content/types'
 import { characters } from '../../content/characters'
 import {
+  bareSteps,
   crew,
   fixes,
   quickNotes,
@@ -13,6 +14,7 @@ import {
   voyageText as t,
   warmCup,
   type CrewId,
+  type FixId,
 } from '../../content/exp1Voyage'
 import { lookCues } from '../../content/exp1Compare'
 import { strings } from '../../content/strings'
@@ -28,19 +30,22 @@ import { observationValueText } from '../../ui/labframe/format'
 import { STEEL_WOOL_MEDIA } from '../../ui/labframe/steelWoolView'
 import { CREW_BOX, CUP_H, CUP_W, crewPlace } from './layout'
 import { Stage, useStageLayout, type Spot } from './Stage'
+import { HULL, hullPlaces } from './hullScene'
 import {
+  LOG_MAX,
   betterOf,
   budgetLeft,
+  hasLog,
   hullOf,
   isRightThreat,
-  keepsReserve,
   newVoyage,
   pointsOf,
+  reflectionOf,
   starsOf,
   type VoyageRecord,
   type VoyageState,
 } from './voyageModel'
-import { GAME_BUDGET } from '../../content/exp1Voyage'
+import { GAME_BUDGET, HARBOUR_RESERVE } from '../../content/exp1Voyage'
 import './voyage.css'
 
 const liquid = (i: number) => (strings.lab.options as Record<string, string>)[STEEL_WOOL_MEDIA[i]!] ?? ''
@@ -61,7 +66,11 @@ export function commitEvidence(def: ExperimentDefinition, session: ExperimentSes
   if (s.phase !== 'setup') return null
   const looks = def.looks ?? []
   const done = applyAll(def, s, comparisonActions(def, STEEL_WOOL_MEDIA, choice, v.notes, looks[v.reached]!.minutes))
-  return done && (done.explainDone ? done : experimentReducer(done, { type: 'next' }, def))
+  if (!done) return null
+  // The ship's log is the learner's own reflection: notebook and teacher results already carry it.
+  const text = reflectionOf(v, looks.map((l) => l.id), t.logNames, done.reflection)
+  const logged = experimentReducer(done, { type: 'setReflection', text }, def)
+  return logged.explainDone ? logged : experimentReducer(logged, { type: 'next' }, def)
 }
 
 function Speaker({ who, mood }: { who: 'ama' | 'captain'; mood: 'neutral' | 'happy' | 'worried' | 'thinking' }) {
@@ -162,6 +171,9 @@ export function VoyageGame({
   /** The question on screen stays up for its feedback after it is counted. */
   const [review, setReview] = useState<ExplanationItemDef | null>(null)
   const [toast, setToast] = useState('')
+  /** Which protection the hull close-up is playing. */
+  const [guard, setGuard] = useState<FixId | null>(null)
+  const [run, setRun] = useState(0)
   const [docked, setDocked] = useState(record?.current.step === 'dock')
   const { play } = useSound()
   const layout = useStageLayout()
@@ -258,7 +270,7 @@ export function VoyageGame({
     return `${t.cup(i + 1)} ${t.short[i]}: ${does}${codes[i] ? `. ${observationValueText(codes[i]!)}` : ''}`
   }
 
-  const scene = v.step === 'crew' ? 'crew' : v.step === 'dock' ? 'dock' : 'bench'
+  const scene = v.step === 'crew' ? 'crew' : v.step === 'dock' ? 'dock' : v.step === 'fix' ? 'hull' : 'bench'
   const spots: Spot[] =
     scene === 'crew'
       ? crew.map((c) => {
@@ -300,6 +312,14 @@ export function VoyageGame({
           })
         : []
 
+  const hullAt = hullPlaces(layout)
+  const partTags: [string, number, number, boolean][] =
+    guard === 'zinc'
+      ? [[t.zincTag, hullAt.anode.x, hullAt.anode.y - 17, false]]
+      : guard === 'current'
+        ? [[t.anodeTag, hullAt.bar.x, hullAt.bar.y, true], [t.powerTag, hullAt.power.x, hullAt.power.y + (layout.id === 'wide' ? 34 : 24), false]]
+        : []
+
   /* ---------- The talk box ---------- */
   let who: 'ama' | 'captain' = 'ama'
   let mood: 'neutral' | 'happy' | 'worried' | 'thinking' = 'neutral'
@@ -326,6 +346,28 @@ export function VoyageGame({
         </li>
       ))}
     </ol>
+  )
+
+  const logBox = v.step === 'watch' && look && (
+    <div className="voyage-log">
+      <label htmlFor="voyage-log">
+        <strong>{t.logTitle}</strong> {t.logLabel(look.label.replace(/ \(.*$/, ''))}
+      </label>
+      <textarea
+        id="voyage-log"
+        key={look.id}
+        rows={3}
+        maxLength={LOG_MAX}
+        placeholder={t.logHints[look.id]}
+        aria-describedby="voyage-log-left"
+        value={v.log[look.id] ?? ''}
+        onChange={(e) => {
+          setV({ ...v, log: { ...v.log, [look.id]: e.target.value } })
+          if (reply && !reply.ok) setReply(null)
+        }}
+      />
+      <span id="voyage-log-left">{t.logLeft(LOG_MAX - (v.log[look.id]?.length ?? 0))}</span>
+    </div>
   )
 
   if (v.step === 'crew') {
@@ -388,10 +430,12 @@ export function VoyageGame({
               )}
             </div>
             <p className="voyage-small">{t.noteWhy}</p>
+            {logBox}
           </>
         ) : (
           <>
             <p role="status">{t.noteDone}</p>
+            {logBox}
             <div className="voyage-row">
               {v.look < looks.length - 1 &&
                 primary(strings.lab.lookAdvance(looks[v.look + 1]!.label), () => step({ look: v.look + 1, reached: Math.max(v.reached, v.look + 1) }))}
@@ -404,8 +448,14 @@ export function VoyageGame({
     const over = looks[looks.length - 1]!
     const slept = look.id === over.id
     mood = v.spotted ? 'happy' : 'worried'
-    title = v.spotted ? look.label : t.spotTitle
+    title = v.spotted ? look.label.replace(/ \(.*$/, '') : t.spotTitle
     const toCaptain = () => {
+      if (!hasLog(v)) {
+        play('knock')
+        setReply({ ok: false, text: t.logNeeded })
+        document.getElementById('voyage-log')?.focus()
+        return
+      }
       const next = commitEvidence(def, session, v)
       if (next) keep(next)
       step({ step: 'captain', question: 0, firstTry: [], missed: false })
@@ -415,12 +465,13 @@ export function VoyageGame({
         {clock}
         {!v.spotted ? <p>{t.spot}</p> : slept ? <p role="status">{t.overnightDone}</p> : reply?.ok ? null : <p>{lookCues[warmCup]}</p>}
         {!slept && replyBox}
+        {v.spotted && logBox}
+        {slept && replyBox}
         {v.spotted && (
           <div className="voyage-row">
-            {primary(t.toCaptain, toCaptain)}
-            {v.reached < looks.length - 1 && (
-              <button type="button" className="voyage-alt" onClick={() => step({ look: looks.length - 1, reached: looks.length - 1 })}>{t.overnight}</button>
-            )}
+            {v.reached < looks.length - 1
+              ? primary(t.overnight, () => step({ look: looks.length - 1, reached: looks.length - 1 }))
+              : primary(t.toCaptain, toCaptain)}
           </div>
         )}
       </>
@@ -498,36 +549,51 @@ export function VoyageGame({
     )
   } else if (v.step === 'fix') {
     who = 'captain'
-    title = t.fixTitle
+    const shown = fixes.find((f) => f.id === guard)
+    const all = v.tested.length === fixes.length
+    mood = shown ? 'thinking' : 'worried'
+    title = shown ? shown.name : t.fixWhyTitle
+    const short = shown !== undefined && GAME_BUDGET - shown.price < HARBOUR_RESERVE
+    const show = (id: FixId | null) => {
+      play('click')
+      setGuard(id)
+      setRun((n) => n + 1)
+      if (id && !v.tested.includes(id)) go({ tested: [...v.tested, id] })
+    }
     body = (
       <>
-        <p id="voyage-question">{t.fix}</p>
+        {!shown && <p>{t.fixWhy}</p>}
+        <div role="status">
+          <ol className="voyage-how">
+            {(shown?.steps ?? bareSteps).map((line) => <li key={line}>{line}</li>)}
+          </ol>
+        </div>
+        <h3 id="voyage-question">{t.fixTest}</h3>
+        <p>{t.fix}</p>
         <div className="voyage-choices is-cards" role="group" aria-labelledby="voyage-question">
-          {fixes.map((f) => {
-            const chosen = v.fix === f.id
-            const left = GAME_BUDGET - f.price
-            return (
-              <button key={f.id} type="button" aria-pressed={chosen} onClick={() => { play('click'); go({ fix: f.id }) }}>
-                <strong>{f.name}</strong>
-                <span>{f.how}</span>
-                <span className="voyage-price">
-                  {t.money(f.price)}, {t.fixLeft(left)}
-                </span>
-              </button>
-            )
-          })}
+          <button type="button" aria-pressed={!shown} onClick={() => show(null)}>
+            <strong>{t.fixBare}</strong>
+          </button>
+          {fixes.map((f) => (
+            <button key={f.id} type="button" aria-pressed={guard === f.id} onClick={() => show(f.id)}>
+              <strong>{v.tested.includes(f.id) ? '✓ ' : ''}{f.name}</strong>
+              <span className="voyage-price">
+                {t.money(f.price)}, {t.fixLeft(GAME_BUDGET - f.price)}
+              </span>
+            </button>
+          ))}
         </div>
         <p className="voyage-small">{t.fixNote}</p>
-        {v.fix && !keepsReserve(v) && <p className="voyage-reply" role="status">{t.fixShort}</p>}
-        {v.fix && (
-          <div className="voyage-row">
-            {primary(t.sail, () => {
-              setDocked(false)
-              const next = step({ step: 'dock' })
-              setBest((b) => betterOf(b, next))
-            })}
-          </div>
-        )}
+        {all && short && <p className="voyage-reply" role="status">{t.fixShort}</p>}
+        <div className="voyage-row">
+          <span className="voyage-count" role="status">{t.fixTested(v.tested.length)}</span>
+          {all && shown && primary(t.sail(shown.name), () => {
+            setDocked(false)
+            const next = step({ step: 'dock', fix: shown.id })
+            setBest((b) => betterOf(b, next))
+          })}
+          <button type="button" className="voyage-alt" onClick={() => setRun((n) => n + 1)}>{t.fixReplay}</button>
+        </div>
       </>
     )
   } else {
@@ -550,6 +616,14 @@ export function VoyageGame({
           ))}
         </ul>
         {best && <p><strong>{t.best(best.points, best.stars)}</strong></p>}
+        {hasLog(v) && (
+          <div className="voyage-log">
+            <strong>{t.logRead}</strong>
+            <ul>
+              {looks.filter((l) => v.log[l.id]?.trim()).map((l) => <li key={l.id}><strong>{t.logNames[l.id]}:</strong> {v.log[l.id]}</li>)}
+            </ul>
+          </div>
+        )}
         <p className="voyage-small">{complete ? t.lab : t.labOpen}</p>
         <div className="voyage-row">
           <a className="voyage-go" href={profileId === 'explore' ? routeHref('explore') : tasksHref(profileId)}>{t.onward}</a>
@@ -559,6 +633,7 @@ export function VoyageGame({
             onClick={() => {
               play('click')
               setTalk(null)
+              setGuard(null)
               setReply(null)
               setDocked(false)
               setV(newVoyage())
@@ -586,6 +661,8 @@ export function VoyageGame({
           codes,
           focus: noting && nextCup >= 0 ? nextCup : null,
           fix: v.fix,
+          guard: guard ?? 'bare',
+          run,
           onDocked: () => setDocked(true),
         }}
       >
@@ -594,6 +671,23 @@ export function VoyageGame({
             <strong>{t.boardTitle}</strong>
             {(v.spotted ? t.boardAfter : t.board).map((line) => <p key={line}>{line}</p>)}
           </div>
+        )}
+        {scene === 'hull' && (
+          <>
+            <p className={`voyage-verdict${guard ? ' is-ok' : ''}`}>{guard ? `✓ ${t.good}` : `✕ ${t.bad}`}</p>
+            {([['water', HULL.surface + 0.015], ['steel', HULL.steel + 0.035], ['inside', HULL.inside + 0.03]] as const).map(([id, y]) => (
+              <span key={id} className="voyage-layer" style={{ top: `${y * 100}%` }}>{t[id]}</span>
+            ))}
+            {guard === 'paint' && <span className="voyage-layer" style={{ top: `${(HULL.steel - 0.055) * 100}%` }}>{t.paintTag}</span>}
+            {partTags.map(([name, x, y, on]) => (
+              <span key={name} className={`voyage-part${on ? ' is-dark' : ''}`} style={{ left: `${(x / layout.w) * 100}%`, top: `${(y / layout.h) * 100}%` }}>{name}</span>
+            ))}
+            <ul className="voyage-legend">
+              {t.legend.filter(([id]) => (id === 'f' ? !guard : id === 'z' ? guard === 'zinc' : id === 'e' ? guard !== 'paint' : true)).map(([id, name]) => (
+                <li key={id}><i data-kind={id} aria-hidden="true" />{name}</li>
+              ))}
+            </ul>
+          </>
         )}
         <p className={`voyage-toast${toast ? ' is-on' : ''}`} role="status">{toast}</p>
       </Stage>

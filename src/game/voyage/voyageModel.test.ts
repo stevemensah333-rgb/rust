@@ -5,7 +5,7 @@ import { evaluateCompletion } from '../../sim/completion'
 import { experimentReducer, initialExperimentState } from '../../sim/experiment'
 import { STEEL_WOOL_MEDIA } from '../../ui/labframe/steelWoolView'
 import { commitEvidence } from './VoyageGame'
-import { betterOf, hullOf, isRightThreat, newVoyage, pointsOf, starsOf, validVoyageRecord, type VoyageState } from './voyageModel'
+import { betterOf, hullOf, isRightThreat, newVoyage, pointsOf, reflectionOf, starsOf, validVoyageRecord, type VoyageState } from './voyageModel'
 
 const def = experimentDefFor('corrosion-exposure')!
 const looks = def.looks!.map((l) => l.id)
@@ -44,6 +44,21 @@ describe('voyage rewards', () => {
   it('has exactly one right threat', () => {
     expect(threats.filter((t) => isRightThreat(t.id)).length).toBe(1)
   })
+  it('opens a voyage saved before the log and the hull close-up', () => {
+    const { log: _log, tested: _tested, ...old } = done()
+    expect(validVoyageRecord({ version: 1, current: old, best: null }, looks, 8)?.current).toEqual(done())
+    expect(validVoyageRecord({ version: 1, current: done({ log: { initial: 'x'.repeat(221) } }), best: null }, looks, 8)).toBeNull()
+    expect(validVoyageRecord({ version: 1, current: { ...done(), tested: ['tar'] }, best: null }, looks, 8)).toBeNull()
+  })
+  it('turns the log into one reflection, keeps earlier words, and never doubles it', () => {
+    const names = { initial: 'Start', overnight: '24 h' }
+    const v = done({ log: { overnight: ' cup 4 fell apart ', initial: 'grey wool', 'five-minutes': '  ' } })
+    const first = reflectionOf(v, looks, names, 'My own idea.')
+    expect(first).toBe('My own idea. Ship’s log. Start: grey wool | 24 h: cup 4 fell apart')
+    expect(reflectionOf(v, looks, names, first)).toBe(first)
+    expect(reflectionOf(done(), looks, names, 'My own idea.')).toBe('My own idea.')
+    expect(pointsOf(v)).toBe(pointsOf(done()))
+  })
   it('trusts only records it could have written', () => {
     const ok = { version: 1, current: done(), best: { points: 550, stars: 3 } }
     expect(validVoyageRecord(JSON.parse(JSON.stringify(ok)), looks, 8)).toEqual(ok)
@@ -66,6 +81,11 @@ describe('voyage evidence', () => {
     expect(evaluateCompletion(def, e).complete).toBe(true)
     // Sailing again keeps the finished lab finished.
     expect(evaluateCompletion(def, commitEvidence(def, e, done())!).complete).toBe(true)
+  })
+  it('puts the ship’s log in the notebook and teacher reflection', () => {
+    const s = commitEvidence(def, initialExperimentState(def), done({ log: { overnight: 'cup 4 fell apart' } }))!
+    expect(s.reflection).toBe('Ship’s log. 24 h: cup 4 fell apart')
+    expect(s.phase).toBe('explain')
   })
   it('picks up a trial left half done in the simple version', () => {
     let s = initialExperimentState(def)

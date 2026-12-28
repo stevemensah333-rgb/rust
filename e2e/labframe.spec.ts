@@ -261,7 +261,7 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
   // At the 15–20-minute look the guide's extensive reaction shows, while the
   // 24-hour look is honestly unavailable (not yet) — never a zero, never a rate.
-  await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration' })).toBeVisible()
   await expect(page.getByRole('cell', { name: /Not yet — this look comes later/ })).toBeVisible()
 })
 

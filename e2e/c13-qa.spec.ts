@@ -66,7 +66,7 @@ test('C13: a first-time learner finds the task, predicts first, keeps evidence, 
 
   // Lab: a short briefing; no guide result is on screen before the learner predicts and runs.
   await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
-  await expect(page.getByText(/Extensive visible reaction|Little visible change|visible rust in the guide/)).toHaveCount(0)
+  await expect(page.getByText(/Extensive visible reaction|Little visible change|o visible rust/)).toHaveCount(0)
   await openOneCupBench(page)
   await page.locator('[data-medium="saltWater"]').click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()

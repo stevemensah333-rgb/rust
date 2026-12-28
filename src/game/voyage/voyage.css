@@ -230,6 +230,82 @@
   transition: opacity 0.2s, transform 0.2s;
 }
 
+/* ---------- Hull close-up labels ---------- */
+.voyage-layer,
+.voyage-verdict,
+.voyage-legend {
+  position: absolute;
+  z-index: 1;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  line-height: 1.2;
+}
+.voyage-layer {
+  left: 0.7rem;
+  padding: 0.15rem 0.6rem 0.2rem;
+  font-weight: 700;
+}
+.voyage-verdict {
+  top: 0.7rem;
+  right: 0.7rem;
+  padding: 0.3rem 0.9rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+.voyage-verdict.is-ok {
+  background: var(--spray);
+  color: var(--ink);
+}
+.voyage-legend {
+  right: 0.7rem;
+  bottom: 0.7rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  padding: 0.3rem 0.7rem;
+}
+.voyage-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.voyage-legend i {
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--spray);
+}
+.voyage-legend [data-kind='e'] {
+  background: var(--protection);
+}
+.voyage-legend [data-kind='o'] {
+  background: var(--paper);
+}
+.voyage-legend [data-kind='z'] {
+  background: var(--ink-soft);
+}
+.voyage-part {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.voyage-part.is-dark {
+  color: var(--paper);
+}
+/* Iron leaving the hull is corrosion, so it is rust-coloured. */
+.voyage-legend [data-kind='f'] {
+  background: var(--damage-mild);
+}
+
 /* ---------- Talk box ---------- */
 .voyage-talk {
   display: grid;
@@ -330,7 +406,7 @@ a.voyage-go:visited {
   border-style: dashed;
 }
 .voyage-choices.is-cards {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .voyage-choices.is-cards button {
   display: flex;
@@ -349,6 +425,65 @@ a.voyage-go:visited {
 .voyage-choices [aria-pressed='true']:hover {
   background: var(--ink);
   color: var(--paper);
+}
+ol.voyage-how {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 72ch;
+  counter-reset: how;
+}
+.voyage-how li {
+  position: relative;
+  padding-left: 2.1rem;
+  counter-increment: how;
+}
+.voyage-how li::before {
+  content: counter(how);
+  position: absolute;
+  left: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  line-height: 1.5rem;
+  text-align: center;
+}
+.voyage-words h3 {
+  margin: 0.4rem 0 0;
+  font-size: var(--step-1);
+}
+.voyage-log {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 44rem;
+  padding: 0.7rem 0.9rem;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--notebook);
+}
+.voyage-log textarea {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.voyage-log textarea::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+.voyage-log textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.voyage-log > span {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
 }
 .voyage-reply-slot:empty {
   display: none;
@@ -467,6 +602,15 @@ a.voyage-go:visited {
     padding: 0.15rem 0.35rem 0.2rem;
     font-size: 0.82rem;
   }
+  .voyage-layer,
+  .voyage-part,
+  .voyage-legend {
+    font-size: 0.85rem;
+  }
+  .voyage-legend {
+    left: 0.7rem;
+    justify-content: center;
+  }
   .voyage-talk {
     grid-template-columns: minmax(0, 1fr);
     padding: 0.8rem;
@@ -480,7 +624,7 @@ a.voyage-go:visited {
     height: auto;
   }
   .voyage-choices.is-cards {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .voyage-go,
   .voyage-row .voyage-alt {

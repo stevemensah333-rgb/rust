@@ -48,10 +48,47 @@ export const CORRECT_THREAT = 'salt-oxygen'
 export type FixId = 'paint' | 'zinc' | 'current'
 
 /** Game prices, not real ones. */
-export const fixes: readonly { id: FixId; name: string; price: number; how: string; result: string }[] = [
-  { id: 'paint', name: 'Barrier paint', price: 1500, how: 'Keeps the electrolyte off the steel while it stays unbroken.', result: 'The paint keeps salt water off the steel. The crew must keep checking it for scratches.' },
-  { id: 'zinc', name: 'Zinc anodes', price: 2600, how: 'Zinc corrodes instead of the steel, until it is used up.', result: 'The zinc gives up electrons instead of the steel. It will need replacing when it is used up.' },
-  { id: 'current', name: 'Impressed current', price: 4400, how: 'A power supply pushes current to protect the hull.', result: 'The current protects the hull while the power stays on.' },
+export const fixes: readonly { id: FixId; name: string; price: number; result: string; steps: readonly [string, string, string] }[] = [
+  {
+    id: 'paint',
+    name: 'Barrier paint',
+    price: 1500,
+    result: 'The paint keeps salt water off the steel. The crew must keep checking it for scratches.',
+    steps: [
+      'Paint covers the steel, so salt water and oxygen stay out.',
+      'With no electrolyte touching the metal, the ACME loop is broken.',
+      'Weak spot: if the paint is scratched, rust starts in the gap.',
+    ],
+  },
+  {
+    id: 'zinc',
+    name: 'Zinc anodes',
+    price: 2600,
+    result: 'The zinc gives up electrons instead of the steel. It will need replacing when it is used up.',
+    steps: [
+      'Zinc gives up electrons more easily than iron does.',
+      'Its electrons flow into the hull, so the zinc corrodes and the steel stays whole.',
+      'Weak spot: the zinc shrinks and must be replaced.',
+    ],
+  },
+  {
+    id: 'current',
+    name: 'Impressed current',
+    price: 4400,
+    result: 'The current protects the hull while the power stays on.',
+    steps: [
+      'A power supply pushes electrons into the hull through a wire.',
+      'Oxygen takes those electrons, so the iron keeps its own.',
+      'Weak spot: if the power stops, so does the protection.',
+    ],
+  },
+]
+
+/** What bare steel does in salt water: the reason to protect the hull at all. */
+export const bareSteps: readonly [string, string, string] = [
+  'Anode: iron gives up electrons and leaves the hull as tiny charged pieces.',
+  'Cathode: the electrons run through the steel to another spot, where oxygen takes them.',
+  'Rust piles up and the steel gets thinner. In the end, the sea gets in.',
 ]
 
 /** Extra cue for the 15–20-minute look. Source: cKit Experiment 1 teacher guide, cup 4. */
@@ -111,7 +148,7 @@ export const voyageText = {
   note: (n: number, liquid: string) => `Look closely at cup ${n}, ${liquid.toLowerCase()}. What do you notice?`,
   noteUnsure: 'I could not tell',
   noteRest: 'Same for the other cups',
-  noteWhy: 'The guide gives no example for this moment, so the bench keeps the wool as it was.',
+  noteWhy: 'Seeing nothing new is an observation too.',
   noteDone: 'Logged for all four cups.',
   clock: 'Clock for all four cups',
 
@@ -121,7 +158,20 @@ export const voyageText = {
   spotWrong: 'Compare it with the others. Which wool is falling apart?',
   spotRight: 'Cup 4. Salt and peroxide together: bubbling, falling apart, and noticeably warmer than the other cups.',
   overnight: 'Wait until 24 hours',
-  overnightDone: 'After 24 hours, plain water has rusted too. Only peroxide without salt still shows no visible rust.',
+  logTitle: 'Ship’s log',
+  logLabel: (look: string) => `Write what you see: ${look.toLowerCase()}`,
+  logHints: {
+    initial: 'Describe the wool and the liquid before anything happens.',
+    'five-minutes': 'Has anything started? Think about colour, cloudiness and bubbles.',
+    'fifteen-twenty': 'What is different between the four cups now?',
+    overnight: 'Which cups rusted, which did not, and what surprised you?',
+  } as Record<string, string>,
+  logLeft: (n: number) => `${n} letters left`,
+  logNeeded: 'The Captain wants your own words. Write at least one entry in the ship’s log.',
+  logRead: 'From your log',
+  /** Short look names used when the log is saved as the learner's reflection. */
+  logNames: { initial: 'Start', 'five-minutes': '5 min', 'fifteen-twenty': '15–20 min', overnight: '24 h' } as Record<string, string>,
+  overnightDone: 'A whole day has passed. Look at each cup again. What is different now?',
   toCaptain: 'Report to the Captain',
 
   questionTitle: (n: number, all: number) => `The Captain asks: ${n} of ${all}`,
@@ -130,12 +180,28 @@ export const voyageText = {
 
   threatTitle: 'Name the threat',
   threat: 'So which sea condition attacks our hull fastest?',
+  fixWhyTitle: 'Why protect the hull?',
+  fixWhy: 'Cup 4 had salt and plenty of oxygen, and its wool fell apart. The sea has salt and oxygen too, and our hull is steel, just like the wool. It rusts more slowly than cup 4, but it never stops. This is a close-up of the bare hull.',
   fixTitle: 'Protect the hull',
-  fix: `Choose one protection. Keep at least ${money(HARBOUR_RESERVE)} so we can pay to enter harbour.`,
+  fixTest: 'Test the protections',
+  fix: `Tap each protection to watch it work. When you have tested all three, choose one. Keep at least ${money(HARBOUR_RESERVE)} so we can pay to enter harbour.`,
+  fixTested: (n: number) => `${n} of 3 tested`,
+  fixBare: 'Bare steel',
+  fixReplay: 'Play again',
+  bad: 'Rusting',
+  good: 'Protected',
+  water: 'Salt water',
+  steel: 'Steel hull',
+  inside: 'Inside the ship',
+  paintTag: 'Paint',
+  zincTag: 'Zinc',
+  powerTag: 'Power supply',
+  anodeTag: 'Anode',
+  legend: [['e', 'Electron'], ['o', 'Oxygen'], ['i', 'Salt ion'], ['f', 'Iron leaving'], ['z', 'Zinc leaving']] as const,
   fixLeft: (n: number) => `leaves ${money(n)}`,
-  fixShort: 'Under the harbour reserve',
+  fixShort: `This leaves less than ${money(HARBOUR_RESERVE)}, so you would miss the budget star. You can still choose it.`,
   fixNote: 'Game prices, not real ones.',
-  sail: 'Protect the hull and sail',
+  sail: (name: string) => `Use ${name.toLowerCase()} and sail`,
 
   dockTitle: 'Safe in harbour',
   dockSailing: 'Sailing for harbour…',

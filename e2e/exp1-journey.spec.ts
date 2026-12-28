@@ -47,12 +47,12 @@ async function runLiquid(page: Page, medium: string, predictLabel: string) {
 /** Initial and 5-minute notes (no reference shown), then the 15–20-minute look. */
 async function earlyLooks(page: Page, medium: string, fiveMinute: 'seen' | 'could-not-tell') {
   await expect(page.locator('.labframe-look-now', { hasText: 'Now: Initial look' })).toBeVisible()
-  await expect(page.getByText(/gives no example result for this look/)).toBeVisible()
+  await expect(page.getByText(/no example result for this look/)).toBeVisible()
   await page.getByRole('textbox', { name: /What you noticed at the start/ }).fill('TEST: grey wool sitting in the liquid')
   await page.getByRole('button', { name: 'Record observation' }).click()
   await page.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
   await expect(page.locator('.labframe-look-now', { hasText: 'Now: 5-minute look' })).toBeVisible()
-  await expect(page.getByText(/gives no example result for this look/)).toBeVisible()
+  await expect(page.getByText(/no example result for this look/)).toBeVisible()
   await expect(page.locator(`[data-medium="${medium}"][data-recorded="no-reference"]`)).toBeVisible()
   // No guide reading is invented for the early looks.
   await expect(page.getByRole('cell', { name: /^Not yet — this look comes later/ }).first()).toBeVisible()
@@ -82,7 +82,7 @@ test('Exp1 journey: all four liquids at both checkpoints, ACME explanation, note
   // --- Liquid 1: peroxide + salt, including the optional 24-hour look. ---
   await runLiquid(page, 'peroxideSalt', 'Hydrogen peroxide + salt water')
   await earlyLooks(page, 'peroxideSalt', 'seen')
-  await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration in the example' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Extensive visible reaction and disintegration' })).toBeVisible()
   await page.getByRole('button', { name: 'Move the clock to 24-hour look (optional)' }).click()
   await expect(page.getByRole('cell', { name: 'Darkened/disintegrated wool' })).toBeVisible()
   // Bench: early look fizzes; later look is darkened/disintegrated.
@@ -116,7 +116,7 @@ test('Exp1 journey: all four liquids at both checkpoints, ACME explanation, note
   // --- Liquid 3: peroxide alone (clean, never rusty). ---
   await runLiquid(page, 'peroxide', 'Hydrogen peroxide')
   await earlyLooks(page, 'peroxide', 'seen')
-  await expect(page.getByRole('cell', { name: /Little\/no visible rust in the guide/ })).toBeVisible()
+  await expect(page.getByRole('cell', { name: /Little or no visible rust/ })).toBeVisible()
   await expect(page.locator('[data-medium="peroxide"][data-rust="false"][data-darkened="false"]')).toBeVisible()
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await nextCondition(page)
@@ -136,7 +136,7 @@ test('Exp1 journey: all four liquids at both checkpoints, ACME explanation, note
   // The frozen evidence from all four liquids and the learner's notes survive in the notebook.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Notebook', exact: true }).click()
-  await expect(page.locator('.labframe-checkpoints')).toContainText('Extensive visible reaction and disintegration in the example')
+  await expect(page.locator('.labframe-checkpoints')).toContainText('Extensive visible reaction and disintegration')
   await expect(page.locator('.labframe-checkpoints')).toContainText('Darkened/disintegrated wool')
   await expect(page.locator('.labframe-checkpoints')).toContainText('Some murkiness or small particles')
   await expect(page.locator('.labframe-notebook')).toContainText('could not tell')
@@ -157,8 +157,8 @@ test('Exp1 four-cup comparison: mix, predict once, compare, save, explain, then 
   // Mixing by tap; the bench will not continue without four different guide mixes.
   await page.getByRole('button', { name: 'Cup 1: add Water' }).click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
-  await expect(page.locator('.labframe-feedback')).toHaveText('1 of 4 different guide mixes ready.')
-  await page.getByRole('button', { name: 'Fill the guide’s four cups' }).click()
+  await expect(page.locator('.labframe-feedback')).toHaveText('1 of 4 different test mixes ready.')
+  await page.getByRole('button', { name: 'Fill the four standard cups' }).click()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await expectAccessible(page, 'predict')
   await page.getByRole('button', { name: 'Start the clock for all four cups' }).click()
@@ -219,6 +219,9 @@ test('Exp1 voyage: play to harbour with the rewards, and the lab completes once'
   await tap('All filled. Make a prediction')
   await tap(/^Cup 4 .*will change the most/)
   await tap('Start the clock')
+  // Students never see talk of a teacher guide, on any step.
+  const noGuide = async (where: string) => expect(await page.getByRole('main').innerText(), where).not.toMatch(/guide/i)
+  await noGuide('initial look')
   // No outcome is described at the looks the guide does not cover.
   await expect(page.locator('.voyage-stage')).not.toContainText(/rust|reaction|murkiness/i)
   await tap('No change I can see')
@@ -228,6 +231,8 @@ test('Exp1 voyage: play to harbour with the rewards, and the lab completes once'
   await tap('Same for the other cups')
   // Unfinished voyages survive a reload.
   await page.reload()
+  const log = page.getByRole('textbox', { name: /^Ship’s log Write what you see/ })
+  await expect(log).toHaveValue('')
   await tap('Move the clock to 15–20-minute look')
   await tap(/^Cup 1 .*changed the most/)
   await expect(page.locator('.voyage-reply')).toContainText('Which wool is falling apart?')
@@ -235,20 +240,38 @@ test('Exp1 voyage: play to harbour with the rewards, and the lab completes once'
   await expectAccessible(page, 'reaction')
   await tap(/^Cup 4 .*changed the most/)
   await expect(page.locator('.is-points dd')).toHaveText('100')
+  await noGuide('reaction')
+  await tap('Wait until 24 hours')
+  // The Captain needs the learner's own words, not only the taps.
+  await tap('Report to the Captain')
+  await expect(page.locator('.voyage-reply')).toContainText('The Captain wants your own words')
+  await expect(log).toBeFocused()
+  await log.fill('TEST: cups 1 and 2 went brown, cup 4 fell apart')
+  await expectAccessible(page, 'log')
   await tap('Report to the Captain')
   const answers = [
     /^Anode, Cathode, Metallic pathway, Electrolyte/, /^Both on the wool/, /salt-water wool turned murky/, /^Water and salt water show visible rust/,
     /^Dissolved salt adds ions/, /^Bubbles alone do not prove/, /^Keep it as dry as practical/, /^Conditions affected visible change/,
   ]
   for (const a of answers) {
+    await noGuide('question')
     await tap(a)
+    await noGuide('answer')
     await tap('Next')
   }
   await tap(/^Salt water with plenty of oxygen/)
   await tap('Next')
+  await expect(page.getByRole('heading', { name: 'Why protect the hull?' })).toBeVisible()
+  await expect(page.locator('.voyage-verdict')).toContainText('Rusting')
+  // Every protection is watched before one is chosen.
+  await tap(/^Barrier paint/)
+  await expect(page.locator('.voyage-verdict')).toContainText('Protected')
+  await tap(/^Impressed current/)
+  await expect(page.getByRole('button', { name: /and sail$/ })).toHaveCount(0)
   await tap(/^Zinc anodes/)
+  await noGuide('protect')
   await expectAccessible(page, 'protect')
-  await tap('Protect the hull and sail')
+  await tap('Use zinc anodes and sail')
   await expect(page.getByRole('heading', { name: 'Safe in harbour' })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('Your best: 500 points, 3 of 3 stars')).toBeVisible()
   await expect(page.getByText('Experiment 1 complete.')).toBeVisible()
@@ -257,6 +280,22 @@ test('Exp1 voyage: play to harbour with the rewards, and the lab completes once'
   // One investigation, however it was played.
   await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  // The log is in the saved lab record, which the notebook and teacher results read.
+  const saved = await page.evaluate(async () => {
+    const { name } = (await indexedDB.databases()).find((d) => d.name?.startsWith('rust-coast'))!
+    const db = await new Promise<IDBDatabase>((ok, no) => {
+      const r = indexedDB.open(name!)
+      r.onsuccess = () => ok(r.result)
+      r.onerror = () => no(r.error)
+    })
+    const rows = await Promise.all([...db.objectStoreNames].map((n) => new Promise<unknown[]>((ok) => {
+      const r = db.transaction(n).objectStore(n).getAll()
+      r.onsuccess = () => ok(r.result)
+    })))
+    db.close()
+    return JSON.stringify(rows)
+  })
+  expect(saved).toContain('"reflection":"Ship’s log. 24 h: TEST: cups 1 and 2 went brown, cup 4 fell apart"')
   await page.getByRole('button', { name: 'Play the voyage' }).click()
   await page.getByRole('link', { name: 'Back to town' }).click()
   await expect(page.getByRole('main').getByText('1 of 6 investigations complete')).toBeVisible()

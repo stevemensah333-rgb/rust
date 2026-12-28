@@ -3527,3 +3527,28 @@ app opened the voyage offline.
 text (issue #38). A device on an older app version cannot open a version 7 backup.
 
 **Next:** owner playtest; decide whether to merge `v1`.
+
+## Experiment 1 voyage: ship's log and hull close-up (28 Dec 2026, branch `v1`)
+
+**Done:** after an owner playtest and an approved preview. (1) Student text in
+Experiment 1, game and simple version, no longer mentions the teacher guide;
+source notes keep it. (2) A written "ship's log" sits beside the multiple
+choice at every look. One entry is needed before the Captain; it is unscored
+and saved as the session's reflection, which the notebook and teacher results
+already read. (3) "Why protect the hull?" is a KAPLAY close-up of bare steel,
+paint, zinc and impressed current; learners watch all three before choosing.
+The 24-hour look is now part of the game because the Captain asks about it; it
+stays optional for completion. Voyages saved earlier still open.
+
+**Evidence (Linux, system Chrome):** typecheck passed; Vitest 918 of 918;
+build and budgets passed (`dist/` 3,955 KB of 5,120 KB; first screen 237.5 KB
+of 500 KB). Full Playwright (Chromium): 168 passed, 3 skipped, 1 failed on a
+wrong check in the new voyage test; corrected, and all Experiment 1 tests then
+passed. In that rerun three `c13-qa` tests failed on the 404 for the missing
+`/favicon.ico`, which predates this work. axe found no issues on the voyage
+steps tested. The game also plays without WebGL.
+
+**Not run:** Firefox, Edge, real phones or tablets.
+
+**Open:** educator review of the close-up wording (a simplified picture, not to
+scale); add a favicon; Experiments 2, 4, 5 and 6 still mention the guide.
