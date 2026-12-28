@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from './helpers.ts'
-import { finishRemaining, runCondition, openOneCupBench } from './labRun.ts'
+import { finishRemaining, runCondition, openOneCupBench, openSimpleVersion } from './labRun.ts'
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
@@ -228,6 +228,7 @@ test('A18: every lab stage track fits at 320 and 390px with no stage off the edg
     await page.setViewportSize({ width, height: 760 })
     for (const route of ROUTES.filter((r) => r.includes('/experiment/'))) {
       await page.goto(route)
+      if (route.includes('corrosion-exposure')) await openSimpleVersion(page)
       const track = page.locator('.labframe-stages')
       await expect(track).toBeVisible()
       expect(await track.evaluate((el) => el.scrollWidth - el.clientWidth), `${route} at ${width}px`).toBeLessThanOrEqual(1)

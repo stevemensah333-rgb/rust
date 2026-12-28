@@ -3502,3 +3502,28 @@ failed the same way on that machine, and the later full run passed.
 from `46dd3e0` and does not include `46e12f8` from `origin/main`.
 
 **Next:** owner decides whether to merge `v1`.
+
+## Experiment 1 as a playable voyage (28 Dec 2026, branch `v1`)
+
+**Done:** the owner approved a playable preview of "Operation: Iron Shield".
+Experiment 1 now opens as a KAPLAY game in four scenes (crew, test bench,
+Captain, harbour) with points, stars, a game budget and a hull meter. The
+owner also approved the rewards exception now written into CLAUDE.md,
+AGENTS.md, the proposal and the V3 playbook. KAPLAY only draws; all text and
+controls are HTML. Evidence goes through the existing session reducer, so
+completion and teacher results are unchanged. The previous screen is the
+"Simple version", and work begun there reopens there. Progress and best score
+are saved per student and travel in backups (file version 7).
+
+**Evidence (Linux, system Chrome):** typecheck passed; Vitest 915 of 915;
+build and budgets passed (`dist/` 3,931 KB of 5,120 KB; first screen 236.5 KB
+of 500 KB); Playwright (Chromium) 170 passed, 3 skipped (private Field Scan
+pack), 0 failed; axe found no issues on the voyage steps tested; the installed
+app opened the voyage offline.
+
+**Not run:** Firefox, Edge, real phones or tablets.
+
+**Open:** educator review of the voyage's story, threat question and protection
+text (issue #38). A device on an older app version cannot open a version 7 backup.
+
+**Next:** owner playtest; decide whether to merge `v1`.

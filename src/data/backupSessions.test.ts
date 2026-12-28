@@ -144,7 +144,7 @@ describe('.rustcoast v4 carries official lab sessions (C03)', () => {
     }
     v4.checksum = backupChecksum(v4 as unknown as BackupFile)
     const backup = parsed(JSON.stringify(v4))
-    expect(backup.schemaVersion).toBe(6)
+    expect(backup.schemaVersion).toBe(7)
     expect(backup.data).not.toHaveProperty('progress')
     await restoreBackup(backup)
     expect((await loadExperimentSession('explore', experimentDefFor('fruit-juice-objective')!)).state.phase).toBe('setup')

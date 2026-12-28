@@ -5,6 +5,8 @@ import { experimentDefFor } from '../content/experimentDefs'
 import { OFFICIAL_EXPERIMENT_IDS, isOfficialExperimentId } from '../content/investigations'
 import { fromSessionCheckpoint, toSessionCheckpoint, type ExperimentSessionCheckpoint } from '../sim/experiment'
 import { experimentSessionKey } from './sessionKey'
+import { VOYAGE_KEY_PREFIX, voyageKey } from './voyages'
+import { validVoyageRecord, type VoyageRecord } from '../game/voyage/voyageModel'
 import { validFieldObservation, type FieldObservationRecord } from '../tasks/fieldObservation'
 import { db, type RustCoastDb } from './db'
 import { ensureExploreProfile } from './records'
@@ -24,13 +26,24 @@ export const BACKUP_FORMAT = 'rust-coast-backup'
  * database change, so the file version moves on its own from here. v5 (V3.1)
  * retires the pre-cKit shipyard mission: no mission progress, and classes
  * assign official investigations. v6 (V3.1 C08) adds Field Scan notes, with
- * no database change. v1–v5 files still restore (see MIGRATIONS).
+ * no database change. v7 adds the Experiment 1 voyage game's progress and best
+ * score. v1–v6 files still restore (see MIGRATIONS).
  */
-export const BACKUP_FILE_VERSION = 6
+export const BACKUP_FILE_VERSION = 7
 
 const SESSION_KEY_PREFIX = 'experimentSession:'
 const FIELD_KEY_PREFIX = 'fieldObservation:'
 const fieldKey = (r: FieldObservationRecord) => `${FIELD_KEY_PREFIX}${r.profileId}:${r.id}`
+
+/** One learner's Experiment 1 voyage (v7+): game progress and rewards, never lab evidence. */
+export interface VoyageBackup {
+  profileId: string
+  record: VoyageRecord
+}
+
+const voyageDef = experimentDefFor('corrosion-exposure')!
+const readVoyage = (value: unknown) =>
+  validVoyageRecord(value, (voyageDef.looks ?? []).map((l) => l.id), voyageDef.explanation.length)
 
 /** One learner's saved attempt at one official lab, as carried in a v4+ backup. */
 export interface ExperimentSessionBackup {
@@ -71,6 +84,8 @@ export interface BackupFile {
      * in older files: restoring one keeps this device's field notes.
      */
     fieldObservations?: FieldObservationRecord[]
+    /** Voyage game progress (v7+). Absent in older files: restoring one keeps this device's. */
+    voyages?: VoyageBackup[]
   }
 }
 
@@ -175,6 +190,12 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
     const stamped: BackupFile = { ...b, schemaVersion: 6 }
     return { ...stamped, checksum: backupChecksum(stamped) }
   },
+  6: (b) => {
+    // v7 adds voyage progress. A v6 file has none: the field stays absent so
+    // restore leaves this device's voyages alone.
+    const stamped: BackupFile = { ...b, schemaVersion: 7 }
+    return { ...stamped, checksum: backupChecksum(stamped) }
+  },
 }
 
 function migrateBackup(b: BackupFile): BackupFile {
@@ -220,6 +241,17 @@ async function exportFieldObservations(database: RustCoastDb): Promise<FieldObse
   return out.sort((a, b) => (a.profileId + ':' + a.id).localeCompare(b.profileId + ':' + b.id))
 }
 
+/** Voyage records from the meta table, each re-validated; one the game would not load is left out. */
+async function exportVoyages(database: RustCoastDb): Promise<VoyageBackup[]> {
+  const rows = await database.meta.where('key').startsWith(VOYAGE_KEY_PREFIX).toArray()
+  return rows
+    .flatMap((row) => {
+      const record = readVoyage(row.value)
+      return record ? [{ profileId: row.key.slice(VOYAGE_KEY_PREFIX.length), record }] : []
+    })
+    .sort((a, b) => a.profileId.localeCompare(b.profileId))
+}
+
 /** Every data table plus official lab sessions and field notes, as pretty-printed JSON. Other device meta stays out. */
 export async function exportBackup(database: RustCoastDb = db, now: Date = new Date()): Promise<string> {
   const file: BackupFile = {
@@ -233,6 +265,7 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
       results: await database.results.toArray(),
       experimentSessions: await exportSessions(database),
       fieldObservations: await exportFieldObservations(database),
+      voyages: await exportVoyages(database),
     },
   }
   file.checksum = backupChecksum(file)
@@ -332,6 +365,20 @@ function validFieldNotes(value: unknown, fileVersion: number, profiles: Row[]): 
   return true
 }
 
+/** Voyages are accepted only in v7+ files, once per learner the backup carries (or Explore), through the game's own check. */
+function validVoyages(value: unknown, fileVersion: number, profiles: Row[]): boolean {
+  if (fileVersion < 7 || !Array.isArray(value)) return false
+  const profileIds = new Set(profiles.map((p) => p.id))
+  const seen = new Set<string>()
+  for (const row of value) {
+    if (!isObject(row) || !isString(row.profileId) || seen.has(row.profileId)) return false
+    if (row.profileId !== 'explore' && !(CLASS_PROFILE_RE.test(row.profileId) && profileIds.has(row.profileId))) return false
+    if (!readVoyage(row.record)) return false
+    seen.add(row.profileId)
+  }
+  return true
+}
+
 /** Reads a backup file's text. Never touches the database. */
 export function parseBackup(text: string): ParseResult {
   if (text.length > MAX_BACKUP_CHARS) return { ok: false, error: strings.backup.tooLarge }
@@ -379,6 +426,9 @@ export function parseBackup(text: string): ParseResult {
   if (data.fieldObservations !== undefined && !validFieldNotes(data.fieldObservations, raw.schemaVersion as number, data.profiles as Row[])) {
     return { ok: false, error: strings.backup.damaged }
   }
+  if (data.voyages !== undefined && !validVoyages(data.voyages, raw.schemaVersion as number, data.profiles as Row[])) {
+    return { ok: false, error: strings.backup.damaged }
+  }
   if (raw.settings !== undefined) {
     const settings = raw.settings
     if (
@@ -418,6 +468,7 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
   }
   const sessions = backup.data.experimentSessions
   const fieldNotes = backup.data.fieldObservations
+  const voyages = backup.data.voyages
   const { profiles, classes, results, meta } = database
   await database.transaction('rw', [profiles, classes, results, meta], async () => {
     await Promise.all([profiles.clear(), classes.clear(), results.clear()])
@@ -434,6 +485,10 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
       // Replace, never merge: restoring the same file twice gives the same notes (no duplicate evidence).
       await meta.where('key').startsWith(FIELD_KEY_PREFIX).delete()
       await meta.bulkPut(fieldNotes.map((r) => ({ key: fieldKey(r), value: r, schemaVersion: SCHEMA_VERSION })))
+    }
+    if (voyages !== undefined) {
+      await meta.where('key').startsWith(VOYAGE_KEY_PREFIX).delete()
+      await meta.bulkPut(voyages.map((x) => ({ key: voyageKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
     }
   })
 }

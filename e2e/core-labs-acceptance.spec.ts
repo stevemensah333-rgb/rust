@@ -8,7 +8,7 @@
 // src/sim/exp1CompletionAudit.test.ts.
 import { readFileSync } from 'node:fs'
 import { expect, test } from './helpers.ts'
-import { runCondition, openOneCupBench } from './labRun.ts'
+import { runCondition, openOneCupBench, openSimpleVersion } from './labRun.ts'
 
 const CORE = [
   { id: 'fruit-juice-objective', heading: 'Experiment 3: Fruit Juice Objective', briefing: 'two different metals share one liquid' },
@@ -21,6 +21,7 @@ for (const lab of CORE) {
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.goto(`#/experiment/${lab.id}`)
     await expect(page.getByRole('heading', { name: lab.heading })).toBeVisible()
+    if (lab.id === 'corrosion-exposure') await openSimpleVersion(page)
     await expect(page.locator('.labframe-briefing')).toContainText(lab.briefing)
     // One primary action on the page.
     await expect(page.locator('.labframe-primary:visible')).toHaveCount(1)
@@ -92,7 +93,7 @@ test('backup round trip: a real lab attempt restores in a fresh browser, resumes
   const [download] = await Promise.all([pageA.waitForEvent('download'), pageA.getByRole('button', { name: 'Back up my data' }).click()])
   const backupText = readFileSync(await download.path(), 'utf8')
   const backup = JSON.parse(backupText)
-  expect(backup.schemaVersion).toBe(6)
+  expect(backup.schemaVersion).toBe(7)
   expect(backup.data.fieldObservations).toEqual([])
   expect(backup.data.experimentSessions.map((s: { experimentId: string }) => s.experimentId)).toEqual(['poly-coat'])
   await a.close()

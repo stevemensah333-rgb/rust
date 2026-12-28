@@ -11,7 +11,7 @@
 // derivation matrix is covered by domain tests (src/sim/completion.test.ts).
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './helpers.ts'
-import { openOneCupBench } from './labRun.ts'
+import { openOneCupBench, openSimpleVersion } from './labRun.ts'
 
 const EXPLAIN_LABELS: readonly RegExp[] = [
   /Anode, Cathode, Metallic pathway, Electrolyte/,
@@ -150,6 +150,7 @@ async function expectAccessible(page: Page, step: string) {
 test('Exp1 four-cup comparison: mix, predict once, compare, save, explain, then Break the ACME', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('#/experiment/corrosion-exposure')
+  await openSimpleVersion(page)
   const cups = page.locator('.fourcup-cup')
   const codes = () => cups.evaluateAll((els) => els.map((el) => el.getAttribute('data-code')))
 
@@ -176,6 +177,7 @@ test('Exp1 four-cup comparison: mix, predict once, compare, save, explain, then 
 
   // An unfinished comparison survives a reload.
   await page.reload()
+  await openSimpleVersion(page)
   await expect(page.locator('.fourcup-clock [aria-current="step"]')).toHaveText('5-minute look')
   await page.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
   expect(await codes()).toEqual(['wool-little-early-change', 'wool-murky-early', 'wool-peroxide-early', 'wool-extensive-early'])
@@ -202,4 +204,60 @@ test('Exp1 four-cup comparison: mix, predict once, compare, save, explain, then 
   await page.getByRole('button', { name: 'Next scenario' }).click()
   await page.getByRole('button', { name: /^Zinc coat/ }).click()
   await expect(page.getByText('You stopped corrosion in all three scenarios.')).toBeVisible()
+})
+
+test('Exp1 voyage: play to harbour with the rewards, and the lab completes once', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('#/experiment/corrosion-exposure')
+  const tap = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }).click()
+  await expect(page.locator('.voyage-stage[data-status="loading"]')).toHaveCount(0)
+  for (const c of ['anode', 'cathode', 'metallic path', 'electrolyte']) await tap(`Meet the ${c}`)
+  await expectAccessible(page, 'crew')
+  await tap('Go to the test bench')
+  for (const n of [1, 2, 3, 4]) await tap(new RegExp(`^Cup ${n} .*pour it in`))
+  await tap('All filled. Make a prediction')
+  await tap(/^Cup 4 .*will change the most/)
+  await tap('Start the clock')
+  // No outcome is described at the looks the guide does not cover.
+  await expect(page.locator('.voyage-stage')).not.toContainText(/rust|reaction|murkiness/i)
+  await tap('No change I can see')
+  await tap('Same for the other cups')
+  await tap('Move the clock to 5-minute look')
+  await tap('I could not tell')
+  await tap('Same for the other cups')
+  // Unfinished voyages survive a reload.
+  await page.reload()
+  await tap('Move the clock to 15–20-minute look')
+  await tap(/^Cup 1 .*changed the most/)
+  await expect(page.locator('.voyage-reply')).toContainText('Which wool is falling apart?')
+  await expect(page.locator('.voyage-hull')).toContainText('75%')
+  await expectAccessible(page, 'reaction')
+  await tap(/^Cup 4 .*changed the most/)
+  await expect(page.locator('.is-points dd')).toHaveText('100')
+  await tap('Report to the Captain')
+  const answers = [
+    /^Anode, Cathode, Metallic pathway, Electrolyte/, /^Both on the wool/, /salt-water wool turned murky/, /^Water and salt water show visible rust/,
+    /^Dissolved salt adds ions/, /^Bubbles alone do not prove/, /^Keep it as dry as practical/, /^Conditions affected visible change/,
+  ]
+  for (const a of answers) {
+    await tap(a)
+    await tap('Next')
+  }
+  await tap(/^Salt water with plenty of oxygen/)
+  await tap('Next')
+  await tap(/^Zinc anodes/)
+  await expectAccessible(page, 'protect')
+  await tap('Protect the hull and sail')
+  await expect(page.getByRole('heading', { name: 'Safe in harbour' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('Your best: 500 points, 3 of 3 stars')).toBeVisible()
+  await expect(page.getByText('Experiment 1 complete.')).toBeVisible()
+  await expectAccessible(page, 'harbour')
+
+  // One investigation, however it was played.
+  await openSimpleVersion(page)
+  await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+  await page.getByRole('button', { name: 'Play the voyage' }).click()
+  await page.getByRole('link', { name: 'Back to town' }).click()
+  await expect(page.getByRole('main').getByText('1 of 6 investigations complete')).toBeVisible()
 })

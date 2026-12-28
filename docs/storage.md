@@ -250,6 +250,15 @@ record is a suggestion preference in `meta` under `taskPreference:<scope>`
 (`{version: 1, activeTaskId, skipped}`; unknown ids dropped, official
 tasks cannot be skipped). It is not evidence, is not carried in backups or
 result exports, and is cleared with local data. No Dexie schema change.
+## Experiment 1 voyage (28 Dec 2026; in backups since v7)
+
+Game progress and the best score live in `meta` under `voyage:<profileId>`,
+one record per learner, checked by `validVoyageRecord` on load and import.
+Lab evidence is not stored here: it stays in the experiment session.
+Backups v7 carry `data.voyages[]`. A v7 file replaces the voyages on the
+device; a v1–v6 file has none and leaves them as they are. Voyages are never
+in class packs or teacher results.
+
 ## Field Scan notes (A15, 2026-12-23; in backups since v6, C08)
 
 Field Scan writes one confirmed `FieldObservationRecord` per note to `meta`

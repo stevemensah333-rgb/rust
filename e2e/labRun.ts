@@ -57,8 +57,14 @@ async function setUp(page: Page, lab: LabId, condition: string): Promise<void> {
   }
 }
 
-/** Exp1 opens on the four-cup comparison; these journeys use the one-cup bench. */
+/** Exp1 opens as the voyage game; the lab frame is its simple version. */
+export async function openSimpleVersion(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Simple version' }).click()
+}
+
+/** The simple version starts on the four-cup comparison; these journeys use the one-cup bench. */
 export async function openOneCupBench(page: Page): Promise<void> {
+  await openSimpleVersion(page)
   await page.getByRole('button', { name: 'Test one cup at a time instead' }).click()
 }
 

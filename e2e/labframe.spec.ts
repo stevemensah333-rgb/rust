@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright'
 // undo, the reset confirmation, and resume after reload. All controls are
 // HTML; the bench drawings are decoration.
 import { expect, test, waitForServiceWorker } from './helpers.ts'
-import { finishRemaining, nextCondition, recordNotes, runCondition, openOneCupBench } from './labRun.ts'
+import { finishRemaining, nextCondition, recordNotes, runCondition, openSimpleVersion } from './labRun.ts'
 
 const EXP3 = '#/experiment/fruit-juice-objective'
 
@@ -235,6 +235,7 @@ test('keyboard: radios and buttons work with focus + Space/Enter, no pointer nee
 test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observations appear at the checkpoints', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('#/experiment/corrosion-exposure')
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Notebook', exact: true })).toBeVisible()
   // A09: the Rusting Pier briefing comes first, and there is no look switch
@@ -247,7 +248,7 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
   await expect(page.getByRole('button', { name: 'Continue to prediction' })).toBeHidden()
 
   await page.getByRole('button', { name: 'Bench', exact: true }).click()
-  await openOneCupBench(page)
+  await page.getByRole('button', { name: 'Test one cup at a time instead' }).click()
   await page.locator('[data-medium="peroxideSalt"]').click()
   await expect(page.getByLabel('Hydrogen peroxide + salt water', { exact: true })).toBeChecked()
   // The guide's checkpoints are stepped after the trial starts (no free clock in setup).
