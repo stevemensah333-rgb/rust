@@ -288,3 +288,9 @@ Two typed slots are reserved and locked to `null`:
   own response and label). Off until `FIELD_CLASSIFICATION_ENABLED`, which
   needs a trained, independently validated model pack. Until then any record
   carrying either slot is refused, on save and on import.
+
+## Experiment 3 electrical bay (29 Dec 2026; in backups since v9)
+
+Kept like the foundry: `meta` under `bay:<profileId>`, checked by
+`validBayRecord`. Backups v9 carry `data.bays[]`; a v1–v8 file has none
+and restoring one keeps this device's game. Rewards only, never lab evidence.

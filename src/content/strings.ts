@@ -772,7 +772,7 @@ export const strings = {
       Pb: 'Lead',
       Cu: 'Copper',
       glass: 'Glass — non-conductive control',
-      guide: 'Guide setup — black clip on the sample, red clip on the copper',
+      guide: 'Standard setup — black clip on the sample, red clip on the copper',
       reversed: 'Reversed leads — red clip on the sample, black clip on the copper',
       polymer: 'Polymer coat',
       none: 'No coating',

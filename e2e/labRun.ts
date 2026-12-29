@@ -38,7 +38,7 @@ async function setUp(page: Page, lab: LabId, condition: string): Promise<void> {
       const set = page.locator('fieldset.labframe-var')
       await set.filter({ hasText: 'Sample strip' }).getByLabel(EXP3_SAMPLE[condition]!).check()
       await page.getByLabel(/both meter clips attached/i).check()
-      await set.filter({ hasText: 'Lead arrangement' }).getByLabel(/guide setup/i).check()
+      await set.filter({ hasText: 'Lead arrangement' }).getByLabel(/standard setup/i).check()
       return
     }
     case 'poly-coat':

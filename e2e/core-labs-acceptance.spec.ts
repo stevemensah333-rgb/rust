@@ -21,7 +21,7 @@ for (const lab of CORE) {
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.goto(`#/experiment/${lab.id}`)
     await expect(page.getByRole('heading', { name: lab.heading })).toBeVisible()
-    if (lab.id === 'corrosion-exposure') await openSimpleVersion(page)
+    if (lab.id !== 'poly-coat') await openSimpleVersion(page)
     await expect(page.locator('.labframe-briefing')).toContainText(lab.briefing)
     // One primary action on the page.
     await expect(page.locator('.labframe-primary:visible')).toHaveCount(1)
@@ -40,6 +40,7 @@ test.describe('touch only, on a phone', () => {
   test('each core lab is set up by tapping, then reaches the prediction', async ({ page }) => {
     // Exp3: strip tile, clip toggle, lead tile.
     await page.goto('#/experiment/fruit-juice-objective')
+    await openSimpleVersion(page)
     const fruit = page.getByTestId('fruit-cell-controls')
     await fruit.locator('[data-strip="Zn"]').tap()
     await fruit.locator('.labframe-fruit-clips').tap()
@@ -93,7 +94,7 @@ test('backup round trip: a real lab attempt restores in a fresh browser, resumes
   const [download] = await Promise.all([pageA.waitForEvent('download'), pageA.getByRole('button', { name: 'Back up my data' }).click()])
   const backupText = readFileSync(await download.path(), 'utf8')
   const backup = JSON.parse(backupText)
-  expect(backup.schemaVersion).toBe(8)
+  expect(backup.schemaVersion).toBe(9)
   expect(backup.data.fieldObservations).toEqual([])
   expect(backup.data.experimentSessions.map((s: { experimentId: string }) => s.experimentId)).toEqual(['poly-coat'])
   await a.close()

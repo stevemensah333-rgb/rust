@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './helpers.ts'
+import { openSimpleVersion } from './labRun.ts'
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
@@ -67,6 +68,7 @@ test('town hub pins, list rows and the primary action are big enough to tap at 3
 test('exp3 bench does not overflow horizontally at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   await page.goto('/#/experiment/fruit-juice-objective')
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
   await page.locator('.labbench-stage').waitFor()
   const widths = await page.evaluate(() => ({

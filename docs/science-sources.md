@@ -434,3 +434,11 @@ Experiment 5 is modelled qualitatively from the cKit teacher guide (pp. 29–32;
 The data set is strong on *direction* and weak on *magnitude*. Every qualitative rule Rust Coast teaches rests on primary or reputable secondary sources: which metal corrodes, why area matters, why zinc protects and tin betrays, and why magnesium burns out fastest. The absolute numbers sit at different levels of reliability: a second-hand galvanic table, design allowances that average out decades, and anode figures spread across three reference electrodes. The simulation should therefore present rates and voltages as ranges and explain the reasons behind them, so the game models how things behave without claiming the precision of a measurement.
 
 The cheapest large improvement is empirical. A half-hour of multimeter readings on the physical cKit would replace the least defensible numbers in this document, the classroom cell voltages, with measured ones from the exact electrolyte students will use. It would also give AMPP's experts a concrete basis for settling the lead–copper and aluminium questions.
+
+## Experiment 3 electrical bay game (29 Dec 2026)
+
+- Voltages: `simulation.fruitCellGuideV` (cKit Lab 3 sample data), read through the lab, never copied into the game text.
+- Oranges in series: cKit Lab 3 extension 1 (two oranges about double, three about triple). The game adds ideal cells and says real readings differ.
+- LED: cKit Lab 3 extension 2 (needs voltage and current, works one way round). The beacon's 5 V minimum is a game rule, not a device value.
+- Statue of Liberty: iron frame, copper skin, failed barrier, stainless steel replacement in the 1980s (cKit Lab 3; NIST restoration account).
+- USS Independence (LCS 2): aluminium corrosion where it met steel, within about a year. The game names no company or person as at fault.

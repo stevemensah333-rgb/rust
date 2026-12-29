@@ -5,6 +5,7 @@ export const characters: Character[] = [
   { id: 'mentor', name: 'Engineer Ama', role: 'Corrosion engineer', skin: '#6A4532' },
   { id: 'marine-engineer', name: 'Kojo', role: 'Marine engineer', skin: '#3B2A22' },
   { id: 'materials-engineer', name: 'Afua', role: 'Materials engineer', skin: '#8A5A3B' },
+  { id: 'electrical-engineer', name: 'Kwesi', role: 'Marine electrical engineer', skin: '#50362a' },
   { id: 'coatings-inspector', name: 'Kwabena', role: 'Coatings inspector', skin: '#5D4037' },
   { id: 'cp-technician', name: 'Abena', role: 'Cathodic protection technician', skin: '#7A4A2B' },
 ]

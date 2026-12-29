@@ -3580,3 +3580,11 @@ The game also plays without WebGL.
 **Open:** educator review of the story and cards; the official
 booklet's Lab 2 pages were not available to check wording. Other experiments'
 student text (4, 5, 6) still mentions the guide.
+
+## Experiment 3 as a playable electrical bay (29 Dec 2026)
+
+Experiment 3 opens as a game led by Kwesi: orange battery, eight tests with
+leads to swap, voltage ranking, series beacon, two real cases, the eight lab
+questions, then pay and a game certificate. Evidence goes through the lab
+reducer, so completion is unchanged. Backup files are version 9. The simple
+version stays available. Not yet tested on real phones, Firefox or Edge.

@@ -839,7 +839,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'use-fruit-values',
             text: 'Use the fruit-cell reading for zinc (0.820 V) to size the boat’s anode.',
-            feedback: 'Those guide numbers are classroom examples for strips in fruit juice. The shipyard uses its own sea values and design rules — never transplant fruit-cell voltages to a boat.',
+            feedback: 'Those numbers are classroom examples for strips in fruit juice. The shipyard uses its own sea values and design rules — never transplant fruit-cell voltages to a boat.',
           },
           {
             id: 'copper-plate',

@@ -19,6 +19,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, waitForServiceWorker } from './helpers.ts'
+import { openSimpleVersion } from './labRun.ts'
 
 const TIER_KEY = 'rust-coast:render-quality:v1'
 
@@ -111,6 +112,7 @@ async function exp3Journey(
   await labLink.click()
   await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
   await expect(page).toHaveURL(/profile=student%3A/)
+  await openSimpleVersion(page)
   // The profile param rides in the URL hash (#/experiment/<id>?profile=...), not the query string.
   const profileId = new URLSearchParams(new URL(page.url()).hash.split('?')[1] ?? '').get('profile')
   expect(profileId).toBeTruthy()
@@ -139,21 +141,21 @@ async function exp3Journey(
   await runTrial(page, {
     sample: /glass — non-conductive control/i,
     clips: true,
-    orientation: /guide setup/i,
+    orientation: /standard setup/i,
     cell: /glass strip does not conduct/i,
     announce: 'No meter reading. The glass strip does not conduct',
   })
   await runTrial(page, {
     sample: /copper/i,
     clips: true,
-    orientation: /guide setup/i,
+    orientation: /standard setup/i,
     cell: '0',
     announce: 'Meter reading: 0 volts.',
   })
   await runTrial(page, {
     sample: /magnesium/i,
     clips: false,
-    orientation: /guide setup/i,
+    orientation: /standard setup/i,
     cell: /Disconnected — nothing is connected/i,
     announce: 'No meter reading. Disconnected',
   })
@@ -165,13 +167,13 @@ async function exp3Journey(
     { sample: /lead/i, cell: '0.28', roles: 'lead' },
   ]
   for (const c of pairs) {
-    await runTrial(page, { ...c, clips: true, orientation: /guide setup/i, announce: 'Meter reading:' })
+    await runTrial(page, { ...c, clips: true, orientation: /standard setup/i, announce: 'Meter reading:' })
   }
 
   // --- Final completing trial + evidence reflection. ---
   await fieldset(page, 'Sample strip').getByLabel(/magnesium/i).check()
   await page.getByLabel(/both meter clips attached/i).check()
-  await fieldset(page, 'Lead arrangement').getByLabel(/guide setup/i).check()
+  await fieldset(page, 'Lead arrangement').getByLabel(/standard setup/i).check()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()
   await page.getByLabel('The sample strip', { exact: true }).check()
   await page.getByRole('button', { name: 'Run trial' }).click()
@@ -245,6 +247,7 @@ async function exp3Journey(
     }),
   ).toBe('complete')
   await page.reload()
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 
   // --- Export the student results file; the Exp3 record rides along. ---
@@ -321,11 +324,12 @@ test('Exp3 full journey with the 3D bench tier (software WebGL in CI)', async ({
 test('Exp3 mid-flow apparatus and trial survive an offline reload', async ({ page, context }) => {
   test.setTimeout(120_000)
   await page.goto('#/experiment/fruit-juice-objective')
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
   await waitForServiceWorker(page)
   await fieldset(page, 'Sample strip').getByLabel(/magnesium/i).check()
   await page.getByLabel(/both meter clips attached/i).check()
-  await fieldset(page, 'Lead arrangement').getByLabel(/guide setup/i).check()
+  await fieldset(page, 'Lead arrangement').getByLabel(/standard setup/i).check()
 
   // Autosave is queued async: wait until the checkpoint durably holds the
   // full apparatus, or the offline reload can race the write and lose it.
@@ -353,6 +357,7 @@ test('Exp3 mid-flow apparatus and trial survive an offline reload', async ({ pag
 
   await context.setOffline(true)
   await page.reload()
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
   await expect(fieldset(page, 'Sample strip').getByLabel(/magnesium/i)).toBeChecked()
   await page.getByRole('button', { name: 'Continue to prediction' }).click()

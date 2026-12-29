@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, TOWN_VIEW_KEY, test, waitForServiceWorker } from './helpers.ts'
-import { finishRemaining, openOneCupBench } from './labRun.ts'
+import { finishRemaining, openOneCupBench, openSimpleVersion } from './labRun.ts'
 
 const TIER_KEY = 'rust-coast:render-quality:v1'
 
@@ -123,6 +123,7 @@ async function openHubLab(page: import('@playwright/test').Page, title: string, 
   await expect(page).toHaveURL(/#\/experiment\//)
   await expect(page.getByRole('heading', { name: heading })).toBeVisible()
   if (bench === 'galvanic') {
+  await openSimpleVersion(page)
   // Wait for either bench adapter, then probe what actually rendered so a
   // failure names the route, stored tier and adapter counts, not just a timeout.
   await page
@@ -237,7 +238,7 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
     await openHubLab(student, 'Fruit Juice Objective', 'Experiment 3: Fruit Juice Objective', 'galvanic')
     await fieldset(student, 'Sample strip').getByLabel(/magnesium/i).check()
     await student.getByLabel(/both meter clips attached/i).check()
-    await fieldset(student, 'Lead arrangement').getByLabel(/guide setup/i).check()
+    await fieldset(student, 'Lead arrangement').getByLabel(/standard setup/i).check()
     await student.getByRole('button', { name: 'Continue to prediction' }).click()
     await student.getByLabel('The sample strip', { exact: true }).check()
     await student.getByRole('button', { name: 'Run trial' }).click()

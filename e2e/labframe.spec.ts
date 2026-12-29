@@ -16,7 +16,7 @@ const fieldset = (page: import('@playwright/test').Page, legend: string) =>
 async function setUpExp3(page: import('@playwright/test').Page) {
   await fieldset(page, 'Sample strip').getByLabel(/steel \(iron\)/i).check()
   await page.getByLabel(/both meter clips attached/i).check()
-  await fieldset(page, 'Lead arrangement').getByLabel(/guide setup/i).check()
+  await fieldset(page, 'Lead arrangement').getByLabel(/standard setup/i).check()
 }
 
 /** One full fruit-cell trial from an empty setup, ending back at an empty setup via Start over. */
@@ -49,6 +49,7 @@ async function runFruitCase(
 test('empty state: empty bench, still-needed list, and Continue explains why it cannot advance', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto(EXP3)
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
   await expect(page.getByText('The bench is empty.')).toBeVisible()
   await expect(page.locator('.labframe-needed')).toContainText('Still needed: Sample strip, Both meter clips attached, Lead arrangement.')
@@ -74,6 +75,7 @@ test('empty state: empty bench, still-needed list, and Continue explains why it 
 test('valid flow: apparatus, prediction, trial readings, explanation, completion — and resume after reload', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto(EXP3)
+  await openSimpleVersion(page)
   // A08: a short shipyard briefing comes first; it names no result.
   await expect(page.getByRole('heading', { name: 'Before you start' })).toBeVisible()
   await expect(page.locator('.labframe-briefing')).toContainText('What happens when two different metals share one liquid?')
@@ -187,6 +189,7 @@ test('valid flow: apparatus, prediction, trial readings, explanation, completion
   ).toBe('complete')
 
   await page.reload()
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
 })
 
@@ -194,6 +197,7 @@ test('A08: the fruit-cell controls sit with the bench, are offered once, and say
   for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport)
     await page.goto(EXP3)
+    if (viewport.width === 1366) await openSimpleVersion(page)
     const controls = page.locator('.labframe-bench').getByTestId('fruit-cell-controls')
     await expect(controls).toBeVisible()
     // Each choice appears once on the page: the set-up panel does not repeat it.
@@ -221,6 +225,7 @@ test('A08: the fruit-cell controls sit with the bench, are offered once, and say
 test('keyboard: radios and buttons work with focus + Space/Enter, no pointer needed', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto(EXP3)
+  await openSimpleVersion(page)
   const steel = fieldset(page, 'Sample strip').getByLabel(/steel \(iron\)/i)
   await steel.focus()
   await page.keyboard.press('Space')
@@ -268,6 +273,7 @@ test('mobile: Bench/Notebook tabs switch panels, and guide steel-wool observatio
 test('undo removes the last apparatus choice; reset needs confirmation and cancel keeps the session', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto(EXP3)
+  await openSimpleVersion(page)
   const steel = fieldset(page, 'Sample strip').getByLabel(/steel \(iron\)/i)
   await steel.check()
   await expect(steel).toBeChecked()
@@ -728,6 +734,7 @@ test('fruit cell: each guide sample reads its guide potential against copper, sa
   test.setTimeout(90_000)
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto(EXP3)
+  await openSimpleVersion(page)
   const cases: { sample: RegExp; cell: string; roles: string }[] = [
     { sample: /magnesium/i, cell: '1.8', roles: 'magnesium' },
     { sample: /aluminium/i, cell: '0.92', roles: 'aluminium' },
@@ -737,19 +744,20 @@ test('fruit cell: each guide sample reads its guide potential against copper, sa
     { sample: /lead/i, cell: '0.28', roles: 'lead' },
   ]
   for (const c of cases) {
-    await runFruitCase(page, { ...c, clips: true, orientation: /guide setup/i, announce: 'Meter reading:' })
+    await runFruitCase(page, { ...c, clips: true, orientation: /standard setup/i, announce: 'Meter reading:' })
   }
 })
 
 test('fruit cell: glass control shows no reading, reversed leads flip the sign, copper reads a true zero, unclipped is disconnected', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto(EXP3)
+  await openSimpleVersion(page)
 
   // Glass control: unavailable/nonconductive on the potential channel — never a 0 V cell.
   await runFruitCase(page, {
     sample: /glass — non-conductive control/i,
     clips: true,
-    orientation: /guide setup/i,
+    orientation: /standard setup/i,
     cell: /glass strip does not conduct/i,
     announce: 'No meter reading. The glass strip does not conduct',
   })
@@ -768,7 +776,7 @@ test('fruit cell: glass control shows no reading, reversed leads flip the sign, 
   await runFruitCase(page, {
     sample: /copper/i,
     clips: true,
-    orientation: /guide setup/i,
+    orientation: /standard setup/i,
     cell: '0',
     announce: 'Meter reading: 0 volts.',
   })
@@ -777,7 +785,7 @@ test('fruit cell: glass control shows no reading, reversed leads flip the sign, 
   await runFruitCase(page, {
     sample: /magnesium/i,
     clips: false,
-    orientation: /guide setup/i,
+    orientation: /standard setup/i,
     cell: /Disconnected — nothing is connected/i,
     announce: 'No meter reading. Disconnected',
   })
@@ -828,6 +836,7 @@ test('learner recorder: a typed observation is kept in evidence and survives rel
 test('A16: Ama helps only when asked, one hint at a time, and gives focus back', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/fruit-juice-objective')
+  await openSimpleVersion(page)
   await expect(page.locator('.ama-panel')).toHaveCount(0)
   const ask = page.getByRole('button', { name: 'Ask Ama' })
   await ask.click()
