@@ -111,6 +111,8 @@
   .studio .voyage-steps li {
     font-size: 0.78rem;
   }
+}
+@media (max-width: 71.99rem) {
   .studio .voyage-spots .voyage-tag {
     font-size: 0.82rem;
   }

@@ -3626,3 +3626,12 @@ Tasks, the town and Kobena's sign-off: totals from the six games, ten jobs
 from the team's epilogue brief, and a goodbye. It reads saved work and saves
 nothing, so backups stay at version 12. Labs done in the simple version show
 "Lab done". Not yet tested on real phones, Firefox or Edge.
+
+## Games fit tablets and small windows (29 Dec 2026)
+
+Between 44rem and 72rem wide the games now show the tall picture on the left
+and the words and tables on the right, so no log table or clue card sits on
+the picture. Phones and wider desktops keep their layouts. Also fixed: the top
+bar on upright tablets, crowded map labels, and small tables on the narrowest
+phones. `e2e/responsive.spec.ts` checks eleven window sizes. The breakpoint is
+in `src/game/voyage/Stage.tsx` and the game CSS files; keep them the same.

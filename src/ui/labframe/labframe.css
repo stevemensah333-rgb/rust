@@ -860,6 +860,18 @@
   vertical-align: top;
 }
 
+@media (max-width: 30rem) {
+  .labframe-table {
+    font-size: 0.92rem;
+  }
+
+  .labframe-table th,
+  .labframe-table td {
+    padding: 0.35rem 0.3rem;
+    overflow-wrap: anywhere;
+  }
+}
+
 .labframe-compare {
   margin-top: 1rem;
 }

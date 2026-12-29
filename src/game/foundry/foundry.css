@@ -249,8 +249,10 @@
   .foundry .voyage-meters.is-three {
     grid-template-columns: repeat(3, auto);
   }
+}
+@media (max-width: 71.99rem) {
   .foundry .voyage-tag {
-    max-width: 29vw;
+    max-width: 30cqw;
     padding: 0.1rem 0.25rem 0.15rem;
   }
   .foundry .voyage-tag > span:not(.stage-sight) {

@@ -16,7 +16,7 @@ import { LocationPin } from './LocationPin'
 const CORE = { x0: -8, x1: 298, z0: 44, z1: 226 } as const
 
 /** Below this width (px) the pins show only their number until selected. */
-const COMPACT_PX = 620
+const COMPACT_PX = 840
 
 export interface IllustratedMapProps {
   locations: readonly HubLocation[]

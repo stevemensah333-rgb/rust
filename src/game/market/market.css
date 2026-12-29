@@ -150,6 +150,8 @@
   .market .voyage-steps li {
     font-size: 0.78rem;
   }
+}
+@media (max-width: 71.99rem) {
   .market .voyage-spots li:has([data-drag]) .voyage-tag {
     left: 25%;
     width: 74%;

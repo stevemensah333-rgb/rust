@@ -39,7 +39,7 @@ const query = (q: string) => (cb: () => void) => {
 export const useMedia = (q: string) => useSyncExternalStore(query(q), () => window.matchMedia(q).matches)
 
 export function useStageLayout(): StageLayout {
-  return useMedia('(max-width: 44rem)') ? LAYOUTS.tall : LAYOUTS.wide
+  return useMedia('(max-width: 71.99rem)') ? LAYOUTS.tall : LAYOUTS.wide
 }
 
 export function Stage({

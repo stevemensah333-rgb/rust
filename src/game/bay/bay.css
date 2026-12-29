@@ -179,15 +179,23 @@
   color: var(--ink);
 }
 
+/* On the narrowest desktop windows the tray names shrink with the tray. */
+@media (min-width: 72rem) {
+  .bay .voyage-spots li:has([data-drag]) .voyage-tag {
+    font-size: min(1rem, 1.26cqw);
+  }
+}
 @media (max-width: 44rem) {
   .bay .voyage-steps li {
     font-size: 0.78rem;
   }
+}
+@media (max-width: 71.99rem) {
   .bay .voyage-spots li:has([data-drag]) .voyage-tag {
     left: 25%;
   }
   .bay-meter {
-    font-size: clamp(0.66rem, 3.7vw, 1.1rem);
+    font-size: clamp(0.66rem, 3.9cqw, 1.1rem);
   }
   .bay-awards {
     grid-template-columns: minmax(0, 1fr);

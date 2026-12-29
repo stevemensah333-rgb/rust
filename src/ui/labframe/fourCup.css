@@ -302,3 +302,13 @@ button.fourcup-pour:hover {
     font-size: 20px;
   }
 }
+/* The narrowest phones: the three chips stay inside their cup. */
+@media (max-width: 22.5rem) {
+  .fourcup-chips {
+    gap: 2px;
+  }
+  .fourcup-chip {
+    font-size: 0.8rem;
+    letter-spacing: -0.02em;
+  }
+}

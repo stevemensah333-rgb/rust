@@ -141,6 +141,8 @@
   .plating .voyage-steps li {
     font-size: 0.78rem;
   }
+}
+@media (max-width: 71.99rem) {
   .plating .voyage-spots .voyage-tag {
     font-size: 0.8rem;
   }

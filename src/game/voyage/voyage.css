@@ -115,6 +115,7 @@
 
 /* ---------- Picture and tap targets ---------- */
 .voyage-stage {
+  container-type: inline-size;
   position: relative;
   box-sizing: content-box !important;
   width: calc(100% - 6px);
@@ -414,6 +415,8 @@ a.voyage-go:visited {
   gap: 0.3rem;
 }
 .voyage-choices.is-cards strong {
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font-family: var(--font-display);
   font-size: var(--step-1);
 }
@@ -597,8 +600,12 @@ ol.voyage-how {
   .voyage-steps li {
     font-size: 0.85rem;
   }
+}
+/* The tall picture is used below this width: on phones above the words, on
+   tablets and small windows beside them. src/game/voyage/Stage.tsx uses the same number. */
+@media (max-width: 71.99rem) {
   .voyage-tag {
-    max-width: min(10rem, 45vw);
+    max-width: min(10rem, 47cqw);
     padding: 0.15rem 0.35rem 0.2rem;
     font-size: 0.82rem;
   }
@@ -630,6 +637,44 @@ ol.voyage-how {
   .voyage-row .voyage-alt {
     width: 100%;
     text-align: center;
+  }
+}
+/* The narrowest pictures: smaller labels, so long ones stay inside. */
+@container (max-width: 21.5rem) {
+  .voyage-spots .voyage-tag {
+    max-width: 49cqw;
+    font-size: 0.74rem;
+    line-height: 1.12;
+  }
+  .foundry-key.is-people span {
+    padding-inline: 0.35rem;
+    font-size: 0.82rem;
+  }
+}
+/* Tablets and small desktop windows: picture on the left, words and tables on
+   the right, so nothing has to sit on top of the picture. */
+@media (min-width: 44.01rem) and (max-width: 71.99rem) {
+  .voyage:has(> .voyage-stage) {
+    display: grid;
+    grid-template-columns: clamp(19rem, min(44vw, (100svh - 12rem) * 0.638), 30rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.75rem;
+  }
+  .voyage:has(> .voyage-stage) > :is(.voyage-hud, .voyage-foot) {
+    grid-column: 1 / -1;
+  }
+  .voyage:has(> .voyage-stage) > .voyage-hud {
+    border-bottom: 3px solid var(--ink);
+    border-radius: var(--radius-lg);
+  }
+  .voyage:has(> .voyage-stage) > .voyage-stage {
+    position: sticky;
+    top: 0.75rem;
+    border-radius: var(--radius-lg);
+  }
+  .voyage:has(> .voyage-stage) > .voyage-talk {
+    border-top: 3px solid var(--ink);
+    border-radius: var(--radius-lg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
