@@ -1022,7 +1022,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'no-effect',
             text: 'Cola and vinegar do nothing at all to aluminium.',
-            feedback: 'The guide observations record a slow, subtle change — an effect, just a gradual one. “Little detectable” (water) and “slow/subtle” (cola/vinegar) are different results.',
+            feedback: 'Your trials recorded a slow, subtle change — an effect, just a gradual one. “Little detectable” (water) and “slow/subtle” (cola/vinegar) are different results.',
           },
           {
             id: 'sugar-reacts',
@@ -1048,7 +1048,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'acids-only',
             text: 'Only acids can attack metals, so the strong-base result must have been a mistake.',
-            feedback: 'Both strong trials bubbled vigorously in the guide observations — that is the amphoteric pattern to explain, not an error to discard. Bases attack aluminium too.',
+            feedback: 'Both strong trials bubbled vigorously in your own results — that is the amphoteric pattern to explain, not an error to discard. Bases attack aluminium too.',
           },
           {
             id: 'base-nothing',
@@ -1100,7 +1100,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'liner-dissolves-first',
             text: 'The liner dissolves first and the aluminium reacts only afterwards.',
-            feedback: 'Backwards: the guide pattern is the opposite — aluminium reacts vigorously and can be left as a bare polymer film. The polymer is the survivor here.',
+            feedback: 'Backwards: the trials show the opposite — aluminium reacts vigorously and can be left as a bare polymer film. The polymer is the survivor here.',
           },
           {
             id: 'liner-stronger-metal',

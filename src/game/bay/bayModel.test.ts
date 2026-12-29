@@ -127,6 +127,7 @@ describe('electrical bay saves', () => {
     old.schemaVersion = 8
     expect(parseBackup(JSON.stringify({ ...old, checksum: backupChecksum(old) })).ok).toBe(false)
     delete old.data.bays
+    delete old.data.markets
     const older = parseBackup(JSON.stringify({ ...old, checksum: backupChecksum(old) }))
     if (!older.ok) throw new Error(older.error)
     await restoreBackup(older.backup)

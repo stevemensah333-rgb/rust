@@ -144,6 +144,7 @@ async function openHubLab(page: import('@playwright/test').Page, title: string, 
     await expect(page.locator('[data-medium="peroxideSalt"]')).toBeVisible({ timeout: 30_000 })
   } else {
     // Exp4 renders sample cards, not the galvanic bench adapters.
+    await openSimpleVersion(page)
     await expect(page.locator('[data-sample-card="bare"]')).toBeVisible({ timeout: 30_000 })
   }
 }

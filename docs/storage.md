@@ -294,3 +294,9 @@ Two typed slots are reserved and locked to `null`:
 Kept like the foundry: `meta` under `bay:<profileId>`, checked by
 `validBayRecord`. Backups v9 carry `data.bays[]`; a v1–v8 file has none
 and restoring one keeps this device's game. Rewards only, never lab evidence.
+
+## Experiment 4 market (29 Dec 2026; in backups since v10)
+
+Kept like the other games: `meta` under `market:<profileId>`, checked by
+`validMarketRecord`. Backups v10 carry `data.markets[]`; a v1–v9 file has
+none and restoring one keeps this device's game. Rewards only, never lab evidence.

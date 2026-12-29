@@ -21,7 +21,7 @@ for (const lab of CORE) {
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.goto(`#/experiment/${lab.id}`)
     await expect(page.getByRole('heading', { name: lab.heading })).toBeVisible()
-    if (lab.id !== 'poly-coat') await openSimpleVersion(page)
+    await openSimpleVersion(page)
     await expect(page.locator('.labframe-briefing')).toContainText(lab.briefing)
     // One primary action on the page.
     await expect(page.locator('.labframe-primary:visible')).toHaveCount(1)
@@ -57,6 +57,7 @@ test.describe('touch only, on a phone', () => {
 
     // Exp4: tap a sample card, an environment and a time step.
     await page.goto('#/experiment/poly-coat')
+    await openSimpleVersion(page)
     await page.locator('[data-sample-card="lined"]').tap()
     await page.locator('[data-env="cola"]').tap()
     await page.getByRole('button', { name: 'Add 1 day' }).tap()
@@ -70,6 +71,7 @@ test('reduced motion: no animation keeps running after a core-lab trial', async 
   await page.setViewportSize({ width: 1366, height: 768 })
   // Exp4 bare sample in strong acid draws the heat cue, the liveliest bench state.
   await page.goto('#/experiment/poly-coat')
+  await openSimpleVersion(page)
   await page.locator('[data-sample-card="bare"]').click()
   await page.locator('[data-env="strongAcid"]').click()
   await page.getByRole('button', { name: 'Add 1 day' }).click()
@@ -87,6 +89,7 @@ test('backup round trip: a real lab attempt restores in a fresh browser, resumes
   const a = await browser.newContext({ baseURL })
   const pageA = await a.newPage()
   await pageA.goto('#/experiment/poly-coat')
+  await openSimpleVersion(pageA)
   await runCondition(pageA, 'poly-coat', 'water')
   await expect(pageA.getByRole('button', { name: /^(Test the next condition|Explain your results)$/ }).first()).toBeVisible()
   await pageA.goto('#/data')
@@ -94,7 +97,7 @@ test('backup round trip: a real lab attempt restores in a fresh browser, resumes
   const [download] = await Promise.all([pageA.waitForEvent('download'), pageA.getByRole('button', { name: 'Back up my data' }).click()])
   const backupText = readFileSync(await download.path(), 'utf8')
   const backup = JSON.parse(backupText)
-  expect(backup.schemaVersion).toBe(9)
+  expect(backup.schemaVersion).toBe(10)
   expect(backup.data.fieldObservations).toEqual([])
   expect(backup.data.experimentSessions.map((s: { experimentId: string }) => s.experimentId)).toEqual(['poly-coat'])
   await a.close()
@@ -113,6 +116,7 @@ test('backup round trip: a real lab attempt restores in a fresh browser, resumes
   await expect(pageB.getByRole('main').getByText('0 of 6 investigations complete')).toBeVisible()
   await row.locator('a.task-go').click()
   await expect(pageB.getByRole('heading', { name: 'Experiment 4: Poly Coat' })).toBeVisible()
+  await openSimpleVersion(pageB)
   // The recorded bare-in-water trial is back on the bench (labRun uses the bare sample).
   await expect(pageB.locator('[data-env="water"][data-sample="bare"]')).toBeVisible()
   await expect(pageB.locator('.labframe-exp1-list')).toContainText(/Water — With liner: Not recorded yet · Bare: (?!Not recorded)/)

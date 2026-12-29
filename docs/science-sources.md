@@ -442,3 +442,10 @@ The cheapest large improvement is empirical. A half-hour of multimeter readings 
 - LED: cKit Lab 3 extension 2 (needs voltage and current, works one way round). The beacon's 5 V minimum is a game rule, not a device value.
 - Statue of Liberty: iron frame, copper skin, failed barrier, stainless steel replacement in the 1980s (cKit Lab 3; NIST restoration account).
 - USS Independence (LCS 2): aluminium corrosion where it met steel, within about a year. The game names no company or person as at fault.
+
+## Experiment 4 market game (29 Dec 2026)
+
+- What each liquid does to the coated and bare halves: the lab's own `polycoat-reaction` observations, never written again in the game.
+- Salt with copper sulfate: the Royal Society of Chemistry classroom experiment "The reaction of aluminium and copper(II) sulfate" adds sodium chloride to disrupt the oxide layer (https://edu.rsc.org/experiments/the-reaction-of-aluminium-and-copperii-sulfate/439.article). The exact chemistry of how chloride does this is still discussed, so the game says only that it breaks through the film.
+- Exposing the can liner: ASM Foundation Materials Discovery curriculum (sand while unopened, then open, empty and rinse). The game shows no amounts or strengths and says never to try it.
+- The liner is drawn limp and held by the can top; the time is speeded up and labelled.

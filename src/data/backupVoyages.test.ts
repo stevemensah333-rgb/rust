@@ -29,6 +29,7 @@ describe('voyages in backups (v7)', () => {
     delete old.data.voyages
     delete old.data.foundries
     delete old.data.bays
+    delete old.data.markets
     old.checksum = backupChecksum(old)
     await saveVoyage('explore', record)
     const parsed = parseBackup(JSON.stringify(old))

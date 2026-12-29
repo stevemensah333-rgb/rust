@@ -81,6 +81,7 @@ test('backs up and restores through the Your data screen', async ({ page }) => {
   delete legacy.data.voyages
   delete legacy.data.foundries
   delete legacy.data.bays
+  delete legacy.data.markets
   // A v2 file has the retired mission progress table and mission-era class
   // assignments; both migrate away on import (backup v5).
   legacy.data.progress = []

@@ -3588,3 +3588,12 @@ leads to swap, voltage ranking, series beacon, two real cases, the eight lab
 questions, then pay and a game certificate. Evidence goes through the lab
 reducer, so completion is unchanged. Backup files are version 9. The simple
 version stays available. Not yet tested on real phones, Firefox or Edge.
+
+## Experiment 4 as a playable market stall (29 Dec 2026)
+
+Experiment 4 opens as a game led by Kwabena: sand half a strip, predict, test
+six liquids and say what is seen through a magnifier, make a can safe and
+uncover its plastic liner, ten lab questions, then market friends, a picture
+and a game badge. Both halves of every strip are recorded through the lab
+reducer. Backup files are version 10. The simple version stays available. Not
+yet tested on real phones, Firefox or Edge.

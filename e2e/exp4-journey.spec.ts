@@ -9,7 +9,7 @@
 // derivation matrix is covered by domain tests and the generic lab flow by
 // labframe.spec.ts on every browser.
 import { expect, test } from './helpers.ts'
-import { finishRemaining, nextCondition } from './labRun.ts'
+import { finishRemaining, nextCondition, openSimpleVersion } from './labRun.ts'
 
 const EXPLAIN_LABELS: readonly RegExp[] = [
   /thin natural aluminium oxide film/,
@@ -41,6 +41,7 @@ test('Exp4 journey: vigorous bare trial, cross-section, ten-item explanation, li
   if (browserName !== 'chromium') test.skip(true, 'full journey is Chromium-scoped; see spec header')
 
   await page.goto('#/experiment/poly-coat')
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment 4: Poly Coat' })).toBeVisible()
   // The damaged sample is labelled as a model extension, separate from guide trials.
   await expect(page.getByText(/model extension for exploring barrier breaks/)).toBeVisible()

@@ -296,6 +296,7 @@ test('undo removes the last apparatus choice; reset needs confirmation and cance
 test('poly-coat: bare sample in strong acid reacts vigorously; liner comparison recorded', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 844 })
   await page.goto('#/experiment/poly-coat')
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment 4: Poly Coat' })).toBeVisible()
   // A10: a market briefing first; no layer explanation, cross-section or
   // panel inspection before any trial is recorded.
