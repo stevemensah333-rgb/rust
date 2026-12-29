@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test'
-import { runCondition } from './labRun.ts'
+import { runCondition, openSimpleVersion } from './labRun.ts'
 
 const NETWORK_PROTOCOLS = ['http:', 'https:', 'ws:', 'wss:']
 
@@ -96,6 +96,7 @@ export async function loadedFonts(page: Page): Promise<string[]> {
  */
 export async function startLabAttempt(page: Page) {
   await page.goto('#/experiment/quick-silver')
+  await openSimpleVersion(page)
   await runCondition(page, 'quick-silver', 'contact')
   await expect(page.getByRole('button', { name: /^(Test the next condition|Run another trial)$/ }).first()).toBeVisible()
 }

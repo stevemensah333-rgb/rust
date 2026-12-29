@@ -22,6 +22,7 @@ nothing is fetched from a font CDN or any other external host at runtime.
 | Foundry scene art (`src/game/foundry/foundryScene.ts`: workshop, test tubes, dancers, jar) | Drawn in code for Rust Coast | MIT (project) |
 | Electrical bay scene art (`src/game/bay/bayScene.ts`: bay, oranges, meter, beacon, real cases) | Drawn in code for Rust Coast. The bay's layout follows a Gemini-generated reference image supplied by the team; no part of that image is included | MIT (project) |
 | Market scene art (`src/game/market/marketArt.ts`, `marketScene.ts`: stall, strip, magnifier, can, liner, friends picture, badge) | Drawn in code for Rust Coast | MIT (project) |
+| Studio scene art (`src/game/studio/studioArt.ts`, `studioScene.ts`: studio, spoons, dishes, close-up, practice plate, stamp) | Drawn in code for Rust Coast | MIT (project) |
 | Workbox Window 7.4.1 (`workbox-window`, pulled in by `vite-plugin-pwa`'s register module for the service-worker update prompt) | GoogleChromeLabs, https://github.com/GoogleChrome/workbox | MIT |
 
 ## Not shipped: optional Field Scan model (experimental, switched off)

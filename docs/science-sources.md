@@ -449,3 +449,11 @@ The cheapest large improvement is empirical. A half-hour of multimeter readings 
 - Salt with copper sulfate: the Royal Society of Chemistry classroom experiment "The reaction of aluminium and copper(II) sulfate" adds sodium chloride to disrupt the oxide layer (https://edu.rsc.org/experiments/the-reaction-of-aluminium-and-copperii-sulfate/439.article). The exact chemistry of how chloride does this is still discussed, so the game says only that it breaks through the film.
 - Exposing the can liner: ASM Foundation Materials Discovery curriculum (sand while unopened, then open, empty and rinse). The game shows no amounts or strengths and says never to try it.
 - The liner is drawn limp and held by the can top; the time is speeded up and labelled.
+
+## Experiment 5 studio game (29 Dec 2026)
+
+- Which spoon brightens: the lab's own `reversal` channel (contact, not touching, dry), never written again in the game.
+- Contact is needed to complete the circuit: UC Davis demonstration, Chemistry LibreTexts, "Cleaning Silverware: Electrochemical Reaction".
+- Dark silver makes signals noisy, seen on stored satellites: The Aerospace Corporation report on silver sulfide growth during satellite storage (DTIC ADA196217).
+- Why the plate is scrap: NASA guidance on silver-coated copper wire rules out aqueous cleaning (NTRS 20100009723). The game says a specialist must decide for real parts. That source is about wire; the wider caution is a teaching choice.
+- No recipe, amount, temperature or smell is given, as decided for the lab.

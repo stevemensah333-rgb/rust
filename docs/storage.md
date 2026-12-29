@@ -300,3 +300,9 @@ and restoring one keeps this device's game. Rewards only, never lab evidence.
 Kept like the other games: `meta` under `market:<profileId>`, checked by
 `validMarketRecord`. Backups v10 carry `data.markets[]`; a v1–v9 file has
 none and restoring one keeps this device's game. Rewards only, never lab evidence.
+
+## Experiment 5 studio (29 Dec 2026; in backups since v11)
+
+Kept like the other games: `meta` under `studio:<profileId>`, checked by
+`validStudioRecord`. Backups v11 carry `data.studios[]`; a v1–v10 file has
+none and restoring one keeps this device's game. Rewards only, never lab evidence.

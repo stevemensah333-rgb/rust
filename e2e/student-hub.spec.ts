@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, startLabAttempt, test } from './helpers.ts'
+import { openSimpleVersion } from './labRun.ts'
 
 const TITLES = [
   'Corrosion Exposure',
@@ -144,6 +145,7 @@ test('"See it on the town map" opens the town hub with that place selected', asy
 test('a real recorded trial shows in progress, with the question kept and the next step, in Tasks and the town alike', async ({ page }) => {
   await page.goto('/#/tasks')
   await page.locator('.task-row--official').filter({ hasText: 'Quick Silver' }).locator('a.task-go').click()
+  await openSimpleVersion(page)
   const bench = page.getByTestId('quick-silver-bench')
   await expect(bench).toBeVisible()
   await page.getByLabel('Contact — aluminium touching the silver, both in electrolyte', { exact: true }).check()

@@ -7,6 +7,8 @@ import { fromSessionCheckpoint, toSessionCheckpoint, type ExperimentSessionCheck
 import { experimentSessionKey } from './sessionKey'
 import { VOYAGE_KEY_PREFIX, voyageKey } from './voyages'
 import { validVoyageRecord, type VoyageRecord } from '../game/voyage/voyageModel'
+import { STUDIO_KEY_PREFIX, studioKey, readStudio } from './studios'
+import type { StudioRecord } from '../game/studio/studioModel'
 import { MARKET_KEY_PREFIX, marketKey, readMarket } from './markets'
 import type { MarketRecord } from '../game/market/marketModel'
 import { BAY_KEY_PREFIX, bayKey, readBay } from './bays'
@@ -33,11 +35,11 @@ export const BACKUP_FORMAT = 'rust-coast-backup'
  * retires the pre-cKit shipyard mission: no mission progress, and classes
  * assign official investigations. v6 (V3.1 C08) adds Field Scan notes, with
  * no database change. v7 adds the Experiment 1 voyage game's progress and best
- * score. v8 adds the same for the Experiment 2 foundry
- * game and v9 for the Experiment 3 electrical bay and
- * v10 for the Experiment 4 market. v1–v9 files still restore (see MIGRATIONS).
+ * score. v8 to v11 add the same for the Experiment 2 foundry, Experiment 3
+ * electrical bay, Experiment 4 market and Experiment 5 studio. v1–v10 files
+ * still restore (see MIGRATIONS).
  */
-export const BACKUP_FILE_VERSION = 10
+export const BACKUP_FILE_VERSION = 11
 
 const SESSION_KEY_PREFIX = 'experimentSession:'
 const FIELD_KEY_PREFIX = 'fieldObservation:'
@@ -67,6 +69,13 @@ export interface MarketBackup {
   record: MarketRecord
 }
 
+/** One learner's Experiment 5 studio game (v11+). */
+export interface StudioBackup {
+  profileId: string
+  record: StudioRecord
+}
+
+const studioDef = experimentDefFor('quick-silver')!
 const marketDef = experimentDefFor('poly-coat')!
 const bayDef = experimentDefFor('fruit-juice-objective')!
 const foundryDef = experimentDefFor('mr-copper-miss-sulfate')!
@@ -121,6 +130,8 @@ export interface BackupFile {
     bays?: BayBackup[]
     /** Market game progress (v10+). Absent in older files: restoring one keeps this device's. */
     markets?: MarketBackup[]
+    /** Studio game progress (v11+). Absent in older files: restoring one keeps this device's. */
+    studios?: StudioBackup[]
   }
 }
 
@@ -246,6 +257,11 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
     const stamped: BackupFile = { ...b, schemaVersion: 10 }
     return { ...stamped, checksum: backupChecksum(stamped) }
   },
+  10: (b) => {
+    // v11 adds studio progress; an older file leaves this device's alone.
+    const stamped: BackupFile = { ...b, schemaVersion: 11 }
+    return { ...stamped, checksum: backupChecksum(stamped) }
+  },
 }
 
 function migrateBackup(b: BackupFile): BackupFile {
@@ -319,6 +335,7 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
       foundries: await exportGames(database, FOUNDRY_KEY_PREFIX, (x) => readFoundry(x, foundryDef)),
       bays: await exportGames(database, BAY_KEY_PREFIX, (x) => readBay(x, bayDef)),
       markets: await exportGames(database, MARKET_KEY_PREFIX, (x) => readMarket(x, marketDef)),
+      studios: await exportGames(database, STUDIO_KEY_PREFIX, (x) => readStudio(x, studioDef)),
     },
   }
   file.checksum = backupChecksum(file)
@@ -491,6 +508,9 @@ export function parseBackup(text: string): ParseResult {
   if (data.markets !== undefined && !validGames(data.markets, raw.schemaVersion as number, 10, data.profiles as Row[], (x) => readMarket(x, marketDef))) {
     return { ok: false, error: strings.backup.damaged }
   }
+  if (data.studios !== undefined && !validGames(data.studios, raw.schemaVersion as number, 11, data.profiles as Row[], (x) => readStudio(x, studioDef))) {
+    return { ok: false, error: strings.backup.damaged }
+  }
   if (raw.settings !== undefined) {
     const settings = raw.settings
     if (
@@ -534,6 +554,7 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
   const foundries = backup.data.foundries
   const bays = backup.data.bays
   const markets = backup.data.markets
+  const studios = backup.data.studios
   const { profiles, classes, results, meta } = database
   await database.transaction('rw', [profiles, classes, results, meta], async () => {
     await Promise.all([profiles.clear(), classes.clear(), results.clear()])
@@ -566,6 +587,10 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
     if (markets !== undefined) {
       await meta.where('key').startsWith(MARKET_KEY_PREFIX).delete()
       await meta.bulkPut(markets.map((x) => ({ key: marketKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
+    }
+    if (studios !== undefined) {
+      await meta.where('key').startsWith(STUDIO_KEY_PREFIX).delete()
+      await meta.bulkPut(studios.map((x) => ({ key: studioKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
     }
   })
 }

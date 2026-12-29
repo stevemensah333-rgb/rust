@@ -1,0 +1,134 @@
+/* Experiment 5 restoration studio. Builds on voyage.css and foundry.css; design tokens only. */
+.studio .voyage-steps {
+  grid-template-columns: repeat(5, 1fr);
+}
+.studio .voyage-spots li:not(:has([data-drag])) .voyage-tag {
+  top: auto;
+  bottom: -0.9rem;
+}
+.studio .voyage-spots li:has([data-drag]) .voyage-tag {
+  top: -0.9rem;
+  bottom: auto;
+}
+.studio .voyage-spots .voyage-tag strong {
+  white-space: nowrap;
+}
+.studio .voyage-spots .voyage-tag {
+  max-width: none;
+}
+.studio .voyage-spots [data-drop] > button {
+  border: 4px dashed var(--ink-soft);
+}
+.studio .voyage-spots [data-state='picked'] > div {
+  border: 4px solid var(--ink);
+  border-radius: var(--radius);
+}
+.studio .foundry-signs {
+  top: 4%;
+  left: 1.6%;
+  width: 17.5%;
+}
+.studio .foundry-signs p {
+  margin-top: 0.2em;
+}
+.studio .foundry-rank:not(.is-inline) {
+  top: 8%;
+  right: 1.6%;
+  width: 27%;
+}
+.studio-log table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.studio-log :is(th, td),
+.studio-log [data-full='true'] > * {
+  padding: 0.4rem 0.2rem;
+  border: 0;
+  border-top: 1.5px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+.studio-log [data-full='true'] > * {
+  color: var(--ink);
+  font-weight: 700;
+}
+.studio-label {
+  position: absolute;
+  z-index: 1;
+  padding: 0.05rem 0.6rem 0.15rem;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-weight: 700;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.studio-label.is-bath {
+  top: 4%;
+  left: 50%;
+  background: var(--spray);
+}
+.studio-label.is-foil {
+  bottom: 4%;
+  left: 25%;
+}
+.studio-label.is-silver {
+  bottom: 4%;
+  left: 75%;
+}
+.studio-label.is-tarnish {
+  top: 43%;
+  left: 75%;
+}
+.studio-label.is-plate {
+  bottom: 2.5%;
+  left: 33.6%;
+}
+.studio-label.is-signal {
+  top: 46%;
+  left: 68.75%;
+}
+.studio-stamp {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.6rem 0.8rem;
+  padding: 0.8rem 1.6rem 0.9rem;
+  border: 4px double var(--harbour-right);
+  border-radius: var(--radius);
+  color: var(--harbour-right);
+  text-align: center;
+  transform: rotate(-2deg);
+}
+.studio-stamp h3 {
+  margin: 0.1rem 0;
+  color: inherit;
+  font-size: var(--step-3);
+}
+
+@media (max-width: 44rem) {
+  .studio .voyage-steps li {
+    font-size: 0.78rem;
+  }
+  .studio .voyage-spots .voyage-tag {
+    font-size: 0.82rem;
+  }
+  .studio-label {
+    font-size: 0.85rem;
+  }
+  .studio-label.is-plate {
+    top: 78.5%;
+    bottom: auto;
+    left: 50%;
+  }
+  .studio-label.is-signal {
+    top: auto;
+    bottom: 1%;
+    left: 50%;
+  }
+}
+/* Nothing can be drawn: the notice sits at the top, so the clues move down. */
+.studio .voyage-stage[data-status='none'] .foundry-signs {
+  top: 14%;
+}

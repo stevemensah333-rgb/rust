@@ -8,7 +8,7 @@
 // arrangement/control matrix is covered by domain tests and labframe.spec.ts
 // on every browser.
 import { expect, test } from './helpers.ts'
-import { nextCondition, recordNotes } from './labRun.ts'
+import { nextCondition, recordNotes, openSimpleVersion } from './labRun.ts'
 
 const EXPLAIN_LABELS: readonly RegExp[] = [
   /Touching completes an electrical path/,
@@ -36,6 +36,7 @@ test('Exp5 journey: contact lifts tarnish and darkens aluminium, five-item expla
   if (browserName !== 'chromium') test.skip(true, 'full journey is Chromium-scoped; see spec header')
 
   await page.goto('#/experiment/quick-silver')
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment 5: Quick Silver' })).toBeVisible()
   await expect(page.getByText(/Virtual Quick Silver bench: a tarnished silver item/)).toBeVisible()
   await expect(page.getByText(/not a cleaning recipe/)).toBeVisible()

@@ -8,6 +8,7 @@ import { steelWoolTraits } from '../../ui/labframe/steelWoolView'
 import { C, beaker, cabin, clipboard, crewArt, flask, people, rack, ship, town, wool } from './art'
 import { drawHull, type Guard } from './hullScene'
 import { foundryPainter, loadFoundryArt, type FoundryView } from '../foundry/foundryScene'
+import { loadStudioArt, studioPainter, type StudioView } from '../studio/studioScene'
 import { loadMarketArt, marketPainter, type MarketView } from '../market/marketScene'
 import { bayPainter, loadBayArt, type BayView } from '../bay/bayScene'
 import { CREW_ORDER, CUP_H, CUP_W, LAYOUTS, type StageLayout } from './layout'
@@ -31,7 +32,7 @@ export interface StageView {
 }
 
 /** Anything the one shared engine can draw. */
-export type AnyView = StageView | FoundryView | BayView | MarketView
+export type AnyView = StageView | FoundryView | BayView | MarketView | StudioView
 
 interface CupLook {
   level: number
@@ -86,6 +87,7 @@ function start(): Engine {
   loadFoundryArt(k)
   loadBayArt(k)
   loadMarketArt(k)
+  loadStudioArt(k)
 
   const col = (h: string) => k.rgb(...hex(h))
   const mix = (a: string, b: string, t: number) => {
@@ -163,6 +165,7 @@ function start(): Engine {
   const paintFoundry = foundryPainter(k, col, mix)
   const paintBay = bayPainter(k, col, mix)
   const paintMarket = marketPainter(k, col, mix)
+  const paintStudio = studioPainter(k, col, mix)
 
   k.onDraw(() => {
     const v = e.view
@@ -183,6 +186,11 @@ function start(): Engine {
     if (v.scene === 'market') {
       scene = v.scene
       paintMarket(v, dt, t)
+      return
+    }
+    if (v.scene === 'studio') {
+      scene = v.scene
+      paintStudio(v, dt, t)
       return
     }
     if (scene !== v.scene) {

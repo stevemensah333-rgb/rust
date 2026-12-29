@@ -78,6 +78,7 @@ test('the Quick Silver bench runs offline, keeps its recorded trial, and complet
 
   const fresh = await context.newPage()
   await fresh.goto('/#/experiment/quick-silver')
+  await openSimpleVersion(fresh)
   const bench = fresh.getByTestId('quick-silver-bench')
   await expect(bench).toBeVisible()
   await fresh.getByLabel('Contact — aluminium touching the silver, both in electrolyte', { exact: true }).check()
@@ -113,6 +114,7 @@ test('the Quick Silver bench runs offline, keeps its recorded trial, and complet
 
   // The recorded trial-on evidence survives an offline reload (checkpoint resume).
   await fresh.reload()
+  await openSimpleVersion(fresh)
   const resumed = fresh.getByTestId('quick-silver-bench')
   await expect(resumed).toBeVisible()
   await expect(resumed.locator('[data-recorded-code="quick-silver-lifted-bright"]')).toBeVisible({ timeout: 15_000 })

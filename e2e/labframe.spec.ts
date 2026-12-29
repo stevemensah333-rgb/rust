@@ -654,6 +654,7 @@ test('Exp6 close-up bench: works offline and resumes the recorded coating after 
 test('Exp5 bench: contact lifts tarnish, brightens silver and darkens aluminium', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/quick-silver')
+  await openSimpleVersion(page)
   const bench = page.getByTestId('quick-silver-bench')
   // A13: a restoration studio briefing first; no mechanism note or diagram before a trial.
   await expect(page.locator('.labframe-briefing')).toContainText('restoration studio')
@@ -686,6 +687,7 @@ test('Exp5 bench: contact lifts tarnish, brightens silver and darkens aluminium'
 test('Exp5 bench: noncontact control keeps the tarnish (guide control)', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/quick-silver')
+  await openSimpleVersion(page)
   const bench = page.getByTestId('quick-silver-bench')
   await page.getByLabel('Noncontact control — aluminium in the same electrolyte, not touching', { exact: true }).check()
   await page.getByRole('button', { name: /Standard virtual soak/ }).click()
@@ -703,6 +705,7 @@ test('Exp5 bench: noncontact control keeps the tarnish (guide control)', async (
 test('Exp5 bench: dry touching pair keeps the tarnish (no electrolyte path)', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/quick-silver')
+  await openSimpleVersion(page)
   const bench = page.getByTestId('quick-silver-bench')
   await page.getByLabel('Dry pair (validity control) — aluminium touching, no electrolyte', { exact: true }).check()
   await page.getByRole('button', { name: /Standard virtual soak/ }).click()
@@ -718,6 +721,7 @@ test('Exp5 bench: dry touching pair keeps the tarnish (no electrolyte path)', as
 test('Exp5 bench: contact with no soak time yet stays tarnished (no guessed brightening)', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/quick-silver')
+  await openSimpleVersion(page)
   const bench = page.getByTestId('quick-silver-bench')
   await page.getByLabel('Contact — aluminium touching the silver, both in electrolyte', { exact: true }).check()
   await page.getByRole('button', { name: /No soak time yet/ }).click()

@@ -1280,7 +1280,7 @@ export const experimentDefs: ExperimentDefinition[] = [
       {
         id: 'quick-silver-contact-path',
         kind: 'single',
-        prompt: 'Why does the aluminium touching the silver matter in the guide arrangement?',
+        prompt: 'Why does the aluminium touching the silver matter?',
         choices: [
           {
             id: 'path-complete',
@@ -1367,12 +1367,12 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'control-shows-warmth',
             text: 'If the tarnish lifts in the control too, warmth and electrolyte alone explain the result.',
-            feedback: 'That is exactly what the control tests: it keeps warmth and electrolyte but breaks the touching path. In the guide outcome the tarnish stays there, so warmth alone does not explain the lift.',
+            feedback: 'That is exactly what the control tests: it keeps warmth and electrolyte but breaks the touching path. The tarnish stays there, so warmth alone does not explain the lift.',
           },
           {
             id: 'control-unneeded',
             text: 'A control adds nothing, because brightening on contact could just as well be scrubbing.',
-            feedback: 'The control is what separates the ideas: scrubbing and warmth do not need a touching electron path, but the guide outcome needs contact — chemistry, not abrasion.',
+            feedback: 'The control is what separates the ideas: scrubbing and warmth do not need a touching electron path, but this change needs contact — chemistry, not abrasion.',
           },
         ],
         correctChoiceId: 'control-shows-path-needed',
@@ -1393,7 +1393,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'always-safe',
             text: 'This proves the method is always safe to use on silver antiques and jewellery at home.',
-            feedback: 'The virtual guide example does not make a real item safe to treat. Valuable or mixed objects can be damaged by generic recipes — they need professional assessment.',
+            feedback: 'This virtual example does not make a real item safe to treat. Valuable or mixed objects can be damaged by generic recipes — they need professional assessment.',
           },
           {
             id: 'stronger-rubbing',

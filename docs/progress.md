@@ -3597,3 +3597,13 @@ uncover its plastic liner, ten lab questions, then market friends, a picture
 and a game badge. Both halves of every strip are recorded through the lab
 reducer. Backup files are version 10. The simple version stays available. Not
 yet tested on real phones, Firefox or Edge.
+
+## Experiment 5 as a playable restoration studio (29 Dec 2026)
+
+Experiment 5 opens as a game led by Nanah, an aerospace engineer who works in
+the restoration studio: predict, test three spoons side by side (on foil, away
+from it, dry), choose safe hands, explain each result with ACME, restore a
+scrap practice plate, five lab questions, then a game stamp. The learner's own
+prediction and observation for each spoon go through the lab reducer. Backup
+files are version 11. The simple version stays available. Not yet tested on
+real phones, Firefox or Edge.

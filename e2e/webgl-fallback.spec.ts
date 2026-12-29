@@ -4,6 +4,7 @@
 // evidence survives, and the science (the labs) stays reachable.
 // The helpers fixture also fails the test on any cross-origin request.
 import { expect, exploreCreatedAt, test } from './helpers.ts'
+import { openSimpleVersion } from './labRun.ts'
 
 test('with WebGL unavailable the town stays flat and a lab still opens', async ({ page }) => {
   await page.addInitScript(() => {
@@ -28,6 +29,7 @@ test('with WebGL unavailable the town stays flat and a lab still opens', async (
   // The science does not need WebGL: a lab opens on its 2D bench as usual.
   await page.goto('/#/experiment/quick-silver')
   await expect(page.getByRole('heading', { name: 'Experiment 5: Quick Silver' })).toBeVisible()
+  await openSimpleVersion(page)
   await expect(page.getByText(/Virtual Quick Silver bench: a tarnished silver item/)).toBeVisible()
 })
 
