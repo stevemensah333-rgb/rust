@@ -8,7 +8,7 @@
 // other full journeys: the polarity/control/duration matrix is covered by
 // domain tests and by labframe.spec.ts on every browser.
 import { expect, test } from './helpers.ts'
-import { recordNotes } from './labRun.ts'
+import { openSimpleVersion, recordNotes } from './labRun.ts'
 
 const EXPLAIN_LABELS: readonly RegExp[] = [
   /Zinc is the anode connected to the positive terminal/,
@@ -19,7 +19,7 @@ const EXPLAIN_LABELS: readonly RegExp[] = [
 
 const EXPLAIN_TAIL_LABELS: readonly RegExp[] = [
   /silver-coloured zinc coating now covers the penny/,
-  /prolonged plating can look duller/,
+  /^Prolonged plating can look duller/,
   /Hydrogen bubbles may occur near the cathode/,
 ]
 
@@ -57,6 +57,7 @@ test('Exp6 journey: correct polarity plates the penny bright, eight-item explana
   if (browserName !== 'chromium') test.skip(true, 'full journey is Chromium-scoped; see spec header')
 
   await page.goto('#/experiment/silver-pennies')
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment 6: Silver Pennies' })).toBeVisible()
   await expect(page.getByText(/Close-up virtual plating bench: a copper penny and a zinc electrode/)).toBeVisible()
   await expect(page.getByText(/not instructions for assembling a real battery/)).toBeVisible()

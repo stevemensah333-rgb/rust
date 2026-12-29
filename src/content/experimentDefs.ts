@@ -1497,7 +1497,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'penny-anode-zn-cathode',
             text: 'The copper penny is the anode (+), and zinc is the cathode (−), so zinc coats the zinc electrode.',
-            feedback: 'That reverses the guide arrangement. Zinc is oxidised at the positive anode; the penny is the negative cathode where zinc deposits.',
+            feedback: 'That is the wrong way round. Zinc is oxidised at the positive anode; the penny is the negative cathode where zinc deposits.',
           },
           {
             id: 'both-cathodes',
@@ -1642,7 +1642,7 @@ export const experimentDefs: ExperimentDefinition[] = [
         choices: [
           {
             id: 'guide-example-duller-not-thickness',
-            text: 'In the guide example, prolonged plating can look duller. Appearance and duration alone do not provide a measured coating thickness.',
+            text: 'Prolonged plating can look duller. Appearance and duration alone do not provide a measured coating thickness.',
           },
           {
             id: 'duration-equals-thickness',
@@ -1652,13 +1652,13 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'duller-is-silver-tarnish',
             text: 'Duller means the new silver coating has tarnished like household silver.',
-            feedback: 'The coating is zinc, not silver. The guide example describes a duller plated look after prolonged plating; do not relabel it as silver tarnish.',
+            feedback: 'The coating is zinc, not silver. A zinc coat can look duller after prolonged plating; that is not silver tarnish.',
           },
         ],
         correctChoiceId: 'guide-example-duller-not-thickness',
-        hint: 'Separate the guide’s qualitative appearance observation from any measured thickness claim.',
-        feedbackCorrect: 'Right — prolonged plating can look duller in the guide example, but duration or dullness is not a measured thickness.',
-        feedbackIncorrect: 'Not quite — keep the guide’s duller-appearance observation qualitative; it does not measure thickness.',
+        hint: 'Separate how it looks from any claim about measured thickness.',
+        feedbackCorrect: 'Right — prolonged plating can look duller, but duration or dullness is not a measured thickness.',
+        feedbackIncorrect: 'Not quite — a duller look tells you how the coat looks; it does not measure thickness.',
         source: GUIDE_EXP6,
       },
       {

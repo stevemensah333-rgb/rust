@@ -108,6 +108,7 @@ describe('market saves', () => {
     expect(parseBackup(JSON.stringify({ ...old, checksum: backupChecksum(old) })).ok).toBe(false)
     delete old.data.markets
     delete old.data.studios
+    delete old.data.platings
     const older = parseBackup(JSON.stringify({ ...old, checksum: backupChecksum(old) }))
     if (!older.ok) throw new Error(older.error)
     await restoreBackup(older.backup)

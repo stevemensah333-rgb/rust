@@ -206,6 +206,7 @@ test('Exp6 completes fully offline', async ({ page, context }) => {
 
   const fresh = await context.newPage()
   await fresh.goto('/#/experiment/silver-pennies')
+  await openSimpleVersion(fresh)
   await expect(fresh.getByRole('heading', { name: 'Experiment 6: Silver Pennies' })).toBeVisible()
   await fresh.getByLabel('Correct polarity — zinc anode (+), penny cathode (−)', { exact: true }).check()
   await fresh.getByRole('button', { name: /Standard powered run \(1 hour\)/ }).click()
@@ -231,7 +232,7 @@ test('Exp6 completes fully offline', async ({ page, context }) => {
   await fresh.getByRole('button', { name: 'Check answer' }).click()
   for (const label of [
     /silver-coloured zinc coating now covers the penny/,
-    /prolonged plating can look duller/,
+    /^Prolonged plating can look duller/,
     /Hydrogen bubbles may occur near the cathode/,
   ]) {
     await fresh.getByRole('radio', { name: label }).check()

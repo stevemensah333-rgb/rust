@@ -306,3 +306,9 @@ none and restoring one keeps this device's game. Rewards only, never lab evidenc
 Kept like the other games: `meta` under `studio:<profileId>`, checked by
 `validStudioRecord`. Backups v11 carry `data.studios[]`; a v1–v10 file has
 none and restoring one keeps this device's game. Rewards only, never lab evidence.
+
+## Experiment 6 plating floor (29 Dec 2026; in backups since v12)
+
+Kept like the other games: `meta` under `plating:<profileId>`, checked by
+`validPlatingRecord`. Backups v12 carry `data.platings[]`; a v1–v11 file has
+none and restoring one keeps this device's game. Rewards only, never lab evidence.

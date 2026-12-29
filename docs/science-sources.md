@@ -457,3 +457,12 @@ The cheapest large improvement is empirical. A half-hour of multimeter readings 
 - Dark silver makes signals noisy, seen on stored satellites: The Aerospace Corporation report on silver sulfide growth during satellite storage (DTIC ADA196217).
 - Why the plate is scrap: NASA guidance on silver-coated copper wire rules out aqueous cleaning (NTRS 20100009723). The game says a specialist must decide for real parts. That source is about wire; the wider caution is a teaching choice.
 - No recipe, amount, temperature or smell is given, as decided for the lab.
+
+## Experiment 6 plating floor game (29 Dec 2026)
+
+- What forms on the penny, and when it looks duller: the lab's own `plating` and `penny-appearance` channels, never written again in the game.
+- Clean, oil-free metal: Flinn Scientific, "Turning Copper Pennies into Silver and Gold", publication 10991 (skin oils may interfere with zinc plating).
+- The penny must not touch the zinc: University of Utah "Zinc Plated Penny" lesson plan, and Chemistry LibreTexts, UC Davis "Coin (Penny) Colors/Electroplating". Touching metals can plate with no battery, so contact would spoil the no-power test.
+- Stray current: metal is lost where current leaves the pipe. Corrosionpedia, "Electric Transportation Systems and Stray Current Corrosion"; Energies 18(21) 5570 (2025) on DC railways and buried pipelines. A return wire for the current ("pipe drainage") is described in NBS Technologic Paper 52.
+- Zinc plated on silver, and the wire held above the ring, come from the team's brief. They are bonus illustrations outside the lab's evidence, not taken from a measured experiment.
+- No recipe, strength, amount or thickness is given. "Power off first" is explained by hydrogen, which can burn.

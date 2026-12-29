@@ -3607,3 +3607,14 @@ scrap practice plate, five lab questions, then a game stamp. The learner's own
 prediction and observation for each spoon go through the lab reducer. Backup
 files are version 11. The simple version stays available. Not yet tested on
 real phones, Firefox or Edge.
+
+## Experiment 6 as a playable plating floor (29 Dec 2026)
+
+Experiment 6 opens as a game led by Kobena, a manufacturing engineer: a recap
+of the first five labs, gloves, wiring the battery, four runs (the learner's
+own wiring, the leads swapped, no power, side B for longer), power off before
+lifting, an optional bonus round, the lab's eight questions, then a game
+sign-off. Each run goes through the lab reducer with the learner's own
+prediction and observation. Backup files are version 12. The simple version
+stays available. The summer's epilogue will come from the team in its own file.
+Not yet tested on real phones, Firefox or Edge.

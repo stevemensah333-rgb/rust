@@ -7,6 +7,8 @@ import { fromSessionCheckpoint, toSessionCheckpoint, type ExperimentSessionCheck
 import { experimentSessionKey } from './sessionKey'
 import { VOYAGE_KEY_PREFIX, voyageKey } from './voyages'
 import { validVoyageRecord, type VoyageRecord } from '../game/voyage/voyageModel'
+import { PLATING_KEY_PREFIX, platingKey, readPlating } from './platings'
+import type { PlatingRecord } from '../game/plating/platingModel'
 import { STUDIO_KEY_PREFIX, studioKey, readStudio } from './studios'
 import type { StudioRecord } from '../game/studio/studioModel'
 import { MARKET_KEY_PREFIX, marketKey, readMarket } from './markets'
@@ -35,11 +37,11 @@ export const BACKUP_FORMAT = 'rust-coast-backup'
  * retires the pre-cKit shipyard mission: no mission progress, and classes
  * assign official investigations. v6 (V3.1 C08) adds Field Scan notes, with
  * no database change. v7 adds the Experiment 1 voyage game's progress and best
- * score. v8 to v11 add the same for the Experiment 2 foundry, Experiment 3
- * electrical bay, Experiment 4 market and Experiment 5 studio. v1–v10 files
- * still restore (see MIGRATIONS).
+ * score. v8 to v12 add the same for the Experiment 2 foundry, Experiment 3
+ * electrical bay, Experiment 4 market, Experiment 5 studio and Experiment 6
+ * plating floor. v1–v11 files still restore (see MIGRATIONS).
  */
-export const BACKUP_FILE_VERSION = 11
+export const BACKUP_FILE_VERSION = 12
 
 const SESSION_KEY_PREFIX = 'experimentSession:'
 const FIELD_KEY_PREFIX = 'fieldObservation:'
@@ -75,6 +77,13 @@ export interface StudioBackup {
   record: StudioRecord
 }
 
+/** One learner's Experiment 6 plating game (v12+). */
+export interface PlatingBackup {
+  profileId: string
+  record: PlatingRecord
+}
+
+const platingDef = experimentDefFor('silver-pennies')!
 const studioDef = experimentDefFor('quick-silver')!
 const marketDef = experimentDefFor('poly-coat')!
 const bayDef = experimentDefFor('fruit-juice-objective')!
@@ -132,6 +141,8 @@ export interface BackupFile {
     markets?: MarketBackup[]
     /** Studio game progress (v11+). Absent in older files: restoring one keeps this device's. */
     studios?: StudioBackup[]
+    /** Plating game progress (v12+). Absent in older files: restoring one keeps this device's. */
+    platings?: PlatingBackup[]
   }
 }
 
@@ -262,6 +273,11 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
     const stamped: BackupFile = { ...b, schemaVersion: 11 }
     return { ...stamped, checksum: backupChecksum(stamped) }
   },
+  11: (b) => {
+    // v12 adds plating progress; an older file leaves this device's alone.
+    const stamped: BackupFile = { ...b, schemaVersion: 12 }
+    return { ...stamped, checksum: backupChecksum(stamped) }
+  },
 }
 
 function migrateBackup(b: BackupFile): BackupFile {
@@ -336,6 +352,7 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
       bays: await exportGames(database, BAY_KEY_PREFIX, (x) => readBay(x, bayDef)),
       markets: await exportGames(database, MARKET_KEY_PREFIX, (x) => readMarket(x, marketDef)),
       studios: await exportGames(database, STUDIO_KEY_PREFIX, (x) => readStudio(x, studioDef)),
+      platings: await exportGames(database, PLATING_KEY_PREFIX, (x) => readPlating(x, platingDef)),
     },
   }
   file.checksum = backupChecksum(file)
@@ -511,6 +528,9 @@ export function parseBackup(text: string): ParseResult {
   if (data.studios !== undefined && !validGames(data.studios, raw.schemaVersion as number, 11, data.profiles as Row[], (x) => readStudio(x, studioDef))) {
     return { ok: false, error: strings.backup.damaged }
   }
+  if (data.platings !== undefined && !validGames(data.platings, raw.schemaVersion as number, 12, data.profiles as Row[], (x) => readPlating(x, platingDef))) {
+    return { ok: false, error: strings.backup.damaged }
+  }
   if (raw.settings !== undefined) {
     const settings = raw.settings
     if (
@@ -555,6 +575,7 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
   const bays = backup.data.bays
   const markets = backup.data.markets
   const studios = backup.data.studios
+  const platings = backup.data.platings
   const { profiles, classes, results, meta } = database
   await database.transaction('rw', [profiles, classes, results, meta], async () => {
     await Promise.all([profiles.clear(), classes.clear(), results.clear()])
@@ -591,6 +612,10 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
     if (studios !== undefined) {
       await meta.where('key').startsWith(STUDIO_KEY_PREFIX).delete()
       await meta.bulkPut(studios.map((x) => ({ key: studioKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
+    }
+    if (platings !== undefined) {
+      await meta.where('key').startsWith(PLATING_KEY_PREFIX).delete()
+      await meta.bulkPut(platings.map((x) => ({ key: platingKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
     }
   })
 }

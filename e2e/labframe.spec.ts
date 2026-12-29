@@ -428,6 +428,7 @@ test('Exp2 bench: tin shows a slow cloudy change with no deposit drawn', async (
 test('Exp6 bench: correct polarity plates bright; prolonged run looks duller, never a thickness', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/silver-pennies')
+  await openSimpleVersion(page)
   const bench = page.getByTestId('silver-pennies-bench')
   await page.getByLabel('Correct polarity — zinc anode (+), penny cathode (−)', { exact: true }).check()
   await page.getByRole('button', { name: /Prolonged powered run/ }).click()
@@ -446,6 +447,7 @@ test('Exp6 bench: correct polarity plates bright; prolonged run looks duller, ne
 test('Exp6 bench: reversed polarity swaps roles and leaves the penny uncoated', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/silver-pennies')
+  await openSimpleVersion(page)
   const bench = page.getByTestId('silver-pennies-bench')
   await page.getByLabel('Reversed polarity — penny anode (+), zinc cathode (−)', { exact: true }).check()
   await page.getByRole('button', { name: /Standard powered run/ }).click()
@@ -461,6 +463,7 @@ test('Exp6 bench: reversed polarity swaps roles and leaves the penny uncoated', 
 test('Exp6 bench: no-power control leaves the penny uncoated', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/silver-pennies')
+  await openSimpleVersion(page)
   const bench = page.getByTestId('silver-pennies-bench')
   await page.getByLabel('No power — external source off', { exact: true }).check()
   await page.getByRole('button', { name: /Standard powered run/ }).click()
@@ -475,6 +478,7 @@ test('Exp6 bench: no-power control leaves the penny uncoated', async ({ page }) 
 test('Exp6 bench: incomplete circuit leaves the penny uncoated', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/silver-pennies')
+  await openSimpleVersion(page)
   const bench = page.getByTestId('silver-pennies-bench')
   await page.getByLabel('Incomplete circuit — a lead is missing (virtual)', { exact: true }).check()
   await page.getByRole('button', { name: /Standard powered run/ }).click()
@@ -491,6 +495,7 @@ test('Exp6 bench: incomplete circuit leaves the penny uncoated', async ({ page }
 test('Exp6 close-up bench: keyboard lead placement, electrode taps, invalid feedback, broad coating', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/silver-pennies')
+  await openSimpleVersion(page)
   const bench = page.getByTestId('silver-pennies-bench')
   await expect(bench).toHaveAttribute('data-feedback', 'unset')
   await expect(bench.locator('.labframe-silver-feedback')).toContainText('Connect both leads')
@@ -545,6 +550,7 @@ test('Exp6 close-up bench: keyboard lead placement, electrode taps, invalid feed
 test('Exp6 close-up bench: missing-lead feedback, then a brief correct run draws patchy zinc', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/silver-pennies')
+  await openSimpleVersion(page)
   const bench = page.getByTestId('silver-pennies-bench')
   await page.getByLabel('External battery on', { exact: true }).check()
   await page.getByLabel('Positive lead to zinc electrode', { exact: true }).check()
@@ -581,6 +587,7 @@ test('Exp6 close-up bench: forced 2D tier with WebGL unavailable renders the sam
   })
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/silver-pennies')
+  await openSimpleVersion(page)
   const bench = page.getByTestId('silver-pennies-bench')
   await expect(bench).toHaveAttribute('data-presentation', 'static')
   await expect(page.getByTestId('silver-pennies-scene-svg')).toBeVisible()
@@ -598,9 +605,11 @@ test('Exp6 close-up bench: forced 2D tier with WebGL unavailable renders the sam
 test('Exp6 close-up bench: works offline and resumes the recorded coating after reload', async ({ page, context }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('#/experiment/silver-pennies')
+  await openSimpleVersion(page)
   await waitForServiceWorker(page)
   await context.setOffline(true)
   await page.reload()
+  await openSimpleVersion(page)
   const bench = page.getByTestId('silver-pennies-bench')
   await expect(bench).toBeVisible()
 
@@ -645,6 +654,7 @@ test('Exp6 close-up bench: works offline and resumes the recorded coating after 
     .toBe('true')
 
   await page.reload()
+  await openSimpleVersion(page)
   await expect(page.getByTestId('silver-pennies-bench')).toHaveAttribute('data-appearance', 'silver-penny-standard-bright')
   await expect(page.getByTestId('silver-pennies-bench')).toHaveAttribute('data-coating', 'bright')
   await expect(page.getByTestId('silver-penny-closeup')).toHaveAttribute('data-coverage', 'broad')

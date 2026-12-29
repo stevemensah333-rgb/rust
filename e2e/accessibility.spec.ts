@@ -28,6 +28,7 @@ async function expectNoAxeViolations(page: import('@playwright/test').Page, name
 
 test('exp6 bench: no axe violations and electrodes work from the keyboard', async ({ page }) => {
   await page.goto('/#/experiment/silver-pennies')
+  await openSimpleVersion(page)
   await expect(page.getByRole('heading', { name: 'Experiment 6: Silver Pennies' })).toBeVisible()
   await expect(page.locator('svg[data-testid="silver-pennies-scene-svg"]')).toBeVisible()
 

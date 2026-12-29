@@ -8,6 +8,7 @@ import { steelWoolTraits } from '../../ui/labframe/steelWoolView'
 import { C, beaker, cabin, clipboard, crewArt, flask, people, rack, ship, town, wool } from './art'
 import { drawHull, type Guard } from './hullScene'
 import { foundryPainter, loadFoundryArt, type FoundryView } from '../foundry/foundryScene'
+import { loadPlatingArt, platingPainter, type PlatingView } from '../plating/platingScene'
 import { loadStudioArt, studioPainter, type StudioView } from '../studio/studioScene'
 import { loadMarketArt, marketPainter, type MarketView } from '../market/marketScene'
 import { bayPainter, loadBayArt, type BayView } from '../bay/bayScene'
@@ -32,7 +33,7 @@ export interface StageView {
 }
 
 /** Anything the one shared engine can draw. */
-export type AnyView = StageView | FoundryView | BayView | MarketView | StudioView
+export type AnyView = StageView | FoundryView | BayView | MarketView | StudioView | PlatingView
 
 interface CupLook {
   level: number
@@ -103,6 +104,8 @@ function start(): Engine {
   let clock = 0
   let shown = ''
   let age = 0
+  // Loaded when it is first shown, so the other games open no slower.
+  let platingArt = false
 
   const sea = (x: number, y: number, w: number, h: number, t: number, storm: boolean) => {
     k.drawRect({ pos: k.vec2(x, y), width: w, height: h, gradient: storm ? [col('#6d808c'), col('#a9bac3')] : [col('#8cc3dc'), col(C.spray)] })
@@ -166,6 +169,7 @@ function start(): Engine {
   const paintBay = bayPainter(k, col, mix)
   const paintMarket = marketPainter(k, col, mix)
   const paintStudio = studioPainter(k, col, mix)
+  const paintPlating = platingPainter(k, col)
 
   k.onDraw(() => {
     const v = e.view
@@ -191,6 +195,15 @@ function start(): Engine {
     if (v.scene === 'studio') {
       scene = v.scene
       paintStudio(v, dt, t)
+      return
+    }
+    if (v.scene === 'plating') {
+      scene = v.scene
+      if (!platingArt) {
+        platingArt = true
+        loadPlatingArt(k)
+      }
+      paintPlating(v, dt, t)
       return
     }
     if (scene !== v.scene) {

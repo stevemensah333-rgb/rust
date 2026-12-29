@@ -229,7 +229,7 @@ test('A18: every lab stage track fits at 320 and 390px with no stage off the edg
     await page.setViewportSize({ width, height: 760 })
     for (const route of ROUTES.filter((r) => r.includes('/experiment/'))) {
       await page.goto(route)
-      if (/corrosion-exposure|mr-copper|fruit-juice|poly-coat|quick-silver/.test(route)) await openSimpleVersion(page)
+      if (/corrosion-exposure|mr-copper|fruit-juice|poly-coat|quick-silver|silver-pennies/.test(route)) await openSimpleVersion(page)
       const track = page.locator('.labframe-stages')
       await expect(track).toBeVisible()
       expect(await track.evaluate((el) => el.scrollWidth - el.clientWidth), `${route} at ${width}px`).toBeLessThanOrEqual(1)
