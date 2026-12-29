@@ -407,6 +407,10 @@
     padding: 1rem;
   }
 
+  .tasks-next--done {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .tasks-next-thumb,
   .tasks-next-thumb .place-thumb {
     width: 56px;

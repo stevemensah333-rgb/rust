@@ -542,6 +542,18 @@ a.th-app-go:visited {
   font-weight: 700;
 }
 
+p.th-ending {
+  margin: 0.25rem 0 0;
+  color: var(--ink-soft);
+}
+
+a.th-ending {
+  display: flex;
+  width: fit-content;
+  margin-top: 0.8rem;
+  text-decoration: none;
+}
+
 .th-status {
   position: absolute;
   width: 1px;

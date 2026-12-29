@@ -24,7 +24,8 @@ import type { Icon } from '@phosphor-icons/react'
 import { useSound } from '../audio/useSound'
 import { strings } from '../content/strings'
 import type { TaskListProps } from '../tasks/view'
-import { fieldScanHref, parseShellScope, routeHref, studentHref, tasksHref, type Route } from './router'
+import { endingText } from '../content/ending'
+import { endingHref, fieldScanHref, parseShellScope, routeHref, studentHref, tasksHref, type Route } from './router'
 import { Wordmark } from './landing/Wordmark'
 import './shell.css'
 
@@ -186,7 +187,12 @@ export function AppShell({ route, refreshKey }: { route: Route | null; refreshKe
               )}
             </>
           ) : (
-            <p className="shell-objective-text">{s.allDone}</p>
+            <>
+              <p className="shell-objective-text">{s.allDone}</p>
+              <a className="shell-objective-go" href={endingHref(scope)}>
+                {endingText.play}
+              </a>
+            </>
           )}
         </section>
       )}

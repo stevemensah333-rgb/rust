@@ -3618,3 +3618,11 @@ sign-off. Each run goes through the lab reducer with the learner's own
 prediction and observation. Backup files are version 12. The simple version
 stays available. The summer's epilogue will come from the team in its own file.
 Not yet tested on real phones, Firefox or Edge.
+
+## Summer ending (29 Dec 2026)
+
+When a learner's six official labs are complete, a summer ending opens from
+Tasks, the town and Kobena's sign-off: totals from the six games, ten jobs
+from the team's epilogue brief, and a goodbye. It reads saved work and saves
+nothing, so backups stay at version 12. Labs done in the simple version show
+"Lab done". Not yet tested on real phones, Firefox or Edge.

@@ -9,6 +9,7 @@ import { C, beaker, cabin, clipboard, crewArt, flask, people, rack, ship, town, 
 import { drawHull, type Guard } from './hullScene'
 import { foundryPainter, loadFoundryArt, type FoundryView } from '../foundry/foundryScene'
 import { loadPlatingArt, platingPainter, type PlatingView } from '../plating/platingScene'
+import { endingPainter, loadEndingArt, type EndingView } from '../ending/endingScene'
 import { loadStudioArt, studioPainter, type StudioView } from '../studio/studioScene'
 import { loadMarketArt, marketPainter, type MarketView } from '../market/marketScene'
 import { bayPainter, loadBayArt, type BayView } from '../bay/bayScene'
@@ -33,7 +34,7 @@ export interface StageView {
 }
 
 /** Anything the one shared engine can draw. */
-export type AnyView = StageView | FoundryView | BayView | MarketView | StudioView | PlatingView
+export type AnyView = StageView | FoundryView | BayView | MarketView | StudioView | PlatingView | EndingView
 
 interface CupLook {
   level: number
@@ -104,8 +105,9 @@ function start(): Engine {
   let clock = 0
   let shown = ''
   let age = 0
-  // Loaded when it is first shown, so the other games open no slower.
+  // Loaded when they are first shown, so the other games open no slower.
   let platingArt = false
+  let endingArt = false
 
   const sea = (x: number, y: number, w: number, h: number, t: number, storm: boolean) => {
     k.drawRect({ pos: k.vec2(x, y), width: w, height: h, gradient: storm ? [col('#6d808c'), col('#a9bac3')] : [col('#8cc3dc'), col(C.spray)] })
@@ -170,6 +172,7 @@ function start(): Engine {
   const paintMarket = marketPainter(k, col, mix)
   const paintStudio = studioPainter(k, col, mix)
   const paintPlating = platingPainter(k, col)
+  const paintEnding = endingPainter(k, col)
 
   k.onDraw(() => {
     const v = e.view
@@ -204,6 +207,15 @@ function start(): Engine {
         loadPlatingArt(k)
       }
       paintPlating(v, dt, t)
+      return
+    }
+    if (v.scene === 'ending') {
+      scene = v.scene
+      if (!endingArt) {
+        endingArt = true
+        loadEndingArt(k)
+      }
+      paintEnding(v, t)
       return
     }
     if (scene !== v.scene) {

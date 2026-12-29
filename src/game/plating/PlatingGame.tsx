@@ -2,7 +2,8 @@
 // its own story progress and rewards, and every piece of lab evidence goes
 // through the session reducer (platingEvidence.ts), so there is one investigation.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { routeHref, tasksHref } from '../../app/router'
+import { endingHref, routeHref, tasksHref } from '../../app/router'
+import { endingText } from '../../content/ending'
 import { useSound } from '../../audio/useSound'
 import { bonusQuestions, dryQuestion, liftQuestion, platingText as t, prepQuestion, runNames, type GuessId, type PlatingQuestion, type RunId } from '../../content/exp6Plating'
 import type { ExperimentDefinition } from '../../content/types'
@@ -153,6 +154,26 @@ export function PlatingGame({
     setSession(next)
     void saveExperimentSession(profileId, next).catch(() => undefined)
   }
+
+  // The summer ending is offered at the sign-off once all six labs are complete.
+  const [ending, setEnding] = useState(false)
+  const signed = v.step === 'done'
+  useEffect(() => {
+    if (!signed) return
+    let live = true
+    // After the last answer has been saved.
+    const timer = window.setTimeout(() => {
+      void saveExperimentSession(profileId, session)
+        .then(() => import('../../data/tasks'))
+        .then((m) => m.loadTaskProjection(profileId))
+        .then((p) => live && setEnding(p.official.completed === p.official.total))
+        .catch(() => undefined)
+    }, 0)
+    return () => {
+      live = false
+      window.clearTimeout(timer)
+    }
+  }, [signed, profileId, session])
 
   /* ---------- Leads and runs ---------- */
   const connect = (where: 'zinc' | 'penny') => {
@@ -464,7 +485,8 @@ export function PlatingGame({
         </div>
         <p className="voyage-small">{evaluateCompletion(def, session).complete ? t.labDone : t.labOpen}</p>
         <div className="voyage-row">
-          <a className="voyage-go" href={profileId === 'explore' ? routeHref('explore') : tasksHref(profileId)}>{t.onward}</a>
+          {ending && <a className="voyage-go" href={endingHref(profileId)}>{endingText.play}</a>}
+          <a className={ending ? 'voyage-alt' : 'voyage-go'} href={profileId === 'explore' ? routeHref('explore') : tasksHref(profileId)}>{t.onward}</a>
           <button type="button" className="voyage-alt" onClick={() => {
             play('click')
             setReply(null)

@@ -25,7 +25,8 @@ import { viewportKind, type ViewportKind } from '../../town/viewport'
 import { IllustratedMap } from '../../ui/townmap/IllustratedMap'
 import { readDeviceSignals, readMarkedSlow, readTownPreference, writeMarkedSlow, writeTownPreference } from '../town/deviceSignals'
 import { deviceWideDefaults } from '../../ui/render/quality'
-import { routeHref } from '../router'
+import { endingText } from '../../content/ending'
+import { endingHref, routeHref } from '../router'
 import type { useStorageState } from '../useStorageState'
 import type { DioramaPerf, DioramaSceneProps, DioramaStats } from '../../ui/diorama/DioramaScene'
 import '../../ui/diorama/diorama.css'
@@ -141,6 +142,7 @@ function useHubModel(storage: ReturnType<typeof useStorageState>): HubState {
 export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageState> }) {
   const hub = useHubModel(storage)
   const model = hub.status === 'ready' ? hub.model : null
+  const allDone = model !== null && model.official.completed === model.official.total
   const { kind, layout } = useViewport()
   const mainRef = useRef<HTMLElement>(null)
   const height = useFillHeight(mainRef, layout === 'side')
@@ -281,6 +283,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
         <header className="th-head">
           <h1 tabIndex={-1}>{strings.town.title}</h1>
           {model && <Progress done={model.official.completed} total={model.official.total} />}
+          {allDone && <a className="mission-btn mission-btn--quiet th-ending" href={endingHref()}>{endingText.play}</a>}
         </header>
 
         {decision.offer3d && kind !== 'full' && modeSwitch}
@@ -323,6 +326,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
             <a className="th-all" href={routeHref('tasks')}>
               {s.allTasks}
             </a>
+            {!allDone && <p className="th-ending">{endingText.locked}</p>}
           </section>
         )}
         {hub.status === 'failed' && (

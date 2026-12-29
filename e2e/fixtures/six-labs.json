@@ -1,0 +1,2373 @@
+[
+ {
+  "key": "experimentSession:explore:corrosion-exposure",
+  "value": {
+   "version": 5,
+   "experimentId": "corrosion-exposure",
+   "state": {
+    "experimentId": "corrosion-exposure",
+    "phase": "complete",
+    "attempt": 4,
+    "apparatus": {
+     "medium": "peroxideSalt"
+    },
+    "simulatedMinutes": 15,
+    "prediction": {
+     "questionId": "exposure-most-change",
+     "choiceId": "water",
+     "grade": "wrong",
+     "attempt": 4
+    },
+    "predictionHistory": [
+     {
+      "questionId": "exposure-most-change",
+      "choiceId": "water",
+      "grade": "wrong",
+      "attempt": 1
+     },
+     {
+      "questionId": "exposure-most-change",
+      "choiceId": "water",
+      "grade": "wrong",
+      "attempt": 2
+     },
+     {
+      "questionId": "exposure-most-change",
+      "choiceId": "water",
+      "grade": "wrong",
+      "attempt": 3
+     },
+     {
+      "questionId": "exposure-most-change",
+      "choiceId": "water",
+      "grade": "wrong",
+      "attempt": 4
+     }
+    ],
+    "observations": [
+     {
+      "status": "reading",
+      "channelId": "early-observation",
+      "value": "wool-extensive-early",
+      "unit": "—",
+      "provenance": {
+       "kind": "sourced-model",
+       "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+       "placeholder": false
+      }
+     },
+     {
+      "status": "unavailable",
+      "channelId": "late-observation",
+      "reason": "too-early",
+      "unit": "—",
+      "provenance": {
+       "kind": "sourced-model",
+       "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+       "placeholder": false
+      }
+     }
+    ],
+    "learnerObservations": [
+     {
+      "channelId": "initial-look",
+      "attempt": 1,
+      "text": "TEST NOTE: water initial-look",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 0,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "five-minute-look",
+      "attempt": 1,
+      "text": "TEST NOTE: water five-minute-look",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 5,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "initial-look",
+      "attempt": 2,
+      "text": "TEST NOTE: saltWater initial-look",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 0,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "five-minute-look",
+      "attempt": 2,
+      "text": "TEST NOTE: saltWater five-minute-look",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 5,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "initial-look",
+      "attempt": 3,
+      "text": "TEST NOTE: peroxide initial-look",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 0,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "five-minute-look",
+      "attempt": 3,
+      "text": "TEST NOTE: peroxide five-minute-look",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 5,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "initial-look",
+      "attempt": 4,
+      "text": "TEST NOTE: peroxideSalt initial-look",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 0,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "five-minute-look",
+      "attempt": 4,
+      "text": "TEST NOTE: peroxideSalt five-minute-look",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 5,
+      "certainty": "observed"
+     }
+    ],
+    "explainIndex": 7,
+    "explainFirstTry": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "explainDone": true,
+    "explainAttempts": [
+     {
+      "itemId": "exposure-acme-labels",
+      "answer": [
+       "acme-correct"
+      ],
+      "correct": true,
+      "feedback": "Right — anode, cathode, metallic pathway, electrolyte: the four requirements."
+     },
+     {
+      "itemId": "exposure-acme-roles",
+      "answer": [
+       "both-on-wool"
+      ],
+      "correct": true,
+      "feedback": "Right — a single corroding metal hosts both reaction sites (ACME on one piece of wool)."
+     },
+     {
+      "itemId": "exposure-observation-first",
+      "answer": [
+       "obs-then-interp"
+      ],
+      "correct": true,
+      "feedback": "Right — record what changed, then interpret it. Colour and particles are observations; the cell mechanism is the separate interpretation step."
+     },
+     {
+      "itemId": "exposure-conditions-compare",
+      "answer": [
+       "pattern-correct"
+      ],
+      "correct": true,
+      "feedback": "Right — that is the pattern at 24 hours."
+     },
+     {
+      "itemId": "exposure-electrolyte-ions",
+      "answer": [
+       "ions-conduct"
+      ],
+      "correct": true,
+      "feedback": "Right — dissolved ions strengthen the electrolyte (ionic) pathway."
+     },
+     {
+      "itemId": "exposure-oxygen-bubbles",
+      "answer": [
+       "bubbles-not-proof"
+      ],
+      "correct": true,
+      "feedback": "Right — bubbles are an observation to explain, not a label. And oxygen matters for rusting."
+     },
+     {
+      "itemId": "exposure-protect-choice",
+      "answer": [
+       "protect-dry-barrier"
+      ],
+      "correct": true,
+      "feedback": "Right — in the ACME model there is no cell without the electrolyte pathway, so staying dry or keeping an intact barrier starves it. A real coastal fitting would still need proper engineering assessment: coating systems, inspection and standards beyond this game."
+     },
+     {
+      "itemId": "exposure-limits",
+      "answer": [
+       "qualitative"
+      ],
+      "correct": true,
+      "feedback": "Right — a qualitative comparison, honestly bounded."
+     }
+    ],
+    "lastFeedback": null,
+    "reflection": "",
+    "hint": null,
+    "checkpoints": [
+     {
+      "seq": 1,
+      "attempt": 1,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "water"
+      }
+     },
+     {
+      "seq": 2,
+      "attempt": 1,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 5,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "water"
+      }
+     },
+     {
+      "seq": 3,
+      "attempt": 1,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 15,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "reading",
+        "value": "wool-little-early-change",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "water"
+      }
+     },
+     {
+      "seq": 4,
+      "attempt": 1,
+      "phase": "explain",
+      "kind": "explanation",
+      "simulatedMinutes": 15,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "reading",
+        "value": "wool-little-early-change",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ]
+     },
+     {
+      "seq": 5,
+      "attempt": 2,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "saltWater"
+      }
+     },
+     {
+      "seq": 6,
+      "attempt": 2,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 5,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "saltWater"
+      }
+     },
+     {
+      "seq": 7,
+      "attempt": 2,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 15,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "reading",
+        "value": "wool-murky-early",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "saltWater"
+      }
+     },
+     {
+      "seq": 8,
+      "attempt": 3,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "peroxide"
+      }
+     },
+     {
+      "seq": 9,
+      "attempt": 3,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 5,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "peroxide"
+      }
+     },
+     {
+      "seq": 10,
+      "attempt": 3,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 15,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "reading",
+        "value": "wool-peroxide-early",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "peroxide"
+      }
+     },
+     {
+      "seq": 11,
+      "attempt": 4,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "peroxideSalt"
+      }
+     },
+     {
+      "seq": 12,
+      "attempt": 4,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 5,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "peroxideSalt"
+      }
+     },
+     {
+      "seq": 13,
+      "attempt": 4,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 15,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "reading",
+        "value": "wool-extensive-early",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "medium": "peroxideSalt"
+      }
+     },
+     {
+      "seq": 14,
+      "attempt": 4,
+      "phase": "complete",
+      "kind": "completion",
+      "simulatedMinutes": 15,
+      "observations": [
+       {
+        "channelId": "early-observation",
+        "status": "reading",
+        "value": "wool-extensive-early",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       },
+       {
+        "channelId": "late-observation",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "too-early",
+        "source": "cKit Experiment 1 teacher guide pp. 3–8 (proposal §6 table): qualitative steel-wool observations at 15–20 minutes and 24 hours — example outcomes, not kinetics",
+        "placeholder": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "schemaVersion": 4
+ },
+ {
+  "key": "experimentSession:explore:mr-copper-miss-sulfate",
+  "value": {
+   "version": 5,
+   "experimentId": "mr-copper-miss-sulfate",
+   "state": {
+    "experimentId": "mr-copper-miss-sulfate",
+    "phase": "complete",
+    "attempt": 6,
+    "apparatus": {
+     "specimenMetal": "Zn"
+    },
+    "simulatedMinutes": 0,
+    "prediction": {
+     "questionId": "displacement-outcome",
+     "choiceId": "deposit",
+     "grade": "right",
+     "attempt": 6
+    },
+    "predictionHistory": [
+     {
+      "questionId": "displacement-outcome",
+      "choiceId": "deposit",
+      "grade": "right",
+      "attempt": 1
+     },
+     {
+      "questionId": "displacement-outcome",
+      "choiceId": "deposit",
+      "grade": "right",
+      "attempt": 2
+     },
+     {
+      "questionId": "displacement-outcome",
+      "choiceId": "deposit",
+      "grade": "wrong",
+      "attempt": 3
+     },
+     {
+      "questionId": "displacement-outcome",
+      "choiceId": "deposit",
+      "grade": "right",
+      "attempt": 4
+     },
+     {
+      "questionId": "displacement-outcome",
+      "choiceId": "deposit",
+      "grade": "wrong",
+      "attempt": 5
+     },
+     {
+      "questionId": "displacement-outcome",
+      "choiceId": "deposit",
+      "grade": "right",
+      "attempt": 6
+     }
+    ],
+    "observations": [
+     {
+      "status": "reading",
+      "channelId": "displacement",
+      "value": "zn-dark-red-deposit",
+      "unit": "—",
+      "provenance": {
+       "kind": "sourced-model",
+       "source": "cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change",
+       "placeholder": false
+      }
+     }
+    ],
+    "learnerObservations": [
+     {
+      "channelId": "observed-change",
+      "attempt": 1,
+      "text": "TEST NOTE: al observed-change",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 0,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "observed-change",
+      "attempt": 2,
+      "text": "TEST NOTE: fe observed-change",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 0,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "observed-change",
+      "attempt": 3,
+      "text": "TEST NOTE: pb observed-change",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 0,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "observed-change",
+      "attempt": 4,
+      "text": "TEST NOTE: mg observed-change",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 0,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "observed-change",
+      "attempt": 5,
+      "text": "TEST NOTE: sn observed-change",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 0,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "observed-change",
+      "attempt": 6,
+      "text": "TEST NOTE: zn observed-change",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 0,
+      "certainty": "observed"
+     }
+    ],
+    "explainIndex": 7,
+    "explainFirstTry": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "explainDone": true,
+    "explainAttempts": [
+     {
+      "itemId": "displacement-why",
+      "answer": [
+       "order"
+      ],
+      "correct": true,
+      "feedback": "Right — the activity order decides who can push copper out. Aluminium sits high yet starts slowly because its oxide film must be got through first."
+     },
+     {
+      "itemId": "displacement-redox",
+      "answer": [
+       "both-change"
+      ],
+      "correct": true,
+      "feedback": "Right — displacement is a handover: the specimen is oxidised (loses electrons, dissolves as ions) and copper ions are reduced (gain electrons, deposit as metal)."
+     },
+     {
+      "itemId": "displacement-blue-fade",
+      "answer": [
+       "ions-leave"
+      ],
+      "correct": true,
+      "feedback": "Right — fading blue means dissolved copper ions are leaving the solution (deposited as copper metal on the specimen). Colour is evidence of what the ions are doing."
+     },
+     {
+      "itemId": "displacement-al-delay",
+      "answer": [
+       "film-delays"
+      ],
+      "correct": true,
+      "feedback": "Right — intrinsic activity (order) is not observed rate. Passivation delays aluminium’s visible start without moving it down the order."
+     },
+     {
+      "itemId": "displacement-fe-not-rust",
+      "answer": [
+       "copper-not-rust"
+      ],
+      "correct": true,
+      "feedback": "Right — deposited copper, a displacement coating — not rust. The iron is dissolving (oxidised) underneath it."
+     },
+     {
+      "itemId": "displacement-sn-pb-boundary",
+      "answer": [
+       "near-copper-rate"
+      ],
+      "correct": true,
+      "feedback": "Right — near the copper boundary, small differences show up as rate differences. Keep “little visible in this interval” separate from “below copper”."
+     },
+     {
+      "itemId": "displacement-order",
+      "answer": [
+       "mg",
+       "al",
+       "zn",
+       "fe",
+       "sn",
+       "pb"
+      ],
+      "correct": true,
+      "feedback": "Right — your order fits the evidence. The reference order is Mg, Al, Zn, Fe, Sn, Pb against copper. Aluminium sits second even though its oxide film delays the visible reaction. Tin and lead changed so little here that your bench cannot separate them; other tests put tin first."
+     },
+     {
+      "itemId": "displacement-not-seawater",
+      "answer": [
+       "different-ranking"
+      ],
+      "correct": true,
+      "feedback": "Right — a copper-sulfate classroom order is not a seawater design ranking. Kojo’s anode choice uses the seawater galvanic series and its own values."
+     }
+    ],
+    "lastFeedback": {
+     "itemId": "displacement-not-seawater",
+     "correct": true,
+     "text": "Right — a copper-sulfate classroom order is not a seawater design ranking. Kojo’s anode choice uses the seawater galvanic series and its own values."
+    },
+    "reflection": "",
+    "hint": null,
+    "checkpoints": [
+     {
+      "seq": 1,
+      "attempt": 1,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "displacement",
+        "status": "reading",
+        "value": "al-delayed-deposit-fade",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "specimenMetal": "Al"
+      }
+     },
+     {
+      "seq": 2,
+      "attempt": 2,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "displacement",
+        "status": "reading",
+        "value": "fe-red-copper-deposit",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "specimenMetal": "Fe"
+      }
+     },
+     {
+      "seq": 3,
+      "attempt": 3,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "displacement",
+        "status": "reading",
+        "value": "pb-little-change",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "specimenMetal": "Pb"
+      }
+     },
+     {
+      "seq": 4,
+      "attempt": 4,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "displacement",
+        "status": "reading",
+        "value": "mg-rapid-deposit-bubbles",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "specimenMetal": "Mg"
+      }
+     },
+     {
+      "seq": 5,
+      "attempt": 5,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "displacement",
+        "status": "reading",
+        "value": "sn-slow-cloudy",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "specimenMetal": "Sn"
+      }
+     },
+     {
+      "seq": 6,
+      "attempt": 6,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "displacement",
+        "status": "reading",
+        "value": "zn-dark-red-deposit",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "specimenMetal": "Zn"
+      }
+     },
+     {
+      "seq": 7,
+      "attempt": 6,
+      "phase": "explain",
+      "kind": "explanation",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "displacement",
+        "status": "reading",
+        "value": "zn-dark-red-deposit",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change",
+        "placeholder": false
+       }
+      ]
+     },
+     {
+      "seq": 8,
+      "attempt": 6,
+      "phase": "complete",
+      "kind": "completion",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "displacement",
+        "status": "reading",
+        "value": "zn-dark-red-deposit",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 2 teacher guide example observations in copper sulfate (proposal §6 table; teacher guide pp. 9–16): Mg rapid with bubbles and copper deposit, Al delayed by its oxide film then reacting, Zn dark/red deposit, Fe reddish copper deposit, Sn slow/subtle change, Pb little visible change",
+        "placeholder": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "schemaVersion": 4
+ },
+ {
+  "key": "experimentSession:explore:fruit-juice-objective",
+  "value": {
+   "version": 5,
+   "experimentId": "fruit-juice-objective",
+   "state": {
+    "experimentId": "fruit-juice-objective",
+    "phase": "complete",
+    "attempt": 7,
+    "apparatus": {
+     "sampleStrip": "glass",
+     "clipsAttached": true,
+     "leadOrientation": "guide"
+    },
+    "simulatedMinutes": 0,
+    "prediction": {
+     "questionId": "fruit-juice-anode",
+     "choiceId": "sample",
+     "grade": "ungraded",
+     "attempt": 7
+    },
+    "predictionHistory": [
+     {
+      "questionId": "fruit-juice-anode",
+      "choiceId": "sample",
+      "grade": "right",
+      "attempt": 1
+     },
+     {
+      "questionId": "fruit-juice-anode",
+      "choiceId": "sample",
+      "grade": "right",
+      "attempt": 2
+     },
+     {
+      "questionId": "fruit-juice-anode",
+      "choiceId": "sample",
+      "grade": "right",
+      "attempt": 3
+     },
+     {
+      "questionId": "fruit-juice-anode",
+      "choiceId": "sample",
+      "grade": "right",
+      "attempt": 4
+     },
+     {
+      "questionId": "fruit-juice-anode",
+      "choiceId": "sample",
+      "grade": "right",
+      "attempt": 5
+     },
+     {
+      "questionId": "fruit-juice-anode",
+      "choiceId": "sample",
+      "grade": "right",
+      "attempt": 6
+     },
+     {
+      "questionId": "fruit-juice-anode",
+      "choiceId": "sample",
+      "grade": "ungraded",
+      "attempt": 7
+     }
+    ],
+    "observations": [
+     {
+      "status": "unavailable",
+      "channelId": "potential-difference",
+      "reason": "nonconductive",
+      "unit": "V",
+      "provenance": {
+       "kind": "sourced-model",
+       "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV",
+       "placeholder": false
+      }
+     },
+     {
+      "status": "unavailable",
+      "channelId": "galvanic-roles",
+      "reason": "nonconductive",
+      "unit": "—",
+      "provenance": {
+       "kind": "sourced-model",
+       "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV; every guide sample is the anode against copper",
+       "placeholder": false
+      }
+     }
+    ],
+    "learnerObservations": [],
+    "explainIndex": 7,
+    "explainFirstTry": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "explainDone": true,
+    "explainAttempts": [
+     {
+      "itemId": "fruit-juice-why-difference",
+      "answer": [
+       "different-potentials"
+      ],
+      "correct": true,
+      "feedback": "Right — different potentials are what the meter is showing."
+     },
+     {
+      "itemId": "fruit-juice-pathways",
+      "answer": [
+       "ions-loop"
+      ],
+      "correct": true,
+      "feedback": "Right — electrons in the metal, ions in the juice: together they complete the loop."
+     },
+     {
+      "itemId": "fruit-juice-electron-flow",
+      "answer": [
+       "anode-to-cathode"
+      ],
+      "correct": true,
+      "feedback": "Right — electrons leave the anode and arrive at the cathode."
+     },
+     {
+      "itemId": "fruit-juice-flow-order",
+      "answer": [
+       "anode-gives",
+       "wire-carries",
+       "cathode-receives"
+      ],
+      "correct": true,
+      "feedback": "Right — electrons leave the anode, cross the wire, and arrive at the cathode."
+     },
+     {
+      "itemId": "fruit-juice-lead-orientation",
+      "answer": [
+       "sign-flips"
+      ],
+      "correct": true,
+      "feedback": "Right — reversing the leads reverses the sign; the anode stays the sample strip."
+     },
+     {
+      "itemId": "fruit-juice-glass",
+      "answer": [
+       "no-circuit"
+      ],
+      "correct": true,
+      "feedback": "Right — glass breaks the circuit, so there is no meaningful reading. That is different from the copper strip’s true zero."
+     },
+     {
+      "itemId": "fruit-juice-ocv-current",
+      "answer": [
+       "ocv"
+      ],
+      "correct": true,
+      "feedback": "Right — open-circuit voltage: a potential difference is present even though (almost) no current flows."
+     },
+     {
+      "itemId": "fruit-juice-transfer-shipyard",
+      "answer": [
+       "zinc-sacrifices"
+      ],
+      "correct": true,
+      "feedback": "Right — zinc sacrifices itself for the steel, and the boat is designed with sea values, not fruit-juice examples."
+     }
+    ],
+    "lastFeedback": null,
+    "reflection": "",
+    "hint": null,
+    "checkpoints": [
+     {
+      "seq": 1,
+      "attempt": 1,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "potential-difference",
+        "status": "reading",
+        "value": 0.92,
+        "unit": "V",
+        "reason": null,
+        "source": "Secondary: cKit Experiment 3 teacher-guide example potential difference for Al–Cu in fruit juice (proposal §6 table); the metal order agrees with the ACA galvanic series https://www.corrosion.com.au/?p=9907",
+        "placeholder": false
+       },
+       {
+        "channelId": "galvanic-roles",
+        "status": "reading",
+        "value": "Al",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV; every guide sample is the anode against copper",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sampleStrip": "Al",
+       "clipsAttached": true,
+       "leadOrientation": "guide"
+      }
+     },
+     {
+      "seq": 2,
+      "attempt": 1,
+      "phase": "explain",
+      "kind": "explanation",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "potential-difference",
+        "status": "reading",
+        "value": 0.92,
+        "unit": "V",
+        "reason": null,
+        "source": "Secondary: cKit Experiment 3 teacher-guide example potential difference for Al–Cu in fruit juice (proposal §6 table); the metal order agrees with the ACA galvanic series https://www.corrosion.com.au/?p=9907",
+        "placeholder": false
+       },
+       {
+        "channelId": "galvanic-roles",
+        "status": "reading",
+        "value": "Al",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV; every guide sample is the anode against copper",
+        "placeholder": false
+       }
+      ]
+     },
+     {
+      "seq": 3,
+      "attempt": 2,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "potential-difference",
+        "status": "reading",
+        "value": 0.55,
+        "unit": "V",
+        "reason": null,
+        "source": "Secondary: cKit Experiment 3 teacher-guide example potential difference for Fe–Cu in fruit juice (proposal §6 table); the metal order agrees with the ACA galvanic series https://www.corrosion.com.au/?p=9907",
+        "placeholder": false
+       },
+       {
+        "channelId": "galvanic-roles",
+        "status": "reading",
+        "value": "Fe",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV; every guide sample is the anode against copper",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sampleStrip": "Fe",
+       "clipsAttached": true,
+       "leadOrientation": "guide"
+      }
+     },
+     {
+      "seq": 4,
+      "attempt": 3,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "potential-difference",
+        "status": "reading",
+        "value": 0.28,
+        "unit": "V",
+        "reason": null,
+        "source": "Secondary: cKit Experiment 3 teacher-guide example potential difference for Pb–Cu in fruit juice (proposal §6 table); the metal order agrees with the ACA galvanic series https://www.corrosion.com.au/?p=9907",
+        "placeholder": false
+       },
+       {
+        "channelId": "galvanic-roles",
+        "status": "reading",
+        "value": "Pb",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV; every guide sample is the anode against copper",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sampleStrip": "Pb",
+       "clipsAttached": true,
+       "leadOrientation": "guide"
+      }
+     },
+     {
+      "seq": 5,
+      "attempt": 4,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "potential-difference",
+        "status": "reading",
+        "value": 1.8,
+        "unit": "V",
+        "reason": null,
+        "source": "Secondary: cKit Experiment 3 teacher-guide example potential difference for Mg–Cu in fruit juice (proposal §6 table); the metal order agrees with the ACA galvanic series https://www.corrosion.com.au/?p=9907",
+        "placeholder": false
+       },
+       {
+        "channelId": "galvanic-roles",
+        "status": "reading",
+        "value": "Mg",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV; every guide sample is the anode against copper",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sampleStrip": "Mg",
+       "clipsAttached": true,
+       "leadOrientation": "guide"
+      }
+     },
+     {
+      "seq": 6,
+      "attempt": 5,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "potential-difference",
+        "status": "reading",
+        "value": 0.4,
+        "unit": "V",
+        "reason": null,
+        "source": "Secondary: cKit Experiment 3 teacher-guide example potential difference for Sn–Cu in fruit juice (proposal §6 table); the metal order agrees with the ACA galvanic series https://www.corrosion.com.au/?p=9907",
+        "placeholder": false
+       },
+       {
+        "channelId": "galvanic-roles",
+        "status": "reading",
+        "value": "Sn",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV; every guide sample is the anode against copper",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sampleStrip": "Sn",
+       "clipsAttached": true,
+       "leadOrientation": "guide"
+      }
+     },
+     {
+      "seq": 7,
+      "attempt": 6,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "potential-difference",
+        "status": "reading",
+        "value": 0.82,
+        "unit": "V",
+        "reason": null,
+        "source": "Secondary: cKit Experiment 3 teacher-guide example potential difference for Zn–Cu in fruit juice (proposal §6 table); the metal order agrees with the ACA galvanic series https://www.corrosion.com.au/?p=9907",
+        "placeholder": false
+       },
+       {
+        "channelId": "galvanic-roles",
+        "status": "reading",
+        "value": "Zn",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV; every guide sample is the anode against copper",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sampleStrip": "Zn",
+       "clipsAttached": true,
+       "leadOrientation": "guide"
+      }
+     },
+     {
+      "seq": 8,
+      "attempt": 7,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "potential-difference",
+        "status": "unavailable",
+        "value": null,
+        "unit": "V",
+        "reason": "nonconductive",
+        "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV",
+        "placeholder": false
+       },
+       {
+        "channelId": "galvanic-roles",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "nonconductive",
+        "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV; every guide sample is the anode against copper",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sampleStrip": "glass",
+       "clipsAttached": true,
+       "leadOrientation": "guide"
+      }
+     },
+     {
+      "seq": 9,
+      "attempt": 7,
+      "phase": "complete",
+      "kind": "completion",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "potential-difference",
+        "status": "unavailable",
+        "value": null,
+        "unit": "V",
+        "reason": "nonconductive",
+        "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV",
+        "placeholder": false
+       },
+       {
+        "channelId": "galvanic-roles",
+        "status": "unavailable",
+        "value": null,
+        "unit": "—",
+        "reason": "nonconductive",
+        "source": "cKit Experiment 3 teacher guide illustrative potential differences vs copper in fruit juice (proposal §6 table; teacher guide pp. 17–22); values in simulation.fruitCellGuideV; every guide sample is the anode against copper",
+        "placeholder": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "schemaVersion": 4
+ },
+ {
+  "key": "experimentSession:explore:poly-coat",
+  "value": {
+   "version": 5,
+   "experimentId": "poly-coat",
+   "state": {
+    "experimentId": "poly-coat",
+    "phase": "complete",
+    "attempt": 6,
+    "apparatus": {
+     "sample": "lined",
+     "environment": "copperSulfateSalt"
+    },
+    "simulatedMinutes": 0,
+    "prediction": {
+     "questionId": "polycoat-most-vigorous",
+     "choiceId": "water",
+     "grade": "wrong",
+     "attempt": 6
+    },
+    "predictionHistory": [
+     {
+      "questionId": "polycoat-most-vigorous",
+      "choiceId": "water",
+      "grade": "wrong",
+      "attempt": 1
+     },
+     {
+      "questionId": "polycoat-most-vigorous",
+      "choiceId": "water",
+      "grade": "wrong",
+      "attempt": 2
+     },
+     {
+      "questionId": "polycoat-most-vigorous",
+      "choiceId": "water",
+      "grade": "wrong",
+      "attempt": 3
+     },
+     {
+      "questionId": "polycoat-most-vigorous",
+      "choiceId": "water",
+      "grade": "wrong",
+      "attempt": 4
+     },
+     {
+      "questionId": "polycoat-most-vigorous",
+      "choiceId": "water",
+      "grade": "wrong",
+      "attempt": 5
+     },
+     {
+      "questionId": "polycoat-most-vigorous",
+      "choiceId": "water",
+      "grade": "wrong",
+      "attempt": 6
+     }
+    ],
+    "observations": [
+     {
+      "status": "reading",
+      "channelId": "reaction-observation",
+      "value": "can-lined-copper-salt",
+      "unit": "—",
+      "provenance": {
+       "kind": "sourced-model",
+       "source": "cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates",
+       "placeholder": false
+      }
+     }
+    ],
+    "learnerObservations": [],
+    "explainIndex": 9,
+    "explainFirstTry": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "explainDone": true,
+    "explainAttempts": [
+     {
+      "itemId": "polycoat-oxide-water",
+      "answer": [
+       "oxide-film"
+      ],
+      "correct": true,
+      "feedback": "Right — passivation: aluminium’s own thin oxide film shields it in plain water."
+     },
+     {
+      "itemId": "polycoat-oxide-vs-polymer",
+      "answer": [
+       "layers-differ"
+      ],
+      "correct": true,
+      "feedback": "Right — natural oxide passivation versus an applied polymer barrier: two different protections."
+     },
+     {
+      "itemId": "polycoat-observation-first",
+      "answer": [
+       "obs-dulled"
+      ],
+      "correct": true,
+      "feedback": "Right — observations first (dulling, bubbling, coating), interpretation second (oxide, hydrogen, deposition)."
+     },
+     {
+      "itemId": "polycoat-mild-slow",
+      "answer": [
+       "slow-disturb"
+      ],
+      "correct": true,
+      "feedback": "Right — weak acids disturb passivation slowly; the film slows attack instead of stopping it forever."
+     },
+     {
+      "itemId": "polycoat-amphoteric",
+      "answer": [
+       "amphoteric"
+      ],
+      "correct": true,
+      "feedback": "Right — amphoteric aluminium is attacked in strong acid and in strong base alike."
+     },
+     {
+      "itemId": "polycoat-hydrogen",
+      "answer": [
+       "hydrogen"
+      ],
+      "correct": true,
+      "feedback": "Right — vigorous bubbling in the strong trials is hydrogen gas from the reacting aluminium."
+     },
+     {
+      "itemId": "polycoat-liner-remains",
+      "answer": [
+       "polymer-resists"
+      ],
+      "correct": true,
+      "feedback": "Right — the polymer remains while aluminium reacts; barriers protect only where they stay intact."
+     },
+     {
+      "itemId": "polycoat-copper-not-rust",
+      "answer": [
+       "copper-deposit"
+      ],
+      "correct": true,
+      "feedback": "Right — deposited copper, visually separate from rust; aluminium does not form iron rust."
+     },
+     {
+      "itemId": "polycoat-not-just-ph",
+      "answer": [
+       "ph-not-everything"
+      ],
+      "correct": true,
+      "feedback": "Right — environment chemistry matters beyond pH strength; copper-sulfate deposition is its own route."
+     },
+     {
+      "itemId": "polycoat-protect-panel",
+      "answer": [
+       "protect-intact-maintain"
+      ],
+      "correct": true,
+      "feedback": "Right — intact barrier plus upkeep keeps the electrolyte off the metal; breaks are where attack restarts. Real panels need standards-based coating systems beyond this game."
+     }
+    ],
+    "lastFeedback": null,
+    "reflection": "",
+    "hint": null,
+    "checkpoints": [
+     {
+      "seq": 1,
+      "attempt": 1,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "reaction-observation",
+        "status": "reading",
+        "value": "can-lined-water",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sample": "lined",
+       "environment": "water"
+      }
+     },
+     {
+      "seq": 2,
+      "attempt": 1,
+      "phase": "explain",
+      "kind": "explanation",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "reaction-observation",
+        "status": "reading",
+        "value": "can-lined-water",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates",
+        "placeholder": false
+       }
+      ]
+     },
+     {
+      "seq": 3,
+      "attempt": 2,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "reaction-observation",
+        "status": "reading",
+        "value": "can-lined-cola",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sample": "lined",
+       "environment": "cola"
+      }
+     },
+     {
+      "seq": 4,
+      "attempt": 3,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "reaction-observation",
+        "status": "reading",
+        "value": "can-lined-vinegar",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sample": "lined",
+       "environment": "vinegar"
+      }
+     },
+     {
+      "seq": 5,
+      "attempt": 4,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "reaction-observation",
+        "status": "reading",
+        "value": "can-lined-strong-acid",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sample": "lined",
+       "environment": "strongAcid"
+      }
+     },
+     {
+      "seq": 6,
+      "attempt": 5,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "reaction-observation",
+        "status": "reading",
+        "value": "can-lined-strong-base",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sample": "lined",
+       "environment": "strongBase"
+      }
+     },
+     {
+      "seq": 7,
+      "attempt": 6,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "reaction-observation",
+        "status": "reading",
+        "value": "can-lined-copper-salt",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "sample": "lined",
+       "environment": "copperSulfateSalt"
+      }
+     },
+     {
+      "seq": 8,
+      "attempt": 6,
+      "phase": "complete",
+      "kind": "completion",
+      "simulatedMinutes": 0,
+      "observations": [
+       {
+        "channelId": "reaction-observation",
+        "status": "reading",
+        "value": "can-lined-copper-salt",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 4 teacher guide pp. 23–28 (proposal §6 table): representative qualitative observations for soda-can aluminium in six environments — example outcomes, not rates",
+        "placeholder": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "schemaVersion": 4
+ },
+ {
+  "key": "experimentSession:explore:quick-silver",
+  "value": {
+   "version": 5,
+   "experimentId": "quick-silver",
+   "state": {
+    "experimentId": "quick-silver",
+    "phase": "complete",
+    "attempt": 2,
+    "apparatus": {
+     "arrangement": "noncontact"
+    },
+    "simulatedMinutes": 60,
+    "prediction": {
+     "questionId": "quick-silver-lift",
+     "choiceId": "tarnish-lifts",
+     "grade": "wrong",
+     "attempt": 2
+    },
+    "predictionHistory": [
+     {
+      "questionId": "quick-silver-lift",
+      "choiceId": "tarnish-lifts",
+      "grade": "right",
+      "attempt": 1
+     },
+     {
+      "questionId": "quick-silver-lift",
+      "choiceId": "tarnish-lifts",
+      "grade": "wrong",
+      "attempt": 2
+     }
+    ],
+    "observations": [
+     {
+      "status": "reading",
+      "channelId": "reversal",
+      "value": "tarnish-stays",
+      "unit": "—",
+      "provenance": {
+       "kind": "sourced-model",
+       "source": "cKit Experiment 5 teacher guide pp. 29–32 (proposal §6): dark silver-sulfide tarnish becomes less visible and the silver looks brighter when aluminium touches it in the warm electrolyte, while the aluminium can darken; the noncontact control keeps the tarnish",
+       "placeholder": false
+      }
+     },
+     {
+      "status": "reading",
+      "channelId": "silver-appearance",
+      "value": "quick-silver-noncontact",
+      "unit": "—",
+      "provenance": {
+       "kind": "sourced-model",
+       "source": "cKit Experiment 5 teacher guide pp. 29–32 (proposal §6): dark silver-sulfide tarnish becomes less visible and the silver looks brighter when aluminium touches it in the warm electrolyte, while the aluminium can darken; the noncontact control keeps the tarnish",
+       "placeholder": false
+      }
+     }
+    ],
+    "learnerObservations": [
+     {
+      "channelId": "tarnish-observed",
+      "attempt": 1,
+      "text": "TEST NOTE: contact tarnish-observed",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 60,
+      "certainty": "observed"
+     },
+     {
+      "channelId": "tarnish-observed",
+      "attempt": 2,
+      "text": "TEST NOTE: noncontact tarnish-observed",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 60,
+      "certainty": "observed"
+     }
+    ],
+    "explainIndex": 4,
+    "explainFirstTry": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "explainDone": true,
+    "explainAttempts": [
+     {
+      "itemId": "quick-silver-contact-path",
+      "answer": [
+       "path-complete"
+      ],
+      "correct": true,
+      "feedback": "Right — contact plus electrolyte completes the pathway for electrons and ions; break the path and the tarnish stays."
+     },
+     {
+      "itemId": "quick-silver-reduction",
+      "answer": [
+       "compound-reduced"
+      ],
+      "correct": true,
+      "feedback": "Right — the tarnish compound is reduced to silver metal at the surface; the dark look fades because the compound changed, not because silver was removed."
+     },
+     {
+      "itemId": "quick-silver-aluminium-oxidation",
+      "answer": [
+       "aluminium-oxidised"
+      ],
+      "correct": true,
+      "feedback": "Right — aluminium is oxidised (gives up electrons) and can darken, while the tarnish compound is reduced at the silver."
+     },
+     {
+      "itemId": "quick-silver-control",
+      "answer": [
+       "control-shows-path-needed"
+      ],
+      "correct": true,
+      "feedback": "Right — breaking the path while keeping the bath leaves the tarnish in place, isolating contact as the deciding condition."
+     },
+     {
+      "itemId": "quick-silver-limits",
+      "answer": [
+       "professional-assessment"
+      ],
+      "correct": true,
+      "feedback": "Right — a qualitative virtual explanation for a fictional item, with professional assessment for real valuables."
+     }
+    ],
+    "lastFeedback": null,
+    "reflection": "",
+    "hint": null,
+    "checkpoints": [
+     {
+      "seq": 1,
+      "attempt": 1,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 60,
+      "observations": [
+       {
+        "channelId": "reversal",
+        "status": "reading",
+        "value": "tarnish-lifts",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 5 teacher guide pp. 29–32 (proposal §6): dark silver-sulfide tarnish becomes less visible and the silver looks brighter when aluminium touches it in the warm electrolyte, while the aluminium can darken; the noncontact control keeps the tarnish",
+        "placeholder": false
+       },
+       {
+        "channelId": "silver-appearance",
+        "status": "reading",
+        "value": "quick-silver-lifted-bright",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 5 teacher guide pp. 29–32 (proposal §6): dark silver-sulfide tarnish becomes less visible and the silver looks brighter when aluminium touches it in the warm electrolyte, while the aluminium can darken; the noncontact control keeps the tarnish",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "arrangement": "contact"
+      }
+     },
+     {
+      "seq": 2,
+      "attempt": 1,
+      "phase": "explain",
+      "kind": "explanation",
+      "simulatedMinutes": 60,
+      "observations": [
+       {
+        "channelId": "reversal",
+        "status": "reading",
+        "value": "tarnish-lifts",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 5 teacher guide pp. 29–32 (proposal §6): dark silver-sulfide tarnish becomes less visible and the silver looks brighter when aluminium touches it in the warm electrolyte, while the aluminium can darken; the noncontact control keeps the tarnish",
+        "placeholder": false
+       },
+       {
+        "channelId": "silver-appearance",
+        "status": "reading",
+        "value": "quick-silver-lifted-bright",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 5 teacher guide pp. 29–32 (proposal §6): dark silver-sulfide tarnish becomes less visible and the silver looks brighter when aluminium touches it in the warm electrolyte, while the aluminium can darken; the noncontact control keeps the tarnish",
+        "placeholder": false
+       }
+      ]
+     },
+     {
+      "seq": 3,
+      "attempt": 2,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 60,
+      "observations": [
+       {
+        "channelId": "reversal",
+        "status": "reading",
+        "value": "tarnish-stays",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 5 teacher guide pp. 29–32 (proposal §6): dark silver-sulfide tarnish becomes less visible and the silver looks brighter when aluminium touches it in the warm electrolyte, while the aluminium can darken; the noncontact control keeps the tarnish",
+        "placeholder": false
+       },
+       {
+        "channelId": "silver-appearance",
+        "status": "reading",
+        "value": "quick-silver-noncontact",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 5 teacher guide pp. 29–32 (proposal §6): dark silver-sulfide tarnish becomes less visible and the silver looks brighter when aluminium touches it in the warm electrolyte, while the aluminium can darken; the noncontact control keeps the tarnish",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "arrangement": "noncontact"
+      }
+     },
+     {
+      "seq": 4,
+      "attempt": 2,
+      "phase": "complete",
+      "kind": "completion",
+      "simulatedMinutes": 60,
+      "observations": [
+       {
+        "channelId": "reversal",
+        "status": "reading",
+        "value": "tarnish-stays",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 5 teacher guide pp. 29–32 (proposal §6): dark silver-sulfide tarnish becomes less visible and the silver looks brighter when aluminium touches it in the warm electrolyte, while the aluminium can darken; the noncontact control keeps the tarnish",
+        "placeholder": false
+       },
+       {
+        "channelId": "silver-appearance",
+        "status": "reading",
+        "value": "quick-silver-noncontact",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 5 teacher guide pp. 29–32 (proposal §6): dark silver-sulfide tarnish becomes less visible and the silver looks brighter when aluminium touches it in the warm electrolyte, while the aluminium can darken; the noncontact control keeps the tarnish",
+        "placeholder": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "schemaVersion": 4
+ },
+ {
+  "key": "experimentSession:explore:silver-pennies",
+  "value": {
+   "version": 5,
+   "experimentId": "silver-pennies",
+   "state": {
+    "experimentId": "silver-pennies",
+    "phase": "complete",
+    "attempt": 1,
+    "apparatus": {
+     "circuitMode": "correct"
+    },
+    "simulatedMinutes": 60,
+    "prediction": {
+     "questionId": "silver-pennies-outcome",
+     "choiceId": "zinc-coating-on-penny",
+     "grade": "right",
+     "attempt": 1
+    },
+    "predictionHistory": [
+     {
+      "questionId": "silver-pennies-outcome",
+      "choiceId": "zinc-coating-on-penny",
+      "grade": "right",
+      "attempt": 1
+     }
+    ],
+    "observations": [
+     {
+      "status": "reading",
+      "channelId": "plating",
+      "value": "zinc-coating-on-penny",
+      "unit": "—",
+      "anode": "Zn",
+      "cathode": "Cu",
+      "provenance": {
+       "kind": "sourced-model",
+       "source": "cKit Experiment 6 teacher guide pp. 33–38 (proposal §6): a silver-coloured zinc coating forms on a copper penny under external power when zinc is the positive anode and the penny is the negative cathode; reversed polarity prevents the intended coating on the penny, hydrogen bubbles may occur, and prolonged plating can look duller in the guide example",
+       "placeholder": false
+      }
+     },
+     {
+      "status": "reading",
+      "channelId": "penny-appearance",
+      "value": "silver-penny-standard-bright",
+      "unit": "—",
+      "provenance": {
+       "kind": "sourced-model",
+       "source": "cKit Experiment 6 teacher guide pp. 33–38 (proposal §6): a silver-coloured zinc coating forms on a copper penny under external power when zinc is the positive anode and the penny is the negative cathode; reversed polarity prevents the intended coating on the penny, hydrogen bubbles may occur, and prolonged plating can look duller in the guide example",
+       "placeholder": false
+      }
+     }
+    ],
+    "learnerObservations": [
+     {
+      "channelId": "coating-observed",
+      "attempt": 1,
+      "text": "TEST NOTE: correct coating-observed",
+      "value": null,
+      "unit": "—",
+      "simulatedMinutes": 60,
+      "certainty": "observed"
+     }
+    ],
+    "explainIndex": 7,
+    "explainFirstTry": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "explainDone": true,
+    "explainAttempts": [
+     {
+      "itemId": "silver-pennies-polarity",
+      "answer": [
+       "zn-anode-penny-cathode"
+      ],
+      "correct": true,
+      "feedback": "Right — zinc is the positive anode and the penny is the negative cathode in the correct arrangement."
+     },
+     {
+      "itemId": "silver-pennies-cathode",
+      "answer": [
+       "zinc-ions-reduced"
+      ],
+      "correct": true,
+      "feedback": "Right — zinc ions are reduced at the penny cathode and deposit as zinc metal over the copper."
+     },
+     {
+      "itemId": "silver-pennies-anode",
+      "answer": [
+       "zinc-oxidised"
+      ],
+      "correct": true,
+      "feedback": "Right — the zinc anode is oxidised: zinc atoms lose electrons and enter the electrolyte as ions."
+     },
+     {
+      "itemId": "silver-pennies-external-drive",
+      "answer": [
+       "source-drives-electrolysis"
+      ],
+      "correct": true,
+      "feedback": "Right — external electrical energy drives electrolysis; unlike a galvanic cell, the reaction does not run itself."
+     },
+     {
+      "itemId": "silver-pennies-controls",
+      "answer": [
+       "reversed-arrangement",
+       "no-power-control",
+       "incomplete-circuit"
+      ],
+      "correct": true,
+      "feedback": "Right — reversing polarity, switching power off, or leaving the circuit incomplete each prevents the intended coating on the penny."
+     },
+     {
+      "itemId": "silver-pennies-not-silver",
+      "answer": [
+       "zinc-coating-copper-underneath"
+      ],
+      "correct": true,
+      "feedback": "Right — a zinc coating makes the penny look silver; underneath, it is still a copper penny."
+     },
+     {
+      "itemId": "silver-pennies-duration",
+      "answer": [
+       "guide-example-duller-not-thickness"
+      ],
+      "correct": true,
+      "feedback": "Right — prolonged plating can look duller, but duration or dullness is not a measured thickness."
+     },
+     {
+      "itemId": "silver-pennies-bubbles",
+      "answer": [
+       "hydrogen-may-occur"
+      ],
+      "correct": true,
+      "feedback": "Right — hydrogen bubbles may occur, but they do not by themselves prove thickness or turn the coating into silver."
+     }
+    ],
+    "lastFeedback": {
+     "itemId": "silver-pennies-bubbles",
+     "correct": true,
+     "text": "Right — hydrogen bubbles may occur, but they do not by themselves prove thickness or turn the coating into silver."
+    },
+    "reflection": "",
+    "hint": null,
+    "checkpoints": [
+     {
+      "seq": 1,
+      "attempt": 1,
+      "phase": "run",
+      "kind": "trial",
+      "simulatedMinutes": 60,
+      "observations": [
+       {
+        "channelId": "plating",
+        "status": "reading",
+        "value": "zinc-coating-on-penny",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 6 teacher guide pp. 33–38 (proposal §6): a silver-coloured zinc coating forms on a copper penny under external power when zinc is the positive anode and the penny is the negative cathode; reversed polarity prevents the intended coating on the penny, hydrogen bubbles may occur, and prolonged plating can look duller in the guide example",
+        "placeholder": false
+       },
+       {
+        "channelId": "penny-appearance",
+        "status": "reading",
+        "value": "silver-penny-standard-bright",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 6 teacher guide pp. 33–38 (proposal §6): a silver-coloured zinc coating forms on a copper penny under external power when zinc is the positive anode and the penny is the negative cathode; reversed polarity prevents the intended coating on the penny, hydrogen bubbles may occur, and prolonged plating can look duller in the guide example",
+        "placeholder": false
+       }
+      ],
+      "apparatus": {
+       "circuitMode": "correct"
+      }
+     },
+     {
+      "seq": 2,
+      "attempt": 1,
+      "phase": "explain",
+      "kind": "explanation",
+      "simulatedMinutes": 60,
+      "observations": [
+       {
+        "channelId": "plating",
+        "status": "reading",
+        "value": "zinc-coating-on-penny",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 6 teacher guide pp. 33–38 (proposal §6): a silver-coloured zinc coating forms on a copper penny under external power when zinc is the positive anode and the penny is the negative cathode; reversed polarity prevents the intended coating on the penny, hydrogen bubbles may occur, and prolonged plating can look duller in the guide example",
+        "placeholder": false
+       },
+       {
+        "channelId": "penny-appearance",
+        "status": "reading",
+        "value": "silver-penny-standard-bright",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 6 teacher guide pp. 33–38 (proposal §6): a silver-coloured zinc coating forms on a copper penny under external power when zinc is the positive anode and the penny is the negative cathode; reversed polarity prevents the intended coating on the penny, hydrogen bubbles may occur, and prolonged plating can look duller in the guide example",
+        "placeholder": false
+       }
+      ]
+     },
+     {
+      "seq": 3,
+      "attempt": 1,
+      "phase": "complete",
+      "kind": "completion",
+      "simulatedMinutes": 60,
+      "observations": [
+       {
+        "channelId": "plating",
+        "status": "reading",
+        "value": "zinc-coating-on-penny",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 6 teacher guide pp. 33–38 (proposal §6): a silver-coloured zinc coating forms on a copper penny under external power when zinc is the positive anode and the penny is the negative cathode; reversed polarity prevents the intended coating on the penny, hydrogen bubbles may occur, and prolonged plating can look duller in the guide example",
+        "placeholder": false
+       },
+       {
+        "channelId": "penny-appearance",
+        "status": "reading",
+        "value": "silver-penny-standard-bright",
+        "unit": "—",
+        "reason": null,
+        "source": "cKit Experiment 6 teacher guide pp. 33–38 (proposal §6): a silver-coloured zinc coating forms on a copper penny under external power when zinc is the positive anode and the penny is the negative cathode; reversed polarity prevents the intended coating on the penny, hydrogen bubbles may occur, and prolonged plating can look duller in the guide example",
+        "placeholder": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "schemaVersion": 4
+ },
+ {
+  "key": "plating:explore",
+  "value": {
+   "version": 1,
+   "current": {
+    "step": "done",
+    "beat": 0,
+    "prep": true,
+    "wired": "correct",
+    "guesses": [
+     "zinc-coating-on-penny",
+     "no-zinc-coating-on-penny",
+     "no-zinc-coating-on-penny",
+     "zinc-coating-on-penny"
+    ],
+    "running": false,
+    "lookFirst": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "log": {
+     "runs": "A coat formed."
+    },
+    "lift": true,
+    "dry": true,
+    "bonus": false,
+    "bonusFirst": [],
+    "question": 8,
+    "firstTry": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "missed": false
+   },
+   "best": {
+    "points": 390,
+    "stars": 3
+   }
+  },
+  "schemaVersion": 4
+ }
+]

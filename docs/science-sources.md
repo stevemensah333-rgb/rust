@@ -466,3 +466,16 @@ The cheapest large improvement is empirical. A half-hour of multimeter readings 
 - Stray current: metal is lost where current leaves the pipe. Corrosionpedia, "Electric Transportation Systems and Stray Current Corrosion"; Energies 18(21) 5570 (2025) on DC railways and buried pipelines. A return wire for the current ("pipe drainage") is described in NBS Technologic Paper 52.
 - Zinc plated on silver, and the wire held above the ring, come from the team's brief. They are bonus illustrations outside the lab's evidence, not taken from a measured experiment.
 - No recipe, strength, amount or thickness is given. "Power off first" is explained by hydrogen, which can burn.
+
+## Summer ending: ten jobs (29 Dec 2026)
+
+Job titles come from the team's epilogue brief. Each "what they do" is a short summary in our own words of:
+
+- Ships (hull, marine electrical): US Bureau of Labor Statistics (BLS), marine engineers and naval architects (https://www.bls.gov/ooh/architecture-and-engineering/marine-engineers-and-naval-architects.htm): hull design, ship machinery, power supply. Corrosion planning: see §6, corrosion engineer.
+- Materials; cathodic protection: the career sources already in §6.
+- Packaging inspector: BLS, quality control inspectors (https://www.bls.gov/ooh/production/quality-control-inspectors.htm): check products against standards and remove those that fail; usually trained on the job.
+- Aerospace finishing and electroplating: My Next Move, plating machine operators (https://mynextmove.org/vets/profile/summary/51-4193.00) and Vault, electroplating workers (https://vault.com/professions/electroplating-workers/requirements), which lists an aerospace finisher certificate.
+- Automotive coatings: Products Finishing, "Corrosion Testing of Automotive Coatings" (https://www.pfonline.com/articles/scratching-the-surface-on-corrosion-testing-of-automotive-coatings), salt spray tests.
+- Battery engineer: The Faraday Institution career portfolio (https://www.faraday.ac.uk/career-development/career-portfolio-engineer/).
+- Circuit board plating: occupationalinfo.org, "Plater, Printed Circuit Board Panels" (https://occupationalinfo.org/50/500684026.html).
+- Left out of the brief because the games do not show them: chrome, electroforming, gold contacts, shelf-life tests and rechargeable cells. The brief's link from Experiment 5 to cathodic protection was removed.

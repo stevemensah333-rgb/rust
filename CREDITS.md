@@ -24,6 +24,7 @@ nothing is fetched from a font CDN or any other external host at runtime.
 | Market scene art (`src/game/market/marketArt.ts`, `marketScene.ts`: stall, strip, magnifier, can, liner, friends picture, badge) | Drawn in code for Rust Coast | MIT (project) |
 | Studio scene art (`src/game/studio/studioArt.ts`, `studioScene.ts`: studio, spoons, dishes, close-up, practice plate, stamp) | Drawn in code for Rust Coast | MIT (project) |
 | Plating floor scene art (`src/game/plating/platingArt.ts`, `platingScene.ts`: floor, bath, penny, battery, ring, stray current, railway and pipe) | Drawn in code for Rust Coast | MIT (project) |
+| Summer ending art (`src/game/ending/endingArt.ts`, `endingScene.ts`: harbour, flags, job board and ten job pictures) | Drawn in code for Rust Coast | MIT (project) |
 | Workbox Window 7.4.1 (`workbox-window`, pulled in by `vite-plugin-pwa`'s register module for the service-worker update prompt) | GoogleChromeLabs, https://github.com/GoogleChrome/workbox | MIT |
 
 ## Not shipped: optional Field Scan model (experimental, switched off)
