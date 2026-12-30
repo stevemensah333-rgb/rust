@@ -46,6 +46,7 @@ import {
 } from './foundryModel'
 import { useDrag } from './useDrag'
 import '../voyage/voyage.css'
+import { useHint } from '../hints'
 import './foundry.css'
 
 const WATCH_MS = 10_500
@@ -101,6 +102,7 @@ export function FoundryGame({
 }) {
   const [v, setV] = useState<FoundryState>(() => record?.current ?? newFoundry())
   const [best, setBest] = useState(record?.best ?? null)
+  const hint = useHint(t.hint)
   const [session, setSession] = useState(savedSession)
   const [reply, setReply] = useState<{ ok: boolean; text: string } | null>(null)
   /** The question on screen stays up for its feedback after it is counted. */
@@ -563,7 +565,7 @@ export function FoundryGame({
         setReview(item)
         setReply({ ok: true, text: item.feedbackCorrect ?? '' })
         go({ question: v.question + 1, firstTry: [...v.firstTry, !v.missed], missed: false })
-      } else wrong({ missed: true }, `${choice.feedback ?? item.feedbackIncorrect} ${t.hint}: ${item.hint}`)
+      } else wrong({ missed: true }, `${choice.feedback ?? item.feedbackIncorrect}${hint(item.hint)}`)
     }
     body = (
       <>

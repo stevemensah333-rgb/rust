@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { routeHref, tasksHref } from '../../app/router'
 import { useSound } from '../../audio/useSound'
 import { BEACON_VOLTS, bayText as t, caseNames, cases, introBeats, sampleNames, seriesSteps, type RankedId, type SampleId } from '../../content/exp3Bay'
+import { useHint } from '../hints'
 import { experimentDefFor } from '../../content/experimentDefs'
 import type { ExperimentDefinition } from '../../content/types'
 import { saveBay } from '../../data/bays'
@@ -116,6 +117,7 @@ export function BayGame({
 }) {
   const [v, setV] = useState<BayState>(() => record?.current ?? newBay())
   const [best, setBest] = useState(record?.best ?? null)
+  const hint = useHint(t.hint)
   const [session, setSession] = useState(savedSession)
   const [reply, setReply] = useState<{ ok: boolean; text: string } | null>(null)
   /** The question on screen stays up for its feedback after it is counted. */
@@ -537,7 +539,7 @@ export function BayGame({
     const check = (answer: string[], good: boolean, feedback: string | undefined) => {
       keep(answerBay(def, session, item.id, answer))
       if (good) right({ question: v.question + 1, firstTry: [...v.firstTry, !v.missed] }, item.feedbackCorrect ?? '')
-      else wrong({ missed: true }, `${feedback ?? item.feedbackIncorrect} ${t.hint}: ${item.hint}`)
+      else wrong({ missed: true }, `${feedback ?? item.feedbackIncorrect}${hint(item.hint)}`)
     }
     body = last && !answered ? (
       <div className="voyage-row">{primary(t.toPay, finish)}</div>

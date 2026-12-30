@@ -247,7 +247,7 @@ never be confused by accident — but keep them apart when copying to USB.
    contradicts `completed` (a completed lab with checks missing) is refused.
    Results files never carry field notes, photos or model output.
 4. **Teacher imports:** *Teacher workspace* (unlock with the PIN) →
-   *Import a student results file* → check the preview → *Import results*.
+   *Import student results files* (one or many) → check the preview → *Import results*.
    The class dashboard updates per student.
 5. **Moving your own progress** (any browser/device, incl. portable →
    hosted): *Your data* → *Back up my data*. On the destination: open

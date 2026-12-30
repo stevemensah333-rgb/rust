@@ -16,6 +16,8 @@ import type { BayRecord } from '../../game/bay/bayModel'
 import type { MarketRecord } from '../../game/market/marketModel'
 import type { StudioRecord } from '../../game/studio/studioModel'
 import type { PlatingRecord } from '../../game/plating/platingModel'
+import { hintsAllowed } from '../../data/classHints'
+import { HintsContext } from '../../game/hints'
 import { routeHref } from '../router'
 import './experiment-screen.css'
 
@@ -81,10 +83,13 @@ export function ExperimentScreen({ experimentId, profileId = EXPLORE_PROFILE_ID 
 function LoadedExperiment({ exp, Game, profileId }: { exp: Experiment; Game: ComponentType<GameProps>; profileId: string }) {
   const def = experimentDefFor(exp.id)!
   const [session, setSession] = useState<ExperimentSessionState | null>(null)
+  const [hints, setHints] = useState(true)
   useEffect(() => {
     let live = true
-    void loadExperimentSession(profileId, def).then((result) => {
-      if (live) setSession(result.state)
+    void Promise.all([loadExperimentSession(profileId, def), hintsAllowed(profileId)]).then(([result, allowed]) => {
+      if (!live) return
+      setHints(allowed)
+      setSession(result.state)
     })
     return () => {
       live = false
@@ -97,8 +102,10 @@ function LoadedExperiment({ exp, Game, profileId }: { exp: Experiment; Game: Com
   }, [profileId])
   if (!session) return <Loading />
   return (
-    <Suspense fallback={<Loading />}>
-      <Game def={def} profileId={profileId} session={session} />
-    </Suspense>
+    <HintsContext value={hints}>
+      <Suspense fallback={<Loading />}>
+        <Game def={def} profileId={profileId} session={session} />
+      </Suspense>
+    </HintsContext>
   )
 }

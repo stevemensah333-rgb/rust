@@ -241,7 +241,7 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
 
     // Corrupted and newer-version result files are rejected without importing.
     const importResult = async (name: string, text: string) => {
-      await teacher.getByLabel('Import a student results file').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) })
+      await teacher.getByLabel('Import student results files').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) })
     }
     await importResult('broken.rustcoast', '{"nope":true}')
     await expect(teacher.getByRole('alert')).toContainText('This is not a Rust Coast student results file.')

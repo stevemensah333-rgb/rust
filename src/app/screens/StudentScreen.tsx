@@ -11,7 +11,8 @@ import { experimentSessionKey } from '../../data/sessionKey'
 import { type ClassRecord, type Profile } from '../../data/schema'
 import { MAX_CLASSROOM_FILE_CHARS, parseClassPack, type ClassPackData, type ClassroomFileError } from '../../classroom/contracts'
 import { buildStudentResultText, classProfileId, createClassProfile } from '../../classroom/service'
-import { importClassPack } from '../../classroom/service'
+import { classPackChange, importClassPack } from '../../classroom/service'
+import { ClassPackSummary } from '../ClassPackSummary'
 import { useReducedMotion } from '../../ui/useReducedMotion'
 import { fieldScanHref, parseStudentSection, routeHref, readStudentProfileParam, studentHref, tasksHref, type StudentSection } from '../router'
 import { investigationHref } from '../investigationRoute'
@@ -192,16 +193,17 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
     setErrorMessage('')
     try {
       const result = await importClassPack(pendingPack)
-      if (result === 'conflict') {
-        setErrorMessage(t.importConflict)
+      if (result === 'conflict' || result === 'older') {
+        setErrorMessage(result === 'older' ? t.importOlder : t.importConflict)
         return
       }
       const records = await db.classes.toArray()
       setClasses(records.sort((a, b) => a.name.localeCompare(b.name)))
+      // An update keeps the student who is already chosen.
+      if (result !== 'updated' || selectedClassId !== pendingPack.id) setSelectedNickname('')
       setSelectedClassId(pendingPack.id)
-      setSelectedNickname('')
       setPendingPack(null)
-      setStatusMessage(result === 'added' ? t.classPackLoaded : t.importDuplicate)
+      setStatusMessage(result === 'added' ? t.classPackLoaded : result === 'updated' ? t.classPackUpdated : t.importDuplicate)
       setRefreshKey((n) => n + 1)
     } catch {
       setErrorMessage(t.importFailed)
@@ -425,7 +427,7 @@ export function StudentScreen({ storage }: { storage: StorageStatus }) {
         <section className="coast-card coast-card--sand" aria-labelledby="student-import-title" onKeyDown={(e) => confirmKeyDown(e, () => setPendingPack(null))}>
           <h2 id="student-import-title">{pendingPack.name}</h2>
           <p>{t.importReady(pendingPack.name, pendingPack.nicknames.length)}</p>
-          <p>{pendingPack.experimentIds.map(experimentTitle).join(', ')}</p>
+          <ClassPackSummary pack={pendingPack} change={classPackChange(classes.find((c) => c.id === pendingPack.id), pendingPack)} />
           <div className="coast-actions">
             <button type="button" className="coast-btn" disabled={busy} onClick={() => void loadClassPack()}>{t.importButton}</button>
             <button type="button" className="coast-btn coast-btn--quiet" disabled={busy} onClick={() => setPendingPack(null)}>{strings.backup.cancel}</button>

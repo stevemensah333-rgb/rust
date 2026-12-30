@@ -20,6 +20,7 @@ import { SETUPS, STUDIO_LOG_MAX, betterStudio, newStudio, studioPoints, studioSt
 import { SOAK_SECONDS } from './studioScene'
 import '../voyage/voyage.css'
 import '../foundry/foundry.css'
+import { useHint } from '../hints'
 import './studio.css'
 
 function Hud({ v, points }: { v: StudioState; points: number }) {
@@ -72,6 +73,7 @@ export function StudioGame({
   const fades = allFades(def)
   const [v, setV] = useState<StudioState>(() => record?.current ?? newStudio())
   const [best, setBest] = useState(record?.best ?? null)
+  const hint = useHint(t.hint)
   const [session, setSession] = useState(savedSession)
   const [reply, setReply] = useState<{ ok: boolean; text: string } | null>(null)
   /** The question on screen stays up for its feedback after it is counted. */
@@ -387,7 +389,7 @@ export function StudioGame({
           if (id === item.correctChoiceId) {
             setAnswered(true)
             right({ question: v.question + 1, firstTry: [...v.firstTry, !v.missed] }, item.feedbackCorrect ?? '')
-          } else wrong({ missed: true }, `${item.choices.find((x) => x.id === id)?.feedback ?? item.feedbackIncorrect} ${t.hint}: ${item.hint}`)
+          } else wrong({ missed: true }, `${item.choices.find((x) => x.id === id)?.feedback ?? item.feedbackIncorrect}${hint(item.hint)}`)
         })}
         {replyBox}
         {answered && <div className="voyage-row">{primary(last ? t.toDone : t.next, () => (last ? finish() : void step({})))}</div>}

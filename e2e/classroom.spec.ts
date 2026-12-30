@@ -49,7 +49,7 @@ test('teacher creates and exports a class, student plays in a separate profile, 
   // Honest empty state before any results arrive, and lab previews for planning.
   await expect(page.getByText('No results have been imported for this class yet.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Lab previews' })).toBeVisible()
-  await page.locator('summary', { hasText: 'Corrosion Exposure' }).filter({ hasText: 'Complete lab' }).click()
+  await page.locator('summary', { hasText: 'Corrosion Exposure' }).filter({ hasText: 'Playable lab' }).click()
   // Exact text: the lesson-plan steps quote the same prompt inside a closed <details>.
   await expect(page.getByText('Which container will show the most change by the 15–20-minute look?', { exact: true })).toBeVisible()
   await expect(page.getByText('Hydrogen peroxide + salt', { exact: true })).toBeVisible()
@@ -99,7 +99,7 @@ test('teacher creates and exports a class, student plays in a separate profile, 
 
   await page.goto('/#/teacher')
   await expect(page.getByRole('heading', { name: 'Class progress' })).toBeVisible()
-  await page.getByLabel('Import a student results file').setInputFiles({
+  await page.getByLabel('Import student results files').setInputFiles({
     name: 'student-results.rustcoast',
     mimeType: 'application/json',
     buffer: Buffer.from(resultText),
@@ -122,8 +122,98 @@ test('teacher creates and exports a class, student plays in a separate profile, 
 
   await page.getByRole('button', { name: 'View sample dashboard' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Sample data — not a real class' })).toBeVisible()
-  await expect(page.getByText('This dashboard uses example names and results only.')).toBeVisible()
+  await expect(page.getByText(/Made-up names and results/)).toBeVisible()
+  await expect(page.getByText('Results files from 5 of 6 students.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Explanation questions missed on the first try' }).first()).toBeVisible()
   await expectNoAxeViolations(page, 'Teacher sample dashboard')
-  await page.getByRole('button', { name: 'Back to your classes' }).click()
+  await page.getByRole('button', { name: 'Back to your classes' }).first().click()
   await expect(page.getByRole('heading', { name: 'Class progress' })).toBeVisible()
+})
+
+test('a changed class pack updates the student’s class, hints off hides the clue, and many results load at once', async ({ page }) => {
+  test.setTimeout(90_000)
+  const save = async (name: string) => {
+    const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()])
+    return readFileSync(await d.path(), 'utf8')
+  }
+  const file = (name: string, text: string) => ({ name, mimeType: 'application/json', buffer: Buffer.from(text) })
+  // The teacher assigns one lab, then adds a lab and a student, and switches hints off.
+  await page.goto('/#/teacher')
+  await page.getByLabel('Four-digit PIN').fill('2468')
+  await page.getByLabel('Confirm the PIN').fill('2468')
+  await page.getByRole('button', { name: 'Set PIN and continue' }).click()
+  await page.getByRole('button', { name: 'Create a class' }).click()
+  await page.getByLabel('Class name').fill('Form 3 East')
+  await page.getByLabel('Student nicknames or initials').fill('Ama\nKofi')
+  for (const n of [2, 3, 4, 5, 6]) await page.getByRole('checkbox', { name: new RegExp(`^Experiment ${n}:`) }).uncheck()
+  await page.getByRole('button', { name: 'Save class' }).click()
+  await expect(page.getByRole('status')).toContainText('Form 3 East was saved')
+  const first = await save('Save class pack file')
+  await page.getByRole('button', { name: 'Change assignments, students and hints' }).click()
+  await page.getByRole('checkbox', { name: /^Experiment 5:/ }).check()
+  await page.getByLabel(/^Add students/).fill('Yaw')
+  await page.getByLabel('Allow hints in this class').uncheck()
+  await page.getByRole('button', { name: 'Save class settings' }).click()
+  await expect(page.getByRole('status')).toContainText('Save the class pack file again')
+  const second = await save('Save class pack file')
+
+  // A student device has the first pack; the second one updates it in place.
+  const student = await (await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin })).newPage()
+  await student.goto('/#/student')
+  await student.locator('input[type="file"]').first().setInputFiles(file('a.rustcoast', first))
+  const review = student.locator('section[aria-labelledby="student-import-title"]')
+  await review.getByRole('button', { name: 'Import a class pack' }).click()
+  await student.getByLabel('Choose your nickname or initials').selectOption({ label: 'Ama' })
+  await student.getByRole('button', { name: 'Start as this student' }).click()
+  await expect(student.locator('.hub-row[data-experiment]')).toHaveCount(1)
+  await student.locator('input[type="file"]').first().setInputFiles(file('b.rustcoast', second))
+  await expect(review).toContainText('New investigations: Quick Silver')
+  await expect(review).toContainText('New students: Yaw')
+  await expect(review).toContainText('Hints will be off.')
+  await expectNoAxeViolations(student, 'class update review')
+  await review.getByRole('button', { name: 'Import a class pack' }).click()
+  await expect(student.locator('p.coast-status')).toContainText('Class updated. Your saved work is still here.')
+  await expect(student.locator('.hub-row[data-experiment]')).toHaveCount(2)
+  await expect(student.getByRole('heading', { name: 'Welcome back, Ama' })).toBeVisible()
+  // The older file is refused, in words.
+  await student.locator('input[type="file"]').first().setInputFiles(file('a.rustcoast', first))
+  await review.getByRole('button', { name: 'Import a class pack' }).click()
+  await expect(student.getByText('This is an older file for this class.', { exact: false })).toBeVisible()
+  await review.getByRole('button', { name: 'Cancel' }).click()
+
+  // Two students on this device each save a results file.
+  const results: string[] = []
+  const profile = await student.getByRole('link', { name: /Quick Silver/ }).first().getAttribute('href')
+  for (const name of ['Ama', 'Kofi']) {
+    await student.getByLabel('Choose your nickname or initials').selectOption({ label: name })
+    if (name === 'Kofi') await student.getByRole('button', { name: 'Start as this student' }).click()
+    await expect(student.getByRole('heading', { name: `Welcome back, ${name}` })).toBeVisible()
+    const [d] = await Promise.all([student.waitForEvent('download'), student.getByRole('button', { name: 'Save results file' }).click()])
+    results.push(readFileSync(await d.path(), 'utf8'))
+  }
+
+  // Hints: this class sees none in the game; an independent learner still does.
+  const toWire = async () => {
+    for (const name of ['Start the last lab', 'Next', 'Go to the bench', /^Put on gloves/, 'Wire the battery']) await student.getByRole('button', { name, exact: typeof name === 'string' }).click()
+    await expect(student.getByRole('button', { name: /^Zinc strip: connect/ })).toBeVisible()
+  }
+  await student.goto(`/${profile!.replace('quick-silver', 'silver-pennies')}`)
+  await toWire()
+  await expect(student.getByText(/^Hint:/)).toHaveCount(0)
+  await student.goto('/#/tasks')
+  await expect(student.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible()
+  await student.goto('/#/experiment/silver-pennies')
+  await toWire()
+  await expect(student.getByText(/^Hint:/)).toBeVisible()
+  await student.context().close()
+
+  // Results: two good files and a wrong one, chosen together.
+  await page.getByLabel('Import student results files').setInputFiles([file('ama.rustcoast', results[0]!), file('kofi.rustcoast', results[1]!), file('photo.rustcoast', '{"nope":1}')])
+  await expect(page.getByText('Ama sent evidence from 0 labs.')).toBeVisible()
+  await expect(page.getByText('Kofi sent evidence from 0 labs.')).toBeVisible()
+  await expect(page.getByRole('alert')).toContainText('photo.rustcoast: This is not a Rust Coast student results file.')
+  await expectNoAxeViolations(page, 'several results to import')
+  await page.getByRole('button', { name: 'Import results' }).click()
+  await expect(page.getByRole('status')).toHaveText('2 students’ results imported.')
+  await expect(page.getByText('Results files from 2 of 3 students.', { exact: false })).toBeVisible()
 })

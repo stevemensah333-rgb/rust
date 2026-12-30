@@ -5,9 +5,10 @@ import type { ClassRecord } from '../data/schema'
 import { OFFICIAL_EXPERIMENT_IDS } from '../content/investigations'
 import { experimentDefFor } from '../content/experimentDefs'
 import { loadExperimentSession, saveExperimentSession } from '../data/experimentSessions'
+import { hintsAllowed } from '../data/classHints'
 import { completeOfficially } from '../test/completionKit'
 import { createClassPackText, parseResultFile } from './contracts'
-import { buildStudentResultText, classProfileId, createClassProfile, importClassPack, importResultData } from './service'
+import { buildStudentResultText, classProfileId, classPackChange, createClassProfile, importClassPack, importResultData } from './service'
 
 const classRecord: Omit<ClassRecord, 'schemaVersion'> = {
   id: 'class-abc-123', name: 'Year 9', nicknames: ['Ama', 'Kofi'], experimentIds: [...OFFICIAL_EXPERIMENT_IDS], hintsEnabled: true, createdAt: 1,
@@ -26,6 +27,26 @@ describe('class pack storage', () => {
     expect(await importClassPack({ ...parsed, name: 'Changed class' })).toBe('conflict')
     expect(await db.classes.count()).toBe(1)
     expect((await db.classes.get(classRecord.id))?.name).toBe('Year 9')
+  })
+
+  it('updates the same class when the teacher changes labs, hints or adds a student, and keeps saved work', async () => {
+    const first = JSON.parse(createClassPackText({ ...classRecord, experimentIds: ['corrosion-exposure'] })).data
+    await importClassPack(first)
+    const ama = await createClassProfile({ classroom: { ...first, schemaVersion: 4 }, nickname: 'Ama', copyExploreProgress: false })
+    const def = experimentDefFor('corrosion-exposure')!
+    await saveExperimentSession(ama.id, completeOfficially(def), db)
+    const next = { ...first, experimentIds: ['corrosion-exposure', 'poly-coat'], nicknames: ['Ama', 'Kofi', 'Yaw'], hintsEnabled: false }
+    expect(classPackChange(await db.classes.get(first.id), next)).toEqual({ result: 'updated', labsAdded: ['poly-coat'], labsRemoved: [], namesAdded: ['Yaw'], hints: false })
+    expect(await hintsAllowed(ama.id)).toBe(true)
+    expect(await importClassPack(next)).toBe('updated')
+    expect((await db.classes.get(first.id))?.experimentIds).toEqual(['corrosion-exposure', 'poly-coat'])
+    expect(await hintsAllowed(ama.id)).toBe(false)
+    expect(await hintsAllowed('explore')).toBe(true)
+    expect((await loadExperimentSession(ama.id, def, db)).state.phase).toBe('complete')
+    expect(parseResultFile(await buildStudentResultText(ama.id)).ok).toBe(true)
+    // An older file would drop a student, so it changes nothing.
+    expect(await importClassPack(first)).toBe('older')
+    expect((await db.classes.get(first.id))?.nicknames).toEqual(['Ama', 'Kofi', 'Yaw'])
   })
 })
 

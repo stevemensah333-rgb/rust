@@ -21,6 +21,7 @@ import { PLATING_LOG_MAX, RUNS, betterPlating, newPlating, platingPoints, platin
 import { RUN_SECONDS } from './platingScene'
 import '../voyage/voyage.css'
 import '../foundry/foundry.css'
+import { useHint } from '../hints'
 import './plating.css'
 
 function Hud({ v, points }: { v: PlatingState; points: number }) {
@@ -73,6 +74,7 @@ export function PlatingGame({
   const outcome = outcomeOf(def)
   const [v, setV] = useState<PlatingState>(() => record?.current ?? newPlating())
   const [best, setBest] = useState(record?.best ?? null)
+  const hint = useHint(t.hint)
   const [session, setSession] = useState(savedSession)
   const [reply, setReply] = useState<{ ok: boolean; text: string } | null>(null)
   /** The question on screen stays up for its feedback after it is counted. */
@@ -301,7 +303,7 @@ export function PlatingGame({
     body = v.wired === null ? (
       <>
         <p>{t.wire}</p>
-        <p className="voyage-small">{t.hint}: {t.wireHint}</p>
+        {hint(t.wireHint) && <p className="voyage-small">{hint(t.wireHint).trim()}</p>}
       </>
     ) : (
       <>
@@ -410,7 +412,7 @@ export function PlatingGame({
       if (good) {
         setAnswered(true)
         right({ question: v.question + 1, firstTry: [...v.firstTry, !v.missed] }, item.feedbackCorrect ?? '')
-      } else wrong({ missed: true }, `${feedback ?? item.feedbackIncorrect} ${t.hint}: ${item.hint}`)
+      } else wrong({ missed: true }, `${feedback ?? item.feedbackIncorrect}${hint(item.hint)}`)
     }
     body = last && !answered ? (
       <div className="voyage-row">{primary(t.toDone, finish)}</div>

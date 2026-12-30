@@ -17,18 +17,19 @@ import {
   parseClassPack,
   parseResultFile,
   inCatalogueOrder,
+  validNickname,
   type ClassPackData,
   type ClassroomFileError,
-  type ExperimentResult,
   type ResultData,
 } from '../../classroom/contracts'
 import { OFFICIAL_EXPERIMENT_IDS } from '../../content/investigations'
-import { experimentEvidenceSummaries } from '../../classroom/evidence'
-import { followUpOf, type FollowUp } from '../../classroom/followUp'
+import { demoSubmissions } from '../../classroom/demo'
 import { investigationHref } from '../investigationRoute'
-import { createLocalClassId, importClassPack, importResultData } from '../../classroom/service'
+import { classPackChange, createLocalClassId, importClassPack, importResultData } from '../../classroom/service'
 import { isTeacherUnlocked, lockTeacher, markTeacherUnlocked, saveTeacherPin, teacherPinIsSet, validTeacherPin, verifyTeacherPin } from '../../classroom/pin'
+import { ClassPackSummary } from '../ClassPackSummary'
 import { PageLayout } from '../PageLayout'
+import { LabEvidence, ProgressTable } from '../teacher/ClassDashboard'
 import type { StorageStatus } from '../useStorageState'
 import { downloadJsonText } from '../download'
 
@@ -36,27 +37,6 @@ const t = strings.teacher
 
 type PinMode = 'checking' | 'setup' | 'locked' | 'ready' | 'storage'
 
-
-/** A student's status in one lab, from their latest result file. */
-function labStatusOf(record: ExperimentResult | undefined): string {
-  if (!record) return t.noResult
-  if (record.mastered) return t.labStatus.mastered
-  return record.completed ? t.labStatus.completed : t.labStatus.attempted
-}
-
-function followUpLabel(f: FollowUp): string {
-  const l = t.followUp
-  switch (f.kind) {
-    case 'no-file': return l.noFile
-    case 'evidence-missing': return l.evidenceMissing(f.met, f.required)
-    case 'explanation-unfinished': return l.explanationUnfinished
-    case 'not-finished': return l.notFinished
-    case 'wrong-first-try': return l.wrongFirstTry(f.count)
-    case 'retries': return l.retries
-    case 'all-right-first-try': return l.allRight
-    case 'finished': return l.finished
-  }
-}
 
 function parseErrorMessage(error: ClassroomFileError, kind: 'pack' | 'result'): string {
   if (error === 'older') return t.packOlder
@@ -81,11 +61,9 @@ function latestSubmissions(records: readonly ResultRecord[], classId: string): R
   return [...byStudent.values()]
 }
 
-function predictionOutcomeLabel(grade: ExperimentResult['predictionGrade']): string {
-  if (grade === 'correct') return t.predRight
-  if (grade === 'incorrect') return t.predWrong
-  if (grade === 'ungraded') return t.predUngraded
-  return t.predNotRecorded
+/** One to sixty different names, each short and never an email address. */
+function validRoster(nicknames: readonly string[]): boolean {
+  return nicknames.length >= 1 && nicknames.length <= 60 && nicknames.every(validNickname) && new Set(nicknames.map((n) => n.toLocaleLowerCase())).size === nicknames.length
 }
 
 function pinMessage(error: unknown): string {
@@ -103,6 +81,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [editedExperimentIds, setEditedExperimentIds] = useState<string[]>([])
   const [editedHintsEnabled, setEditedHintsEnabled] = useState(true)
+  const [addedStudents, setAddedStudents] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [className, setClassName] = useState('')
   const [rosterText, setRosterText] = useState('')
@@ -113,7 +92,8 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
   const [statusMessage, setStatusMessage] = useState('')
   const [workspaceError, setWorkspaceError] = useState('')
   const [pendingPack, setPendingPack] = useState<ClassPackData | null>(null)
-  const [pendingResult, setPendingResult] = useState<ResultData | null>(null)
+  const [pendingResults, setPendingResults] = useState<ResultData[]>([])
+  const [fileProblems, setFileProblems] = useState<string[]>([])
   const [pendingImportKind, setPendingImportKind] = useState<'pack' | 'result' | null>(null)
   const [busy, setBusy] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -176,41 +156,6 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
     [results, selectedClassId],
   )
   const submissions = useMemo(() => latestSubmissions(classResults, selectedClassId), [classResults, selectedClassId])
-  const experimentRows = useMemo(() => {
-    const rows: { key: string; nickname: string; experimentTitle: string; completed: boolean; attempts: number; reflection?: string; firstTryAll?: boolean; predictionText: string; misses: number }[] = []
-    for (const submission of submissions) {
-      for (const exp of submission.experiments) {
-        const catalogue = experiments.find((d) => d.id === exp.experimentId)
-        const def = experimentDefs.find((d) => d.experimentId === exp.experimentId)
-        if (!catalogue || !def) continue
-        const outcome = predictionOutcomeLabel(exp.predictionGrade)
-        const choiceText = exp.predictionChoice
-          ? def.prediction.choices.find((c) => c.id === exp.predictionChoice)?.text
-          : undefined
-        rows.push({
-          key: `${submission.nickname}:${exp.experimentId}`,
-          nickname: submission.nickname,
-          experimentTitle: catalogue.title,
-          completed: exp.completed,
-          attempts: exp.explanationAttempts,
-          reflection: exp.reflection,
-          firstTryAll: exp.explanationFirstTryAll,
-          predictionText: choiceText ? `${outcome}; ${t.predChoice(choiceText)}` : outcome,
-          misses: exp.firstTryMisses && exp.firstTryMisses.length > 0 ? exp.firstTryMisses.length : 0,
-        })
-      }
-    }
-    return rows
-  }, [submissions])
-  const evidenceSummaries = useMemo(() => experimentEvidenceSummaries(submissions), [submissions])
-  const latestByStudentLab = useMemo(() => {
-    const map = new Map<string, ExperimentResult>()
-    for (const submission of submissions) {
-      for (const exp of submission.experiments) map.set(`${submission.nickname.toLocaleLowerCase()}:${exp.experimentId}`, exp)
-    }
-    return map
-  }, [submissions])
-
   async function onSavePin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setPinError('')
@@ -258,12 +203,11 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
     setStatusMessage('')
     const name = className.trim()
     const nicknames = rosterText.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)
-    const unique = new Set(nicknames.map((value) => value.toLocaleLowerCase()))
     if (!name || name.length > 60) {
       setFormError(t.classNameRequired)
       return
     }
-    if (nicknames.length < 1 || nicknames.length > 60 || unique.size !== nicknames.length || nicknames.some((value) => value.length > 32 || value.includes('@'))) {
+    if (!validRoster(nicknames)) {
       setFormError(t.rosterInvalid)
       return
     }
@@ -301,11 +245,18 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
       setWorkspaceError(t.assignmentRequired)
       return
     }
+    // Names are only ever added: a student who has started keeps a place in the class.
+    const nicknames = [...selectedClass.nicknames, ...addedStudents.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)]
+    if (!validRoster(nicknames)) {
+      setWorkspaceError(t.rosterInvalid)
+      return
+    }
     setBusy(true)
     setWorkspaceError('')
     try {
       await putRecord('classes', {
         ...selectedClass,
+        nicknames,
         experimentIds: inCatalogueOrder(editedExperimentIds),
         hintsEnabled: editedHintsEnabled,
       })
@@ -333,6 +284,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
     event.target.value = ''
     if (!file) return
     setWorkspaceError('')
+    setFileProblems([])
     setStatusMessage('')
     if (file.size > MAX_CLASSROOM_FILE_CHARS) {
       setWorkspaceError(t.packDamaged)
@@ -351,27 +303,32 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
     }
   }
 
-  async function onResultFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
+  /** Reads every chosen file first. Good ones wait for one confirmation; each bad one is named with its reason. */
+  async function onResultFiles(event: ChangeEvent<HTMLInputElement>) {
+    const files = [...(event.target.files ?? [])]
     event.target.value = ''
-    if (!file) return
+    if (files.length === 0) return
     setWorkspaceError('')
     setStatusMessage('')
-    if (file.size > MAX_CLASSROOM_FILE_CHARS) {
-      setWorkspaceError(t.resultDamaged)
-      return
-    }
-    try {
-      const parsed = parseResultFile(await file.text())
-      if (!parsed.ok) {
-        setWorkspaceError(parseErrorMessage(parsed.error, 'result'))
-        return
+    const good: ResultData[] = []
+    const problems: string[] = []
+    for (const file of files) {
+      const note = (problem: string) => problems.push(t.fileProblem(file.name, problem))
+      if (file.size > MAX_CLASSROOM_FILE_CHARS) {
+        note(t.resultDamaged)
+        continue
       }
-      setPendingResult(parsed.value)
-      setPendingImportKind('result')
-    } catch {
-      setWorkspaceError(t.resultReadFailed)
+      try {
+        const parsed = parseResultFile(await file.text())
+        if (parsed.ok) good.push(parsed.value)
+        else note(parseErrorMessage(parsed.error, 'result'))
+      } catch {
+        note(t.resultReadFailed)
+      }
     }
+    setFileProblems(problems)
+    setPendingResults(good)
+    setPendingImportKind(good.length > 0 ? 'result' : null)
   }
 
   async function confirmPendingImport() {
@@ -380,41 +337,47 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
     if (pendingImportKind === 'pack' && pendingPack) {
       try {
         const result = await importClassPack(pendingPack)
-        if (result === 'conflict') setWorkspaceError(t.classPackConflict)
+        if (result === 'conflict' || result === 'older') setWorkspaceError(result === 'older' ? t.classPackOlder : t.classPackConflict)
         else {
-          setStatusMessage(result === 'added' ? t.classPackImported : t.classPackAlreadyPresent)
+          setStatusMessage(result === 'added' ? t.classPackImported : result === 'updated' ? t.classPackUpdated : t.classPackAlreadyPresent)
           setSelectedClassId(pendingPack.id)
           setRefreshKey((n) => n + 1)
         }
       } catch {
         setWorkspaceError(t.classSaveFailed)
       }
-    } else if (pendingImportKind === 'result' && pendingResult) {
-      try {
-        const result = await importResultData(pendingResult)
-        const messages = {
-          added: t.resultImported,
-          duplicate: t.resultDuplicate,
-          unknownClass: t.resultUnknownClass,
-          nicknameMismatch: t.resultNicknameMismatch,
-          unassignedExperiment: t.resultUnassigned,
+    } else if (pendingImportKind === 'result') {
+      let added = 0
+      let duplicates = 0
+      const problems: string[] = []
+      for (const result of pendingResults) {
+        try {
+          const outcome = await importResultData(result)
+          if (outcome === 'added') added += 1
+          else if (outcome === 'duplicate') duplicates += 1
+          else problems.push(t.fileProblem(result.nickname, { unknownClass: t.resultUnknownClass, nicknameMismatch: t.resultNicknameMismatch, unassignedExperiment: t.resultUnassigned }[outcome]))
+        } catch {
+          problems.push(t.fileProblem(result.nickname, t.resultDamaged))
         }
-        if (result === 'added' || result === 'duplicate') setStatusMessage(messages[result])
-        else setWorkspaceError(messages[result])
-        if (result === 'added') setRefreshKey((n) => n + 1)
-      } catch {
-        setWorkspaceError(t.resultDamaged)
       }
+      const only = pendingResults.length === 1
+      const said = [
+        added > 0 && (only ? t.resultImported : t.resultsImported(added)),
+        duplicates > 0 && (only ? t.resultDuplicate : t.resultsDuplicates(duplicates)),
+      ]
+      setStatusMessage(said.filter(Boolean).join(' '))
+      setFileProblems(problems)
+      if (added > 0) setRefreshKey((n) => n + 1)
     }
     setPendingPack(null)
-    setPendingResult(null)
+    setPendingResults([])
     setPendingImportKind(null)
     setBusy(false)
   }
 
   function cancelPendingImport() {
     setPendingPack(null)
-    setPendingResult(null)
+    setPendingResults([])
     setPendingImportKind(null)
   }
 
@@ -507,7 +470,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                 <ul className="coast-list">{rosterLines}</ul>
                 <LabPreviews />
                 <button type="button" className="coast-btn" onClick={() => exportPack(selectedClass)}>{t.exportPack}</button>
-                <button type="button" className="coast-btn coast-btn--quiet" onClick={() => { setEditedExperimentIds([...selectedClass.experimentIds]); setEditedHintsEnabled(selectedClass.hintsEnabled); setSettingsOpen(true) }}>{t.changeAssignments}</button>
+                <button type="button" className="coast-btn coast-btn--quiet" onClick={() => { setEditedExperimentIds([...selectedClass.experimentIds]); setEditedHintsEnabled(selectedClass.hintsEnabled); setAddedStudents(''); setSettingsOpen(true) }}>{t.changeAssignments}</button>
                 {settingsOpen && (
                   <div className="coast-notice" role="group" aria-labelledby="class-settings-title">
                     <h3 id="class-settings-title">{t.changeAssignments}</h3>
@@ -515,13 +478,19 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                       <legend className="coast-label">{t.assignmentsLabel}</legend>
                       <ExperimentChoices selected={editedExperimentIds} onChange={setEditedExperimentIds} />
                     </fieldset>
+                    <div className="coast-field">
+                      <label htmlFor="class-add-students">{t.addStudentsLabel}</label>
+                      <textarea id="class-add-students" className="coast-textarea" value={addedStudents} onChange={(e) => setAddedStudents(e.target.value)} aria-describedby="class-add-students-help" />
+                      <p id="class-add-students-help" className="coast-help">{t.addStudentsHelp}</p>
+                    </div>
                     <label className="coast-choice"><input type="checkbox" checked={editedHintsEnabled} onChange={(e) => setEditedHintsEnabled(e.target.checked)} /><span>{t.hintsLabel}</span></label>
+                    <p className="coast-help">{t.hintsHelp}</p>
                     <div className="coast-actions"><button type="button" className="coast-btn" disabled={busy} onClick={() => void saveClassSettings()}>{t.saveAssignments}</button><button type="button" className="coast-btn coast-btn--quiet" onClick={() => setSettingsOpen(false)}>{t.cancel}</button></div>
                   </div>
                 )}
                 <label className="coast-field coast-file-field">
                   <span>{t.importResults}</span>
-                  <input ref={resultInputRef} type="file" accept=".rustcoast,application/json" onChange={onResultFile} aria-label={t.importResults} />
+                  <input ref={resultInputRef} type="file" multiple accept=".rustcoast,application/json" onChange={onResultFiles} aria-label={t.importResults} />
                 </label>
                 <p className="coast-help">{t.resultsHelp}</p>
               </>
@@ -535,127 +504,14 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
                 <>
                   <p>{t.resultsCount(classResults.length)} {t.submittedCount(submissions.length, selectedClass.nicknames.length)}</p>
                   {classResults.length === 0 && <p className="coast-notice">{t.noResultsYet}</p>}
-                  <div className="coast-table-wrap" role="region" aria-label={t.tableCaption} tabIndex={0}>
-                    <table className="coast-table">
-                      <caption className="sr-only">{t.tableCaption}</caption>
-                      <thead><tr><th scope="col">{t.studentColumn}</th><th scope="col">{t.investigationColumn}</th><th scope="col">{t.statusColumn}</th><th scope="col">{t.followUpColumn}</th><th scope="col">{t.firstPredictionColumn}</th></tr></thead>
-                      <tbody>
-                        {selectedClass.nicknames.flatMap((nickname) => selectedClass.experimentIds.map((id) => {
-                          const record = latestByStudentLab.get(`${nickname.toLocaleLowerCase()}:${id}`)
-                          const followUp = followUpOf(record)
-                          return <tr key={`${nickname}:${id}`} data-follow-up={followUp.kind}><th scope="row">{nickname}</th><td>{experimentTitle(id)}</td><td>{labStatusOf(record)}</td><td>{followUpLabel(followUp)}</td><td>{record ? predictionOutcomeLabel(record.predictionGrade) : '—'}</td></tr>
-                        }))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <ProgressTable classroom={selectedClass} submissions={submissions} />
                   <p className="coast-help">{t.fieldNotesNote}</p>
                 </>
               ) : <p>{strings.classroom.noClassSelected}</p>}
             </section>
 
             {selectedClass && (
-              <section className="coast-card coast-card--sand" aria-labelledby="teacher-experiments-title">
-                <h2 id="teacher-experiments-title">{t.experimentsTitle}</h2>
-                <p>{t.experimentsIntro}</p>
-                {experimentRows.length > 0 ? (
-                  <>
-                    {evidenceSummaries.map((evidence) => {
-                      const catalogue = experiments.find((d) => d.id === evidence.experimentId)
-                      const def = experimentDefs.find((d) => d.experimentId === evidence.experimentId)
-                      if (!catalogue || !def) return null
-                      const showOlderNote =
-                        evidence.prediction.notRecorded > 0 ||
-                        evidence.explanation.firstTryNotRecorded > 0 ||
-                        (evidence.explanation.hadFirstTryMiss > 0 && evidence.explanation.missDetailLearners === 0)
-                      return (
-                        <div key={evidence.experimentId}>
-                          <h3>{catalogue.title}</h3>
-                          <div className="coast-table-wrap" role="region" aria-label={t.evidenceCaption(catalogue.title)} tabIndex={0}>
-                            <table className="coast-table">
-                              <caption className="sr-only">{t.evidenceCaption(catalogue.title)}</caption>
-                              <thead><tr><th scope="col">{t.measureColumn}</th><th scope="col">{t.countColumn}</th></tr></thead>
-                              <tbody>
-                                <tr><th scope="row">{t.evidenceLearners}</th><td>{evidence.evidenceLearners}</td></tr>
-                                <tr><th scope="row">{t.evidenceCompleted}</th><td>{evidence.completed}</td></tr>
-                                <tr><th scope="row">{t.evidencePredictionRight}</th><td>{evidence.prediction.correct}</td></tr>
-                                <tr><th scope="row">{t.evidencePredictionWrong}</th><td>{evidence.prediction.incorrect}</td></tr>
-                                <tr><th scope="row">{t.evidencePredictionUngraded}</th><td>{evidence.prediction.ungraded}</td></tr>
-                                {evidence.prediction.notRecorded > 0 && <tr><th scope="row">{t.evidencePredictionNotRecorded}</th><td>{evidence.prediction.notRecorded}</td></tr>}
-                                {evidence.completed > 0 && <tr><th scope="row">{t.explanationFirstTryAllRow}</th><td>{evidence.explanation.firstTryAll}</td></tr>}
-                                {evidence.completed > 0 && <tr><th scope="row">{t.explanationHadMissRow}</th><td>{evidence.explanation.hadFirstTryMiss}</td></tr>}
-                                {evidence.explanation.firstTryNotRecorded > 0 && <tr><th scope="row">{t.explanationUnrecordedRow}</th><td>{evidence.explanation.firstTryNotRecorded}</td></tr>}
-                                <tr><th scope="row">{t.evidenceAttemptsTotal}</th><td>{evidence.explanation.attemptsTotal}</td></tr>
-                              </tbody>
-                            </table>
-                          </div>
-                          {evidence.predictionChoices.length > 0 && (
-                            <>
-                              <h4>{t.choicesTitle}</h4>
-                              <div className="coast-table-wrap" role="region" aria-label={t.choicesCaption(catalogue.title)} tabIndex={0}>
-                                <table className="coast-table">
-                                  <caption className="sr-only">{t.choicesCaption(catalogue.title)}</caption>
-                                  <thead><tr><th scope="col">{t.choiceColumn}</th><th scope="col">{t.learnersColumn}</th><th scope="col">{t.rightFirstTryColumn}</th></tr></thead>
-                                  <tbody>
-                                    {evidence.predictionChoices.map((choice) => (
-                                      <tr key={choice.choiceId}>
-                                        <th scope="row">{def.prediction.choices.find((c) => c.id === choice.choiceId)?.text ?? choice.choiceId}</th>
-                                        <td>{choice.count}</td>
-                                        <td>{choice.correctFirstTry}</td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            </>
-                          )}
-                          {evidence.explanation.missesByItem.length > 0 && (
-                            <>
-                              <h4>{t.missesTitle}</h4>
-                              <div className="coast-table-wrap" role="region" aria-label={t.missesCaption(catalogue.title)} tabIndex={0}>
-                                <table className="coast-table">
-                                  <caption className="sr-only">{t.missesCaption(catalogue.title)}</caption>
-                                  <thead><tr><th scope="col">{t.itemColumn}</th><th scope="col">{t.learnersColumn}</th></tr></thead>
-                                  <tbody>
-                                    {evidence.explanation.missesByItem.map((miss) => (
-                                      <tr key={miss.itemId}>
-                                        <th scope="row">{def.explanation.find((item) => item.id === miss.itemId)?.prompt ?? miss.itemId}</th>
-                                        <td>{miss.count}</td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            </>
-                          )}
-                          {showOlderNote && <p className="coast-help">{t.experimentOlderNote}</p>}
-                          {evidence.reflections.length > 0 && (
-                            <>
-                              <h4>{t.reflectionsTitle}</h4>
-                              <ul className="coast-list">
-                                {evidence.reflections.map((reflection) => (
-                                  <li key={`${reflection.nickname}:${reflection.text}`}><strong>{reflection.nickname}</strong> — “{reflection.text}”</li>
-                                ))}
-                              </ul>
-                            </>
-                          )}
-                        </div>
-                      )
-                    })}
-                    <h3>{t.experimentRowsTitle}</h3>
-                    <ul className="coast-list">
-                      {experimentRows.map((row) => (
-                        <li key={row.key}>
-                          <strong>{row.nickname}</strong> — {row.experimentTitle} ({row.completed ? t.experimentCompleted : t.experimentInProgress}; {t.experimentAttempts(row.attempts)})
-                          {row.firstTryAll !== undefined ? <> · {row.firstTryAll ? t.experimentFirstTryAll : t.experimentFirstTryNotAll}</> : null}
-                          {` · ${row.predictionText}`}
-                          {row.misses > 0 ? <> · {t.missesSummary(row.misses)}</> : null}
-                          {row.reflection ? <> · {t.experimentReflection(row.reflection)}</> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                ) : <p>{t.experimentsEmpty}</p>}
-              </section>
+              <LabEvidence submissions={submissions} />
             )}
 
             {lessonPlans.length > 0 && (
@@ -705,6 +561,7 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
               <input type="checkbox" checked={hintsEnabled} onChange={(e) => setHintsEnabled(e.target.checked)} />
               <span>{t.hintsLabel}</span>
             </label>
+            <p className="coast-help">{t.hintsHelp}</p>
             <LabPreviews />
             {formError && <p role="alert" className="coast-notice coast-notice--error">{formError}</p>}
             <div className="coast-actions">
@@ -718,16 +575,31 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
       {pendingImportKind && (
         <section className="coast-card coast-card--sand" aria-labelledby="teacher-import-review-title" onKeyDown={(e) => confirmKeyDown(e, cancelPendingImport)}>
           <h2 id="teacher-import-review-title">{pendingImportKind === 'result' ? t.resultReviewTitle : t.classPackReviewTitle}</h2>
-          {pendingPack && <p>{pendingPack.name} · {t.rosterCount(pendingPack.nicknames.length)} · {pendingPack.experimentIds.map(experimentTitle).join(', ')}</p>}
-          {pendingResult && <p>{t.resultPreview(pendingResult.nickname, pendingResult.experiments.length)}</p>}
+          {pendingPack && (
+            <>
+              <p>{pendingPack.name} · {t.rosterCount(pendingPack.nicknames.length)}</p>
+              <ClassPackSummary pack={pendingPack} change={classPackChange(teacherClasses.find((c) => c.id === pendingPack.id), pendingPack)} />
+            </>
+          )}
+          {pendingResults.length > 0 && (
+            <ul className="coast-list">
+              {pendingResults.map((r) => <li key={r.resultId}>{t.resultPreview(r.nickname, r.experiments.length)}</li>)}
+            </ul>
+          )}
           <div className="coast-actions">
-            <button type="button" className="coast-btn" disabled={busy} onClick={() => void confirmPendingImport()}>{pendingResult ? t.confirmImportResults : t.importClassPack}</button>
+            <button type="button" className="coast-btn" disabled={busy} onClick={() => void confirmPendingImport()}>{pendingImportKind === 'result' ? t.confirmImportResults : t.importClassPack}</button>
             <button type="button" className="coast-btn coast-btn--quiet" disabled={busy} onClick={cancelPendingImport}>{t.cancelImport}</button>
           </div>
         </section>
       )}
 
       {workspaceError && <p role="alert" className="coast-notice coast-notice--error">{workspaceError}</p>}
+      {fileProblems.length > 0 && (
+        <div role="alert" className="coast-notice coast-notice--error">
+          {pendingImportKind === null && <p>{t.filesNotImported}</p>}
+          <ul className="coast-list">{fileProblems.map((problem) => <li key={problem}>{problem}</li>)}</ul>
+        </div>
+      )}
       <p role="status" className="coast-status">{statusMessage}</p>
       <div className="coast-actions">
         <button type="button" className="coast-btn coast-btn--quiet" onClick={() => setShowDemo(true)}>{t.demo}</button>
@@ -870,21 +742,20 @@ function AnswerKey({ experimentId }: { experimentId: string }) {
 }
 
 function DemoDashboard({ onBack }: { onBack: () => void }) {
-  const title = experimentTitle(classroomDemo.experimentId)
+  const submissions = useMemo(() => demoSubmissions(), [])
   return (
-    <PageLayout title={strings.teacher.demoLabel} intro={strings.teacher.demoIntro(classroomDemo.className)} className="teacher-page teacher-page--demo">
-      <section className="coast-card coast-card--sand" aria-labelledby="demo-note-title">
-        <h2 id="demo-note-title">{strings.teacher.demoLabel}</h2>
-        <p>{strings.teacher.demoDescription}</p>
-        <div className="coast-table-wrap" role="region" aria-label={strings.teacher.tableCaption} tabIndex={0}>
-          <table className="coast-table">
-            <caption className="sr-only">{strings.teacher.tableCaption}</caption>
-            <thead><tr><th scope="col">{t.studentColumn}</th><th scope="col">{t.investigationColumn}</th><th scope="col">{t.statusColumn}</th><th scope="col">{t.firstPredictionColumn}</th></tr></thead>
-            <tbody>{classroomDemo.students.map((student) => <tr key={student.nickname}><th scope="row">{student.nickname}</th><td>{title}</td><td>{t.labStatus[student.status]}</td><td>{predictionOutcomeLabel(student.prediction)}</td></tr>)}</tbody>
-          </table>
-        </div>
-        <button type="button" className="coast-btn coast-btn--quiet" onClick={onBack}>{strings.teacher.demoBack}</button>
+    <PageLayout title={t.demoLabel} intro={t.demoIntro(classroomDemo.className)} className="teacher-page teacher-page--demo">
+      <section className="coast-card" aria-labelledby="demo-note-title">
+        <h2 id="demo-note-title">{t.dashboardTitle}</h2>
+        <p className="coast-notice">{t.demoDescription}</p>
+        <p>{t.submittedCount(submissions.length, classroomDemo.nicknames.length)}</p>
+        <ProgressTable classroom={classroomDemo} submissions={submissions} />
+        <button type="button" className="coast-btn coast-btn--quiet" onClick={onBack}>{t.demoBack}</button>
       </section>
+      <LabEvidence submissions={submissions} />
+      <div className="coast-actions">
+        <button type="button" className="coast-btn coast-btn--quiet" onClick={onBack}>{t.demoBack}</button>
+      </div>
     </PageLayout>
   )
 }

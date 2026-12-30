@@ -22,6 +22,7 @@ import { useSound } from '../../audio/useSound'
 import { saveExperimentSession } from '../../data/experimentSessions'
 import { saveVoyage } from '../../data/voyages'
 import { evaluateCompletion } from '../../sim/completion'
+import { useHint } from '../hints'
 import { experimentReducer, type ExperimentSessionState } from '../../sim/experiment'
 import { applyAll, codeAt, comparisonActions } from '../../ui/labframe/compareModel'
 import { observationValueText } from '../../ui/labframe/format'
@@ -136,6 +137,7 @@ export function VoyageGame({
   const [best, setBest] = useState(record?.best ?? null)
   /** The last plan that reached harbour: the town and an achievement read it, so a new game does not lose it. */
   const [plan, setPlan] = useState(record?.plan ?? null)
+  const hint = useHint(t.hint)
   const [session, setSession] = useState(savedSession)
   const [talk, setTalk] = useState<CrewId | null>(null)
   const [reply, setReply] = useState<{ ok: boolean; text: string } | null>(null)
@@ -468,7 +470,7 @@ export function VoyageGame({
         setReview(item)
         setReply({ ok: true, text: item.feedbackCorrect ?? '' })
         go({ question: v.question + 1, firstTry: [...v.firstTry, !v.missed], missed: false })
-      } else wrong({ missed: true }, `${choice.feedback ?? item.feedbackIncorrect}${item.hint ? ` ${t.hint}: ${item.hint}` : ''}`)
+      } else wrong({ missed: true }, `${choice.feedback ?? item.feedbackIncorrect}${hint(item.hint)}`)
     }
     body = (
       <>
