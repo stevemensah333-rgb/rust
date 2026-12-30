@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './helpers.ts'
-import { runCondition } from './labRun.ts'
+import { plantPart } from './labRun.ts'
 
 async function expectNoAxeViolations(page: import('@playwright/test').Page, name: string) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
@@ -80,7 +80,8 @@ test('teacher creates and exports a class, student plays in a separate profile, 
   await expect(page.locator('.hub-row[data-experiment]')).toHaveCount(6)
   await page.getByRole('link', { name: 'Start Quick Silver' }).click()
   await expect(page).toHaveURL(/#\/experiment\/quick-silver\?.*profile=student%3A/)
-  await runCondition(page, 'quick-silver', 'contact')
+  await expect(page.getByRole('button', { name: 'Start work' })).toBeVisible()
+  await plantPart(page, 'quick-silver-started', new URLSearchParams(page.url().split('?')[1]).get('profile')!)
   await page.getByRole('link', { name: 'Back to your notebook' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome back, Ama' })).toBeVisible()
   await expect(page.locator('.hub-row[data-experiment="quick-silver"]')).toContainText('Started')

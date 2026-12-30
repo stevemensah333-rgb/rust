@@ -6,7 +6,7 @@
 // - Field observations: the learner's saved Field Scan notes in this scope
 //   (src/data/fieldObservations.ts, A15). Only confirmed ones count.
 // - Application decisions: each learner's own town-challenge records (the
-//   shipyard and the pier), keyed by scope (src/data/townChallenges.ts, V3.2),
+//   shipyard, and any pier decision saved before v3), keyed by scope (src/data/townChallenges.ts, V3.2),
 //   so one learner's decision never appears in another's tasks.
 // - Preference (`taskPreference:<scope>` in meta): which task to suggest
 //   and which optional tasks were skipped. A suggestion, never evidence; not
@@ -23,6 +23,7 @@ import { loadExperimentSession } from './experimentSessions'
 import { loadFieldObservations } from './fieldObservations'
 import { SCHEMA_VERSION } from './schema'
 import { loadTownChallenge } from './townChallenges'
+import { loadVoyage } from './voyages'
 
 const preferenceKey = (scope: string) => `taskPreference:${scope}`
 
@@ -41,12 +42,14 @@ export async function loadTaskEvidence(scope: string, database: RustCoastDb = db
     }),
   )
   const applications: Partial<Record<ApplicationTaskId, TownChallengeRecord>> = {}
-  for (const task of applicationTasks) {
-    const record = await loadTownChallenge(scope, task.challengeId, database)
-    if (record) applications[task.challengeId] = record
+  // The pier decision is no longer offered (v3), but one already saved still counts.
+  for (const id of [...applicationTasks.map((t) => t.challengeId), 'pier-protection'] as const) {
+    const record = await loadTownChallenge(scope, id, database)
+    if (record) applications[id] = record
   }
+  const hullPlan = (await loadVoyage(scope, experimentDefFor('corrosion-exposure')!, database))?.plan ?? null
   const fieldObservations = await loadFieldObservations(scope, database)
-  return { scope, labSessions, fieldObservations, applications }
+  return { scope, labSessions, fieldObservations, applications, hullPlan }
 }
 
 export async function loadTaskPreference(scope: string, database: RustCoastDb = db): Promise<TaskPreference> {

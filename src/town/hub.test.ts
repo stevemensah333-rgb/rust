@@ -96,13 +96,9 @@ describe('hubModel', () => {
     expect(shipyard.applications.map((a) => [a.href, a.statusLabel])).toEqual([['#/challenge/shipyard-anode', 'Done']])
   })
 
-  it('shows the pier decision at the harbour only once Exp1 is completed, in the learner’s own scope (V3.2 Task 7)', () => {
-    expect(hubModel(projectTasks(input())).locations[0]!.applications).toEqual([])
+  it('lists no separate decision at the harbour: Exp1’s is inside its game (v3)', () => {
     const exp1 = { 'corrosion-exposure': completeOfficially(experimentDefFor('corrosion-exposure')!) }
-    const harbour = hubModel(projectTasks(input({ labSessions: exp1 }))).locations[0]!
-    expect(harbour.applications.map((a) => [a.title, a.href, a.statusLabel])).toEqual([['Protect the Rusting Pier', '#/challenge/pier-protection', 'Not started']])
-    const klass = hubModel(projectTasks(input({ scope: 'student:class-1:kofi', labSessions: exp1 }))).locations[0]!
-    expect(klass.applications[0]!.href).toBe('#/challenge/pier-protection?profile=student%3Aclass-1%3Akofi')
+    expect(hubModel(projectTasks(input({ labSessions: exp1 }))).locations[0]!.applications).toEqual([])
   })
 
   it('recognises location IDs', () => {
@@ -126,6 +122,7 @@ describe('hubModel town changes (V3.2 Task 8)', () => {
     expect(changes({ pier: 'painted' }).harbour).toBe(w.pier.painted)
     expect(changes({ pier: 'galvanised' }).harbour).toBe(w.pier.galvanised)
     expect(changes({ pier: 'anode' }).harbour).toBe(w.pier.anode)
+    expect(changes({ pier: 'powered' }).harbour).toBe(w.pier.powered)
     expect(changes({ pierPlanUnknown: true }).harbour).toBe(w.pierPlanUnknown)
   })
 

@@ -113,10 +113,11 @@ export const fieldTasks: readonly FieldTaskDef[] = [
   },
 ]
 
-// The application decisions (src/town/challenge.ts, tables in
+// The application decision (src/town/challenge.ts, table in
 // src/content/challenges.ts): the shipyard applies the Exp3 cell's
-// anode/cathode idea; the pier (V3.2 Task 7) applies Exp1's rust cell to the
-// Rusting Pier's steel legs. Each opens once its lab is completed.
+// anode/cathode idea and opens once its lab is completed. Exp1's protection
+// decision is inside its game. The earlier pier decision is no longer offered;
+// one saved before v3 still counts and still travels in backups.
 export const applicationTasks: readonly ApplicationTaskDef[] = [
   {
     id: 'application:shipyard-anode',
@@ -127,15 +128,6 @@ export const applicationTasks: readonly ApplicationTaskDef[] = [
     linkedExperimentId: 'fruit-juice-objective',
     opensAfterLinkedLab: true,
   },
-  {
-    id: 'application:pier-protection',
-    category: 'application',
-    title: 'Protect the Rusting Pier',
-    brief: 'Choose how to protect the pier’s steel legs and say why your plan should work.',
-    challengeId: 'pier-protection',
-    linkedExperimentId: 'corrosion-exposure',
-    opensAfterLinkedLab: true,
-  },
 ]
 
 /**
@@ -144,7 +136,6 @@ export const applicationTasks: readonly ApplicationTaskDef[] = [
  * route and never read "mastered".
  */
 export const APPLICATION_FOR_EXPERIMENT: Readonly<Partial<Record<OfficialExperimentId, ApplicationTaskIdFull>>> = {
-  'corrosion-exposure': 'application:pier-protection',
   'fruit-juice-objective': 'application:shipyard-anode',
 }
 
@@ -160,3 +151,6 @@ export function taskDefFor(id: TaskId): TaskDef {
   // Total by construction: TaskId is derived from these lists (tasks.test.ts).
   return taskDefs.find((t) => t.id === id)!
 }
+
+/** Labs with a protection decision: the linked tasks above, and Exp1, whose decision is inside its game. */
+export const LABS_WITH_DECISION: ReadonlySet<string> = new Set(['corrosion-exposure', ...Object.keys(APPLICATION_FOR_EXPERIMENT)])

@@ -174,7 +174,7 @@ describe('achievements', () => {
     expect(ids(input({ labSessions: { 'corrosion-exposure': noPred } }))).not.toContain('scientific-thinker')
   })
 
-  it('Harbour protector: never earned until the pier application exists; shipyard does not earn it', () => {
+  it('Harbour protector: not earned by the shipyard, or by the labs alone', () => {
     expect(ids(input({ applications: { 'shipyard-anode': challenge() } }))).not.toContain('harbour-protector')
     expect(ids(withLabs([...OFFICIAL_EXPERIMENT_IDS]))).not.toContain('harbour-protector')
   })
@@ -207,7 +207,7 @@ describe('achievements', () => {
   })
 })
 
-describe('the pier decision (V3.2 Task 7)', () => {
+describe('Exp1’s protection decision: in its game, or a pier decision saved before v3', () => {
   const pier = (over: Partial<TownChallengeRecord> = {}): TownChallengeRecord => ({
     version: 1, challengeId: 'pier-protection', completed: true, firstTryComplete: false,
     choiceId: 'zinc-anodes', justificationId: 'zinc-corrodes-instead', attempts: 2, updatedAt: 1, ...over,
@@ -222,6 +222,13 @@ describe('the pier decision (V3.2 Task 7)', () => {
     expect(ids(input({ labSessions: lab, applications: { 'pier-protection': pier({ attempts: 9 }) } }))).toContain('harbour-protector')
     // It is also a protection decision.
     expect(ids(input({ applications: { 'pier-protection': pier() } }))).toContain('protection-specialist')
+  })
+
+  it('a plan that reached harbour in the game earns the same mark and achievements', () => {
+    const e = input({ labSessions: { 'corrosion-exposure': done('corrosion-exposure') }, hullPlan: 'paint' })
+    expect(ids(e)).toContain('harbour-protector')
+    expect(ids(input({ hullPlan: 'current' }))).toEqual(expect.arrayContaining(['harbour-protector', 'protection-specialist']))
+    expect(marksFor(e)['corrosion-exposure']).toEqual({ completed: true, applied: true })
   })
 
   it('Exp1 marks: Completed and Applied in town; the route reads Mastered only with both', () => {

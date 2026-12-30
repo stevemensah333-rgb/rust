@@ -10,7 +10,7 @@ const TITLES = [
   'Silver Pennies',
 ]
 
-test('the notebook files real lab evidence, each lab reopening its own bench', async ({ page }) => {
+test('the notebook files real lab evidence, each lab reopening from it', async ({ page }) => {
   await startLabAttempt(page)
   await page.goto('/#/student')
 
@@ -30,7 +30,7 @@ test('the notebook files real lab evidence, each lab reopening its own bench', a
   const contact = entry.locator('[data-condition="contact"]')
   await expect(contact).toContainText('Aluminium touching the silver')
   await expect(contact).toContainText('Bench: Tarnish much less visible')
-  await expect(contact).toContainText('Your note: “TEST NOTE: what I saw on the bench”')
+  await expect(contact).toContainText('Your note: “TEST NOTE: contact')
   await expect(entry.locator('[data-condition="noncontact"]')).toHaveCount(0)
   await expect(entry).toContainText('Still to do: aluminium not touching (control), explain your results.')
   await expect(entry.getByRole('link', { name: /Continue the lab/ })).toHaveAttribute('href', /#\/experiment\/quick-silver/)
@@ -144,18 +144,7 @@ test('"See it on the town map" opens the town hub with that place selected', asy
 })
 
 test('a real recorded trial shows in progress, with the question kept and the next step, in Tasks and the town alike', async ({ page }) => {
-  await page.goto('/#/tasks')
-  await page.locator('.task-row--official').filter({ hasText: 'Quick Silver' }).locator('a.task-go').click()
-  const bench = page.getByTestId('quick-silver-bench')
-  await expect(bench).toBeVisible()
-  await page.getByLabel('Contact — aluminium touching the silver, both in electrolyte', { exact: true }).check()
-  await page.getByRole('button', { name: /Standard virtual soak/ }).click()
-  await page.getByRole('button', { name: 'Continue to prediction' }).click()
-  await page.getByLabel('Yes — with aluminium touching it in the electrolyte, the tarnish should fade and the silver brighten', { exact: true }).check()
-  await page.getByRole('button', { name: 'Run trial' }).click()
-  await expect(bench).toHaveAttribute('data-appearance', 'quick-silver-lifted-bright')
-  await page.locator('.mission-exit a').click()
-
+  await startLabAttempt(page)
   const row = page.locator('.task-row--official').filter({ hasText: 'Quick Silver' })
   await expect(row).toHaveAttribute('data-status', 'in-progress', { timeout: 15_000 })
   await expect(row.locator('.task-status')).toHaveText('In progress')

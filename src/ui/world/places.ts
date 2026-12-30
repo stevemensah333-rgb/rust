@@ -169,7 +169,7 @@ function harbour(ctx: PlaceContext): void {
         if (look === 'painted') ctx.piece('pier-paint')
         if (look === 'galvanised') ctx.piece('pier-zinc-coat')
         ctx.rust(side + (side > 0 ? 0.62 : -0.62), SEA_LEVEL + 0.9, zz, 0.8, zz % 20 === 0 ? 2 : 1, side > 0 ? Math.PI / 2 : -Math.PI / 2)
-        if (look === 'anode') {
+        if (look === 'anode' || look === 'powered') {
           // A zinc block bolted to the leg under the water, facing the open side.
           // Its top just reaches the surface so it can be seen through the water;
           // it stays below the splash-zone rust, which it cannot protect.

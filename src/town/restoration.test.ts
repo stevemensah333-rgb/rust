@@ -48,6 +48,14 @@ describe('townVisualState', () => {
     }
   })
 
+  it('draws the protection chosen in the Exp1 game, ahead of an older pier decision', () => {
+    expect(look({ hullPlan: 'paint' }).pier).toBe('painted')
+    expect(look({ hullPlan: 'zinc' }).pier).toBe('anode')
+    expect(look({ hullPlan: 'current' }).pier).toBe('powered')
+    const both = look({ hullPlan: 'paint', applications: { 'pier-protection': pier({ choiceId: 'seawater-rinse', attempts: 3 }) } })
+    expect([both.pier, both.pierPlanUnknown]).toEqual(['painted', false])
+  })
+
   it('keeps the pier rusty until the decision is done', () => {
     // Checked but not done: a wrong reason, or the seawater distractor.
     expect(look({ applications: { 'pier-protection': pier({ completed: false, firstTryComplete: false, choiceId: 'paint-coat', justificationId: 'harder-surface' }) } }).pier).toBe('corroded')
@@ -111,9 +119,9 @@ describe('townVisualState', () => {
     expect(townVisualKey(townVisualState(ev))).toBe(townVisualKey(townVisualState(ev)))
     expect(townVisualKey(townVisualState(ev))).not.toBe(townVisualKey(DEFAULT_TOWN_VISUAL))
     const keys = new Set(
-      (['corroded', 'painted', 'galvanised', 'anode'] as const).map((p) => townVisualKey({ ...DEFAULT_TOWN_VISUAL, pier: p })),
+      (['corroded', 'painted', 'galvanised', 'anode', 'powered'] as const).map((p) => townVisualKey({ ...DEFAULT_TOWN_VISUAL, pier: p })),
     )
-    expect(keys.size).toBe(4)
+    expect(keys.size).toBe(5)
     // Words-only changes never rebuild the 3D town.
     expect(townVisualKey({ ...DEFAULT_TOWN_VISUAL, pierPlanUnknown: true })).toBe(townVisualKey(DEFAULT_TOWN_VISUAL))
   })

@@ -66,9 +66,12 @@ The lock is on the map only.
 ## Two marks
 
 1. **Completed**: the official validator passed.
-2. **Applied in town**: the learner finished the linked optional application
-   decision. Only labs with one have this mark: Exp1 (the pier decision at
-   the harbour) and Exp3 (the shipyard decision).
+2. **Applied in town**: the learner made the lab's protection decision. Only
+   two labs have one: Exp1 (made inside its game, when the protected ship
+   reaches harbour) and Exp3 (the shipyard decision).
+
+Points and stars from the six games show beside the marks and the rank
+(v3). They never change a mark, a rank, an achievement or the 6/6 count.
 
 Mastered is both marks (or just Completed where there is no application). The
 canonical first-try `mastered` flag stays for teachers only. It is not used
@@ -78,7 +81,7 @@ for student marks, route state, ranks or achievements.
 
 | Lab | Decision | Route | Opens |
 | --- | --- | --- | --- |
-| Exp1 | Protect the Rusting Pier (`application:pier-protection`) | `#/challenge/pier-protection` | After Exp1 is completed |
+| Exp1 | Protect the ship's hull (the voyage record's `plan`) | Inside the Experiment 1 game | During the game |
 | Exp3 | Protect Kojo’s boat (`application:shipyard-anode`) | `#/challenge/shipyard-anode` | After Exp3 is completed |
 
 - Owner ruling (24 Dec 2026, "gate both"): every decision opens after its
@@ -88,12 +91,13 @@ for student marks, route state, ranks or achievements.
   achievements are never hidden or taken away. Until then the town place and Tasks do
   not offer it, it is never suggested as the next step, and its own page
   says to finish the lab first, with a link to the lab.
-- The pier accepts more than one plan (coat, galvanise, zinc anodes), each
-  with its own reason; Harbour protector is earned when the pier decision
-  is done. Grading is shared with the shipyard (`gradeDecision` in
+- Since v3 the separate pier decision page is no longer offered. A pier
+  decision saved before then still counts for the mark, the achievements and
+  the town's look; a plan from the game is drawn ahead of it. Harbour
+  protector is earned by either. Grading is shared with the shipyard (`gradeDecision` in
   `src/town/challenge.ts`, tables in `src/content/challenges.ts`).
 - Records are per learner (`townChallenge:<scope>:<id>`) and travel in
-  `.rustcoast` file version 7.
+  `.rustcoast` files since version 7.
 - Owner ruling (24 Dec 2026, "keep the winning plan", both decisions):
   once a decision is done, a later check with a pair that does not fit
   keeps the saved completing pair (`choiceId`, `justificationId`). The
@@ -115,7 +119,7 @@ writes evidence.
 
 | Place | Look | From |
 | --- | --- | --- |
-| Harbour pier | Rusty legs (default), painted legs, galvanised legs, or rusty legs with zinc blocks at the waterline | The plan that completed the pier decision: coat → painted, galvanise → galvanised, zinc anodes → anodes |
+| Harbour pier | Rusty legs (default), painted legs, rusty legs with zinc blocks or powered anodes at the waterline, or galvanised legs | The Exp1 game's plan: coating → painted, zinc blocks → anodes, impressed current → powered anodes. With no game plan, a pier decision saved before v3 |
 | Shipyard | Zinc anodes on the hull | The shipyard decision is done (zinc anode is its only accepted plan) |
 | Materials workshop | A display of metal samples in a blue tray | Exp2 officially completed |
 | Market | A stall with coated and bare aluminium pans | Exp4 officially completed |

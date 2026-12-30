@@ -26,6 +26,14 @@ historical. Where it conflicts with this document, this document wins.
 
 ---
 
+
+> **Branch `v3` (30 December 2026).** The six labs open as games, and the lab
+> bench described below (2D and 3D benches, Ama inside labs, career cards
+> after a lab, Break the ACME) is removed. Exp1's protection decision is in
+> its game instead of the pier decision page. The science, evidence and
+> completion rules are unchanged. See AGENTS.md, "The six games and the
+> summer ending".
+
 ## 1. What Rust Coast is
 
 An interactive field notebook for corrosion science. A learner becomes a

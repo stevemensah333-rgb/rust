@@ -1,9 +1,9 @@
 // Hash routing: the single-file build runs from file://, where there is no
 // server to send every path to index.html, so routes live in the URL hash.
 
-export type Route = 'home' | 'explore' | 'tasks' | 'field-scan' | 'student' | 'teacher' | 'data'
+export type Route = 'home' | 'explore' | 'tasks' | 'field-scan' | 'student' | 'teacher' | 'data' | 'ending'
 
-const ROUTES: readonly Route[] = ['home', 'explore', 'tasks', 'field-scan', 'student', 'teacher', 'data']
+const ROUTES: readonly Route[] = ['home', 'explore', 'tasks', 'field-scan', 'student', 'teacher', 'data', 'ending']
 
 /**
  * Turns a location hash into a route. The root (`#/`, empty or unknown) is the landing page (V2 spec §5.3);
@@ -36,8 +36,8 @@ export function readStudentProfileParam(hash: string): string | null {
   return readProfileParam(hash, 'student')
 }
 
-/** The class profile on a shell route (`#/student`, `#/tasks`, `#/field-scan` or `#/explore`), if it has the expected namespaced id. */
-function readProfileParam(hash: string, route: 'student' | 'tasks' | 'field-scan' | 'explore'): string | null {
+/** The class profile on a shell route (`#/student`, `#/tasks`, `#/field-scan`, `#/explore` or `#/ending`), if it has the expected namespaced id. */
+function readProfileParam(hash: string, route: 'student' | 'tasks' | 'field-scan' | 'explore' | 'ending'): string | null {
   const path = hash.replace(/^#/, '').split('?')[0]!.replace(/^\/+|\/+$/g, '').toLowerCase()
   if (path !== route) return null
   const profileId = hashQuery(hash).get('profile')
@@ -51,6 +51,15 @@ export function parseTasksProfileId(hash: string): string {
 
 export function tasksHref(profileId = 'explore'): string {
   return profileId === 'explore' ? '#/tasks' : `#/tasks?profile=${encodeURIComponent(profileId)}`
+}
+
+/** The learner whose summer ending is shown: a valid class profile, or 'explore'. */
+export function parseEndingProfileId(hash: string): string {
+  return readProfileParam(hash, 'ending') ?? 'explore'
+}
+
+export function endingHref(profileId = 'explore'): string {
+  return profileId === 'explore' ? '#/ending' : `#/ending?profile=${encodeURIComponent(profileId)}`
 }
 
 /**

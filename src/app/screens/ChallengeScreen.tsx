@@ -1,7 +1,6 @@
 // The town challenge route (#/challenge/<id>): an optional, fictional
-// decision model at one town place. Two are built, on one shared screen and
-// grader: the shipyard anode decision (Exp3) and the pier protection
-// decision (Exp1, V3.2 Task 7). Unknown ids get an honest not-found page.
+// decision model at one town place: the shipyard anode decision (Exp3).
+// Exp1's protection decision is inside its game. Unknown ids get an honest not-found page.
 // Completion is recorded separately from labs (src/data/townChallenges.ts)
 // and never changes a lab result, the 6/6 count or the rust already drawn.
 // Each opens only after its lab is officially completed (owner ruling,
@@ -16,7 +15,6 @@ import { strings } from '../../content/strings'
 import { applicationTasks } from '../../content/tasks'
 import { loadTownChallenge, saveTownChallenge } from '../../data/townChallenges'
 import {
-  PIER_PROTECTION_CHALLENGE_ID,
   SHIPYARD_ANODE_CHALLENGE_ID,
   decisionFor,
   gradeDecision,
@@ -76,12 +74,6 @@ const CONFIGS: Record<string, DecisionConfig> = {
     doneLines: [strings.challenge.townChange],
     latchedOutcome: 'complete',
     Diagram: ShipyardDiagram,
-  },
-  [PIER_PROTECTION_CHALLENGE_ID]: {
-    table: decisionFor(PIER_PROTECTION_CHALLENGE_ID)!,
-    text: strings.pierChallenge,
-    doneLines: [strings.pierChallenge.tradeOff, strings.pierChallenge.decisionSaved],
-    Diagram: PierDiagram,
   },
 }
 
@@ -367,90 +359,6 @@ function ShipyardDiagram({ outcome }: { outcome: string | null }) {
               stroke="var(--rust-4)"
               strokeWidth={1.2}
             />
-          </g>
-        )}
-      </svg>
-      <ul className="challenge-legend">
-        {legend.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </figure>
-  )
-}
-
-/** The pier legs in the sea: always under water at the bottom, the splash
- * zone just above the water, salty air on top. The drawing follows the
- * latest check: a coat over the legs, galvanised (zinc-coated) legs, zinc
- * blocks under the water that leave the splash zone unprotected, or rust
- * spreading after a seawater hosing. The rust already there is drawn in
- * every state but galvanise (new legs) and the coat (cleaned back to bare
- * steel first) — protection alone never un-rusts steel. */
-function PierDiagram({ outcome }: { outcome: string | null }) {
-  const p = strings.pierChallenge
-  const d = p.diagram
-  const legend: string[] = [d.steelLegs, d.splashZone, d.underSea]
-  if (outcome === 'paint-coat') legend.push(d.coat)
-  else if (outcome === 'galvanise') legend.push(d.zincCoat)
-  else if (outcome === 'zinc-anodes') legend.push(d.existingRustStays, d.zincBlocks, d.splashUnprotected)
-  else if (outcome === 'seawater-rinse') legend.push(d.rustFaster)
-  else legend.push(d.existingRust)
-
-  const legs = [110, 210]
-  const legFill = outcome === 'galvanise' ? 'var(--zinc-left)' : 'var(--steel-left)'
-  return (
-    <figure className="challenge-diagram">
-      <svg viewBox="0 0 340 200" role="img" aria-label={p.diagramLabel} data-diagram={outcome ?? 'before'}>
-        {/* Splash zone band above the water, then the sea. */}
-        <rect x={0} y={92} width={340} height={30} fill="var(--spray)" opacity={0.7} />
-        <rect x={0} y={122} width={340} height={78} fill="var(--harbour-left)" opacity={0.85} />
-        <line x1={0} y1={122} x2={340} y2={122} stroke="var(--ink)" strokeWidth={1.5} strokeDasharray="6 5" />
-        <line x1={0} y1={92} x2={340} y2={92} stroke="var(--ink)" strokeWidth={1} strokeDasharray="2 4" />
-        <text x={8} y={111} fontSize={11} fill="var(--ink)">{p.svgSplash}</text>
-        <text x={8} y={190} fontSize={11} fill="var(--ink)">{p.svgSea}</text>
-        {/* Deck and steel legs. */}
-        <rect x={90} y={40} width={160} height={10} fill="var(--steel-top)" stroke="var(--ink)" strokeWidth={1.5} />
-        {legs.map((x) => (
-          <rect key={x} x={x} y={50} width={20} height={150} fill={legFill} stroke="var(--ink)" strokeWidth={2} />
-        ))}
-        {outcome === 'paint-coat' && (
-          <g data-part="diagram-coat">
-            {legs.map((x) => (
-              <rect key={x} x={x - 3} y={50} width={26} height={150} fill="var(--paint-violet-left)" opacity={0.55} stroke="var(--ink)" strokeWidth={1.5} />
-            ))}
-          </g>
-        )}
-        {/* Rust already on the legs in the splash zone (galvanised legs are new;
-            the coat plan cleans the legs back to bare steel first). */}
-        {outcome !== 'galvanise' && outcome !== 'paint-coat' &&
-          legs.map((x) => (
-            <path
-              key={x}
-              d={`M${x + 2},100 q8,-6 16,0 q3,7 -2,12 q-8,4 -13,-1 q-4,-5 -1,-11 Z`}
-              fill="var(--rust-2)"
-              stroke="var(--rust-4)"
-              strokeWidth={1.2}
-            />
-          ))}
-        {outcome === 'zinc-anodes' && (
-          <g data-part="diagram-zinc-blocks">
-            {legs.map((x) => (
-              <rect key={x} x={x + 20} y={150} width={16} height={20} fill="var(--zinc-left)" stroke="var(--ink)" strokeWidth={1.5} />
-            ))}
-            {legs.map((x) => (
-              <path key={`s${x}`} d={`M${x + 4},114 q6,-3 12,1`} fill="none" stroke="var(--rust-3)" strokeWidth={2.5} />
-            ))}
-          </g>
-        )}
-        {outcome === 'seawater-rinse' && (
-          <g data-part="diagram-rust-faster">
-            {legs.map((x) => (
-              <g key={x}>
-                <circle cx={x + 6} cy={130} r={3.4} fill="var(--rust-2)" />
-                <circle cx={x + 14} cy={84} r={3} fill="var(--rust-3)" />
-                <circle cx={x + 10} cy={150} r={2.8} fill="var(--rust-2)" />
-              </g>
-            ))}
           </g>
         )}
       </svg>

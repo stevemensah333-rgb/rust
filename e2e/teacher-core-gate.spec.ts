@@ -1,7 +1,6 @@
 // Core teacher gate for Exp1/Exp3/Exp4 on a real build, in fresh browser
 // contexts: teacher device exports a class pack -> a separate student
-// device imports it, works offline on the forced 2D bench (simulated time,
-// no WebGL/canvas dependency), works the three core labs from its assigned
+// device imports it, opens three labs offline from its assigned
 // investigations, exports one results file -> a third fresh
 // teacher device (local PIN set, locked, wrong-PIN rejected, unlocked)
 // imports the pack and results offline with duplicate/corrupt/newer-file
@@ -11,9 +10,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, TOWN_VIEW_KEY, test, waitForServiceWorker } from './helpers.ts'
-import { finishRemaining, openOneCupBench } from './labRun.ts'
-
-const TIER_KEY = 'rust-coast:render-quality:v1'
+import { plantPart } from './labRun.ts'
 
 async function expectNoAxeViolations(page: import('@playwright/test').Page, name: string) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
@@ -75,76 +72,19 @@ function profileFromUrl(url: string): string {
   return profile
 }
 
-const fieldset = (page: import('@playwright/test').Page, legend: string) =>
-  page.locator('fieldset.labframe-var').filter({ hasText: legend })
-
-async function answerByLabels(page: import('@playwright/test').Page, labels: readonly RegExp[]) {
-  for (const label of labels) {
-    await page.getByLabel(label).check()
-    await page.getByRole('button', { name: 'Check answer' }).click()
-  }
-}
-
-const EXP1_LABELS: readonly RegExp[] = [
-  /Anode, Cathode, Metallic pathway, Electrolyte/,
-  /Both on the wool/,
-  /salt-water wool turned murky/,
-  /Water and salt water show visible rust/,
-  /Dissolved salt adds ions/,
-  /Bubbles alone do not prove hydrogen/,
-  /Keep it as dry as practical/,
-  /Conditions affected visible change/,
-]
-
-const EXP4_LABELS: readonly RegExp[] = [
-  /thin natural aluminium oxide film/,
-  /applied plastic coating from making the can/,
-  /bare sample in vinegar dulled slightly/,
-  /weak acids slowly disturb the oxide film/,
-  /amphoteric: strong acid and strong base/,
-  /Hydrogen gas, produced as the aluminium itself reacts/,
-  /polymer resists those liquids/,
-  /Deposited copper metal from the copper sulfate/,
-  /pH strength alone does not decide/,
-  /intact barrier coating \(and the oxide beneath it\)/,
-]
-
 async function openStudent(page: import('@playwright/test').Page, profileId: string) {
   await page.goto(`/#/student?profile=${encodeURIComponent(profileId)}`)
   await expect(page.getByRole('heading', { level: 1, name: 'Notebook' })).toBeVisible()
 }
 
-async function openHubLab(page: import('@playwright/test').Page, title: string, heading: string, bench: 'galvanic' | 'medium' | 'sample') {
-  // A03: the six investigations live in Tasks; the shell carries the class learner there.
+/** Opens a lab from the class learner's own Tasks page, in their scope. */
+async function openHubLab(page: import('@playwright/test').Page, title: string, heading: string) {
   await page.getByRole('navigation', { name: 'Student pages' }).getByRole('link', { name: 'Tasks' }).click()
   await expect(page).toHaveURL(/#\/tasks\?profile=student%3A/)
-  const card = page.locator('.task-row').filter({ hasText: title })
-  await card.locator('a.task-go').click()
-  await expect(page).toHaveURL(/#\/experiment\//)
+  await page.locator('.task-row').filter({ hasText: title }).locator('a.task-go').click()
+  await expect(page).toHaveURL(/#\/experiment\/.*profile=student%3A/)
   await expect(page.getByRole('heading', { name: heading })).toBeVisible()
-  if (bench === 'galvanic') {
-  // Wait for either bench adapter, then probe what actually rendered so a
-  // failure names the route, stored tier and adapter counts, not just a timeout.
-  await page
-    .waitForFunction(() => document.querySelector('[data-testid="labbench-2d"], [data-testid="labbench-3d"]') !== null, undefined, { timeout: 30_000 })
-    .catch(() => undefined)
-  const probe = await page.evaluate(() => ({
-    hash: location.hash,
-    tier: localStorage.getItem('rust-coast:render-quality:v1'),
-    bench2d: document.querySelectorAll('[data-testid="labbench-2d"]').length,
-    bench3d: document.querySelectorAll('[data-testid="labbench-3d"]').length,
-    loading3d: document.querySelectorAll('.labbench-loading').length,
-  }))
-  if (probe.bench2d !== 1) throw new Error(`expected the forced 2D bench; probe=${JSON.stringify(probe)}`)
-  await expect(page.getByTestId('labbench-3d')).toHaveCount(0)
-  } else if (bench === 'medium') {
-    // Exp1 renders beaker/medium cards, not the galvanic bench adapters.
-    await openOneCupBench(page)
-    await expect(page.locator('[data-medium="peroxideSalt"]')).toBeVisible({ timeout: 30_000 })
-  } else {
-    // Exp4 renders sample cards, not the galvanic bench adapters.
-    await expect(page.locator('[data-sample-card="bare"]')).toBeVisible({ timeout: 30_000 })
-  }
+  await expect(page.locator('.voyage-stage')).toHaveAttribute('data-status', 'ready', { timeout: 30_000 })
 }
 
 test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> fresh offline teacher dashboard', async ({ browser, browserName }, testInfo) => {
@@ -184,14 +124,13 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
       experimentIds: ['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'quick-silver', 'silver-pennies'],
     })
 
-    // --- Student device B: fresh profile, imports the pack, works fully offline on 2D. ---
+    // --- Student device B: fresh profile, imports the pack, works fully offline. ---
     const studentCtx = await newContext()
     const student = await freshPage(studentCtx)
-    await student.addInitScript((key) => localStorage.setItem(key, '2d'), TIER_KEY)
     await student.goto('/#/student')
     await expect(student.getByRole('heading', { level: 1, name: 'Notebook' })).toBeVisible()
     await goOffline(student, studentCtx)
-    testInfo.annotations.push({ type: 'offline', description: 'student offline after precache; bench forced to labbench-2d' })
+    testInfo.annotations.push({ type: 'offline', description: 'student offline after precache' })
 
     await student.locator('input[type="file"]').first().setInputFiles({ name: 'class-pack.rustcoast', mimeType: 'application/json', buffer: Buffer.from(packText) })
     const pending = student.locator('section[aria-labelledby="student-import-title"]')
@@ -209,79 +148,15 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
     await expect(student).toHaveURL(/#\/tasks\?profile=student%3A/)
     const profileId = profileFromUrl(student.url())
 
-    // Exp1 (deliberately partial, C04): one liquid through the guide's looks, correct
-    // prediction, all eight explanations first try — still in progress, because the
-    // other three liquids have no evidence. The export and dashboard must say so.
-    await openStudent(student, profileId)
-    await openHubLab(student, 'Corrosion Exposure', 'Experiment 1: Corrosion Exposure', 'medium')
-    await student.locator('[data-medium="peroxideSalt"]').click()
-    await student.getByRole('button', { name: 'Continue to prediction' }).click()
-    await student.getByLabel('Hydrogen peroxide + salt', { exact: true }).check()
-    await student.getByRole('button', { name: 'Run trial' }).click()
-    await student.getByLabel('I could not tell').check()
-    await student.getByRole('button', { name: 'Record observation' }).click()
-    await student.getByRole('button', { name: 'Move the clock to 5-minute look' }).click()
-    await student.getByRole('textbox', { name: /What you noticed at 5 minutes/ }).fill('Gate note: tiny bubbles on the wool')
-    await student.getByLabel('Not sure').check()
-    await student.getByRole('button', { name: 'Record observation' }).click()
-    await student.getByRole('button', { name: 'Move the clock to 15–20-minute look' }).click()
-    await student.getByRole('textbox', { name: /What you noticed at 15–20 minutes/ }).fill('Gate note: the wool is darker')
-    await student.getByRole('button', { name: 'Show the guide example' }).click()
-    await student.getByLabel(/Your reflection/).fill('Gate evidence: peroxide and salt darkened the wool.')
-    await student.getByRole('button', { name: 'Continue', exact: true }).click()
-    await student.getByRole('button', { name: 'Explain your results' }).click()
-    await answerByLabels(student, EXP1_LABELS)
-    await expect(student.getByRole('heading', { name: 'Experiment complete' })).toHaveCount(0)
-    await expect(student.locator('.labframe-requirements')).toContainText('Water')
-
-    // Exp3: magnesium pair, correct prediction, first explanation wrong then right (miss recorded).
-    await openStudent(student, profileId)
-    await openHubLab(student, 'Fruit Juice Objective', 'Experiment 3: Fruit Juice Objective', 'galvanic')
-    await fieldset(student, 'Sample strip').getByLabel(/magnesium/i).check()
-    await student.getByLabel(/both meter clips attached/i).check()
-    await fieldset(student, 'Lead arrangement').getByLabel(/guide setup/i).check()
-    await student.getByRole('button', { name: 'Continue to prediction' }).click()
-    await student.getByLabel('The sample strip', { exact: true }).check()
-    await student.getByRole('button', { name: 'Run trial' }).click()
-    await student.getByLabel(/Your reflection/).fill('Gate evidence: magnesium read highest; glass would give no circuit.')
-    await student.getByRole('button', { name: 'Continue', exact: true }).click()
-    await student.getByRole('button', { name: 'Explain your results' }).click()
-    await student.getByLabel(/juice creates voltage by itself/).check()
-    await student.getByRole('button', { name: 'Check answer' }).click()
-    await expect(student.getByText(/copper against copper would still read a voltage/)).toBeVisible()
-    await student.getByLabel(/different potentials, so a voltage appears/).check()
-    await student.getByRole('button', { name: 'Check answer' }).click()
-    await student.getByLabel(/Electrons travel through the metal wire/).check()
-    await student.getByRole('button', { name: 'Check answer' }).click()
-    await student.getByLabel('From the anode to the cathode.').check()
-    await student.getByRole('button', { name: 'Check answer' }).click()
-    await student.getByRole('button', { name: /Move “The anode metal gives up electrons” up/ }).click()
-    await student.getByRole('button', { name: /Move “Electrons arrive at the cathode” down/ }).click()
-    await student.getByRole('button', { name: 'Check answer' }).click()
-    await student.getByLabel(/reading changes sign, but the sample strip is still the anode/).check()
-    await student.getByRole('button', { name: 'Check answer' }).click()
-    await student.getByLabel(/No complete circuit — so no meaningful reading/).check()
-    await student.getByRole('button', { name: 'Check answer' }).click()
-    await student.getByLabel(/Essentially no current flows/).check()
-    await student.getByRole('button', { name: 'Check answer' }).click()
-    await student.getByLabel(/zinc corrodes sacrificially/).check()
-    await student.getByRole('button', { name: 'Check answer' }).click()
-    await finishRemaining(student, 'fruit-juice-objective', ['al', 'zn', 'fe', 'sn', 'pb', 'glass'])
-
-    // Exp4: bare aluminium in strong acid, wrong first prediction (water), all ten explanations right.
-    await openStudent(student, profileId)
-    await openHubLab(student, 'Poly Coat', 'Experiment 4: Poly Coat', 'sample')
-    await student.locator('[data-sample-card="bare"]').click()
-    await student.locator('[data-env="strongAcid"]').click()
-    await student.getByRole('button', { name: 'Add 1 day' }).click()
-    await student.getByRole('button', { name: 'Continue to prediction' }).click()
-    await student.getByLabel('Water', { exact: true }).check()
-    await student.getByRole('button', { name: 'Run trial' }).click()
-    await student.getByLabel(/Your reflection/).fill('Gate evidence: strong acid bubbled vigorously; bare means no liner.')
-    await student.getByRole('button', { name: 'Continue', exact: true }).click()
-    await student.getByRole('button', { name: 'Explain your results' }).click()
-    await answerByLabels(student, EXP4_LABELS)
-    await finishRemaining(student, 'poly-coat', ['water', 'cola', 'vinegar', 'strongBase', 'copperSulfateSalt'])
+    // Each lab opens offline as its game, in this learner's scope. The evidence is saved
+    // work made by the real reducer (labRun.ts): Exp1 deliberately partial (C04: one liquid
+    // plus the explanation is still in progress), Exp3 with one first-try miss, Exp4 with a
+    // wrong prediction.
+    for (const [title, heading] of [['Corrosion Exposure', 'Experiment 1: Corrosion Exposure'], ['Fruit Juice Objective', 'Experiment 3: Fruit Juice Objective'], ['Poly Coat', 'Experiment 4: Poly Coat']] as const) {
+      await openStudent(student, profileId)
+      await openHubLab(student, title, heading)
+    }
+    await plantPart(student, 'class', profileId)
 
     // Export one results file from the class profile while offline.
     await openStudent(student, profileId)

@@ -26,7 +26,8 @@ runs from `file://` where there is no server to answer other paths.
 | `src/data/` | Dexie database (`db.ts`, `schema.ts`), boot and storage checks, lab session, field note, application and task-preference stores, `.rustcoast` backup export, parse, migrate and restore (`backup.ts`) | The only module that writes IndexedDB for learner data |
 | `src/classroom/` | Class pack and results file contracts and checksums (`contracts.ts`), import and export service, evidence summaries and the teacher follow-up column, the teacher PIN | Results carry the six official labs only |
 | `src/app/` | `App.tsx`, the router, the student shell (`AppShell.tsx`), screens (landing, town, tasks, Field Scan, notebook, teacher, Your data, experiment, challenge), Ama's rules (`ama/amaRules.ts`), the update prompt and storage warning | Screens call `src/data` and pure modules; no science here |
-| `src/ui/` | Presentation: the lab frame and the six 2D benches (`labframe/`), the optional 3D bench (`labbench/`), the 3D coast (`world/`), the 2D illustrated map (`townmap/`), Ama's panel, render quality tiers (`render/`), characters | Renders domain state; never decides science or completion |
+| `src/ui/` | Presentation: what the six games read from the lab model (`labframe/`), the 3D coast (`world/`), the 2D illustrated map (`townmap/`), Ama's panel, render quality tiers (`render/`), characters | Renders domain state; never decides science or completion |
+| `src/game/` | The six experiment games, one folder each, and the summer ending: pure model and validator, evidence, KAPLAY scene, HTML controls | KAPLAY only draws. Evidence goes through the `src/sim` reducer; game records hold rewards and progress only |
 | `src/fieldscan/` | The optional rust checker: contract and release control (`contract.ts`), the three-outcome rule (`policy.ts`), image input and Pillow-exact preprocessing, integrity checks, downloader (`packLoader.ts`) and separate store (`packStore.ts`), ONNX Runtime adapter, the Web Worker (`checker.worker.ts`) and its client (`checkerClient.ts`) | Only the Field Scan checker UI (`src/app/fieldscan/`) and Your data may import it, and the client, worker and engine only lazily (tested). `ownerApproval` is false: a preview a person turns on in Your data (docs/fieldscan-release.md) |
 | `src/audio/` | Short sound cues and the mute setting | |
 | `src/styles/` | Design tokens, palette, shared components, contrast and colour-vision checks | Contrast and "no crimson in scenery" are tested |
@@ -39,7 +40,7 @@ runs from `file://` where there is no server to answer other paths.
                                    │
                    official experiment ID + learner scope
                                    ▼
-        LabFrame + bench (2D or 3D) ── dispatches actions ──► src/sim reducer
+        The lab's game (src/game)  ── dispatches actions ──► src/sim reducer
                                    │                              │
                      autosave checkpoint                  evaluateCompletion
                                    ▼                              │
@@ -100,10 +101,10 @@ runs from `file://` where there is no server to answer other paths.
 
 ## Rendering
 
-- Every bench and the town have a 2D (SVG/HTML) form that carries the full
-  learning. 3D uses Three.js directly (no React Three Fiber), loaded lazily.
+- The games draw flat 2D scenes with KAPLAY; every control and text is HTML.
+  The town also has a 2D (SVG/HTML) form. 3D uses Three.js directly (no React Three Fiber), loaded lazily.
 - Tiers: `2d`, `lite3d`, `standard`, `high` (`src/ui/render/quality.ts`).
-  The lab bench defaults to Standard. Losing the WebGL context falls back
+  Losing the WebGL context falls back
   to 2D with the same state.
 - The landing page shows a pre-rendered WebP still of the 3D coast
   (`src/assets/landing/`, made by `scripts/render-hero.mjs`) until the live

@@ -4,7 +4,7 @@
 // that on the first screen. Never stored.
 
 /** The pier's predefined looks. */
-export type PierLook = 'corroded' | 'painted' | 'galvanised' | 'anode'
+export type PierLook = 'corroded' | 'painted' | 'galvanised' | 'anode' | 'powered'
 
 export interface TownVisualState {
   pier: PierLook

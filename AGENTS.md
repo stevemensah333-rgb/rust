@@ -72,9 +72,34 @@ Claude-specific notes and defers to this file.
   Evidence and limits: docs/fieldscan-release.md (v1 history:
   docs/fieldscan-model-v1.md).
 - V3.2 progression is built (Tasks 1–12): route soft lock, marks, ranks,
-  achievements, careers audit, landing, the Exp1 pier decision, visual
+  achievements, careers audit, landing, visual
   town restoration, the G11 integration test and the G12 journey
   end-to-end tests with full QA (docs/regression-matrix.md).
+- Branch `v3` (30 December 2026) joins `main` with the six playable games.
+  Each lab opens as its game; the earlier lab bench ("Simple version") is
+  removed. Exp1's protection decision is inside its game and drives the
+  harbour; a pier decision saved earlier still counts.
+
+### The six games and the summer ending
+- KAPLAY only draws. Controls and text are HTML, and evidence goes through
+  the experiment session reducer, so completion rules are unchanged.
+- Exp1 voyage (`src/game/voyage`): four cups, with a learner note for each
+  cup at 15–20 minutes before the example words (rules version 2).
+- Exp2 foundry (`src/game/foundry`): never names copper sulfate before the
+  learner finds the hidden metal.
+- Exp3 electrical bay (`src/game/bay`): never shows the voltage order
+  before the learner ranks the metals. The beacon's 5 V is a game rule.
+- Exp4 market (`src/game/market`): dissolving the can is a virtual
+  demonstration. Never give amounts, concentrations or pH numbers.
+- Exp5 restoration studio (`src/game/studio`): never give a recipe,
+  amounts, a temperature or a smell. Aluminium is the anode here; this is
+  not cathodic protection.
+- Exp6 plating floor (`src/game/plating`): never give a recipe, strengths
+  or a thickness, and never say which way the leads go before the learner
+  has tried. The bonus round never counts towards completion.
+- The summer ending (`#/ending`, `src/game/ending`) opens only when all six
+  labs are complete. It adds up the best games and shows ten jobs; it saves
+  nothing and never locks a lab.
 
 ## Non-negotiables
 
@@ -127,8 +152,13 @@ Claude-specific notes and defers to this file.
   a source comment. If no source exists, use a clearly marked PLACEHOLDER
   and tell the owner. Never present model output as real measurement.
 - Only the six official labs, through the canonical validator, change the
-  6/6 count. No parallel scores, currencies, stars, XP or stored unlock
-  flags.
+  6/6 count. No stored unlock flags. Rewards exception (28–30 December
+  2026, for the owners to confirm before it reaches `main`): the six games
+  may show points, stars and a game budget, earned from predictions,
+  answers and decisions. They are saved per learner, shown beside ranks and
+  achievements, and never change the 6/6 count, a rank or an achievement.
+  Prices are labelled "game budget". No lives, streaks, timers or
+  leaderboards.
 - Ama is deterministic, source-reviewed and offline, not an LLM. No AI
   grading of open text.
 
@@ -159,8 +189,8 @@ Claude-specific notes and defers to this file.
 
 ## Stack
 
-Vite, React 19, TypeScript (strict), Dexie, Three.js (optional 3D,
-used directly), vite-plugin-pwa, vite-plugin-singlefile, Vitest, Playwright
+Vite, React 19, TypeScript (strict), Dexie, KAPLAY (the six games and the
+ending, drawing only), Three.js (optional 3D town, used directly), vite-plugin-pwa, vite-plugin-singlefile, Vitest, Playwright
 (with axe). Node 24 or newer (`.nvmrc`). Do not add a dependency without
 explaining why and getting approval where needed. Keep this stack unless a
 change is explicitly justified and approved.

@@ -1,10 +1,9 @@
 // V3.2 G12: the same expedition journey as expedition-journey.spec.ts, from
 // the portable single file opened from file://, with the browser offline for
-// the whole run: landing → Start investigating → stop 1 next → Exp1 in the
-// real lab, its career card → stop 2 opens, rank and achievement → the pier
-// decision → the town changes → a field observation → the Notebook → Save
-// progress → Load saved progress on a fresh device (a new context, also
-// file:// and offline) → the same expedition.
+// the whole run: landing → Start investigating → stop 1 next → Exp1 played to
+// harbour → stop 2 opens, the town changes → a field observation → the
+// Notebook → Save progress → Load saved progress on a fresh device (a new
+// context, also file:// and offline) → the same expedition.
 //
 // Not run from file://, and why:
 // - "Offline after the first visit": the single file has no service worker
@@ -22,7 +21,6 @@ import { pathToFileURL } from 'node:url'
 import { expect, test } from './helpers.ts'
 import {
   completeStop1,
-  decideForThePier,
   expectAfterExp1,
   expectFreshRoute,
   expectMarksAfterExp1,
@@ -53,7 +51,6 @@ test('the whole expedition from file://, offline, then save and load on a fresh 
   await completeStop1(page, { axe: false })
   await expectAfterExp1(page)
   await expectMarksAfterExp1(page)
-  await decideForThePier(page, { axe: false })
   await expectTownChanged(page)
   await saveFieldObservation(page)
   await expectNotebookAfterJourney(page)
@@ -61,7 +58,7 @@ test('the whole expedition from file://, offline, then save and load on a fresh 
   const before = await readExpedition(page)
   expect(before.rank).toBe('Rank: Junior Investigator')
   expect(before.route[0]).toBe('harbour:mastered')
-  expect(before.pier).toBe('galvanised')
+  expect(before.pier).toBe('anode')
 
   const backup = await saveProgressFromLanding(page)
 

@@ -4,7 +4,7 @@
 //
 // The lock is a map-only soft lock: it never gates Tasks, the catalogue, the
 // landing list, teacher links, class-assigned labs or Field Scan links.
-import { APPLICATION_FOR_EXPERIMENT } from '../content/tasks'
+import { APPLICATION_FOR_EXPERIMENT, LABS_WITH_DECISION } from '../content/tasks'
 import { OFFICIAL_EXPERIMENT_IDS, type OfficialExperimentId } from '../content/investigations'
 import type { TaskProjection } from '../tasks/projection'
 
@@ -28,10 +28,11 @@ export interface RouteOptions {
   applied?: ReadonlySet<string>
 }
 
-/** Experiments whose linked application task is done in this projection. */
+/** Experiments whose protection decision is done: a linked application task, or Exp1's, made in its game. */
 export function appliedExperiments(projection: TaskProjection): Set<OfficialExperimentId> {
   const done = new Set(projection.tasks.filter((t) => t.category === 'application' && t.status === 'done').map((t) => t.id))
   return new Set(OFFICIAL_EXPERIMENT_IDS.filter((id) => {
+    if (id === 'corrosion-exposure') return projection.protectionDone
     const appId = APPLICATION_FOR_EXPERIMENT[id]
     return appId !== undefined && done.has(appId)
   }))
@@ -50,7 +51,7 @@ export function routeStates(projection: TaskProjection, opts: RouteOptions = {})
     const previousDone = previous === null || statusOf(previous) === 'done'
     let state: RouteState
     if (status === 'done') {
-      state = APPLICATION_FOR_EXPERIMENT[experimentId] && applied.has(experimentId) ? 'mastered' : 'completed'
+      state = LABS_WITH_DECISION.has(experimentId) && applied.has(experimentId) ? 'mastered' : 'completed'
     } else if (status === 'in-progress') {
       state = 'in-progress'
     } else {

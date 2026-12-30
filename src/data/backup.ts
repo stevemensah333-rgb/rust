@@ -1,13 +1,24 @@
 import { strings } from '../content/strings'
-import { clearUnsavedComparisons } from './unsavedWork'
 import { classroomChecksum } from '../classroom/contracts'
 import { loadTier, parseTier, type QualityTier } from '../ui/render/quality'
 import { experimentDefFor } from '../content/experimentDefs'
 import { OFFICIAL_EXPERIMENT_IDS, isOfficialExperimentId } from '../content/investigations'
 import { fromSessionCheckpoint, toSessionCheckpoint, type ExperimentSessionCheckpoint } from '../sim/experiment'
 import { experimentSessionKey } from './sessionKey'
+import { VOYAGE_KEY_PREFIX, voyageKey } from './voyages'
+import { validVoyageRecord, type VoyageRecord } from '../game/voyage/voyageModel'
+import { PLATING_KEY_PREFIX, platingKey, readPlating } from './platings'
+import type { PlatingRecord } from '../game/plating/platingModel'
+import { STUDIO_KEY_PREFIX, studioKey, readStudio } from './studios'
+import type { StudioRecord } from '../game/studio/studioModel'
+import { MARKET_KEY_PREFIX, marketKey, readMarket } from './markets'
+import type { MarketRecord } from '../game/market/marketModel'
+import { BAY_KEY_PREFIX, bayKey, readBay } from './bays'
+import type { BayRecord } from '../game/bay/bayModel'
+import { FOUNDRY_KEY_PREFIX, foundryKey, readFoundry } from './foundries'
+import type { FoundryRecord } from '../game/foundry/foundryModel'
 import { validFieldObservation, type FieldObservationRecord } from '../tasks/fieldObservation'
-import { applicationTasks } from '../content/tasks'
+import { CHALLENGE_DECISIONS } from '../town/challenge'
 import { validTownChallengeRecord, type TownChallengeRecord } from '../town/challenge'
 import { db, type RustCoastDb } from './db'
 import { listTownChallenges, townChallengeKey, TOWN_CHALLENGE_KEY_PREFIX } from './townChallenges'
@@ -29,14 +40,62 @@ export const BACKUP_FORMAT = 'rust-coast-backup'
  * retires the pre-cKit shipyard mission: no mission progress, and classes
  * assign official investigations. v6 (V3.1 C08) adds Field Scan notes, with
  * no database change. v7 (V3.2) makes application (town challenge) decisions
- * per learner and carries them, again with no database change. v1–v6 files
- * still restore (see MIGRATIONS).
+ * per learner and carries them, again with no database change. v13 also carries
+ * the progress and best score of the six experiment games. Test builds of the
+ * games wrote v7–v12 files with those fields too, so both kinds of v7+ file
+ * restore: each field is checked on its own, and a missing one leaves this
+ * device's records alone. v1–v12 files still restore (see MIGRATIONS).
  */
-export const BACKUP_FILE_VERSION = 7
+export const BACKUP_FILE_VERSION = 13
 
 const SESSION_KEY_PREFIX = 'experimentSession:'
 const FIELD_KEY_PREFIX = 'fieldObservation:'
 const fieldKey = (r: FieldObservationRecord) => `${FIELD_KEY_PREFIX}${r.profileId}:${r.id}`
+
+/** One learner's Experiment 1 voyage (v7+): game progress and rewards, never lab evidence. */
+export interface VoyageBackup {
+  profileId: string
+  record: VoyageRecord
+}
+
+/** One learner's Experiment 2 foundry game (v8+). */
+export interface FoundryBackup {
+  profileId: string
+  record: FoundryRecord
+}
+
+/** One learner's Experiment 3 electrical bay game (v9+). */
+export interface BayBackup {
+  profileId: string
+  record: BayRecord
+}
+
+/** One learner's Experiment 4 market game (v10+). */
+export interface MarketBackup {
+  profileId: string
+  record: MarketRecord
+}
+
+/** One learner's Experiment 5 studio game (v11+). */
+export interface StudioBackup {
+  profileId: string
+  record: StudioRecord
+}
+
+/** One learner's Experiment 6 plating game (v12+). */
+export interface PlatingBackup {
+  profileId: string
+  record: PlatingRecord
+}
+
+const platingDef = experimentDefFor('silver-pennies')!
+const studioDef = experimentDefFor('quick-silver')!
+const marketDef = experimentDefFor('poly-coat')!
+const bayDef = experimentDefFor('fruit-juice-objective')!
+const foundryDef = experimentDefFor('mr-copper-miss-sulfate')!
+const voyageDef = experimentDefFor('corrosion-exposure')!
+const readVoyage = (value: unknown) =>
+  validVoyageRecord(value, (voyageDef.looks ?? []).map((l) => l.id), voyageDef.explanation.length)
 
 /** One learner's saved attempt at one official lab, as carried in a v4+ backup. */
 export interface ExperimentSessionBackup {
@@ -89,6 +148,18 @@ export interface BackupFile {
      * older files: restoring one keeps this device's decisions.
      */
     townChallenges?: TownChallengeBackup[]
+    /** Voyage game progress (v13). Absent in older files: restoring one keeps this device's. */
+    voyages?: VoyageBackup[]
+    /** Foundry game progress (v13). Absent in older files: restoring one keeps this device's. */
+    foundries?: FoundryBackup[]
+    /** Electrical bay game progress (v13). Absent in older files: restoring one keeps this device's. */
+    bays?: BayBackup[]
+    /** Market game progress (v13). Absent in older files: restoring one keeps this device's. */
+    markets?: MarketBackup[]
+    /** Studio game progress (v13). Absent in older files: restoring one keeps this device's. */
+    studios?: StudioBackup[]
+    /** Plating game progress (v13). Absent in older files: restoring one keeps this device's. */
+    platings?: PlatingBackup[]
   }
 }
 
@@ -125,6 +196,11 @@ const tablesFor = (version: number): readonly string[] => (version < 5 ? [...TAB
 type LegacyClass = ClassRecord & { missionIds?: string[] }
 
 /** Version 1 stored classes without assignments or a hint policy. Keep old backups importable. */
+function stampTo(b: BackupFile, version: number): BackupFile {
+  const stamped: BackupFile = { ...b, schemaVersion: version }
+  return { ...stamped, checksum: backupChecksum(stamped) }
+}
+
 const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
   1: (b) => ({
     ...b,
@@ -199,6 +275,13 @@ const MIGRATIONS: Record<number, (b: BackupFile) => BackupFile> = {
     const stamped: BackupFile = { ...b, schemaVersion: 7 }
     return { ...stamped, checksum: backupChecksum(stamped) }
   },
+  // v7–v12: every later field is optional, so nothing in the file changes.
+  7: (b) => stampTo(b, 8),
+  8: (b) => stampTo(b, 9),
+  9: (b) => stampTo(b, 10),
+  10: (b) => stampTo(b, 11),
+  11: (b) => stampTo(b, 12),
+  12: (b) => stampTo(b, 13),
 }
 
 function migrateBackup(b: BackupFile): BackupFile {
@@ -244,6 +327,17 @@ async function exportFieldObservations(database: RustCoastDb): Promise<FieldObse
   return out.sort((a, b) => (a.profileId + ':' + a.id).localeCompare(b.profileId + ':' + b.id))
 }
 
+/** Game records from the meta table, each re-validated; one the game would not load is left out. */
+async function exportGames<R>(database: RustCoastDb, prefix: string, read: (value: unknown) => R | null): Promise<{ profileId: string; record: R }[]> {
+  const rows = await database.meta.where('key').startsWith(prefix).toArray()
+  return rows
+    .flatMap((row) => {
+      const record = read(row.value)
+      return record ? [{ profileId: row.key.slice(prefix.length), record }] : []
+    })
+    .sort((a, b) => a.profileId.localeCompare(b.profileId))
+}
+
 /**
  * Every data table plus official lab sessions, field notes and application decisions, as pretty-printed JSON. Other device meta stays out.
  * Evidence is written only for learners in the file ('explore' or an exported class profile), the same rule
@@ -266,6 +360,12 @@ export async function exportBackup(database: RustCoastDb = db, now: Date = new D
       experimentSessions: (await exportSessions(database)).filter(inFile),
       fieldObservations: (await exportFieldObservations(database)).filter(inFile),
       townChallenges: (await listTownChallenges(database)).filter(inFile),
+      voyages: (await exportGames(database, VOYAGE_KEY_PREFIX, readVoyage)).filter(inFile),
+      foundries: (await exportGames(database, FOUNDRY_KEY_PREFIX, (x) => readFoundry(x, foundryDef))).filter(inFile),
+      bays: (await exportGames(database, BAY_KEY_PREFIX, (x) => readBay(x, bayDef))).filter(inFile),
+      markets: (await exportGames(database, MARKET_KEY_PREFIX, (x) => readMarket(x, marketDef))).filter(inFile),
+      studios: (await exportGames(database, STUDIO_KEY_PREFIX, (x) => readStudio(x, studioDef))).filter(inFile),
+      platings: (await exportGames(database, PLATING_KEY_PREFIX, (x) => readPlating(x, platingDef))).filter(inFile),
     },
   }
   file.checksum = backupChecksum(file)
@@ -365,7 +465,7 @@ function validFieldNotes(value: unknown, fileVersion: number, profiles: Row[]): 
   return true
 }
 
-const APPLICATION_IDS: readonly string[] = applicationTasks.map((t) => t.challengeId)
+const APPLICATION_IDS: readonly string[] = Object.keys(CHALLENGE_DECISIONS)
 
 /**
  * Application decisions are accepted only in v7+ files, only for a known
@@ -387,6 +487,20 @@ function validTownChallenges(value: unknown, fileVersion: number, profiles: Row[
     const key = townChallengeKey(profileId, challengeId)
     if (seen.has(key)) return false
     seen.add(key)
+  }
+  return true
+}
+
+/** Game records are accepted only from the file version that added them, once per learner the backup carries (or Explore), through the game's own check. */
+function validGames(value: unknown, fileVersion: number, since: number, profiles: Row[], read: (value: unknown) => unknown): boolean {
+  if (fileVersion < since || !Array.isArray(value)) return false
+  const profileIds = new Set(profiles.map((p) => p.id))
+  const seen = new Set<string>()
+  for (const row of value) {
+    if (!isObject(row) || !isString(row.profileId) || seen.has(row.profileId)) return false
+    if (row.profileId !== 'explore' && !(CLASS_PROFILE_RE.test(row.profileId) && profileIds.has(row.profileId))) return false
+    if (!read(row.record)) return false
+    seen.add(row.profileId)
   }
   return true
 }
@@ -441,6 +555,24 @@ export function parseBackup(text: string): ParseResult {
   if (data.townChallenges !== undefined && !validTownChallenges(data.townChallenges, raw.schemaVersion as number, data.profiles as Row[])) {
     return { ok: false, error: strings.backup.damaged }
   }
+  if (data.voyages !== undefined && !validGames(data.voyages, raw.schemaVersion as number, 7, data.profiles as Row[], readVoyage)) {
+    return { ok: false, error: strings.backup.damaged }
+  }
+  if (data.foundries !== undefined && !validGames(data.foundries, raw.schemaVersion as number, 7, data.profiles as Row[], (x) => readFoundry(x, foundryDef))) {
+    return { ok: false, error: strings.backup.damaged }
+  }
+  if (data.bays !== undefined && !validGames(data.bays, raw.schemaVersion as number, 7, data.profiles as Row[], (x) => readBay(x, bayDef))) {
+    return { ok: false, error: strings.backup.damaged }
+  }
+  if (data.markets !== undefined && !validGames(data.markets, raw.schemaVersion as number, 7, data.profiles as Row[], (x) => readMarket(x, marketDef))) {
+    return { ok: false, error: strings.backup.damaged }
+  }
+  if (data.studios !== undefined && !validGames(data.studios, raw.schemaVersion as number, 7, data.profiles as Row[], (x) => readStudio(x, studioDef))) {
+    return { ok: false, error: strings.backup.damaged }
+  }
+  if (data.platings !== undefined && !validGames(data.platings, raw.schemaVersion as number, 7, data.profiles as Row[], (x) => readPlating(x, platingDef))) {
+    return { ok: false, error: strings.backup.damaged }
+  }
   if (raw.settings !== undefined) {
     const settings = raw.settings
     if (
@@ -481,6 +613,12 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
   const sessions = backup.data.experimentSessions
   const fieldNotes = backup.data.fieldObservations
   const applications = backup.data.townChallenges
+  const voyages = backup.data.voyages
+  const foundries = backup.data.foundries
+  const bays = backup.data.bays
+  const markets = backup.data.markets
+  const studios = backup.data.studios
+  const platings = backup.data.platings
   const { profiles, classes, results, meta } = database
   await database.transaction('rw', [profiles, classes, results, meta], async () => {
     await Promise.all([profiles.clear(), classes.clear(), results.clear()])
@@ -505,9 +643,31 @@ export async function restoreBackup(backup: BackupFile, database: RustCoastDb = 
         applications.map((a) => ({ key: townChallengeKey(a.profileId, a.record.challengeId), value: a.record, schemaVersion: SCHEMA_VERSION })),
       )
     }
+    if (voyages !== undefined) {
+      await meta.where('key').startsWith(VOYAGE_KEY_PREFIX).delete()
+      await meta.bulkPut(voyages.map((x) => ({ key: voyageKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
+    }
+    if (foundries !== undefined) {
+      await meta.where('key').startsWith(FOUNDRY_KEY_PREFIX).delete()
+      await meta.bulkPut(foundries.map((x) => ({ key: foundryKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
+    }
+    if (bays !== undefined) {
+      await meta.where('key').startsWith(BAY_KEY_PREFIX).delete()
+      await meta.bulkPut(bays.map((x) => ({ key: bayKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
+    }
+    if (markets !== undefined) {
+      await meta.where('key').startsWith(MARKET_KEY_PREFIX).delete()
+      await meta.bulkPut(markets.map((x) => ({ key: marketKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
+    }
+    if (studios !== undefined) {
+      await meta.where('key').startsWith(STUDIO_KEY_PREFIX).delete()
+      await meta.bulkPut(studios.map((x) => ({ key: studioKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
+    }
+    if (platings !== undefined) {
+      await meta.where('key').startsWith(PLATING_KEY_PREFIX).delete()
+      await meta.bulkPut(platings.map((x) => ({ key: platingKey(x.profileId), value: x.record, schemaVersion: SCHEMA_VERSION })))
+    }
   })
-  // Restored lab sessions replace the device's: an unfinished comparison from before must not reappear on top.
-  if (sessions !== undefined) clearUnsavedComparisons()
 }
 
 export interface BackupPreview {
@@ -561,7 +721,6 @@ export async function clearAllData(database: RustCoastDb = db): Promise<void> {
   await database.transaction('rw', [profiles, classes, results, meta], async () => {
     await Promise.all([profiles.clear(), classes.clear(), results.clear(), meta.clear()])
   })
-  clearUnsavedComparisons()
   await ensureExploreProfile(database)
 }
 

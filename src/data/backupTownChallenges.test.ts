@@ -43,7 +43,7 @@ describe('.rustcoast v7 carries application decisions (ruling 4)', () => {
     const text = await exportBackup()
     const file = JSON.parse(text) as BackupFile
     expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)
-    expect(BACKUP_FILE_VERSION).toBe(7)
+    expect(BACKUP_FILE_VERSION).toBe(13)
     expect(file.data.townChallenges).toHaveLength(2)
 
     await db.delete()
@@ -76,11 +76,11 @@ describe('.rustcoast v7 carries application decisions (ruling 4)', () => {
   it('a v6 file restores and keeps this device’s decisions', async () => {
     await seedLearners()
     const current = JSON.parse(await exportBackup()) as BackupFile
-    const { townChallenges: _t, ...v6data } = current.data
-    void _t
+    const { townChallenges: _t, voyages: _v, foundries: _f, bays: _b, markets: _m, studios: _s, platings: _p, ...v6data } = current.data
+    void [_t, _v, _f, _b, _m, _s, _p]
     await saveTownChallenge('explore', decision())
     const backup = parsed(signed({ ...current, schemaVersion: 6, data: v6data }))
-    expect(backup.schemaVersion).toBe(7)
+    expect(backup.schemaVersion).toBe(BACKUP_FILE_VERSION)
     expect(backup.data.townChallenges).toBeUndefined()
     expect(backupPreview(backup).applications).toBeNull()
     await restoreBackup(backup)
@@ -94,8 +94,8 @@ describe('.rustcoast v7 carries application decisions (ruling 4)', () => {
     // record whose learner is not in the file); it stays on the device.
     await putRecord('profiles', { id: 'explore', nickname: 'Explorer', classId: null, createdAt: 1 })
     const current = JSON.parse(await exportBackup()) as BackupFile
-    const { townChallenges: _t, ...v6data } = current.data
-    void _t
+    const { townChallenges: _t, voyages: _v, foundries: _f, bays: _b, markets: _m, studios: _s, platings: _p, ...v6data } = current.data
+    void [_t, _v, _f, _b, _m, _s, _p]
     await seedLearners()
     await saveTownChallenge(CLASS_PROFILE, decision())
     await saveTownChallenge('explore', decision())
@@ -146,7 +146,7 @@ describe('the pier decision travels in the same v7 format (V3.2 Task 7)', () => 
     await saveTownChallenge(CLASS_PROFILE, pier({ completed: false, choiceId: 'seawater-rinse', justificationId: 'harder-surface', attempts: 1 }))
     const text = await exportBackup()
     const file = JSON.parse(text) as BackupFile
-    expect(file.schemaVersion).toBe(7)
+    expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)
     expect(file.data.townChallenges?.map((a) => `${a.profileId}:${a.record.challengeId}`)).toEqual([
       'explore:pier-protection',
       'explore:shipyard-anode',

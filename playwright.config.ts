@@ -15,7 +15,7 @@ const browsers = availableBrowsers()
 
 // Every available browser runs the offline, data and single-file checks.
 const perBrowser: Project[] = browsers.flatMap((b) => [
-  { name: `pwa-${b}`, testMatch: /(offline|data|dev-only|canonical-routes|town-challenge|pier-decision|town-restoration|town|explore-layout|landing|student-hub|field-scan|fieldscan-pipeline|diorama|webgl-fallback|labframe|classroom|exp3-journey|exp1-journey|exp2-journey|exp4-journey|exp5-journey|exp6-journey|teacher-core-gate|core-labs-acceptance|accessibility|c13-qa|fieldscan-checker|field-scan-camera|expedition|expedition-journey)\.spec\.ts/, use: { ...DEVICE[b], baseURL: PWA_URL } },
+  { name: `pwa-${b}`, testMatch: /(offline|data|dev-only|canonical-routes|town-challenge|town-restoration|town|explore-layout|landing|student-hub|field-scan|fieldscan-pipeline|diorama|webgl-fallback|classroom|exp1-journey|exp2-journey|exp3-bay|exp4-market|exp5-studio|exp6-plating|ending|responsive|teacher-core-gate|core-labs-acceptance|accessibility|c13-qa|fieldscan-checker|field-scan-camera|expedition|expedition-journey)\.spec\.ts/, use: { ...DEVICE[b], baseURL: PWA_URL } },
   { name: `single-${b}`, testMatch: /(single-file|expedition-journey-single|fieldscan-checker-single)\.spec\.ts/, use: DEVICE[b] },
 ])
 

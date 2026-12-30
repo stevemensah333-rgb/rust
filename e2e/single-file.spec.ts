@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect, exploreCreatedAt, loadedFonts, test } from './helpers.ts'
-import { completeExp1, savedChallengeAttempts } from './labRun.ts'
+import { completeExp1 } from './labRun.ts'
 
 const url = pathToFileURL(resolve('dist-single/rust-coast.html')).href
 
@@ -44,31 +44,16 @@ test('the optional shipyard challenge, a lazy chunk, opens from file:// and wait
   await expect(page.getByRole('link', { name: 'Open the Fruit Juice Objective lab' })).toHaveAttribute('href', '#/experiment/fruit-juice-objective?from=challenge')
 })
 
-test('the optional pier decision opens from file:// and waits for its lab (V3.2 Task 7)', async ({ page }) => {
-  await page.goto(url + '#/challenge/pier-protection')
-  await expect(page.getByRole('heading', { name: 'The pier decision' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Finish the lab first' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Open the Rusting Pier lab' })).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=challenge')
-})
-
-test('a pier decision is saved from file:// after completing Exp1 through the real lab', async ({ page }) => {
+test('Experiment 1 plays from file://, and its result is still there after a reload', async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto(url + '#/experiment/corrosion-exposure')
-  await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
   await expect(page.locator('[data-storage]')).not.toHaveAttribute('data-storage', 'pending')
   test.skip((await page.locator('[data-storage]').getAttribute('data-storage')) === 'unavailable', 'storage is blocked under file:// here')
   await completeExp1(page)
-  await page.getByRole('link', { name: 'Try the pier decision' }).click()
-  await expect(page.getByRole('heading', { name: 'The pier decision' })).toBeVisible()
-  await page.getByRole('radio', { name: /Clean the legs back to bare steel/ }).check()
-  await page.getByRole('radio', { name: /keeps seawater and air off the steel/ }).check()
-  await page.getByRole('button', { name: 'Check my plan' }).click()
-  await expect(page.locator('[data-outcome="paint-coat"]')).toBeVisible()
-  // Saved on the device: once the write lands, a reload brings the decision back.
-  await expect.poll(() => savedChallengeAttempts(page, 'explore', 'pier-protection')).toBe(1)
   await page.reload()
-  await expect(page.locator('[data-outcome="paint-coat"]')).toBeVisible()
-  await expect(page.getByRole('radio', { name: /Clean the legs back to bare steel/ })).toBeChecked()
+  await expect(page.getByText('Experiment 1 complete.')).toBeVisible()
+  await page.goto(url + '#/explore')
+  await expect(page.locator('main.th')).toHaveAttribute('data-town-pier', 'anode')
 })
 
 test('storage works or the warning shows', async ({ page }, testInfo) => {
@@ -147,18 +132,11 @@ test('uses the bundled fonts from inside the file', async ({ page }) => {
   expect(fonts.some((f) => f.startsWith('Bricolage Grotesque'))).toBe(true)
 })
 
-test('the fruit-juice lab runs from file:// (Exp3 trial evidence without a server)', async ({ page }) => {
-  await page.goto(url + '#/experiment/fruit-juice-objective')
-  await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
-  const fieldset = (legend: string) => page.locator('fieldset.labframe-var').filter({ hasText: legend })
-  await fieldset('Sample strip').getByLabel(/magnesium/i).check()
-  await page.getByLabel(/both meter clips attached/i).check()
-  await fieldset('Lead arrangement').getByLabel(/guide setup/i).check()
-  await page.getByRole('button', { name: 'Continue to prediction' }).click()
-  await page.getByLabel('The sample strip', { exact: true }).check()
-  await page.getByRole('button', { name: 'Run trial' }).click()
-  await expect(page.getByRole('cell', { name: '1.8' }).first()).toBeVisible()
-  await expect(page.locator('.labframe-feedback')).toContainText('Meter reading: +1.8 volts.')
+test('all six games open from file:// without a server', async ({ page }) => {
+  for (const id of ['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'quick-silver', 'silver-pennies']) {
+    await page.goto(url + `#/experiment/${id}`)
+    await expect(page.locator('.voyage-stage'), id).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+  }
 })
 
 test('manual Field Scan saves a field note from file:// (A15), or the warning shows', async ({ page }) => {

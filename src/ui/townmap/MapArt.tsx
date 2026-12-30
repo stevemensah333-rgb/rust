@@ -182,7 +182,7 @@ function Harbour({ town = DEFAULT_TOWN_VISUAL }: PlaceArtProps) {
         <g key={zz}>
           <circle cx={x - 4.9} cy={zz} r={1.2} fill={legColor(zz, -1)} stroke={C.trim} strokeWidth={0.2} />
           <circle cx={x + 4.9} cy={zz} r={1.2} fill={legColor(zz, 1)} stroke={C.trim} strokeWidth={0.2} />
-          {look === 'anode' && (
+          {(look === 'anode' || look === 'powered') && (
             <>
               <rect x={x - 7.2} y={zz - 0.8} width={1} height={1.6} fill={C.zincSpark} stroke={C.trim} strokeWidth={0.15} />
               <rect x={x + 6.2} y={zz - 0.8} width={1} height={1.6} fill={C.zincSpark} stroke={C.trim} strokeWidth={0.15} />

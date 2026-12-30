@@ -28,15 +28,16 @@ restoration and the final progression checks). See
 | 5 | Quick Silver | Restoration studio | Can an electrochemical reaction reverse the dark tarnish on silver? |
 | 6 | Silver Pennies | Plating facility | How can an external source deposit a metal coating onto another metal? |
 
-In Exp1 the learner can set up all four cups and compare them side by
-side, writing their own note at each look before the guide's example is
-shown. Each lab follows its cKit procedure: a short briefing, set up, predict
+Each lab opens as a playable game with points, stars and a small game
+budget. In Exp1 the learner compares four cups side by side, writing their
+own note at each look before the example is shown, then protects a ship's
+hull; that choice also shows at the harbour. Each lab follows its cKit procedure: a short briefing, set up, predict
 before any result, run the trials and controls, record observations, then
 explain and answer a short check. A lab is complete only when the rule for
 that experiment in `src/content/experimentDefs.ts` passes
 (`evaluateCompletion` in `src/sim/completion.ts`). Visiting a screen never
-completes anything. Every lab has a 2D bench; an optional 3D bench uses
-WebGL and falls back to 2D with the same evidence.
+completes anything, and no score does. After all six, a short summer ending
+adds up the best games and shows ten jobs that use this science.
 
 ## What a learner does
 
@@ -52,21 +53,21 @@ WebGL and falls back to 2D with the same evidence.
   anode, after Exp3). Task status is worked out from saved evidence each
   time. Only the six official labs change the "n of 6" count.
 - **Marks, ranks and achievements.** Each lab has a "Completed" mark, plus
-  "Applied in town" where it has an application decision. There are six
+  "Applied in town" for Exp1 (its game's protection plan) and Exp3 (the shipyard). There are six
   ranks and eight achievements. All of them are worked out from existing
   evidence; none is stored, and none affects the six-lab count or teacher
-  results.
+  results. The best points and stars from the six games show beside them.
 - **Notebook.** The learner's predictions, observations, explanations,
   reflections and field notes, with links back into each lab.
 - **Field Scan.** The learner describes a real object, and can add a photo
   (from the camera or a file) that stays on screen only and is never saved.
   A clearly labelled curated example can stand in for a real observation.
   Notes save no photo and no AI result.
-- **Ama.** A guide who gives short hints only when the learner asks, in
-  three steps: look again, a clue, then the explanation. Ama is a set of
+- **Ama.** In Field Scan, a guide who gives short hints only when the
+  learner asks. Ama is a set of
   fixed rules written in TypeScript, not an AI chatbot.
-- **Careers.** After completing Exp1, 2, 3, 4 or 6, a card shows a job that
-  uses the same science. It awards nothing.
+- **Careers.** The start page and the summer ending show jobs that use the
+  same science.
 
 ## Teachers
 

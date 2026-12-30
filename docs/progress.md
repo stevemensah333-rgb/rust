@@ -7,6 +7,16 @@ review notes) is in
 short entry here at each milestone; put long evidence in the pull request
 or the history file.
 
+## Branch v3 (30 December 2026, not on `main`)
+
+`main` joined with the six playable games. The games replace the lab bench,
+so the 3D bench, Ama inside labs, undo, the career card after a lab and
+Break the ACME are gone. Exp1's protection decision is in its game and
+drives the harbour. Points and stars show beside ranks and achievements.
+Backup file version 13 loads files from both lines of work. Open: the
+owners' agreement to the rewards exception and KAPLAY (AGENTS.md), and
+educator review of the games. The status below describes `main`.
+
 ## Current status (24 December 2026)
 
 **Built and on team `main`:**

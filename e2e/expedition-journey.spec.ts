@@ -2,10 +2,9 @@
 //
 // The journey (one learner, start to finish, through the real UI): landing →
 // Start investigating → the hub shows stop 1 next → Exp1 completed in the
-// real lab (completeExp1) with its career card → stop 2 opens, the rank and
-// Corrosion detective are announced and the Notebook shows the marks → the
-// pier decision, made by keyboard → the town changes (galvanised legs,
-// Mastered, Harbour protector) → a field observation in Field Scan → the
+// real lab game, whose protection plan also changes the town (zinc blocks,
+// Mastered, Harbour protector) → stop 2 opens, the rank and Corrosion
+// detective are announced and the Notebook shows the marks and best game → a field observation in Field Scan → the
 // Notebook shows the expedition and the evidence → Save progress on the
 // landing page → Load saved progress on a fresh device (a new browser
 // context) → the same rank, marks, achievements, route, town and evidence.
@@ -25,7 +24,6 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, waitForServiceWorker } from './helpers.ts'
 import {
   completeStop1,
-  decideForThePier,
   expectAfterExp1,
   expectFreshRoute,
   expectHub,
@@ -70,15 +68,14 @@ test.describe.serial('the expedition journey, then the same expedition elsewhere
     await expectFreshRoute(page)
     await expectNoAxeViolations(page, 'hub, fresh learner')
 
-    // Stop 1: Exp1 through the real lab, its career card, then back to town.
+    // Stop 1: Exp1 through the real lab, then back to town.
     await completeStop1(page, { axe: true })
     await expectAfterExp1(page)
     await expectNoAxeViolations(page, 'hub after Exp1, with the notice')
     await expectMarksAfterExp1(page)
     await expectNoAxeViolations(page, 'Notebook after Exp1')
 
-    // The pier decision, then the town changes.
-    await decideForThePier(page, { axe: true })
+    // The protection from the game changes the town.
     await expectTownChanged(page)
     await expectNoAxeViolations(page, 'changed town, harbour selected')
 
@@ -91,11 +88,11 @@ test.describe.serial('the expedition journey, then the same expedition elsewhere
     before = await readExpedition(page)
     expect(before.rank).toBe('Rank: Junior Investigator')
     expect(before.route).toEqual(['harbour:mastered', 'materials-workshop:available:next', 'shipyard:locked', 'market:locked', 'restoration-studio:locked', 'plating-facility:locked'])
-    expect(before.pier).toBe('galvanised')
+    expect(before.pier).toBe('anode')
     // Six of eight: the two still to earn need Exp2 and Exp3.
     expect(before.earned).toEqual(['keen-observer', 'corrosion-detective', 'protection-specialist', 'field-researcher', 'scientific-thinker', 'harbour-protector'])
     expect(before.earnedCount).toBe('· 6 of 8 earned')
-    expect(before.marks[0]).toBe('corrosion-exposure: Experiment 1: Corrosion Exposure Completed Applied in town')
+    expect(before.marks[0]).toBe('corrosion-exposure: Experiment 1: Corrosion Exposure Best game: 550 points, 3 of 3 stars Completed Applied in town')
 
     // Save progress on the landing page.
     backup = await saveProgressFromLanding(page)
@@ -108,16 +105,10 @@ test.describe.serial('the expedition journey, then the same expedition elsewhere
     await expectQuiet(device.page)
     await expect(device.page.getByTestId('hub-rank')).toHaveText('Rank: Junior Investigator')
     await expect(pin(device.page, 'harbour')).toHaveAttribute('data-route-state', 'mastered')
-    await expect(town(device.page)).toHaveAttribute('data-town-pier', 'galvanised')
+    await expect(town(device.page)).toHaveAttribute('data-town-pier', 'anode')
     await expectNoAxeViolations(device.page, 'restored hub on a fresh device')
     expect(await readExpedition(device.page)).toEqual(before)
     await expectNotebookAfterJourney(device.page)
-    // The decision page shows the saved plan.
-    await shellPlace(device.page, 'Explore').click()
-    await pin(device.page, 'harbour').click()
-    await selectedCard(device.page).locator('.th-app').getByRole('link', { name: 'Review your decision' }).click()
-    await expect(device.page.locator('[data-outcome="galvanise"]')).toBeVisible()
-    await expect(device.page.getByRole('radio', { name: /Use galvanised steel/ })).toBeChecked()
     await device.done()
   })
 
@@ -133,14 +124,12 @@ test.describe.serial('the expedition journey, then the same expedition elsewhere
     await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
     expect(await readExpedition(page)).toEqual(before)
     // The lazy pages of the journey open offline from the cache, with the saved work.
-    await page.goto('/#/challenge/pier-protection')
-    await expect(page.locator('[data-outcome="galvanise"]')).toBeVisible()
     await page.goto('/#/field-scan')
     await expect(page.getByRole('heading', { level: 1, name: 'Field Scan' })).toBeVisible()
     await expect(page.locator('.fs-note-row').first()).toContainText('TEST NOTE: orange flakes')
     await page.goto('/#/experiment/corrosion-exposure?from=town')
     await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Experiment complete' })).toBeVisible()
+    await expect(page.getByText('Experiment 1 complete.')).toBeVisible()
   })
 
   test('reduced motion: the journey screens run no animation, and the pins and notice do not move', async ({ page }) => {
@@ -154,7 +143,6 @@ test.describe.serial('the expedition journey, then the same expedition elsewhere
     expect(noticeMotion.animation).toBe('none')
     expect(noticeMotion.transition.split(',').every((d) => parseFloat(d) === 0)).toBe(true)
     for (const [hash, heading] of [
-      ['/#/challenge/pier-protection', 'The pier decision'],
       ['/#/field-scan', 'Field Scan'],
       ['/#/student', 'Notebook'],
       ['/#/tasks', 'Tasks'],
@@ -182,7 +170,7 @@ test.describe.serial('the expedition journey, then the same expedition elsewhere
     await expect(pin(page, 'harbour').locator('.th-pin-badge [data-glyph="flag"]')).toHaveCount(1)
     await expect(pin(page, 'materials-workshop').locator('.th-pin-disc')).toHaveText('2')
     for (const id of STOPS.slice(2)) await expect(pin(page, id).locator('.th-pin-badge [data-glyph="lock"]')).toHaveCount(1)
-    await expect(page.getByTestId('town-map').locator('svg g[data-pier]')).toHaveAttribute('data-pier', 'galvanised')
+    await expect(page.getByTestId('town-map').locator('svg g[data-pier]')).toHaveAttribute('data-pier', 'anode')
     // The list says each state in words too.
     const rows = page.getByRole('region', { name: 'Six investigations' }).getByRole('button')
     await expect(rows.nth(0)).toContainText('Mastered')
@@ -250,7 +238,7 @@ test('direct links are never gated: every lab opens straight away, and opening o
 
   const labs = [
     ['corrosion-exposure', 'Experiment 1: Corrosion Exposure'],
-    ['mr-copper-miss-sulfate', 'Experiment 2: Mr. Copper and Miss Sulfate'],
+    ['mr-copper-miss-sulfate', /Experiment 2/],
     ['fruit-juice-objective', 'Experiment 3: Fruit Juice Objective'],
     ['poly-coat', 'Experiment 4: Poly Coat'],
     ['quick-silver', 'Experiment 5: Quick Silver'],
@@ -262,7 +250,7 @@ test('direct links are never gated: every lab opens straight away, and opening o
       await page.goto(`/#/experiment/${id}${from}`)
       await expect(page.getByRole('heading', { name: heading })).toBeVisible()
       await expect(page.getByText(/Finish stop \d/)).toHaveCount(0)
-      await expect(page.getByRole('button', { name: 'Continue to prediction' }).first()).toBeVisible()
+      await expect(page.locator('.voyage-stage')).toBeVisible()
     }
   }
 

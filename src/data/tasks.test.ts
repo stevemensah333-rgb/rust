@@ -10,8 +10,11 @@ import { exportBackup, parseBackup, restoreBackup, backupChecksum, type BackupFi
 import { db } from './db'
 import { saveExperimentSession } from './experimentSessions'
 import { putRecord } from './records'
-import { loadAssignedExperimentIds, loadTaskPreference, loadTaskProjection, saveTaskPreference } from './tasks'
+import { loadAssignedExperimentIds, loadTaskEvidence, loadTaskPreference, loadTaskProjection, saveTaskPreference } from './tasks'
 import { saveTownChallenge } from './townChallenges'
+import { voyageKey } from './voyages'
+import { newVoyage } from '../game/voyage/voyageModel'
+import { SCHEMA_VERSION } from './schema'
 
 const exp1 = experimentDefFor('corrosion-exposure')!
 const exp3 = experimentDefFor('fruit-juice-objective')!
@@ -53,15 +56,13 @@ describe('loadTaskProjection', () => {
     expect((await loadTaskProjection('explore')).official.completed).toBe(0)
   })
 
-  it('keeps the pier decision per learner, and opens it only where Exp1 is completed (V3.2 Task 7)', async () => {
-    const task = async (scope: string) => (await loadTaskProjection(scope)).tasks.find((t) => t.id === 'application:pier-protection')!
-    await saveExperimentSession('explore', completeOfficially(exp1))
-    expect(await task('explore')).toMatchObject({ status: 'not-started', available: true })
-    expect(await task(CLASS)).toMatchObject({ status: 'not-started', available: false })
-    await saveTownChallenge('explore', { version: 1, challengeId: 'pier-protection', completed: true, firstTryComplete: true, choiceId: 'paint-coat', justificationId: 'keeps-water-off', attempts: 1, updatedAt: 1 })
-    expect((await task('explore')).status).toBe('done')
-    expect(await task(CLASS)).toMatchObject({ status: 'not-started', available: false })
-    expect((await loadTaskProjection('explore')).official.completed).toBe(1)
+  it('reads each learner’s own protection plan from the Exp1 game, and a pier decision saved before v3', async () => {
+    await db.meta.put({ key: voyageKey('explore'), value: { version: 1, current: newVoyage(), best: { points: 100, stars: 1 }, plan: 'zinc' }, schemaVersion: SCHEMA_VERSION })
+    expect((await loadTaskEvidence('explore')).hullPlan).toBe('zinc') // kept while a new game is open
+    expect((await loadTaskEvidence(CLASS)).hullPlan).toBeNull()
+    await saveTownChallenge(CLASS, { version: 1, challengeId: 'pier-protection', completed: true, firstTryComplete: true, choiceId: 'paint-coat', justificationId: 'keeps-water-off', attempts: 1, updatedAt: 1 })
+    expect((await loadTaskProjection(CLASS)).protectionDone).toBe(true)
+    expect((await loadTaskProjection('explore')).protectionDone).toBe(true)
   })
 
   it('saving the same session twice gives the same projection (idempotent)', async () => {

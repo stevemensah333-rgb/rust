@@ -34,7 +34,8 @@ import { viewportKind, type ViewportKind } from '../../town/viewport'
 import { IllustratedMap } from '../../ui/townmap/IllustratedMap'
 import { readDeviceSignals, readMarkedSlow, readTownPreference, writeMarkedSlow, writeTownPreference } from '../town/deviceSignals'
 import { deviceWideDefaults } from '../../ui/render/quality'
-import { parseRoute, parseTownProfileId, tasksHref, townHref } from '../router'
+import { endingText } from '../../content/ending'
+import { endingHref, parseRoute, parseTownProfileId, tasksHref, townHref } from '../router'
 import { RouteGlyph, routeStateSr } from '../../ui/townmap/LocationPin'
 import type { useStorageState } from '../useStorageState'
 import type { DioramaPerf, DioramaSceneProps, DioramaStats } from '../../ui/diorama/DioramaScene'
@@ -128,7 +129,7 @@ function useFillHeight(ref: RefObject<HTMLElement | null>, active: boolean): num
   return height
 }
 
-type HubState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; model: HubModel; visual: TownVisualState }
+type HubState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; model: HubModel; visual: TownVisualState; games: { points: number; stars: number } }
 
 /**
  * The learner the town shows: the independent learner, or a class learner
@@ -160,14 +161,14 @@ function useHubModel(storage: ReturnType<typeof useStorageState>, scope: string)
     let live = true
     setState({ status: 'loading' })
     // Loaded with the data layer, not on the first screen.
-    Promise.all([import('../../data/tasks'), import('../../town/restoration')])
-      .then(([data, restoration]) =>
-        Promise.all([data.loadTaskView(scope), data.loadAssignedExperimentIds(scope)]).then(([{ evidence, projection }, assignedIds]) => {
+    Promise.all([import('../../data/tasks'), import('../../town/restoration'), import('../../data/ending')])
+      .then(([data, restoration, ending]) =>
+        Promise.all([data.loadTaskView(scope), data.loadAssignedExperimentIds(scope), ending.loadGameTotals(scope)]).then(([{ evidence, projection }, assignedIds, games]) => {
           const visual = restoration.townVisualState(evidence)
-          return { model: hubModel(projection, { assignedIds, visual }), visual }
+          return { model: hubModel(projection, { assignedIds, visual }), visual, games }
         }),
       )
-      .then(({ model, visual }) => live && setState({ status: 'ready', model, visual }))
+      .then((ready) => live && setState({ status: 'ready', ...ready }))
       .catch(() => live && setState({ status: 'failed' }))
     return () => {
       live = false
@@ -181,6 +182,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
   const hub = useHubModel(storage, scope)
   const model = hub.status === 'ready' ? hub.model : null
   const visual = hub.status === 'ready' ? hub.visual : null
+  const allDone = model !== null && model.official.completed === model.official.total
   const { kind, layout } = useViewport()
   const mainRef = useRef<HTMLElement>(null)
   const height = useFillHeight(mainRef, layout === 'side')
@@ -330,7 +332,8 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
       <div className="th-panel">
         <header className="th-head">
           <h1 tabIndex={-1}>{strings.town.title}</h1>
-          {model && <Progress done={model.official.completed} total={model.official.total} />}
+          {model && hub.status === 'ready' && <Progress done={model.official.completed} total={model.official.total} games={hub.games} />}
+          {allDone && <a className="mission-btn mission-btn--quiet th-ending" href={endingHref(scope)}>{endingText.play}</a>}
         </header>
 
         {decision.offer3d && kind !== 'full' && modeSwitch}
@@ -378,6 +381,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
             <a className="th-all" href={tasksHref(scope)}>
               {s.allTasks}
             </a>
+            {!allDone && <p className="th-ending">{endingText.locked}</p>}
           </section>
         )}
         {hub.status === 'failed' && (
@@ -400,7 +404,7 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
  * canonical completion. The rank under it is read from the same count (V3.2
  * G05), never stored.
  */
-function Progress({ done, total }: { done: number; total: number }) {
+function Progress({ done, total, games }: { done: number; total: number; games: { points: number; stars: number } }) {
   return (
     <div className="th-progress">
       <p>{t.officialProgress(done, total)}</p>
@@ -412,6 +416,7 @@ function Progress({ done, total }: { done: number; total: number }) {
       <p className="th-rank" data-testid="hub-rank">
         {strings.progression.rankLine(rankForCompleted(done).title)}
       </p>
+      {games.points > 0 && <p className="th-rank" data-testid="hub-game-total">{strings.progression.gameTotal(games.points, games.stars, total * 3)}</p>}
     </div>
   )
 }

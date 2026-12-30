@@ -64,7 +64,7 @@ interface DioramaApi {
 /** Game value: frames measured after the scene opens (the first ten are warm-up). */
 const MEASURE_FRAMES = 70
 /** Below this stage width (px) the pins show only their number until selected. */
-const COMPACT_PX = 620
+const COMPACT_PX = 840
 
 /** The home view: the whole town, framed from the sea. `half` is half the view height at the target. */
 const HOME = { x: 146, z: 110, half: 98 } as const

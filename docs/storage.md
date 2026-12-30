@@ -80,18 +80,27 @@ other types.
   on load). Pre-v7 files carrying them are rejected. They are not lab results
   and never change the six official investigations; teacher results are
   unchanged.
+- `data.voyages[]`, `foundries[]`, `bays[]`, `markets[]`, `studios[]`,
+  `platings[]` (v7+, optional): the six games' progress and best scores,
+  `{profileId, record}`, each checked by its own validator. Same learner
+  rules as the decisions. A file that has a list **replaces** that game's
+  records on the device; one without it keeps them. Rewards only, never lab
+  evidence, and never in class packs or teacher results.
 - `checksum` (v3+, required): FNV-1a (canonical key-sorted JSON, the
   classpath shared with classroom files) over
   `{schemaVersion, exportedAt, data, settings?}`. **v1/v2 files have no
   checksum** and rely on structural validation only.
-- Supported `schemaVersion`: **1–7** (`BACKUP_FILE_VERSION = 7`). Migration
-  chain 1 → 2 → 3 → 4 → 5 → 6 → 7; the 3 → 4 step only restamps, so a migrated
+- Supported `schemaVersion`: **1–13** (`BACKUP_FILE_VERSION = 13`). Migration
+  chain 1 → 2 → … → 13; the 3 → 4 step only restamps, so a migrated
   v1–v3 file has **no** `experimentSessions`. The 4 → 5 step drops mission
   progress, empties mission-era results and gives classes all six
   `experimentIds`. The 5 → 6 step only restamps, so a migrated v1–v5 file
   has **no** `fieldObservations`. The 6 → 7 step only restamps, so a migrated
-  v1–v6 file has **no** `townChallenges`. Newer files are rejected with an "update
-  the app" message; an older app reading a v7 file rejects it the same way.
+  v1–v6 file has **no** `townChallenges`. Steps 7 → 13 only restamp: two
+  lines of work both used v7 (this branch's decisions, and the game builds'
+  v7–v12), so any v7–v13 file may carry decisions, games or both, and both
+  kinds load. Newer files are rejected with an "update
+  the app" message; an older app reading a v13 file rejects it the same way.
 - Restoring field notes: a v6 file **replaces** every field note on the
   device (replace, never merge, so restoring twice cannot add evidence);
   a v1–v5 file carries none, so the device's notes are **kept**.
@@ -140,7 +149,7 @@ other types.
 ## Migration chains
 
 - IndexedDB: 1 → 2 (class defaults) → 3 (restamp) → 4 (mission retired).
-- Backup files: 1 → 2 → 3 → 4 → 5 → 6 → 7 (see "Supported `schemaVersion`"
+- Backup files: 1 → 2 → … → 13 (see "Supported `schemaVersion`"
   above for what each step does). The 2 → 3 step stamps records and computes the
   checksum over the migrated content (legacy files gain one in memory; the
   files on disk are never modified — "preserve old files" is literal).
@@ -289,6 +298,16 @@ Two typed slots are reserved and locked to `null`:
   needs a trained, independently validated model pack. Until then any record
   carrying either slot is refused, on save and on import.
 
+## The six games (28–30 Dec 2026)
+
+One record per learner and game in `meta`: `voyage:`, `foundry:`, `bay:`,
+`market:`, `studio:` and `plating:` followed by the profile id, checked on
+load and import. Lab evidence is not stored there: it stays in the
+experiment session, and a log is also saved as the session's `reflection`.
+The voyage record also keeps `plan`, the protection that last reached
+harbour, which the town and Harbour protector read. A voyage saved before
+the 15–20-minute note goes back to that look.
+
 ## Application decisions, per learner (V3.2, backup v7)
 
 Town-challenge (application) records live in `meta` under
@@ -299,5 +318,6 @@ one device-wide key, `townChallenge:<challengeId>`, owned by the explore town:
 it is migrated to `townChallenge:explore:<challengeId>` on first read or
 export, idempotently (an existing scoped record is never overwritten, and the
 legacy key is always removed). `loadTaskEvidence(scope)` reads the scope's own
-records for every scope. The challenge route carries the learner as
+records for every scope. Since v3 only the shipyard decision is offered; a
+`pier-protection` record saved earlier still counts and still travels. The challenge route carries the learner as
 `#/challenge/<id>?profile=<student:...>` (absent means Explore).
