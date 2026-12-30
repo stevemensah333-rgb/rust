@@ -26,6 +26,14 @@ historical. Where it conflicts with this document, this document wins.
 
 ---
 
+
+> **Branch `v3` (30 December 2026).** The six labs open as games, and the lab
+> bench described below (2D and 3D benches, Ama inside labs, career cards
+> after a lab, Break the ACME) is removed. Exp1's protection decision is in
+> its game instead of the pier decision page. The science, evidence and
+> completion rules are unchanged. See AGENTS.md, "The six games and the
+> summer ending".
+
 ## 1. What Rust Coast is
 
 An interactive field notebook for corrosion science. A learner becomes a
@@ -442,6 +450,9 @@ completed with every explanation item right first time; teacher-only).
 
 ## 8. Teacher module and assessment
 
+The page has four parts, each with its own address: Classes, Results, Labs
+and answers, and Lesson plans (`#/teacher?view=…`).
+
 Workflow:
 1. Open the local teacher workspace (4-digit PIN; a convenience lock on a
    shared device, not account security).
@@ -451,8 +462,11 @@ Workflow:
    investigations to assign (all six ticked by default) and the hint policy.
 4. Save a class pack and share it by USB, school file transfer or any
    available connection. Learners load it locally.
+   A changed class (labs added or removed, students added, hints) is saved
+   and shared the same way: it updates the class on the student's device and
+   keeps saved work. A file that would drop a student is older and refused.
 5. Learners finish the assigned labs and save a results file.
-6. The teacher loads results with format and version checks, duplicate and
+6. The teacher loads one or many results at once with format and version checks, duplicate and
    conflict handling, and a summary of what was accepted.
 7. The dashboard shows status per learner per assigned lab, the first
    prediction, and a follow-up column that keeps missing evidence apart

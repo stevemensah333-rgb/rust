@@ -22,7 +22,8 @@ import type { TaskId } from '../../content/tasks'
 import type { TaskStatus } from '../../tasks/projection'
 import { PlaceThumb } from '../../ui/townmap/PlaceThumb'
 import { writeSelected } from '../town/townSelection'
-import { routeHref, studentHref, townHref } from '../router'
+import { endingText } from '../../content/ending'
+import { endingHref, routeHref, studentHref, townHref } from '../router'
 import { FIELD_SCAN_AVAILABLE } from '../AppShell'
 import { PageLayout } from '../PageLayout'
 import { parseTasksProfileId } from '../router'
@@ -302,6 +303,11 @@ export function TasksScreen({ storage }: { storage: StorageStatus }) {
                   {t.allDoneTitle}
                 </h2>
                 <p className="tasks-next-detail">{t.allDoneBody}</p>
+              </div>
+              <div className="tasks-next-actions">
+                <a className="task-go task-go-primary" href={endingHref(scope)}>
+                  {endingText.play}
+                </a>
               </div>
               <Returns scope={scope} />
             </section>

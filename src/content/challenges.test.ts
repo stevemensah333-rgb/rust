@@ -1,12 +1,12 @@
 // The application decision tables are content (V3.2 Task 7): every plan is
-// graded, every reason and outcome has words, and the pier stays qualitative.
+// graded, and every reason and outcome has words. The pier decision is no longer
+// offered (v3), but its table still reads saved records.
 import { describe, expect, it } from 'vitest'
 import { PIER_DECISION, SHIPYARD_DECISION, type ChallengeDecisionTable } from './challenges'
 import { strings } from './strings'
 
 const tables: [string, ChallengeDecisionTable<string, string, string>, { choices: object; justifications: object; outcomes: object }][] = [
   ['shipyard', SHIPYARD_DECISION, strings.challenge],
-  ['pier', PIER_DECISION, strings.pierChallenge],
 ]
 
 describe.each(tables)('the %s decision table', (_name, table, text) => {
@@ -42,31 +42,10 @@ describe.each(tables)('the %s decision table', (_name, table, text) => {
   })
 })
 
-describe('the pier decision (needs educator review)', () => {
+describe('the pier decision (kept to read saved records)', () => {
   it('offers paint or coat, galvanise and a sacrificial anode, plus the seawater distractor', () => {
     expect(PIER_DECISION.choices).toEqual(['paint-coat', 'galvanise', 'zinc-anodes', 'seawater-rinse'])
     expect(Object.keys(PIER_DECISION.accepted).sort()).toEqual(['galvanise', 'paint-coat', 'zinc-anodes'])
     expect(PIER_DECISION.rejected).toEqual({ 'seawater-rinse': 'seawater-rinse' })
-  })
-
-  it('invents no numbers: plans, reasons, outcomes and the problem are qualitative', () => {
-    const p = strings.pierChallenge
-    const texts = [
-      p.problem,
-      p.tradeOff,
-      p.decisionSaved,
-      ...p.dialogueLines,
-      ...Object.values(p.choices),
-      ...Object.values(p.justifications),
-      ...Object.values(p.outcomes),
-      ...Object.values(p.diagram),
-    ]
-    for (const s of texts) expect(s, s).not.toMatch(/\d/)
-  })
-
-  it('says no plan is best for every pier, and names the splash zone limit of zinc blocks', () => {
-    expect(strings.pierChallenge.tradeOff).toMatch(/no one best plan/)
-    expect(strings.pierChallenge.outcomes['zinc-anodes']).toMatch(/splash zone/)
-    expect(strings.pierChallenge.modelNote).toMatch(/qualified corrosion advice/)
   })
 })

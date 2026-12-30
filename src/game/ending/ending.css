@@ -1,0 +1,30 @@
+/* The summer ending. Builds on voyage.css; design tokens only. */
+.ending-job {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 68ch;
+}
+.ending-job dt {
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.ending-table {
+  width: 100%;
+  max-width: 48rem;
+  border-collapse: collapse;
+}
+.ending-table :is(th, td) {
+  padding: 0.4rem 0.6rem 0.4rem 0;
+  border-bottom: 2px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.ending-table thead th {
+  color: var(--ink-soft);
+}
+.ending-locked {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+  max-width: 40rem;
+}

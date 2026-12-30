@@ -85,7 +85,7 @@ export function labReturnFor(origin: EntryOrigin | null, scope: LearnerScope, ex
     case 'town':
       return { href: townHref(scope), label: t.town }
     case 'teacher-preview':
-      return { href: routeHref('teacher'), label: t.teacher }
+      return { href: `${routeHref('teacher')}?view=labs`, label: t.teacher }
     case 'challenge': {
       const linked = applicationTasks.find((a) => a.linkedExperimentId === experimentId)
       return { href: challengeHref(linked?.challengeId ?? SHIPYARD_ANODE_CHALLENGE_ID, scope), label: t.challenge }

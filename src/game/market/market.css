@@ -1,0 +1,197 @@
+/* Experiment 4 market stall. Builds on voyage.css and foundry.css; design tokens only. */
+.market .voyage-steps {
+  grid-template-columns: repeat(5, 1fr);
+}
+/* Jars carry their name beside them. */
+.market .voyage-spots li:has([data-drag]) .voyage-tag {
+  top: 50%;
+  left: 36%;
+  width: 63%;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  line-height: 1.1;
+  transform: translateY(-50%);
+}
+.market .voyage-spots li:has([data-drag]) .voyage-tag strong {
+  white-space: normal;
+}
+.market .voyage-spots li:has([data-drag]) button:hover {
+  border-color: var(--ink-soft);
+}
+.market .voyage-spots [data-drop] > div {
+  border: 4px dashed var(--ink-soft);
+}
+.market .voyage-spots li:not(:has([data-drag])) .voyage-tag {
+  top: auto;
+  bottom: -0.5rem;
+}
+.market .foundry-signs {
+  top: 15%;
+  left: 2.6%;
+  width: 18.5%;
+}
+.market .foundry-signs p {
+  margin-top: 0.2em;
+}
+.market .foundry-rank:not(.is-inline) {
+  top: 15%;
+  right: 2.4%;
+  width: 21%;
+}
+.market-log table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.market-log :is(th, td) {
+  padding: 0.4rem 0.2rem;
+  border: 0;
+  border-top: 1.5px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-size: 0.95em;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+.market-log td,
+.market-log thead th:last-child {
+  text-align: right;
+}
+.market-log [data-full='true'] > * {
+  border: 0;
+  border-top: 1.5px solid var(--line-strong);
+  color: var(--ink);
+  font-weight: 700;
+}
+.market-label {
+  position: absolute;
+  z-index: 1;
+  padding: 0.05rem 0.6rem 0.15rem;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-weight: 700;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.market-label.is-coated {
+  top: 28%;
+  left: 62%;
+}
+.market-label.is-bare {
+  top: 28%;
+  left: 70.6%;
+}
+.market-label.is-liner {
+  top: 48%;
+  left: 32%;
+}
+.market-label.is-water {
+  top: 62%;
+  left: 50%;
+  background: var(--spray);
+}
+.market-label.is-copper {
+  top: 87%;
+  left: 64.5%;
+}
+.market-label.market-sign {
+  top: 15%;
+  left: 50%;
+  padding: 0.4rem 1.4rem 0.5rem;
+  background: var(--sand);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+}
+
+/* ---------- Picture and badge ---------- */
+.market-awards {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.2rem;
+  max-width: 52rem;
+}
+.market-photo {
+  margin: 0;
+  text-align: center;
+}
+.market-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.market-photo figcaption {
+  margin-top: 0.3rem;
+  font-weight: 700;
+}
+.market-badge {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--notebook);
+}
+.market-badge img {
+  width: 100%;
+  height: auto;
+}
+.market-badge h3 {
+  margin: 0;
+  font-size: var(--step-2);
+}
+
+@media (max-width: 44rem) {
+  .market .voyage-steps li {
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 71.99rem) {
+  .market .voyage-spots li:has([data-drag]) .voyage-tag {
+    left: 25%;
+    width: 74%;
+  }
+  .market-label {
+    font-size: 0.85rem;
+  }
+  .market-label.is-coated {
+    top: 31%;
+    left: 60%;
+  }
+  .market-label.is-bare {
+    top: 31%;
+    left: 83%;
+  }
+  .market-label.is-liner {
+    top: 41%;
+    left: 50%;
+  }
+  .market-label.is-water {
+    top: 68%;
+  }
+  .market-label.is-copper {
+    top: 93.5%;
+    left: 50%;
+  }
+  .market-label.market-sign {
+    top: 11%;
+    padding: 0.2rem 0.8rem 0.3rem;
+  }
+  .market-awards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .market-badge {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+}
+/* Nothing can be drawn: labels that sat on the picture get their own paper. */
+.market .voyage-stage[data-status='none'] .voyage-spots li:has([data-drag]) .voyage-tag {
+  width: auto;
+  padding: 0 0.3rem;
+  background: var(--paper);
+}

@@ -1,8 +1,8 @@
 // V3.2 G12: the steps of the whole expedition journey, shared by the PWA
 // spec (expedition-journey.spec.ts) and its file:// variant
 // (expedition-journey-single.spec.ts). Every step goes through the real UI a
-// learner uses: links, buttons, the real lab (completeExp1), the pier
-// decision, Field Scan, the Notebook and the landing page's Save progress /
+// learner uses: links, buttons, the real lab game (completeExp1),
+// Field Scan, the Notebook and the landing page's Save progress /
 // Load saved progress. No evidence is written behind the app; only the
 // flat-view preference is set before load, as helpers.ts does. Assertions read
 // what the learner sees: text, roles and the data-* attributes the app
@@ -10,7 +10,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Browser, BrowserContext, Locator, Page } from '@playwright/test'
 import { expect, isAllowedRequest, TOWN_VIEW_KEY } from './helpers.ts'
-import { completeExp1 } from './labRun.ts'
+import { completeExp1, VOYAGE_LOG } from './labRun.ts'
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
@@ -133,7 +133,7 @@ export async function expectFreshRoute(page: Page) {
 
 /**
  * From the hub: open stop 1 from its panel, complete Exp1 through the real
- * lab, check the career card on the complete panel, and walk back to town.
+ * game (which protects the hull with zinc anodes), and walk back to town.
  */
 export async function completeStop1(page: Page, opts: { axe: boolean }) {
   await pin(page, 'harbour').click()
@@ -142,13 +142,7 @@ export async function completeStop1(page: Page, opts: { axe: boolean }) {
   await expect(page.getByRole('heading', { name: 'Experiment 1: Corrosion Exposure' })).toBeVisible()
   await completeExp1(page)
 
-  // The career card the lab hands over: a real, sourced role tied to this lab.
-  const career = page.getByRole('region', { name: 'Career card: Corrosion engineer' })
-  await expect(career).toBeVisible()
-  await expect(career).toContainText('A corrosion engineer checks where corrosion threatens steel')
-  await expect(career.getByRole('heading', { name: 'Corrosion engineer' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Try the pier decision' })).toBeVisible()
-  if (opts.axe) await expectNoAxeViolations(page, 'Exp1 complete panel with the career card')
+  if (opts.axe) await expectNoAxeViolations(page, 'Exp1 in harbour')
 
   await page.locator('.mission-exit a').click()
   await expectHub(page)
@@ -161,88 +155,37 @@ export async function expectAfterExp1(page: Page) {
   await expect(noticeStatus(page)).toContainText('New rank: Junior Investigator.')
   await expect(page.getByTestId('hub-rank')).toHaveText('Rank: Junior Investigator')
   await expect(page.locator('.th-progress')).toContainText('1 of 6 investigations complete')
-  await expect(pin(page, 'harbour')).toHaveAttribute('data-route-state', 'completed')
-  await expect(pin(page, 'harbour')).toHaveAccessibleName(/Stop 1 of 6, completed/)
+  await expect(noticeStatus(page)).toContainText('Harbour protector')
+  await expect(pin(page, 'harbour')).toHaveAttribute('data-route-state', 'mastered')
+  await expect(pin(page, 'harbour')).toHaveAccessibleName(/Stop 1 of 6, mastered/)
+  await expect(page.getByTestId('hub-game-total')).toHaveText('Game points: 550 · Stars: 3 of 18')
   await expect(pin(page, 'materials-workshop')).toHaveAttribute('data-route-state', 'available')
   await expect(pin(page, 'materials-workshop')).toHaveAttribute('data-next', 'true')
   for (const id of STOPS.slice(2)) await expect(pin(page, id)).toHaveAttribute('data-route-state', 'locked')
   // A leg is walked when the stop it leads into is done (docs/progression-rules.md): stop 2 is not yet, so none is.
   await expect(page.getByTestId('town-route').locator('[data-walked="true"]')).toHaveCount(0)
-  // Completing the lab alone changes no structure: the decision does.
-  await expect(town(page)).toHaveAttribute('data-town-pier', 'corroded')
 }
 
-/** The notice's own link leads to the Notebook: Exp1 has its Completed mark, and Applied is still to do. */
+/** The notice's own link leads to the Notebook: Exp1 has both marks, with its best game beside them. */
 export async function expectMarksAfterExp1(page: Page) {
   await notice(page).getByRole('link', { name: 'See your expedition' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Notebook' })).toBeVisible()
   const exp1 = expedition(page).locator('.hub-marks-row[data-experiment="corrosion-exposure"]')
   await expect(exp1).toContainText('Completed')
-  await expect(exp1).toContainText('Not applied in town yet')
+  await expect(exp1).toContainText('Applied in town')
+  await expect(exp1).toContainText('Best game: 550 points, 3 of 3 stars')
   await expect(expedition(page).locator('ul.hub-achievements [data-achievement="corrosion-detective"]')).toHaveAttribute('data-earned', 'true')
   await expect(expedition(page).getByTestId('notebook-rank')).toHaveText('Rank Junior Investigator')
 }
 
-/**
- * From the hub: the harbour panel now offers the pier decision. Decide by
- * keyboard alone (Tab into each radio group, arrow keys to choose, Enter to
- * check): galvanised steel, because zinc is more reactive than steel.
- */
-export async function decideForThePier(page: Page, opts: { axe: boolean }) {
+/** Back in town: the pier is drawn with the protection from the game, and named in words. */
+export async function expectTownChanged(page: Page) {
   await shellPlace(page, 'Explore').click()
   await expectHub(page)
+  await expect(town(page)).toHaveAttribute('data-town-pier', 'anode')
+  await expect(page.getByTestId('town-map').locator('svg g[data-pier]')).toHaveAttribute('data-pier', 'anode')
   await pin(page, 'harbour').click()
-  const app = selectedCard(page).locator('.th-app')
-  await expect(app).toContainText('Protect the Rusting Pier')
-  await app.getByRole('link').click()
-  await expect(page.getByRole('heading', { name: 'The pier decision' })).toBeVisible()
-  await expect(page.getByText('You have completed the Rusting Pier lab.', { exact: false })).toBeVisible()
-
-  const plan = page.getByRole('radio', { name: /Use galvanised steel/ })
-  const reason = page.getByRole('radio', { name: /Zinc is more reactive than steel/ })
-  await chooseRadioByKeyboard(page, plan)
-  await chooseRadioByKeyboard(page, reason)
-  await tabTo(page, page.getByRole('button', { name: 'Check my plan' }))
-  await page.keyboard.press('Enter')
-  const outcome = page.locator('[data-outcome="galvanise"]')
-  await expect(outcome).toBeVisible()
-  await expect(outcome).toContainText('Applied in town mark')
-  if (opts.axe) await expectNoAxeViolations(page, 'pier decision outcome')
-  await outcome.getByRole('link', { name: 'Back to the town' }).click()
-  await expectHub(page)
-}
-
-/** Tabs into the radio group that holds `target`, then moves with the arrow keys until it is checked. */
-export async function chooseRadioByKeyboard(page: Page, target: Locator) {
-  const name = await target.getAttribute('name')
-  const group = page.locator(`input[type="radio"][name="${name}"]`)
-  for (let i = 0; i < 120; i++) {
-    await page.keyboard.press('Tab')
-    const inGroup = await page.evaluate((n) => {
-      const el = document.activeElement
-      return el instanceof HTMLInputElement && el.type === 'radio' && el.name === n
-    }, name)
-    if (inGroup) break
-  }
-  const size = await group.count()
-  for (let i = 0; i <= size; i++) {
-    if (await target.isChecked()) break
-    await page.keyboard.press('ArrowDown')
-  }
-  await expect(target).toBeChecked()
-  await expect(target).toBeFocused()
-}
-
-/** Back in town: Harbour protector is announced, the harbour is Mastered and the pier stands on galvanised legs. */
-export async function expectTownChanged(page: Page) {
-  await expect(noticeStatus(page)).toContainText('Harbour protector')
-  await expect(pin(page, 'harbour')).toHaveAttribute('data-route-state', 'mastered')
-  await expect(pin(page, 'harbour')).toHaveAccessibleName(/Stop 1 of 6, mastered/)
-  await expect(page.locator('.th-progress')).toContainText('1 of 6 investigations complete')
-  await expect(town(page)).toHaveAttribute('data-town-pier', 'galvanised')
-  await expect(page.getByTestId('town-map').locator('svg g[data-pier]')).toHaveAttribute('data-pier', 'galvanised')
-  await pin(page, 'harbour').click()
-  await expect(selectedCard(page).getByTestId('town-change')).toHaveText(/pier stands on new galvanised legs/)
+  await expect(selectedCard(page).getByTestId('town-change')).toHaveText(/zinc blocks sit on the pier legs/)
   await expect(page.getByText('This town is a model. It does not show a real structure.')).toBeVisible()
 }
 
@@ -323,7 +266,8 @@ export async function expectNotebookAfterJourney(page: Page) {
   // The evidence: the Exp1 lab page with the learner's own notes, and the field note.
   const entry = page.locator('.hub-notebook-group[data-experiment="corrosion-exposure"]')
   await expect(entry.locator('.hub-row-status')).toContainText('Completed')
-  await expect(entry).toContainText('TEST NOTE: the wool after 15 minutes')
+  await expect(entry).toContainText('Your note: “Something changed”')
+  await expect(entry).toContainText(VOYAGE_LOG)
   const fieldNote = page.getByTestId('notebook-field-notes').locator('.hub-evidence-row[data-provenance="field-manual"]')
   await expect(fieldNote).toHaveCount(1)
   await expect(fieldNote).toContainText('Spot visible corrosion')

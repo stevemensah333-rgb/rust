@@ -144,7 +144,7 @@ describe('.rustcoast v4 carries official lab sessions (C03)', () => {
     }
     v4.checksum = backupChecksum(v4 as unknown as BackupFile)
     const backup = parsed(JSON.stringify(v4))
-    expect(backup.schemaVersion).toBe(7)
+    expect(backup.schemaVersion).toBe(13)
     expect(backup.data).not.toHaveProperty('progress')
     await restoreBackup(backup)
     expect((await loadExperimentSession('explore', experimentDefFor('fruit-juice-objective')!)).state.phase).toBe('setup')
@@ -253,8 +253,8 @@ describe('.rustcoast v4 carries official lab sessions (C03)', () => {
     const stampsOf = (s: { checkpoints: { kind: string; rulesVersion?: number }[] }) =>
       s.checkpoints.filter((c) => c.kind === 'trial').map((c) => c.rulesVersion)
 
-    it('the backup file version stays 7', () => {
-      expect(BACKUP_FILE_VERSION).toBe(7)
+    it('the backup file version is 13', () => {
+      expect(BACKUP_FILE_VERSION).toBe(13)
     })
 
     it('stamped and unstamped sessions restore exactly, each learner kept apart', async () => {
@@ -284,10 +284,10 @@ describe('.rustcoast v4 carries official lab sessions (C03)', () => {
       await saveExperimentSession('explore', completeOfficially(oldExp1, { missFirst: [exp1.explanation[0]!.id] }))
       const file = JSON.parse(await exportBackup()) as BackupFile
       file.schemaVersion = 6
-      delete file.data.townChallenges
+      for (const key of ['townChallenges', 'voyages', 'foundries', 'bays', 'markets', 'studios', 'platings'] as const) delete file.data[key]
       await wipeDevice()
       const backup = parsed(resigned(file))
-      expect(backup.schemaVersion).toBe(7)
+      expect(backup.schemaVersion).toBe(BACKUP_FILE_VERSION)
       await restoreBackup(backup)
       const restored = (await loadExperimentSession('explore', exp1)).state
       expect(stampsOf(restored).every((v) => v === undefined)).toBe(true)

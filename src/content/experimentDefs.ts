@@ -180,7 +180,7 @@ export const experimentDefs: ExperimentDefinition[] = [
       {
         id: 'exposure-conditions-compare',
         kind: 'single',
-        prompt: 'At the 24-hour look, which statement matches the guide’s comparison?',
+        prompt: 'At the 24-hour look, which statement matches what the cups showed?',
         choices: [
           {
             id: 'pattern-correct',
@@ -189,17 +189,17 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'all-rust',
             text: 'All four containers rust about equally by 24 hours.',
-            feedback: 'Compare the later observations: peroxide alone showed no visible rust in the guide example, and peroxide+salt had darkened and disintegrated — the conditions clearly differ.',
+            feedback: 'Compare the later observations: peroxide alone showed no visible rust, and peroxide+salt had darkened and disintegrated — the conditions clearly differ.',
           },
           {
             id: 'peroxide-fastest',
             text: 'Peroxide alone rusts fastest, because it is the strongest chemical.',
-            feedback: 'In the guide example peroxide alone showed little/no visible rust at both looks. “Strongest chemical” is not evidence — compare what was actually observed.',
+            feedback: 'Peroxide alone showed little/no visible rust at both looks. “Strongest chemical” is not evidence — compare what was actually observed.',
           },
         ],
         correctChoiceId: 'pattern-correct',
         hint: 'Use your evidence checkpoints: early look first, then the 24-hour look for each liquid.',
-        feedbackCorrect: 'Right — that is the guide’s pattern at 24 hours.',
+        feedbackCorrect: 'Right — that is the pattern at 24 hours.',
         feedbackIncorrect: 'Not quite — read the two checkpoints container by container.',
         source: GUIDE_EXP1,
       },
@@ -241,7 +241,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'hydrogen',
             text: 'The bubbles prove hydrogen gas is being made.',
-            feedback: 'An observed bubble is not an identification. The guide notes peroxide may produce oxygen bubbles — judge corrosion from the wool (darkened/disintegrated), not from fizz alone.',
+            feedback: 'An observed bubble is not an identification. Peroxide can produce oxygen bubbles — judge corrosion from the wool (darkened/disintegrated), not from fizz alone.',
           },
           {
             id: 'oxygen-irrelevant',
@@ -288,12 +288,12 @@ export const experimentDefs: ExperimentDefinition[] = [
         choices: [
           {
             id: 'qualitative',
-            text: 'Conditions affected visible change in this comparison; exact rates would need real measurements — these are qualitative guide observations, not universal kinetics.',
+            text: 'Conditions affected visible change in this comparison; exact rates would need real measurements — these are descriptions of what was seen, not universal rates.',
           },
           {
             id: 'always-stops',
             text: 'Peroxide always stops rust, in any real container, forever.',
-            feedback: 'The guide example showed no visible rust for peroxide alone in that setup. One example does not make a universal claim — concentrations and conditions vary.',
+            feedback: 'Peroxide alone showed no visible rust in this setup. One example does not make a universal claim — concentrations and conditions vary.',
           },
           {
             id: 'double-rate',
@@ -342,16 +342,6 @@ export const experimentDefs: ExperimentDefinition[] = [
       'ACME is a simplified model: on corroding steel, anode and cathode sites are distributed across the surface.',
       'The protective-choice question applies the model to a fictional coastal fitting (reduce wetting or keep an intact barrier). It is a classroom simplification, not engineering advice for real steelwork.',
     ],
-    challengeLink: {
-      challengeId: 'pier-protection',
-      openLabel: 'Try the pier decision',
-      relationship:
-        'The pier decision in the town uses this lab’s idea: rust needs water and air touching the steel. You choose how to protect the steel legs of the Rusting Pier in the sea. It uses no numbers from this lab.',
-      separateAssumptions: [
-        'The decision is a simplified classroom model of protecting steel in seawater (docs/science-sources.md §7 and Topics 3–5). It shows no real corrosion rates, sizes or costs, and it needs educator review.',
-        'The decision’s result is recorded on its own and never changes this lab’s observations or completion.',
-      ],
-    },
   },
   {
     experimentId: 'mr-copper-miss-sulfate',
@@ -490,7 +480,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'al-below-zinc',
             text: 'Aluminium is actually below zinc in the order, and its deposit came from something else.',
-            feedback: 'The guide places aluminium second, above zinc. Its later reaction is the film being got through — the position stays, the start is delayed.',
+            feedback: 'Aluminium belongs second, above zinc. Its later reaction is the film being got through — the position stays, the start is delayed.',
           },
         ],
         correctChoiceId: 'film-delays',
@@ -528,27 +518,27 @@ export const experimentDefs: ExperimentDefinition[] = [
       {
         id: 'displacement-sn-pb-boundary',
         kind: 'single',
-        prompt: 'Tin changed slowly and the solution clouded; lead showed little visible change in the guide interval. What is the honest reading?',
+        prompt: 'Tin changed slowly and the solution clouded; lead showed little visible change in the time we watched. What is the honest reading?',
         choices: [
           {
             id: 'near-copper-rate',
-            text: 'Both sit just above copper in the guide’s activity order. Slow/subtle (tin) and little-visible-in-this-interval (lead) describe observed rate — not a place below copper.',
+            text: 'Both sit just above copper in the activity order. Slow/subtle (tin) and little-visible-in-this-interval (lead) describe observed rate — not a place below copper.',
           },
           {
             id: 'lead-below',
             text: 'Lead showed nothing, so lead must sit below copper and can never displace it.',
-            feedback: 'A short interval with little visible change is a rate observation, not a position proof. The guide order places lead just above copper; “little seen in this interval” is the honest claim — and it is not the same as “below copper”.',
+            feedback: 'A short interval with little visible change is a rate observation, not a position proof. Lead belongs just above copper; “little seen in the time we watched” is the honest claim — and it is not the same as “below copper”.',
           },
           {
             id: 'tin-thick-copper',
             text: 'Tin’s cloudiness is a thick copper coating forming, like magnesium’s deposit.',
-            feedback: 'Cloudy solution is not a coating: the guide describes tin as slow and subtle with little obvious deposit. Cloudiness is its own observation — do not relabel it as a copper layer.',
+            feedback: 'Cloudy solution is not a coating: tin was slow and subtle, with little obvious deposit. Cloudiness is its own observation — do not relabel it as a copper layer.',
           },
         ],
         correctChoiceId: 'near-copper-rate',
-        hint: 'Compare position in the order with speed of visible change. What did the guide actually claim for tin and lead?',
+        hint: 'Compare position in the order with speed of visible change. What did you actually see for tin and lead?',
         feedbackCorrect: 'Right — near the copper boundary, small differences show up as rate differences. Keep “little visible in this interval” separate from “below copper”.',
-        feedbackIncorrect: 'Not quite — tin and lead sit just above copper in the guide order; what differs here is observed rate in the interval.',
+        feedbackIncorrect: 'Not quite — tin and lead sit just above copper in the order; what differs here is observed rate in the interval.',
         source: GUIDE_EXP2,
       },
       {
@@ -572,7 +562,7 @@ export const experimentDefs: ExperimentDefinition[] = [
         equivalentGroups: [['sn', 'pb']],
         hint: 'Start with the metal that reacted fastest. Then think about aluminium: did it start late because it is less active, or because of its oxide film?',
         feedbackCorrect:
-          'Right — your order fits the evidence. The cKit guide’s reference order is Mg, Al, Zn, Fe, Sn, Pb against copper. Aluminium sits second even though its oxide film delays the visible reaction. Tin and lead changed so little here that your bench cannot separate them; the guide lists tin first.',
+          'Right — your order fits the evidence. The reference order is Mg, Al, Zn, Fe, Sn, Pb against copper. Aluminium sits second even though its oxide film delays the visible reaction. Tin and lead changed so little here that your bench cannot separate them; other tests put tin first.',
         feedbackIncorrect: 'Not quite — magnesium is most reactive, then aluminium (delayed by its oxide film), zinc, iron, tin, and lead last of the six.',
         source: GUIDE_EXP2,
       },
@@ -621,7 +611,7 @@ export const experimentDefs: ExperimentDefinition[] = [
       'Outcomes are the teacher guide’s example observations (pp. 9–16): Mg rapid with bubbles and a reddish copper deposit; Al delayed by its oxide film then depositing copper as the blue fades; Zn dark/red deposit; Fe reddish copper deposit; Sn slow, subtle and cloudy; Pb little visible change in the guide interval.',
       '“Fast” is qualitative only (rapid / delayed / slow / little): no times, rates or quantities are modelled. Observed speed is not the activity order — aluminium’s delay is passivation, and tin/lead sit just above copper, so their subtle/little observations are rate statements, not positions below copper.',
       'This classroom activity series for copper sulfate (Mg → Al → Zn → Fe → Sn → Pb → Cu) is not the marine galvanic series used elsewhere in the app: the liquid, the purpose and aluminium’s/steel’s places differ (aluminium alloys vary in seawater). No boat or fitting choice should be derived from this beaker order.',
-      'Deposits are deposited copper metal; the iron trial’s reddish coating is explicitly not rust. Oxidation (the specimen dissolves) and reduction (copper deposits) are taught qualitatively — electron bookkeeping without quantities; balanced equations and moles are outside this lab.',
+      'Deposits are deposited copper metal; the iron trial’s reddish coating is explicitly not rust. Oxidation (the specimen dissolves) and reduction (copper deposits) are taught qualitatively — electron bookkeeping without quantities. The game shows five balanced equations from the source lesson as text; moles are outside this lab.',
     ],
   },
   {
@@ -865,7 +855,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'use-fruit-values',
             text: 'Use the fruit-cell reading for zinc (0.820 V) to size the boat’s anode.',
-            feedback: 'Those guide numbers are classroom examples for strips in fruit juice. The shipyard uses its own sea values and design rules — never transplant fruit-cell voltages to a boat.',
+            feedback: 'Those numbers are classroom examples for strips in fruit juice. The shipyard uses its own sea values and design rules — never transplant fruit-cell voltages to a boat.',
           },
           {
             id: 'copper-plate',
@@ -1049,7 +1039,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'no-effect',
             text: 'Cola and vinegar do nothing at all to aluminium.',
-            feedback: 'The guide observations record a slow, subtle change — an effect, just a gradual one. “Little detectable” (water) and “slow/subtle” (cola/vinegar) are different results.',
+            feedback: 'Your trials recorded a slow, subtle change — an effect, just a gradual one. “Little detectable” (water) and “slow/subtle” (cola/vinegar) are different results.',
           },
           {
             id: 'sugar-reacts',
@@ -1075,7 +1065,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'acids-only',
             text: 'Only acids can attack metals, so the strong-base result must have been a mistake.',
-            feedback: 'Both strong trials bubbled vigorously in the guide observations — that is the amphoteric pattern to explain, not an error to discard. Bases attack aluminium too.',
+            feedback: 'Both strong trials bubbled vigorously in your own results — that is the amphoteric pattern to explain, not an error to discard. Bases attack aluminium too.',
           },
           {
             id: 'base-nothing',
@@ -1127,7 +1117,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'liner-dissolves-first',
             text: 'The liner dissolves first and the aluminium reacts only afterwards.',
-            feedback: 'Backwards: the guide pattern is the opposite — aluminium reacts vigorously and can be left as a bare polymer film. The polymer is the survivor here.',
+            feedback: 'Backwards: the trials show the opposite — aluminium reacts vigorously and can be left as a bare polymer film. The polymer is the survivor here.',
           },
           {
             id: 'liner-stronger-metal',
@@ -1307,7 +1297,7 @@ export const experimentDefs: ExperimentDefinition[] = [
       {
         id: 'quick-silver-contact-path',
         kind: 'single',
-        prompt: 'Why does the aluminium touching the silver matter in the guide arrangement?',
+        prompt: 'Why does the aluminium touching the silver matter?',
         choices: [
           {
             id: 'path-complete',
@@ -1394,12 +1384,12 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'control-shows-warmth',
             text: 'If the tarnish lifts in the control too, warmth and electrolyte alone explain the result.',
-            feedback: 'That is exactly what the control tests: it keeps warmth and electrolyte but breaks the touching path. In the guide outcome the tarnish stays there, so warmth alone does not explain the lift.',
+            feedback: 'That is exactly what the control tests: it keeps warmth and electrolyte but breaks the touching path. The tarnish stays there, so warmth alone does not explain the lift.',
           },
           {
             id: 'control-unneeded',
             text: 'A control adds nothing, because brightening on contact could just as well be scrubbing.',
-            feedback: 'The control is what separates the ideas: scrubbing and warmth do not need a touching electron path, but the guide outcome needs contact — chemistry, not abrasion.',
+            feedback: 'The control is what separates the ideas: scrubbing and warmth do not need a touching electron path, but this change needs contact — chemistry, not abrasion.',
           },
         ],
         correctChoiceId: 'control-shows-path-needed',
@@ -1420,7 +1410,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'always-safe',
             text: 'This proves the method is always safe to use on silver antiques and jewellery at home.',
-            feedback: 'The virtual guide example does not make a real item safe to treat. Valuable or mixed objects can be damaged by generic recipes — they need professional assessment.',
+            feedback: 'This virtual example does not make a real item safe to treat. Valuable or mixed objects can be damaged by generic recipes — they need professional assessment.',
           },
           {
             id: 'stronger-rubbing',
@@ -1524,7 +1514,7 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'penny-anode-zn-cathode',
             text: 'The copper penny is the anode (+), and zinc is the cathode (−), so zinc coats the zinc electrode.',
-            feedback: 'That reverses the guide arrangement. Zinc is oxidised at the positive anode; the penny is the negative cathode where zinc deposits.',
+            feedback: 'That is the wrong way round. Zinc is oxidised at the positive anode; the penny is the negative cathode where zinc deposits.',
           },
           {
             id: 'both-cathodes',
@@ -1669,7 +1659,7 @@ export const experimentDefs: ExperimentDefinition[] = [
         choices: [
           {
             id: 'guide-example-duller-not-thickness',
-            text: 'In the guide example, prolonged plating can look duller. Appearance and duration alone do not provide a measured coating thickness.',
+            text: 'Prolonged plating can look duller. Appearance and duration alone do not provide a measured coating thickness.',
           },
           {
             id: 'duration-equals-thickness',
@@ -1679,13 +1669,13 @@ export const experimentDefs: ExperimentDefinition[] = [
           {
             id: 'duller-is-silver-tarnish',
             text: 'Duller means the new silver coating has tarnished like household silver.',
-            feedback: 'The coating is zinc, not silver. The guide example describes a duller plated look after prolonged plating; do not relabel it as silver tarnish.',
+            feedback: 'The coating is zinc, not silver. A zinc coat can look duller after prolonged plating; that is not silver tarnish.',
           },
         ],
         correctChoiceId: 'guide-example-duller-not-thickness',
-        hint: 'Separate the guide’s qualitative appearance observation from any measured thickness claim.',
-        feedbackCorrect: 'Right — prolonged plating can look duller in the guide example, but duration or dullness is not a measured thickness.',
-        feedbackIncorrect: 'Not quite — keep the guide’s duller-appearance observation qualitative; it does not measure thickness.',
+        hint: 'Separate how it looks from any claim about measured thickness.',
+        feedbackCorrect: 'Right — prolonged plating can look duller, but duration or dullness is not a measured thickness.',
+        feedbackIncorrect: 'Not quite — a duller look tells you how the coat looks; it does not measure thickness.',
         source: GUIDE_EXP6,
       },
       {

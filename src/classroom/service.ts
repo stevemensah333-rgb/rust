@@ -10,27 +10,46 @@ import {
   type ResultData,
 } from './contracts'
 
-export type ClassPackImportResult = 'added' | 'alreadyPresent' | 'conflict'
+export type ClassPackImportResult = 'added' | 'alreadyPresent' | 'updated' | 'conflict' | 'older'
 export type ResultImportResult = 'added' | 'duplicate' | 'unknownClass' | 'nicknameMismatch' | 'unassignedExperiment'
 
-function samePack(a: ClassRecord, b: ClassPackData): boolean {
-  return (
-    a.id === b.id &&
-    a.name === b.name &&
-    a.hintsEnabled === b.hintsEnabled &&
-    a.createdAt === b.createdAt &&
-    a.nicknames.length === b.nicknames.length &&
-    a.nicknames.every((name, i) => name === b.nicknames[i]) &&
-    a.experimentIds.length === b.experimentIds.length &&
-    a.experimentIds.every((id, i) => id === b.experimentIds[i])
-  )
+/** What a class pack would change on this device, worked out before anything is saved. */
+export interface ClassPackChange {
+  result: ClassPackImportResult
+  labsAdded: string[]
+  labsRemoved: string[]
+  namesAdded: string[]
+  /** The new hint setting, or null when it stays the same. */
+  hints: boolean | null
+}
+
+/**
+ * Compares a pack with the class already on this device. The same class (id,
+ * name and creation time) may bring new assignments, hints or students. The
+ * teacher page only ever adds names, so a pack without a name this device
+ * already has is an older file and is refused.
+ */
+export function classPackChange(existing: ClassRecord | undefined, data: ClassPackData): ClassPackChange {
+  const none = { labsAdded: [], labsRemoved: [], namesAdded: [], hints: null }
+  if (!existing) return { result: 'added', ...none }
+  if (existing.name !== data.name || existing.createdAt !== data.createdAt) return { result: 'conflict', ...none }
+  if (existing.nicknames.some((n) => !data.nicknames.includes(n))) return { result: 'older', ...none }
+  const change = {
+    labsAdded: data.experimentIds.filter((id) => !existing.experimentIds.includes(id)),
+    labsRemoved: existing.experimentIds.filter((id) => !data.experimentIds.includes(id)),
+    namesAdded: data.nicknames.filter((n) => !existing.nicknames.includes(n)),
+    hints: existing.hintsEnabled === data.hintsEnabled ? null : data.hintsEnabled,
+  }
+  const changed = change.labsAdded.length + change.labsRemoved.length + change.namesAdded.length > 0 || change.hints !== null
+  return { result: changed ? 'updated' : 'alreadyPresent', ...change }
 }
 
 export async function importClassPack(data: ClassPackData, database: RustCoastDb = db): Promise<ClassPackImportResult> {
   const existing = await database.classes.get(data.id)
-  if (existing) return samePack(existing, data) ? 'alreadyPresent' : 'conflict'
-  await putRecord('classes', data, database)
-  return 'added'
+  const { result } = classPackChange(existing, data)
+  // Only the class record changes: students' own work on this device is never touched.
+  if (result === 'added' || result === 'updated') await putRecord('classes', data, database)
+  return result
 }
 
 export async function importResultData(data: ResultData, database: RustCoastDb = db): Promise<ResultImportResult> {

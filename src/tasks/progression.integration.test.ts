@@ -24,7 +24,7 @@ import { createClassPackText, parseClassPack, parseResultFile, type ResultData }
 import { experimentEvidenceSummaries } from '../classroom/evidence'
 import { buildStudentResultText, createClassProfile, importClassPack, importResultData } from '../classroom/service'
 import { loadAnnounced, syncAnnouncements } from '../data/announcements'
-import { backupPreview, clearAllData, exportBackup, parseBackup, restoreBackup, type BackupFile } from '../data/backup'
+import { BACKUP_FILE_VERSION, backupPreview, clearAllData, exportBackup, parseBackup, restoreBackup, type BackupFile } from '../data/backup'
 import { db } from '../data/db'
 import { loadExperimentSession, saveExperimentSession } from '../data/experimentSessions'
 import { saveFieldObservation } from '../data/fieldObservations'
@@ -240,7 +240,6 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
       expect(p.projection.official.completed).toBe(0)
       expect(p.achievements).toEqual([])
       expect(p.rank).toBe('coastal-observer')
-      expect(statusOf(p, 'application:pier-protection')?.available).toBe(false)
       expect(statusOf(p, 'application:shipyard-anode')?.available).toBe(false)
       expect(p.visual).toEqual({ pier: 'corroded', pierPlanUnknown: false, shipyardAnode: false, workshopSamples: false, marketCoatingStall: false })
     }
@@ -270,10 +269,9 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     expect(explore.rank).toBe('junior-investigator')
     // Protection specialist despite the wrong first answer: achievements never count first tries.
     expect(sorted(explore.achievements)).toEqual(['corrosion-detective', 'keen-observer', 'protection-specialist', 'scientific-thinker'])
-    // Gate both: the pier opens now; the shipyard still waits for Exp3.
-    expect(statusOf(explore, 'application:pier-protection')?.available).toBe(true)
+    // The shipyard still waits for Exp3; Exp1's own decision is in its game.
     expect(statusOf(explore, 'application:shipyard-anode')?.available).toBe(false)
-    expect(explore.hub[0]!.decisions).toHaveLength(1)
+    expect(explore.hub[0]!.decisions).toHaveLength(0)
     expect(explore.visual.pier).toBe('corroded') // completing Exp1 alone changes no structure
   })
 
@@ -315,12 +313,11 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     expect(explore.visual).toEqual(before.visual)
   })
 
-  it('step 5: explore pier decision: a wrong plan, a winning plan, then a wrong re-check that keeps the winning plan', async () => {
+  it('step 5: a pier decision as saved before v3: a wrong plan, a winning plan, then a wrong re-check that keeps the winning plan', async () => {
     const before = previous!.explore
     await check(EXPLORE, PIER_PROTECTION_CHALLENGE_ID, 'seawater-rinse', 'harder-surface', 200)
     const wrongFirst = await audit('explore')
     expectOfficialUnchanged(before, wrongFirst.explore)
-    expect(statusOf(wrongFirst.explore, 'application:pier-protection')?.status).toBe('in-progress')
     expect(stateOf(wrongFirst.explore, 'corrosion-exposure')).toBe('completed')
     expect(wrongFirst.explore.visual.pier).toBe('corroded')
 
@@ -363,7 +360,6 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     expect(lab.cls.projection.official.completed).toBe(1)
     expect(stateOf(lab.cls, 'fruit-juice-objective')).toBe('completed')
     expect(statusOf(lab.cls, 'application:shipyard-anode')?.available).toBe(true)
-    expect(statusOf(lab.cls, 'application:pier-protection')?.available).toBe(false) // Exp1 not done in this scope
     expect(lab.cls.visual).toEqual({ pier: 'corroded', pierPlanUnknown: false, shipyardAnode: false, workshopSamples: false, marketCoatingStall: false })
     const file = parseResultFile(lab.teacher)
     expect(file.ok && file.value.experiments.map((e) => [e.experimentId, e.completed, e.firstTryMisses])).toEqual([['fruit-juice-objective', true, ['fruit-juice-transfer-shipyard']]])
@@ -428,7 +424,7 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     const state = await audit('none')
     backupText = await exportBackup(db, EXPORTED_AT)
     const file = JSON.parse(backupText) as BackupFile
-    expect(file.schemaVersion).toBe(7)
+    expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)
     expect(file.data.experimentSessions?.map((s) => `${s.profileId}:${s.experimentId}`)).toEqual([
       'explore:corrosion-exposure',
       'explore:fruit-juice-objective',
@@ -447,7 +443,7 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     // No stored progression: the file carries only the known tables and evidence, and no mark, rank,
     // achievement, announcement, route or preference record. (Lab content text may use ordinary words
     // like "ranking", so keys and ids are checked, not prose.)
-    expect(Object.keys(file.data).sort()).toEqual(['classes', 'experimentSessions', 'fieldObservations', 'profiles', 'results', 'townChallenges'])
+    expect(Object.keys(file.data).sort()).toEqual(['bays', 'classes', 'experimentSessions', 'fieldObservations', 'foundries', 'markets', 'platings', 'profiles', 'results', 'studios', 'townChallenges', 'voyages'])
     expect(backupText).not.toMatch(/"(announced\w*|achievements?|earned|ranks?|marks|routeStates?|taskPreference|townVisual|visual)"\s*:/i)
     expect(backupText).not.toMatch(/announcedAchievements:|taskPreference:/)
     for (const id of ACHIEVEMENT_IDS) expect(backupText).not.toContain(`"${id}"`)
@@ -493,7 +489,7 @@ describe('G11: one learner device through the whole V3.2 progression', () => {
     const parsed = parseBackup(backupText)
     expect(parsed.ok).toBe(true)
     if (!parsed.ok) return
-    expect(backupPreview(parsed.backup)).toMatchObject({ profiles: 2, classes: 1, results: 1, labSessions: 5, fieldNotes: 4, applications: 3, schemaVersion: 7 })
+    expect(backupPreview(parsed.backup)).toMatchObject({ profiles: 2, classes: 1, results: 1, labSessions: 5, fieldNotes: 4, applications: 3, schemaVersion: BACKUP_FILE_VERSION })
     await restoreBackup(parsed.backup, db)
     await expectAsSaved()
   })

@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test'
-import { runCondition } from './labRun.ts'
+import { plantPart } from './labRun.ts'
 
 const NETWORK_PROTOCOLS = ['http:', 'https:', 'ws:', 'wss:']
 
@@ -89,13 +89,8 @@ export async function loadedFonts(page: Page): Promise<string[]> {
   })
 }
 
-/**
- * Gives the explore learner real lab evidence: one Quick Silver trial run
- * through the actual lab UI (the same path a learner takes), then waits for
- * the bench to report the observe stage. Nothing is written behind the app.
- */
+/** Gives the explore learner one saved Quick Silver trial, and opens nothing. */
 export async function startLabAttempt(page: Page) {
-  await page.goto('#/experiment/quick-silver')
-  await runCondition(page, 'quick-silver', 'contact')
-  await expect(page.getByRole('button', { name: /^(Test the next condition|Run another trial)$/ }).first()).toBeVisible()
+  await page.goto('#/tasks')
+  await plantPart(page, 'quick-silver-started')
 }

@@ -39,7 +39,7 @@ export const experiments: Experiment[] = [
     townLink: 'Harbour waterfront · The Rusting Pier and its steel fittings',
     benchSummary: 'Compare steel wool in water, salt water and two peroxide jars, then look again later.',
     status: 'lab-ready',
-    statusLine: 'Complete lab · specialist bench ready',
+    statusLine: 'Playable lab',
   },
   {
     number: 2,
@@ -49,7 +49,7 @@ export const experiments: Experiment[] = [
     townLink: 'Materials workshop · choosing one metal over another',
     benchSummary: 'Put six metals into blue copper sulfate and watch which ones change, and how fast.',
     status: 'lab-ready',
-    statusLine: 'Complete lab · specialist bench ready',
+    statusLine: 'Playable lab',
   },
   {
     number: 3,
@@ -62,7 +62,7 @@ export const experiments: Experiment[] = [
     // investigation's bench. It stays reachable from the town as history and
     // its records never count as Exp3 (see src/content/investigations.ts).
     status: 'lab-ready',
-    statusLine: 'Complete lab · specialist bench ready',
+    statusLine: 'Playable lab',
   },
   {
     number: 4,
@@ -72,7 +72,7 @@ export const experiments: Experiment[] = [
     townLink: 'Market goods and workshop coatings',
     benchSummary: 'Test coated aluminium samples in six different environments and inspect the layer afterwards.',
     status: 'lab-ready',
-    statusLine: 'Complete lab · specialist bench ready',
+    statusLine: 'Playable lab',
   },
   {
     number: 5,
@@ -82,7 +82,7 @@ export const experiments: Experiment[] = [
     townLink: 'Restoration studio · restoring tarnished silver',
     benchSummary: 'Touch aluminium to tarnished silver in a warm electrolyte — and test the noncontact control.',
     status: 'lab-ready',
-    statusLine: 'Complete lab · specialist bench ready',
+    statusLine: 'Playable lab',
   },
   {
     number: 6,
@@ -92,7 +92,7 @@ export const experiments: Experiment[] = [
     townLink: 'The plating workshop · coating a penny with zinc',
     benchSummary: 'Use power, a zinc electrode and two wires to coat a copper penny — and test what happens when the wires swap.',
     status: 'lab-ready',
-    statusLine: 'Complete lab · specialist bench ready',
+    statusLine: 'Playable lab',
   },
 ]
 

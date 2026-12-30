@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { experimentDefs } from './experimentDefs'
 import { experiments } from './experiments'
-import { PIER_PROTECTION_CHALLENGE_ID, SHIPYARD_ANODE_CHALLENGE_ID } from '../town/challenge'
+import { SHIPYARD_ANODE_CHALLENGE_ID } from '../town/challenge'
 import { applicationTasks } from './tasks'
 import { simulation } from './simulation'
 import { strings } from './strings'
@@ -128,15 +128,6 @@ describe('application challenges stay separate linked content', () => {
     expect(link.separateAssumptions.length).toBeGreaterThan(0)
   })
 
-  it('the corrosion-exposure experiment links the optional pier decision with its own assumptions (V3.2 Task 7)', () => {
-    const link = defOf('corrosion-exposure').challengeLink
-    if (!link) throw new Error('expected a challenge link')
-    expect(link.challengeId).toBe(PIER_PROTECTION_CHALLENGE_ID)
-    expect(link.openLabel).toBe('Try the pier decision')
-    expect(link.relationship.trim()).not.toBe('')
-    expect(link.separateAssumptions.join(' ')).toMatch(/educator review/)
-  })
-
   it('every link names its application task’s own lab, and no other definition claims a challenge', () => {
     for (const d of experimentDefs) {
       const task = applicationTasks.find((a) => a.linkedExperimentId === d.experimentId)
@@ -181,8 +172,8 @@ describe('every derivation output is displayable and placeholder-free (H1/H2 reg
 
 describe('teacher results count wording', () => {
   it('uses the singular for exactly one submission', () => {
-    expect(strings.teacher.resultsCount(1)).toBe('1 result submission received')
-    expect(strings.teacher.resultsCount(0)).toBe('0 result submissions received')
-    expect(strings.teacher.resultsCount(7)).toBe('7 result submissions received')
+    expect(strings.teacher.resultsCount(1)).toBe('1 results file received.')
+    expect(strings.teacher.resultsCount(0)).toBe('0 results files received.')
+    expect(strings.teacher.resultsCount(7)).toBe('7 results files received.')
   })
 })

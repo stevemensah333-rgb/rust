@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, startLabAttempt, test } from './helpers.ts'
-import { completeExp1, completeExp3 } from './labRun.ts'
+import { completeExp1, finishLab } from './labRun.ts'
 
 // Old mission routes are gone (the pre-cKit shipyard mission retired on
 // 2026-12-23; the others were scenery since C05): no
@@ -150,12 +150,12 @@ test.describe('the town hub at 1366×768', () => {
     await expect(app).toHaveCount(0)
     await page.goto('#/experiment/fruit-juice-objective?from=town')
     await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
-    await completeExp3(page)
+    await finishLab(page, 'fruit-juice-objective')
     await openHub(page)
     await pin(page, 'shipyard').click()
     await expect(app).toContainText('Optional')
     await expect(app.getByRole('link')).toHaveAttribute('href', '#/challenge/shipyard-anode')
-    // Exp3 does not open the pier.
+    // The harbour offers no separate decision: Exp1's is in its game.
     await pin(page, 'harbour').click()
     await expect(selectedCard(page).locator('.th-app')).toHaveCount(0)
   })
@@ -287,7 +287,7 @@ test.describe('the expedition route at 1366×768', () => {
     await pin(page, 'materials-workshop').click()
     await expectNoAxeViolations(page, 'hub, locked stop selected')
     await selectedCard(page).getByRole('link', { name: 'Start investigation anyway' }).click()
-    await expect(page.getByRole('heading', { name: 'Experiment 2: Mr. Copper and Miss Sulfate' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Experiment 2/ })).toBeVisible()
     await expect.poll(() => new URL(page.url()).hash).toBe('#/experiment/mr-copper-miss-sulfate?from=town')
   })
 
@@ -324,13 +324,13 @@ test.describe('the expedition route at 1366×768', () => {
     await completeExp1(page)
     await page.locator('.mission-exit a').click()
     await expect(page.getByRole('heading', { level: 1, name: 'Explore the town' })).toBeVisible()
-    await expect(pin(page, 'harbour')).toHaveAttribute('data-route-state', 'completed')
-    await expect(pin(page, 'harbour')).toHaveAccessibleName(/Stop 1 of 6, completed/)
+    await expect(pin(page, 'harbour')).toHaveAttribute('data-route-state', 'mastered')
+    await expect(pin(page, 'harbour')).toHaveAccessibleName(/Stop 1 of 6, mastered/)
     await expect(pin(page, 'materials-workshop')).toHaveAttribute('data-route-state', 'available')
     await expect(pin(page, 'materials-workshop')).toHaveAttribute('data-next', 'true')
     await expect(pin(page, 'shipyard')).toHaveAttribute('data-route-state', 'locked')
-    // Exp1 reads Completed, not Mastered, until its pier decision is made (V3.2 Task 7).
-    await expect(page.locator('main .th-pin[data-route-state="mastered"]')).toHaveCount(0)
+    // The game's protection plan is Exp1's town decision, so it reads Mastered; its rewards show under the rank.
+    await expect(page.getByTestId('hub-game-total')).toHaveText('Game points: 550 · Stars: 3 of 18')
     await pin(page, 'materials-workshop').click()
     await expect(selectedCard(page).getByRole('link', { name: 'Start investigation', exact: true })).toHaveAttribute('href', '#/experiment/mr-copper-miss-sulfate?from=town')
     await expect(page.locator('.th-progress')).toContainText('1 of 6 investigations complete')

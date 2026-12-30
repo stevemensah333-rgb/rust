@@ -1,0 +1,201 @@
+/* Experiment 6 plating floor. Builds on voyage.css and foundry.css; design tokens only. */
+.plating .voyage-steps {
+  grid-template-columns: repeat(5, 1fr);
+}
+.plating .voyage-spots .voyage-tag {
+  max-width: none;
+}
+.plating .voyage-spots .voyage-tag strong {
+  white-space: nowrap;
+}
+.plating .voyage-spots li:has([data-drag]) .voyage-tag {
+  top: auto;
+  bottom: -1.1rem;
+}
+.plating .voyage-spots [data-drop] > button {
+  border: 4px dashed var(--ink-soft);
+}
+.plating .voyage-spots [data-drop] .voyage-tag {
+  top: auto;
+  bottom: -0.9rem;
+}
+.plating .foundry-signs {
+  top: 50%;
+  left: 2%;
+  width: 20%;
+}
+.plating .foundry-signs p {
+  margin-top: 0.2em;
+}
+.plating .foundry-rank:not(.is-inline) {
+  top: 46%;
+  right: 2%;
+  width: 27%;
+}
+.plating-log table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.plating-log :is(th, td),
+.plating-log [data-full='true'] > * {
+  padding: 0.4rem 0.2rem;
+  border: 0;
+  border-top: 1.5px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+.plating-log [data-full='true'] > * {
+  color: var(--ink);
+  font-weight: 700;
+}
+.plating-label {
+  position: absolute;
+  z-index: 1;
+  padding: 0.05rem 0.6rem 0.15rem;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-weight: 700;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.plating-label.is-penny {
+  bottom: 3%;
+  left: 36.4%;
+}
+.plating-label.is-zinc {
+  bottom: 3%;
+  left: 57.4%;
+}
+.plating-label.is-battery {
+  top: 23%;
+  left: 60.5%;
+}
+.plating-label.is-wire {
+  top: 8%;
+  left: 61%;
+}
+.plating-label.is-coat {
+  top: 52%;
+  left: 17%;
+}
+.plating-label.is-silver {
+  bottom: 5%;
+  left: 17%;
+}
+.plating-label.is-rail {
+  top: 4%;
+  left: 26%;
+}
+.plating-label.is-in {
+  top: 54%;
+  left: 36%;
+}
+.plating-label.is-out {
+  top: 54%;
+  left: 64%;
+}
+.plating-label.is-pipe {
+  bottom: 6%;
+  left: 50%;
+}
+.plating-card {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.6rem 0.8rem;
+  padding: 0.8rem 1.6rem 0.9rem;
+  border: 4px double var(--harbour-right);
+  border-radius: var(--radius);
+  color: var(--harbour-right);
+  text-align: center;
+  transform: rotate(-1.5deg);
+}
+.plating-card h3 {
+  margin: 0.1rem 0;
+  color: inherit;
+  font-size: var(--step-3);
+}
+
+.plating-ticks button {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: center;
+}
+.plating-ticks b {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2.5px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper);
+}
+.plating-ticks [aria-checked='true'] {
+  background: var(--sand);
+}
+
+@media (max-width: 44rem) {
+  .plating .voyage-steps li {
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 71.99rem) {
+  .plating .voyage-spots .voyage-tag {
+    font-size: 0.8rem;
+  }
+  .plating .voyage-spots .voyage-tag strong {
+    white-space: normal;
+  }
+  .plating-label {
+    font-size: 0.85rem;
+  }
+  .plating-label.is-penny {
+    bottom: 1.5%;
+    left: 28%;
+  }
+  .plating-label.is-zinc {
+    bottom: 1.5%;
+    left: 77%;
+  }
+  .plating-label.is-battery {
+    top: 24.5%;
+    left: 50%;
+  }
+  .plating-label.is-wire {
+    top: 4%;
+    left: 76%;
+  }
+  .plating-label.is-coat {
+    top: 59%;
+    left: 14%;
+  }
+  .plating-label.is-silver {
+    bottom: 4%;
+    left: 20%;
+  }
+  .plating-label.is-rail {
+    top: 8%;
+    left: 30%;
+  }
+  .plating-label.is-in {
+    top: 52%;
+    left: 26%;
+  }
+  .plating-label.is-out {
+    top: 52%;
+    left: 74%;
+  }
+}
+/* Nothing can be drawn: the notice sits at the top, and labels keep their paper. */
+.plating .voyage-stage[data-status='none'] .plating-label:is(.is-battery, .is-wire, .is-rail) {
+  top: 24%;
+}
+.plating .voyage-stage[data-status='none'] .plating-label .stage-sight {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}

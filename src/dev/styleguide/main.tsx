@@ -6,7 +6,6 @@ import '../../styles/tokens.css'
 import '../../styles/components.css'
 import '../../styles/buttons.css'
 import '../../app/page.css'
-import '../../ui/labframe/labframe.css'
 import './styleguide.css'
 import { StyleGuide } from './StyleGuide'
 

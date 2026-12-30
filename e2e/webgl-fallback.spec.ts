@@ -25,10 +25,11 @@ test('with WebGL unavailable the town stays flat and a lab still opens', async (
   await expect(page.locator('.th-selected').getByRole('link', { name: 'Start investigation' })).toHaveAttribute('href', '#/experiment/corrosion-exposure?from=town')
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
 
-  // The science does not need WebGL: a lab opens on its 2D bench as usual.
+  // A lab does not need WebGL: every step is still a button with words.
   await page.goto('/#/experiment/quick-silver')
   await expect(page.getByRole('heading', { name: 'Experiment 5: Quick Silver' })).toBeVisible()
-  await expect(page.getByText(/Virtual Quick Silver bench: a tarnished silver item/)).toBeVisible()
+  await page.getByRole('button', { name: 'Start work' }).click()
+  await expect(page.getByRole('button', { name: 'Make predictions' })).toBeVisible()
 })
 
 const FALLBACK = 'flat map is shown instead'

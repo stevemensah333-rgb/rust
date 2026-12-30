@@ -1,7 +1,8 @@
 // V3.2 G03-G05: "Your expedition" in the Notebook. Rank and next milestone,
 // official progress, each lab's two marks (Completed; Applied in town where
 // the lab has a town decision) and the achievement collection with how to
-// earn each one. Everything is read from the learner's saved evidence on
+// earn each one, with the points and stars from the six games beside them.
+// Everything is read from the learner's saved evidence on
 // every load (src/tasks/progression.ts); nothing here is stored or scored.
 import { useEffect, useState } from 'react'
 import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle'
@@ -11,6 +12,7 @@ import { experiments } from '../../content/experiments'
 import { OFFICIAL_EXPERIMENT_IDS } from '../../content/investigations'
 import { nextRankAfter, type RankDef } from '../../content/ranks'
 import { strings } from '../../content/strings'
+import type { Summer } from '../../data/ending'
 import type { MarksByLab } from '../../tasks/progression'
 
 const p = strings.progression
@@ -21,6 +23,8 @@ export interface Expedition {
   earned: ReadonlySet<AchievementId>
   rank: RankDef
   completed: number
+  /** Best points and stars from the six games. */
+  games: Pick<Summer, 'best' | 'points' | 'stars'>
 }
 
 export type ExpeditionState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; expedition: Expedition }
@@ -32,15 +36,16 @@ function useExpedition(scope: string, refreshKey: string, enabled: boolean): Exp
     setState({ status: 'loading' })
     if (!enabled) return
     let live = true
-    Promise.all([import('../../data/tasks'), import('../../tasks/progression')])
-      .then(async ([data, progression]) => {
-        const evidence = await data.loadTaskEvidence(scope)
+    Promise.all([import('../../data/tasks'), import('../../tasks/progression'), import('../../data/ending')])
+      .then(async ([data, progression, ending]) => {
+        const [evidence, games] = await Promise.all([data.loadTaskEvidence(scope), ending.loadGameTotals(scope)])
         const marks = progression.marksFor(evidence)
         return {
           marks,
           earned: progression.achievementsFor(evidence),
           rank: progression.rankFor(evidence),
           completed: OFFICIAL_EXPERIMENT_IDS.filter((id) => marks[id].completed).length,
+          games,
         }
       })
       .then((expedition) => live && setState({ status: 'ready', expedition }))
@@ -84,7 +89,7 @@ export function ExpeditionView({ state }: { state: ExpeditionState }) {
 }
 
 function ExpeditionBody({ expedition, total }: { expedition: Expedition; total: number }) {
-  const { marks, earned, rank, completed } = expedition
+  const { marks, earned, rank, completed, games } = expedition
   const next = nextRankAfter(rank)
   return (
     <>
@@ -97,17 +102,20 @@ function ExpeditionBody({ expedition, total }: { expedition: Expedition; total: 
           {rank.milestone} {next ? p.nextRank(next.title, next.minCompleted - completed) : p.topRank}
         </p>
         <p className="hub-expedition-progress">{strings.tasks.officialProgress(completed, total)}</p>
+        <p className="hub-expedition-progress" data-testid="notebook-game-total">{p.gameTotal(games.points, games.stars, total * 3)}</p>
       </div>
 
       <h3 className="hub-notebook-sub">{p.marksTitle}</h3>
       <ul className="hub-marks">
         {OFFICIAL_EXPERIMENT_IDS.map((id, i) => {
           const m = marks[id]
+          const best = games.best[i]
           const title = experiments.find((e) => e.id === id)?.title ?? id
           return (
             <li key={id} className="hub-marks-row" data-experiment={id}>
               <span className="hub-marks-lab">{h.labHeading(i + 1, title)}</span>
               <span className="hub-marks-set">
+                <span className="hub-mark hub-mark-game">{best ? p.gameBest(best.points, best.stars) : p.gameNone}</span>
                 <Mark on={m.completed} label={m.completed ? p.markCompleted : p.markNotCompleted} />
                 {m.applied === null ? (
                   <span className="hub-mark hub-mark-none">{p.markNoApplication}</span>

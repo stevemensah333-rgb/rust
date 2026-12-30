@@ -33,7 +33,7 @@ export const achievements: readonly AchievementDef[] = [
   { id: 'protection-specialist', title: 'Protection specialist', howToEarn: 'Choose a good way to protect a metal, in a lab question or a town decision.', order: 5 },
   { id: 'field-researcher', title: 'Field researcher', howToEarn: 'Save a real observation you made yourself, by writing it or with a photo.', order: 6 },
   { id: 'scientific-thinker', title: 'Scientific thinker', howToEarn: 'Make a prediction in a lab, then show you can tell what you saw from what it means.', order: 7 },
-  { id: 'harbour-protector', title: 'Harbour protector', howToEarn: 'Make a good protection decision for the pier.', order: 8 },
+  { id: 'harbour-protector', title: 'Harbour protector', howToEarn: 'Protect the ship’s hull in the Rusting Pier game and reach harbour.', order: 8 },
 ]
 
 export function achievementDefFor(id: AchievementId): AchievementDef {

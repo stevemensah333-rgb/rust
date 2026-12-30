@@ -61,7 +61,7 @@ describe('backup', () => {
     const file = JSON.parse(await exportBackup())
     expect(file.format).toBe(BACKUP_FORMAT)
     expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)
-    expect(Object.keys(file.data).sort()).toEqual(['classes', 'experimentSessions', 'fieldObservations', 'profiles', 'results', 'townChallenges'])
+    expect(Object.keys(file.data).sort()).toEqual(['bays', 'classes', 'experimentSessions', 'fieldObservations', 'foundries', 'markets', 'platings', 'profiles', 'results', 'studios', 'townChallenges', 'voyages'])
     expect(file.data.experimentSessions).toEqual([])
     expect(file.data.fieldObservations).toEqual([])
     expect(file.data.townChallenges).toEqual([])
@@ -123,7 +123,7 @@ describe('backup', () => {
   it('rejects a record whose schemaVersion is newer than the file', async () => {
     await seed()
     const file = JSON.parse(await exportBackup())
-    file.data.classes[0].schemaVersion = SCHEMA_VERSION + 6
+    file.data.classes[0].schemaVersion = SCHEMA_VERSION + 60
     expect(parseBackup(JSON.stringify(file))).toEqual({ ok: false, error: strings.backup.damaged })
   })
 

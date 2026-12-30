@@ -148,10 +148,9 @@ describe('shared components', () => {
 
   it('keeps crimson on interface controls only, never scenery or apparatus (it collapses onto rust in deuteranopia)', () => {
     const scenery = [
-      'diorama', 'world', 'labbench', 'characters',
+      'diorama', 'world', 'characters',
     ].flatMap((d) => listFiles(`src/ui/${d}`))
-    const benches = listFiles('src/ui/labframe').filter((f) => /(Bench|Diagram|Diagrams)\.tsx$/.test(f))
-    const offenders = [...scenery, ...benches].filter((f) => /var\(--(action|crimson)|#c8102e|#9e0b23/i.test(readFileSync(f, 'utf8')))
+    const offenders = scenery.filter((f) => /var\(--(action|crimson)|#c8102e|#9e0b23/i.test(readFileSync(f, 'utf8')))
     expect(offenders).toEqual([])
   })
 })

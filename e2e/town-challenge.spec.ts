@@ -11,7 +11,7 @@
 // logic is covered by domain tests.
 import { readFileSync } from 'node:fs'
 import { expect, test } from './helpers.ts'
-import { completeExp3 } from './labRun.ts'
+import { finishLab } from './labRun.ts'
 
 test('town challenge: paint over rust fails, zinc with its reason protects the shipyard (rust stays)', async ({ page, browserName }) => {
   if (browserName !== 'chromium') test.skip(true, 'town-challenge journey is Chromium-scoped; see spec header')
@@ -29,7 +29,7 @@ test('town challenge: paint over rust fails, zinc with its reason protects the s
   await expect(page.getByRole('radio')).toHaveCount(0)
   await page.getByRole('link', { name: 'Open the Fruit Juice Objective lab' }).click()
   await expect(page.getByRole('heading', { name: 'Experiment 3: Fruit Juice Objective' })).toBeVisible()
-  await completeExp3(page)
+  await finishLab(page, 'fruit-juice-objective')
   // From the lab, "back" returns to the challenge it came from.
   await expect(page.locator('.mission-exit a')).toHaveAttribute('href', '#/challenge/shipyard-anode')
 
@@ -92,7 +92,7 @@ test('town challenge: paint over rust fails, zinc with its reason protects the s
   await expect(page.locator('[data-outcome="complete"]')).toBeVisible()
   await expect(page.getByText(/protection, not magic/)).toBeVisible()
 
-  // Backup v7 carries the decision: back up, clear everything, restore, and it is back.
+  // The backup carries the decision: back up, clear everything, restore, and it is back.
   await page.goto('/#/data')
   await expect(page.locator('[data-storage]')).toHaveAttribute('data-storage', 'ok')
   const [download] = await Promise.all([
@@ -100,7 +100,7 @@ test('town challenge: paint over rust fails, zinc with its reason protects the s
     page.getByRole('button', { name: 'Back up my data' }).click(),
   ])
   const backupText = readFileSync(await download.path(), 'utf8')
-  expect(JSON.parse(backupText).schemaVersion).toBe(7)
+  expect(JSON.parse(backupText).schemaVersion).toBe(13)
   await page.getByRole('button', { name: 'Clear local data' }).click()
   await page.getByRole('button', { name: 'Clear all data' }).click()
   await expect(page.getByRole('status')).toContainText('Local data cleared')
@@ -118,9 +118,11 @@ test('town challenge: paint over rust fails, zinc with its reason protects the s
   await page.goto('/#/challenge/shipyard-anode')
   await expect(page.locator('[data-outcome="complete"]')).toBeVisible()
 
-  // Unknown challenge ids are honest, not invented.
-  await page.goto('/#/challenge/nope')
-  await expect(page.getByRole('heading', { name: "We couldn't find that town challenge." })).toBeVisible()
+  // Unknown challenge ids are honest, not invented. The old pier page is one of them now.
+  for (const id of ['nope', 'pier-protection']) {
+    await page.goto(`/#/challenge/${id}`)
+    await expect(page.getByRole('heading', { name: "We couldn't find that town challenge." })).toBeVisible()
+  }
 })
 
 test('a class learner’s challenge links to their own lab attempt and back to their own town', async ({ page, browserName }) => {

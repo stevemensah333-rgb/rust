@@ -1,7 +1,8 @@
 import { Component, Suspense, lazy, useEffect, useRef, type ReactNode } from 'react'
 import { strings } from '../content/strings'
 import { unlockOnGesture } from '../audio/sound'
-import { parseChallengeProfileId, parseExperimentOrigin, parseExperimentProfileId, type Route } from './router'
+import { endingText } from '../content/ending'
+import { parseChallengeProfileId, parseEndingProfileId, parseExperimentOrigin, parseExperimentProfileId, routeHref, tasksHref, type Route } from './router'
 import { labReturnFor } from './investigationRoute'
 import { AppShell } from './AppShell'
 import { UpdatePrompt } from './UpdatePrompt'
@@ -22,6 +23,9 @@ import { useChallengeId, useExperimentId, useRetiredRouteId, useRoute } from './
 const ExperimentScreen = lazy(() => import('./screens/ExperimentScreen').then((m) => ({ default: m.ExperimentScreen })))
 // Field Scan (A15) is a separate chunk too: nothing about it loads at startup.
 const FieldScanScreen = lazy(() => import('./screens/FieldScanScreen').then((m) => ({ default: m.FieldScanScreen })))
+
+// The summer ending uses the games' picture engine, so it is separate as well.
+const EndingScreen = lazy(() => import('./screens/EndingScreen').then((m) => ({ default: m.EndingScreen })))
 
 /**
  * A lazy screen chunk that never arrives (connection lost on a first
@@ -54,7 +58,7 @@ class LazyScreenBoundary extends Component<{ children: ReactNode }, { failed: bo
   }
 }
 
-const SCREENS: Record<Exclude<Route, 'data' | 'field-scan'>, (props: { storage: ReturnType<typeof useStorageState> }) => React.JSX.Element> = {
+const SCREENS: Record<Exclude<Route, 'data' | 'field-scan' | 'ending'>, (props: { storage: ReturnType<typeof useStorageState> }) => React.JSX.Element> = {
   home: LandingScreen,
   explore: TownScreen,
   tasks: TasksScreen,
@@ -78,6 +82,8 @@ export default function App() {
   const inExperiment = experimentId !== null
   // The town challenge screen likewise (its way back is the town).
   const inChallenge = challengeId !== null
+  const inEnding = !inExperiment && !inChallenge && retiredId === null && route === 'ending'
+  const endingProfileId = parseEndingProfileId(window.location.hash)
   // The landing page carries its own header (V2 §5.3); everywhere else the bar is the way home.
   const onLanding = retiredId === null && experimentId === null && challengeId === null && route === 'home'
 
@@ -113,6 +119,10 @@ export default function App() {
         <nav className="mission-exit" aria-label={strings.challenge.leaveNav}>
           <a href={challengeLeaveHref(parseChallengeProfileId(window.location.hash))}>{strings.challenge.leave}</a>
         </nav>
+      ) : inEnding ? (
+        <nav className="mission-exit" aria-label={endingText.leave}>
+          <a href={endingProfileId === 'explore' ? routeHref('explore') : tasksHref(endingProfileId)}>{endingProfileId === 'explore' ? endingText.toTown : strings.shell.tasks}</a>
+        </nav>
       ) : onLanding ? null : (
         <AppShell
           route={retiredId === null && experimentId === null && challengeId === null ? route : null}
@@ -137,6 +147,18 @@ export default function App() {
         </LazyScreenBoundary>
       ) : challengeId !== null ? (
         <ChallengeScreen challengeId={challengeId} />
+      ) : route === 'ending' ? (
+        <LazyScreenBoundary key="ending">
+          <Suspense
+            fallback={
+              <main>
+                <p role="status">{endingText.loading}</p>
+              </main>
+            }
+          >
+            <EndingScreen key={endingProfileId} profileId={endingProfileId} />
+          </Suspense>
+        </LazyScreenBoundary>
       ) : route === 'data' ? (
         <DataScreen storage={storage} />
       ) : route === 'field-scan' ? (
@@ -158,7 +180,7 @@ export default function App() {
   )
 }
 
-function ScreenFor({ route, storage }: { route: Exclude<Route, 'data' | 'field-scan'>; storage: ReturnType<typeof useStorageState> }) {
+function ScreenFor({ route, storage }: { route: Exclude<Route, 'data' | 'field-scan' | 'ending'>; storage: ReturnType<typeof useStorageState> }) {
   const Screen = SCREENS[route]
   return <Screen storage={storage} />
 }

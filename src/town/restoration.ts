@@ -3,8 +3,9 @@
 // Pure TypeScript, no React or DOM. The town only reads this; it never
 // writes evidence.
 //
-// - The pier: rusty, or the plan of the learner's done pier decision
-//   (painted, galvanised or zinc anodes).
+// - The pier: rusty, or the protection the learner chose for the ship in the
+//   Experiment 1 game (painted, zinc blocks or impressed current). A pier
+//   decision saved before v3 is drawn when there is no game plan.
 // - The shipyard: its zinc blocks on the hull only when the done shipyard
 //   decision chose the anode.
 // - The materials workshop: a sample display once Experiment 2 is officially
@@ -21,6 +22,7 @@
 // draws a wrong plan.
 import { experimentDefFor } from '../content/experimentDefs'
 import type { PierChoiceId } from '../content/challenges'
+import type { FixId } from '../content/exp1Voyage'
 import type { ApplicationTaskId } from '../content/tasks'
 import { isOfficiallyComplete } from '../sim/completion'
 import type { TaskEvidenceInput } from '../tasks/projection'
@@ -41,6 +43,9 @@ const PIER_LOOK: Readonly<Record<PierChoiceId, PierLook>> = {
   // never returns it. Listed only so the table covers every plan.
   'seawater-rinse': 'corroded',
 }
+
+/** The look for the protection chosen in the Experiment 1 game: the harbour uses the same idea on its pier. */
+const HULL_LOOK: Readonly<Record<FixId, PierLook>> = { paint: 'painted', zinc: 'anode', current: 'powered' }
 
 /**
  * The plan that completed a decision, or null when it is not done or the
@@ -63,13 +68,13 @@ function labComplete(evidence: Pick<TaskEvidenceInput, 'labSessions'>, id: 'mr-c
 }
 
 /** The town's look for one learner, from that learner's evidence only. */
-export function townVisualState(evidence: Pick<TaskEvidenceInput, 'labSessions' | 'applications'>): TownVisualState {
+export function townVisualState(evidence: Pick<TaskEvidenceInput, 'labSessions' | 'applications' | 'hullPlan'>): TownVisualState {
   const pierRecord = evidence.applications[PIER]
   const pierPlan = completingPlan(PIER, pierRecord)
   const shipyardPlan = completingPlan(SHIPYARD, evidence.applications[SHIPYARD])
   return {
-    pier: pierPlan === null ? 'corroded' : (PIER_LOOK[pierPlan as PierChoiceId] ?? 'corroded'),
-    pierPlanUnknown: pierRecord?.completed === true && pierPlan === null,
+    pier: evidence.hullPlan ? HULL_LOOK[evidence.hullPlan] : pierPlan === null ? 'corroded' : (PIER_LOOK[pierPlan as PierChoiceId] ?? 'corroded'),
+    pierPlanUnknown: !evidence.hullPlan && pierRecord?.completed === true && pierPlan === null,
     shipyardAnode: shipyardPlan === 'zinc-anode',
     workshopSamples: labComplete(evidence, 'mr-copper-miss-sulfate'),
     marketCoatingStall: labComplete(evidence, 'poly-coat'),

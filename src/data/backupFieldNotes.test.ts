@@ -60,7 +60,7 @@ describe('.rustcoast v6 carries Field Scan notes (C08)', () => {
     const text = await exportBackup()
     const file = JSON.parse(text) as BackupFile
     expect(file.schemaVersion).toBe(BACKUP_FILE_VERSION)
-    expect(BACKUP_FILE_VERSION).toBe(7)
+    expect(BACKUP_FILE_VERSION).toBe(13)
     expect(file.data.fieldObservations!.map((r) => `${r.profileId}/${r.id}`)).toEqual(['explore/obs-1', `${CLASS_PROFILE}/obs-2`])
     expect(text).not.toMatch(/data:image|blob:/)
     expect(file.data.fieldObservations!.every((r) => r.photo === null && r.classification === null)).toBe(true)
@@ -103,13 +103,14 @@ describe('.rustcoast v6 carries Field Scan notes (C08)', () => {
   it('an older v5 backup restores and keeps this device’s field notes as they are', async () => {
     await seedLearners()
     const current = JSON.parse(await exportBackup()) as BackupFile
-    const { fieldObservations: _f, townChallenges: _t, ...v5data } = current.data
+    const { fieldObservations: _f, voyages: _v, foundries: _fo, bays: _b, markets: _m, studios: _s, platings: _pl, townChallenges: _t, ...v5data } = current.data
     void _f
+    void _v
     void _t
     const v5 = { ...current, schemaVersion: 5, data: v5data } as BackupFile
     await saveFieldObservation(note())
     const backup = parsed(signed(v5))
-    expect(backup.schemaVersion).toBe(7)
+    expect(backup.schemaVersion).toBe(13)
     expect(backup.data.fieldObservations).toBeUndefined()
     expect(backupPreview(backup).fieldNotes).toBeNull()
     await restoreBackup(backup)
@@ -135,7 +136,7 @@ describe('.rustcoast v6 carries Field Scan notes (C08)', () => {
       ]),
     )
     // Notes inside an older-version file are not accepted.
-    bad(signed({ ...base, schemaVersion: 5, data: { ...base.data, fieldObservations: [note()] } }))
+    bad(signed({ ...base, schemaVersion: 5, data: { ...base.data, voyages: undefined, foundries: undefined, bays: undefined, markets: undefined, studios: undefined, platings: undefined, fieldObservations: [note()] } }))
     // The same id under two learners is two separate notes.
     expect(parseBackup(withNotes([note(), note({ profileId: CLASS_PROFILE })])).ok).toBe(true)
   })

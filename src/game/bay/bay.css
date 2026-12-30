@@ -1,0 +1,229 @@
+/* Experiment 3 electrical bay. Builds on voyage.css and foundry.css; design tokens only. */
+.bay .voyage-steps {
+  grid-template-columns: repeat(5, 1fr);
+}
+/* Tray strips carry their name beside them, on both steps that use the tray. */
+.bay .voyage-spots li:has([data-drag]) .voyage-tag {
+  top: 50%;
+  left: 26%;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  line-height: 1.1;
+  transform: translateY(-50%);
+}
+.bay .voyage-spots li:has([data-drag]) button:hover {
+  border-color: var(--ink-soft);
+}
+.bay .voyage-spots [data-state='picked'] button {
+  border-color: var(--ink);
+}
+.bay .voyage-spots [data-drop] > div {
+  border: 4px dashed rgb(255 255 255 / 0.75);
+}
+.bay .voyage-spots [data-drop] .voyage-tag {
+  top: auto;
+  bottom: -0.5rem;
+}
+.bay .foundry-signs {
+  top: 38%;
+  left: 2%;
+  width: 18.5%;
+}
+.bay .foundry-signs p {
+  margin-top: 0.2em;
+}
+.bay[data-step='series'] .foundry-signs {
+  top: 5%;
+}
+.bay .foundry-rank {
+  top: 17%;
+}
+.bay-meter {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  font-size: clamp(0.7rem, 1.45vw, 1.12rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+.bay-volts {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.bay-log table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.bay-log :is(th, td) {
+  padding: 0.28rem 0.2rem;
+  border-top: 1.5px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-weight: 400;
+  text-align: left;
+}
+.bay-log td,
+.bay-log thead th:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bay-log [data-full='true'] > * {
+  border: 0;
+  border-top: 1.5px solid var(--line-strong);
+  color: var(--ink);
+  font-weight: 700;
+}
+.bay-label {
+  position: absolute;
+  z-index: 1;
+  padding: 0.1rem 0.6rem 0.2rem;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  font-weight: 700;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.bay-label.is-water {
+  top: 3%;
+  left: 69.5%;
+  background: var(--spray);
+}
+.bay-label.is-left {
+  bottom: 3%;
+  left: 53%;
+}
+.bay-label.is-right {
+  bottom: 3%;
+  left: 86%;
+}
+.bay-label.is-zinc {
+  top: 32%;
+  left: 52.5%;
+}
+.bay-label.is-mid {
+  top: 45%;
+  left: 69.5%;
+}
+.bay-order button {
+  display: flex;
+  gap: 0.8rem;
+}
+
+/* ---------- Pay slip and certificate ---------- */
+.bay-awards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: start;
+  gap: 1rem;
+}
+.bay-cert {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.2rem 1.4rem;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  outline: 2.5px solid var(--harbour);
+  outline-offset: -0.7rem;
+  background: var(--sand);
+  text-align: center;
+}
+.bay-cert h3 {
+  margin: 0;
+  font-size: var(--step-2);
+}
+.bay-cert-name {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.bay-stamp {
+  justify-self: center;
+  margin: 0.3rem 0;
+  padding: 0.3rem 0.9rem;
+  border: 3px solid var(--harbour-right);
+  border-radius: var(--radius-sm);
+  color: var(--harbour-right);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+  transform: rotate(-3deg);
+}
+.bay-cert dl {
+  justify-self: center;
+}
+.bay-cert dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+.bay-cert dt {
+  text-align: left;
+}
+.bay-cert dd {
+  font-weight: 700;
+}
+.bay-sign {
+  font-style: italic;
+}
+.bay-cert .voyage-small {
+  color: var(--ink);
+}
+
+/* On the narrowest desktop windows the tray names shrink with the tray. */
+@media (min-width: 72rem) {
+  .bay .voyage-spots li:has([data-drag]) .voyage-tag {
+    font-size: min(1rem, 1.26cqw);
+  }
+}
+@media (max-width: 44rem) {
+  .bay .voyage-steps li {
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 71.99rem) {
+  .bay .voyage-spots li:has([data-drag]) .voyage-tag {
+    left: 25%;
+  }
+  .bay-meter {
+    font-size: clamp(0.66rem, 3.9cqw, 1.1rem);
+  }
+  .bay-awards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bay-label {
+    font-size: 0.85rem;
+  }
+  .bay-label.is-water {
+    top: 44%;
+    left: 50%;
+  }
+  .bay-label.is-left {
+    left: 25%;
+  }
+  .bay-label.is-zinc {
+    top: 61.5%;
+    left: 22%;
+  }
+  .bay-label.is-right {
+    left: 76%;
+  }
+  .bay-label.is-mid {
+    top: 69%;
+    left: 50%;
+  }
+}
+/* Nothing can be drawn: labels that sat on the picture get their own paper. */
+.bay .voyage-stage[data-status='none'] :is(.bay-meter, .voyage-spots li:has([data-drag]) .voyage-tag) {
+  padding: 0 0.3rem;
+  background: var(--paper);
+}

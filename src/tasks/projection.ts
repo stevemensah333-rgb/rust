@@ -8,6 +8,7 @@
 // else. Field and application tasks are optional, skippable, and never
 // touch the official count. The active objective is a preference, not
 // evidence: it chooses what to suggest next and proves nothing.
+import type { FixId } from '../content/exp1Voyage'
 import { experimentDefFor } from '../content/experimentDefs'
 import type { OfficialExperimentId } from '../content/investigations'
 import {
@@ -39,6 +40,8 @@ export interface TaskEvidenceInput {
   labSessions: Partial<Record<OfficialExperimentId, ExperimentSessionState>>
   fieldObservations: readonly FieldObservationRecord[]
   applications: Partial<Record<ApplicationTaskId, TownChallengeRecord>>
+  /** The protection the learner chose in the Experiment 1 game, once the ship reached harbour. Game progress, never lab evidence. */
+  hullPlan?: FixId | null
 }
 
 /** A local suggestion preference. Never evidence; never a gate. */
@@ -80,6 +83,8 @@ export interface TaskProjection {
   /** Official investigations completed under the canonical rule, of six. */
   official: { completed: number; total: number }
   active: TaskId | null
+  /** Exp1's protection decision: a plan that reached harbour in its game, or a pier decision saved before v3. */
+  protectionDone: boolean
 }
 
 function projectOfficial(input: TaskEvidenceInput): ProjectedTask[] {
@@ -205,5 +210,6 @@ export function projectTasks(input: TaskEvidenceInput, preferenceValue: unknown 
     tasks,
     official: { completed: official.filter((t) => t.status === 'done').length, total: official.length },
     active: activeObjective(tasks, preference),
+    protectionDone: Boolean(input.hullPlan) || input.applications['pier-protection']?.completed === true,
   }
 }

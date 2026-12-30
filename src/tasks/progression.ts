@@ -10,7 +10,7 @@ import { ACHIEVEMENT_IDS, type AchievementId } from '../content/achievements'
 import { experimentDefFor } from '../content/experimentDefs'
 import { OFFICIAL_EXPERIMENT_IDS, type OfficialExperimentId } from '../content/investigations'
 import { rankForCompleted, type RankDef } from '../content/ranks'
-import { APPLICATION_FOR_EXPERIMENT } from '../content/tasks'
+import { LABS_WITH_DECISION } from '../content/tasks'
 import { evaluateCompletion } from '../sim/completion'
 import type { ExperimentSessionState } from '../sim/experiment'
 import { appliedExperiments } from '../town/route'
@@ -19,7 +19,7 @@ import { projectTasks, type TaskEvidenceInput } from './projection'
 export interface LabMarks {
   /** Completed by the official validator (no first-try rule). */
   completed: boolean
-  /** Linked application decision done; null when the lab has no application. */
+  /** Protection decision done (Exp1's is in its game); null when the lab has none. */
   applied: boolean | null
 }
 
@@ -32,7 +32,7 @@ export function marksFor(evidence: TaskEvidenceInput): MarksByLab {
   return Object.fromEntries(
     OFFICIAL_EXPERIMENT_IDS.map((id) => [
       id,
-      { completed: completed.has(id), applied: APPLICATION_FOR_EXPERIMENT[id] === undefined ? null : applied.has(id) },
+      { completed: completed.has(id), applied: LABS_WITH_DECISION.has(id) ? applied.has(id) : null },
     ]),
   ) as MarksByLab
 }
@@ -66,7 +66,8 @@ export function achievementsFor(evidence: TaskEvidenceInput): Set<AchievementId>
   if (completed('fruit-juice-objective')) earned.add('circuit-explorer')
   if (
     sessions.some(({ state }) => answeredCorrectly(state, PROTECTION_ITEMS)) ||
-    Object.values(evidence.applications).some((r) => r?.completed === true)
+    Object.values(evidence.applications).some((r) => r?.completed === true) ||
+    Boolean(evidence.hullPlan)
   ) {
     earned.add('protection-specialist')
   }
@@ -76,9 +77,8 @@ export function achievementsFor(evidence: TaskEvidenceInput): Set<AchievementId>
   if (sessions.some(({ state }) => state.predictionHistory.length > 0 && answeredCorrectly(state, OBSERVATION_FIRST_ITEMS))) {
     earned.add('scientific-thinker')
   }
-  // The pier decision (V3.2 Task 7): Exp1's linked application is done.
-  const pierApplication = APPLICATION_FOR_EXPERIMENT['corrosion-exposure']
-  if (pierApplication !== undefined && appliedExperiments(projection).has('corrosion-exposure')) earned.add('harbour-protector')
+  // The protection chosen in the Experiment 1 game, or a pier decision saved before v3.
+  if (projection.protectionDone) earned.add('harbour-protector')
 
   return new Set(ACHIEVEMENT_IDS.filter((id) => earned.has(id)))
 }

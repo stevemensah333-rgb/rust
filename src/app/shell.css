@@ -434,6 +434,25 @@ a.shell-objective-go:hover {
   }
 }
 
+/* Upright tablets: words without icons, so the sound button stays on screen. */
+@media (min-width: 48rem) and (max-width: 53.99rem) {
+  .shell-places a svg {
+    display: none;
+  }
+
+  .shell-places a:link,
+  .shell-places a:visited {
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (max-width: 22.5rem) {
+  .shell-bar[data-variant='teacher'] {
+    gap: 0.3rem;
+    padding-inline: 0.5rem;
+  }
+}
+
 /* Phones and narrow windows (incl. 200% zoom): the places become a labelled
    tab bar at the bottom, where thumbs reach; the band keeps the wordmark,
    progress, Your data and sound. */

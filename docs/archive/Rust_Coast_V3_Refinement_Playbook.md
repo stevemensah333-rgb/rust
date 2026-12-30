@@ -64,7 +64,7 @@ Reuse existing canonical experiment registry, learner/class context, attempt, Fi
 ```text
 Prototype a coherent contemporary science field notebook system, crimson #C8102E, warm white #F8F7F3, charcoal #202326, steel #A4ADB4, natural blue #245C7A and oxide #A4512D. Use existing local fonts, semantic contrast and non-color cues. Create tokens and reusable buttons, navigation, labels, dialogs, scientific tables and evidence panels with focus/hover/disabled states. No huge headings, excessive borders, badges, numbered decoration or uniform red scenes. Produce React/TS component and CSS changes only, using existing dependency stack, preserve route/state props and local resources. Show mobile/desktop and reduced-motion samples.
 
-V3.1 refinement: Design for an approachable educational game, not paper dossier framing. Reserve notebook paper textures for collected discoveries. Create a compact game HUD, objective strip, evidence drawer and restrained discovery feedback; display no fake score/currency. Keep palette and readable age-appropriate interface.
+V3.1 refinement: Design for an approachable educational game, not paper dossier framing. Reserve notebook paper textures for collected discoveries. Create a compact game HUD, objective strip, evidence drawer and restrained discovery feedback; display no fake score/currency. Exception (owner, 28 Dec 2026; Experiments 3 to 6 added 29 Dec): Experiments 1 to 6 may show points, stars and a game budget, earned from predictions, answers and decisions. They are saved per student and never change the 6/6 completion count. Prices are labelled "game budget". No lives, streaks, timers or leaderboards. Keep palette and readable age-appropriate interface.
 ```
 
 ### 7. A02 — Cinematic landing page (Arena.ai)
