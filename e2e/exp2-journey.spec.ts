@@ -120,6 +120,7 @@ test('Exp2 foundry: work to payday by drag, tap and keyboard, and the lab comple
   await expect(page.locator('.foundry-slip .is-total')).toContainText('$310')
   await expect(page.getByText('Your best: 330 points, 2 of 3 stars')).toBeVisible()
   await expect(page.getByText('Experiment 2 complete.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Career card: Materials engineer' })).toContainText('What they studied')
   await expect(main).not.toContainText(/sail|harbour|captain/i)
   await check('payday')
   await page.getByRole('link', { name: 'Back to town' }).click()

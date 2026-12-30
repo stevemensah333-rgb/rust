@@ -48,6 +48,7 @@ import { useDrag } from './useDrag'
 import '../voyage/voyage.css'
 import { useHint } from '../hints'
 import './foundry.css'
+import { CareerCard } from '../CareerCard'
 
 const WATCH_MS = 10_500
 function Hud({ v }: { v: FoundryState }) {
@@ -604,6 +605,7 @@ export function FoundryGame({
           </dl>
           <p className="voyage-small">{t.payNote}</p>
         </div>
+        <CareerCard experimentId={def.experimentId} />
         <ul className="voyage-result">
           {(['finish', 'rank', 'cards'] as const).map((k) => (
             <li key={k} className={stars[k] ? 'is-on' : ''}>

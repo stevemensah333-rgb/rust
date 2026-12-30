@@ -119,6 +119,7 @@ test('Exp3 bay: a full game completes the official lab, pays the intern and give
   await expect(cert).toContainText('Shipyard intern')
   await expect(cert).toContainText('not a professional qualification')
   await expect(page.getByText('Experiment 3 complete.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Career card: Marine engineer' })).toContainText('What they studied')
   await expect(page.locator('main')).not.toContainText(/guide/i)
   await axe(page, 'payday')
   await page.goto('#/tasks')

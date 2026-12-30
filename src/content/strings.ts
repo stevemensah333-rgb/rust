@@ -984,4 +984,13 @@ export const strings = {
     footerLine: 'No accounts. No tracking. Nothing leaves this device.',
     footerCredits: 'Fonts and icons are open licensed — see Credits in the project repository.',
   },
+  career: {
+    // The career card on each game's finish screen (src/game/CareerCard.tsx), from src/content/careers.ts.
+    cardLabel: (role: string) => `Career card: ${role}`,
+    heading: 'A job that uses this science',
+    dayToDay: 'What they do',
+    studied: 'What they studied',
+    fact: 'Did you know?',
+    sources: 'Where this comes from',
+  },
 } as const

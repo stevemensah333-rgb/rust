@@ -22,6 +22,7 @@ import '../voyage/voyage.css'
 import '../foundry/foundry.css'
 import { useHint } from '../hints'
 import './studio.css'
+import { CareerCard } from '../CareerCard'
 
 function Hud({ v, points }: { v: StudioState; points: number }) {
   const stars = studioStars(v).count
@@ -408,6 +409,7 @@ export function StudioGame({
           <p><strong>{t.stampBy}</strong></p>
         </section>
         <p className="voyage-small">{t.stampNote}</p>
+        <CareerCard experimentId={def.experimentId} />
         <p>{t.keep}</p>
         <ul className="voyage-result">
           {(['finish', 'mitts', 'questions'] as const).map((k) => (

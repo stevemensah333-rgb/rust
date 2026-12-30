@@ -86,6 +86,7 @@ test('Exp1 voyage: play to harbour with the rewards, and the lab completes once'
   await expect(page.getByRole('heading', { name: 'Safe in harbour' })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('Your best: 500 points, 3 of 3 stars')).toBeVisible()
   await expect(page.getByText('Experiment 1 complete.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Career card: Corrosion engineer' })).toContainText('What they studied')
   await expectAccessible(page, 'harbour')
 
   // The log is in the saved lab record, which the notebook and teacher results read.

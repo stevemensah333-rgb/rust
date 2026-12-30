@@ -34,6 +34,7 @@ import '../voyage/voyage.css'
 import '../foundry/foundry.css'
 import { useHint } from '../hints'
 import './market.css'
+import { CareerCard } from '../CareerCard'
 
 /** Buttons for the can, in an order that gives nothing away. */
 const CAN_BUTTONS: readonly CanStep[] = ['pour', 'hang', 'sand', 'open']
@@ -471,6 +472,7 @@ export function MarketGame({
             </div>
           </section>
         </div>
+        <CareerCard experimentId={def.experimentId} />
         <ul className="voyage-result">
           {(['finish', 'safe', 'questions'] as const).map((k) => (
             <li key={k} className={stars[k] ? 'is-on' : ''}>

@@ -88,6 +88,8 @@ test('Exp5 studio: a full game completes the official lab and earns Nanah’s st
   await expect(page.getByText('It is not a professional qualification')).toBeVisible()
   await expect(page.getByText('Your best: 280 points, 2 of 3 stars')).toBeVisible()
   await expect(page.getByText('Experiment 5 complete.')).toBeVisible()
+  // Exp5 has no career card by design (src/content/careers.ts).
+  await expect(page.getByRole('region', { name: /^Career card/ })).toHaveCount(0)
   await expect(page.locator('main')).not.toContainText(/guide/i)
   await axe(page, 'stamp')
   await page.goto('#/tasks')

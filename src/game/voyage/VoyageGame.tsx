@@ -48,6 +48,7 @@ import {
 } from './voyageModel'
 import { GAME_BUDGET, HARBOUR_RESERVE } from '../../content/exp1Voyage'
 import './voyage.css'
+import { CareerCard } from '../CareerCard'
 
 const liquid = (i: number) => (strings.lab.options as Record<string, string>)[STEEL_WOOL_MEDIA[i]!] ?? ''
 
@@ -584,6 +585,7 @@ export function VoyageGame({
     ) : (
       <>
         <p>{t.dock} {fixes.find((f) => f.id === v.fix)?.result}</p>
+        <CareerCard experimentId={def.experimentId} />
         <ul className="voyage-result">
           {(['finish', 'threat', 'budget'] as const).map((k) => (
             <li key={k} className={stars[k] ? 'is-on' : ''}>

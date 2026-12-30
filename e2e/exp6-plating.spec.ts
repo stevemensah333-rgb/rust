@@ -99,6 +99,7 @@ test('Exp6 plating: a full game completes the official lab and earns Kobena’s 
   }
 
   await expect(page.getByRole('region', { name: 'Final lab signed off' })).toContainText('Kobena, manufacturing engineer')
+  await expect(page.getByRole('region', { name: 'Career card: Cathodic protection technician' })).toContainText('What they studied')
   await expect(page.getByText('It is not a professional qualification')).toBeVisible()
   await expect(page.getByText('Your best: 295 points, 2 of 3 stars')).toBeVisible()
   await expect(page.getByText('Experiment 6 complete.')).toBeVisible()

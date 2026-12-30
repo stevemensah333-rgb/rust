@@ -23,6 +23,7 @@ import '../voyage/voyage.css'
 import '../foundry/foundry.css'
 import { useHint } from '../hints'
 import './plating.css'
+import { CareerCard } from '../CareerCard'
 
 function Hud({ v, points }: { v: PlatingState; points: number }) {
   const stars = platingStars(v).count
@@ -464,6 +465,7 @@ export function PlatingGame({
           <p><strong>{t.cardBy}</strong></p>
         </section>
         <p className="voyage-small">{t.cardNote}</p>
+        <CareerCard experimentId={def.experimentId} />
         <ul className="voyage-result">
           {(['finish', 'wire', 'questions'] as const).map((k) => (
             <li key={k} className={stars[k] ? 'is-on' : ''}>

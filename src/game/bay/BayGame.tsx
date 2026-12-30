@@ -43,6 +43,7 @@ import {
 import '../voyage/voyage.css'
 import '../foundry/foundry.css'
 import './bay.css'
+import { CareerCard } from '../CareerCard'
 
 /** Voltage choices for "how much will n oranges give?", in oranges' worth. */
 const GUESSES: Readonly<Record<number, readonly number[]>> = { 2: [1, 2, 0.5], 3: [3, 1, 2], 4: [2, 4, 3] }
@@ -606,6 +607,7 @@ export function BayGame({
             <p className="voyage-small">{t.certNote}</p>
           </section>
         </div>
+        <CareerCard experimentId={def.experimentId} />
         <ul className="voyage-result">
           {(['finish', 'rank', 'cases'] as const).map((k) => (
             <li key={k} className={stars[k] ? 'is-on' : ''}>

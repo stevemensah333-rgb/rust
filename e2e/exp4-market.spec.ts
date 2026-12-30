@@ -89,6 +89,7 @@ test('Exp4 market: a full game completes the official lab and earns the Market F
 
   await expect(page.getByRole('heading', { name: 'You made friends at the market!' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Market Friends' })).toContainText('not a professional qualification')
+  await expect(page.getByRole('region', { name: 'Career card: Coatings inspector' })).toContainText('What they studied')
   const photo = page.getByRole('img', { name: /^A framed picture of you with Inspector Kwabena/ })
   expect(await photo.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   await expect(page.getByText('Your best: 340 points, 2 of 3 stars')).toBeVisible()
