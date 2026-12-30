@@ -71,7 +71,7 @@ describe('canonical route resolver (C02)', () => {
     expect(labReturnFor('town', 'explore').href).toBe('#/explore')
     // V3.2: a class learner's town is their own.
     expect(labReturnFor('town', CLASS_A).href).toBe(`#/explore?profile=${encodeURIComponent(CLASS_A)}`)
-    expect(labReturnFor('teacher-preview', 'explore').href).toBe('#/teacher')
+    expect(labReturnFor('teacher-preview', 'explore').href).toBe('#/teacher?view=labs')
     expect(labReturnFor('challenge', 'explore').href).toBe('#/challenge/shipyard-anode')
     // From a challenge, back goes to the shipyard, the one decision on its own page (Exp1's is in its game).
     expect(labReturnFor('challenge', 'explore', 'fruit-juice-objective').href).toBe('#/challenge/shipyard-anode')

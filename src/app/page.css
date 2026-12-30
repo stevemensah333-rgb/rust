@@ -88,6 +88,7 @@
 
 .coast-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.85rem;
 }
 
@@ -553,3 +554,72 @@
 .data-demo-optin { display: inline-flex; gap: 0.5rem; align-items: center; min-height: 44px; font-weight: 700; }
 .data-demo-about { margin: 0.5rem 0; }
 .data-demo-about summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+
+/* The teacher page's own small bar: four parts, each with its own address. */
+.teacher-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  border-bottom: 2px solid var(--line);
+}
+
+.teacher-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  margin-bottom: -2px;
+  border-bottom: 3px solid transparent;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.teacher-nav a:hover {
+  border-bottom-color: var(--line);
+}
+
+.teacher-nav a[aria-current='page'] {
+  border-bottom-color: var(--ink);
+}
+
+.teacher-nav a:focus-visible {
+  outline: 3px solid var(--ocean);
+  outline-offset: -3px;
+  border-radius: 6px;
+}
+
+@media (max-width: 30rem) {
+  .teacher-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media print {
+  .teacher-nav {
+    display: none;
+  }
+}
+
+.teacher-page .coast-file-field,
+.teacher-page .coast-table-wrap + .coast-help,
+.teacher-page .coast-table-wrap + .coast-btn {
+  margin-top: 1rem;
+}
+
+.coast-file-field {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.coast-page input[type='file'] {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.teacher-page .coast-btn {
+  max-width: 100%;
+  white-space: normal;
+}

@@ -58,6 +58,8 @@ async function goOffline(page: import('@playwright/test').Page, context: import(
   await context.setOffline(true)
 }
 
+const openPart = (page: import('@playwright/test').Page, name: string) => page.getByRole('navigation', { name: 'Teacher pages' }).getByRole('link', { name, exact: true }).click()
+
 async function setTeacherPin(page: import('@playwright/test').Page, pin = '2468') {
   await expect(page.getByRole('heading', { name: 'Set a local teacher PIN' })).toBeVisible()
   await expect(page.getByText(/not account security/)).toBeVisible()
@@ -214,9 +216,11 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
     await expect(teacher.getByRole('status')).toContainText('This class pack is already on this device.')
 
     // Empty dashboard state before results arrive.
+    await openPart(teacher, 'Results')
     await expect(teacher.getByText('No results have been imported for this class yet.')).toBeVisible()
 
     // Lesson plan completeness + print handout (native print stubbed; print CSS emulated).
+    await openPart(teacher, 'Lesson plans')
     await teacher.getByText(/Fruit Juice Objective: a potential difference/).click()
     for (const heading of ['Audience and pacing', 'Apparatus overview', 'Virtual sequence', 'Observation and example data', 'Misconceptions to listen for', 'Discussion prompts', 'Quiz and assessment', 'Supervised-lab safety note', 'Source trace']) {
       await expect(teacher.getByRole('heading', { name: heading })).toBeVisible()
@@ -240,6 +244,7 @@ test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> 
     testInfo.annotations.push({ type: 'print', description: 'lesson handout portal prints alone under print media emulation' })
 
     // Corrupted and newer-version result files are rejected without importing.
+    await openPart(teacher, 'Results')
     const importResult = async (name: string, text: string) => {
       await teacher.getByLabel('Import student results files').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) })
     }

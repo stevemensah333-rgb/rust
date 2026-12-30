@@ -70,7 +70,27 @@ function pinMessage(error: unknown): string {
   return error instanceof Error && error.message === 'pinHashUnavailable' ? t.pinUnavailable : t.pinInvalid
 }
 
+const TEACHER_VIEWS = ['classes', 'results', 'labs', 'lessons'] as const
+type TeacherView = (typeof TEACHER_VIEWS)[number]
+const teacherViewHref = (view: TeacherView) => (view === 'classes' ? '#/teacher' : `#/teacher?view=${view}`)
+
+/** The part of the teacher page in the address, so Back, reload and a bookmark keep it. */
+function useTeacherView(): TeacherView {
+  const read = () => {
+    const wanted = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('view')
+    return TEACHER_VIEWS.find((v) => v === wanted) ?? 'classes'
+  }
+  const [view, setView] = useState<TeacherView>(read)
+  useEffect(() => {
+    const update = () => setView(read())
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  return view
+}
+
 export function TeacherScreen({ storage }: { storage: StorageStatus }) {
+  const view = useTeacherView()
   const [pinMode, setPinMode] = useState<PinMode>('checking')
   const [pin, setPin] = useState('')
   const [pinConfirm, setPinConfirm] = useState('')
@@ -111,6 +131,12 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
       window.removeEventListener('afterprint', clear)
     }
   }, [printPlan])
+  // Messages belong to the part of the page they were said on.
+  useEffect(() => {
+    setStatusMessage('')
+    setWorkspaceError('')
+    setFileProblems([])
+  }, [view])
   const packInputRef = useRef<HTMLInputElement>(null)
   const resultInputRef = useRef<HTMLInputElement>(null)
 
@@ -425,152 +451,22 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
 
   if (showDemo) return <DemoDashboard onBack={() => setShowDemo(false)} />
 
+  const classSelect = (
+    <div className="coast-field">
+      <label htmlFor="teacher-class-select">{t.classSelectLabel}</label>
+      <select id="teacher-class-select" className="coast-select" value={selectedClassId} onChange={(e) => setSelectedClassId(e.target.value)}>
+        {teacherClasses.map((classroom) => <option key={classroom.id} value={classroom.id}>{classroom.name}</option>)}
+      </select>
+    </div>
+  )
   const rosterLines = (selectedClass?.nicknames ?? []).map((nickname) => <li key={nickname}>{nickname}</li>)
   return (
     <PageLayout title={t.title} intro={t.intro} className="teacher-page">
-      {teacherClasses.length === 0 ? (
-        <section className="coast-card coast-card--sand" aria-labelledby="teacher-empty-title">
-          <h2 id="teacher-empty-title">{t.noClassesTitle}</h2>
-          <p>{t.noClassesBody}</p>
-          <div className="coast-actions">
-            <button type="button" className="coast-btn" onClick={() => setFormOpen(true)}>{t.createClass}</button>
-            <label className="coast-field coast-file-field">
-              <span>{t.importClassPack}</span>
-              <input ref={packInputRef} type="file" accept=".rustcoast,application/json" onChange={onPackFile} aria-label={strings.classroom.importInput} />
-            </label>
-          </div>
-        </section>
-      ) : (
-        <div className="coast-grid">
-          <section className="coast-card coast-card--spray coast-stack" aria-labelledby="teacher-classes-title">
-            <h2 id="teacher-classes-title">{t.classListTitle}</h2>
-            <div className="coast-field">
-              <label htmlFor="teacher-class-select">{t.classListTitle}</label>
-              <select id="teacher-class-select" className="coast-select" value={selectedClassId} onChange={(e) => setSelectedClassId(e.target.value)}>
-                {teacherClasses.map((classroom) => <option key={classroom.id} value={classroom.id}>{classroom.name}</option>)}
-              </select>
-            </div>
-            <div className="coast-actions">
-              <button type="button" className="coast-btn" onClick={() => setFormOpen((open) => !open)}>{t.createClass}</button>
-              <label className="coast-field coast-file-field">
-                <span>{t.importClassPack}</span>
-                <input ref={packInputRef} type="file" accept=".rustcoast,application/json" onChange={onPackFile} aria-label={strings.classroom.importInput} />
-              </label>
-            </div>
-            {selectedClass && (
-              <>
-                <hr className="coast-divider" />
-                <h3>{t.classDetailsTitle}: {selectedClass.name}</h3>
-                <p>{t.rosterCount(selectedClass.nicknames.length)} · {selectedClass.hintsEnabled ? t.hintsOn : t.hintsOff}</p>
-                <h3>{t.assignedInvestigations}</h3>
-                <ul className="coast-list">
-                  {selectedClass.experimentIds.map((id) => <li key={id}>{experimentTitle(id)}</li>)}
-                </ul>
-                <h3>{t.rosterTitle}</h3>
-                <ul className="coast-list">{rosterLines}</ul>
-                <LabPreviews />
-                <button type="button" className="coast-btn" onClick={() => exportPack(selectedClass)}>{t.exportPack}</button>
-                <button type="button" className="coast-btn coast-btn--quiet" onClick={() => { setEditedExperimentIds([...selectedClass.experimentIds]); setEditedHintsEnabled(selectedClass.hintsEnabled); setAddedStudents(''); setSettingsOpen(true) }}>{t.changeAssignments}</button>
-                {settingsOpen && (
-                  <div className="coast-notice" role="group" aria-labelledby="class-settings-title">
-                    <h3 id="class-settings-title">{t.changeAssignments}</h3>
-                    <fieldset className="coast-choice-list">
-                      <legend className="coast-label">{t.assignmentsLabel}</legend>
-                      <ExperimentChoices selected={editedExperimentIds} onChange={setEditedExperimentIds} />
-                    </fieldset>
-                    <div className="coast-field">
-                      <label htmlFor="class-add-students">{t.addStudentsLabel}</label>
-                      <textarea id="class-add-students" className="coast-textarea" value={addedStudents} onChange={(e) => setAddedStudents(e.target.value)} aria-describedby="class-add-students-help" />
-                      <p id="class-add-students-help" className="coast-help">{t.addStudentsHelp}</p>
-                    </div>
-                    <label className="coast-choice"><input type="checkbox" checked={editedHintsEnabled} onChange={(e) => setEditedHintsEnabled(e.target.checked)} /><span>{t.hintsLabel}</span></label>
-                    <p className="coast-help">{t.hintsHelp}</p>
-                    <div className="coast-actions"><button type="button" className="coast-btn" disabled={busy} onClick={() => void saveClassSettings()}>{t.saveAssignments}</button><button type="button" className="coast-btn coast-btn--quiet" onClick={() => setSettingsOpen(false)}>{t.cancel}</button></div>
-                  </div>
-                )}
-                <label className="coast-field coast-file-field">
-                  <span>{t.importResults}</span>
-                  <input ref={resultInputRef} type="file" multiple accept=".rustcoast,application/json" onChange={onResultFiles} aria-label={t.importResults} />
-                </label>
-                <p className="coast-help">{t.resultsHelp}</p>
-              </>
-            )}
-          </section>
-
-          <div className="coast-stack">
-            <section className="coast-card" aria-labelledby="teacher-dashboard-title">
-              <h2 id="teacher-dashboard-title">{t.dashboardTitle}</h2>
-              {selectedClass ? (
-                <>
-                  <p>{t.resultsCount(classResults.length)} {t.submittedCount(submissions.length, selectedClass.nicknames.length)}</p>
-                  {classResults.length === 0 && <p className="coast-notice">{t.noResultsYet}</p>}
-                  <ProgressTable classroom={selectedClass} submissions={submissions} />
-                  <p className="coast-help">{t.fieldNotesNote}</p>
-                </>
-              ) : <p>{strings.classroom.noClassSelected}</p>}
-            </section>
-
-            {selectedClass && (
-              <LabEvidence submissions={submissions} />
-            )}
-
-            {lessonPlans.length > 0 && (
-              <section className="coast-card coast-card--sand" aria-labelledby="teacher-lessons-title">
-                <h2 id="teacher-lessons-title">{t.lessonsTitle}</h2>
-                <p>{t.lessonsIntro}</p>
-                {lessonPlans.map((plan) => {
-                  const experiment = plan.experimentId ? experiments.find((e) => e.id === plan.experimentId) : undefined
-                  return (
-                    <details key={plan.id} className="coast-details">
-                      <summary>
-                        <strong>{plan.title}</strong>
-                        {experiment ? <> · {experiment.title}</> : null}
-                      </summary>
-                      <LessonPlanSections plan={plan} headingLevel={3} />
-                      <p>
-                        <button type="button" className="coast-btn coast-btn--quiet lesson-plan-print-btn" onClick={() => setPrintPlanId(plan.id)}>{t.printLesson}</button>
-                      </p>
-                    </details>
-                  )
-                })}
-              </section>
-            )}
-          </div>
-        </div>
-      )}
-
-      {formOpen && (
-        <section className="coast-card coast-card--sand" aria-labelledby="teacher-create-title">
-          <h2 id="teacher-create-title">{t.createClass}</h2>
-          <form className="coast-form" onSubmit={(event) => void onCreateClass(event)}>
-            <div className="coast-field">
-              <label htmlFor="new-class-name">{t.classNameLabel}</label>
-              <input id="new-class-name" className="coast-input" value={className} maxLength={60} onChange={(e) => setClassName(e.target.value)} required />
-            </div>
-            <div className="coast-field">
-              <label htmlFor="new-class-roster">{t.rosterLabel}</label>
-              <textarea id="new-class-roster" className="coast-textarea" value={rosterText} onChange={(e) => setRosterText(e.target.value)} aria-describedby="roster-help" required />
-              <p id="roster-help" className="coast-help">{t.rosterHelp}</p>
-            </div>
-            <fieldset className="coast-choice-list">
-              <legend className="coast-label">{t.assignmentsLabel}</legend>
-              <p className="coast-help">{t.assignmentHelp}</p>
-              <ExperimentChoices selected={experimentIds} onChange={setExperimentIds} />
-            </fieldset>
-            <label className="coast-choice">
-              <input type="checkbox" checked={hintsEnabled} onChange={(e) => setHintsEnabled(e.target.checked)} />
-              <span>{t.hintsLabel}</span>
-            </label>
-            <p className="coast-help">{t.hintsHelp}</p>
-            <LabPreviews />
-            {formError && <p role="alert" className="coast-notice coast-notice--error">{formError}</p>}
-            <div className="coast-actions">
-              <button type="submit" className="coast-btn" disabled={busy}>{t.saveClass}</button>
-              <button type="button" className="coast-btn coast-btn--quiet" onClick={() => { setFormOpen(false); setFormError('') }}>{strings.backup.cancel}</button>
-            </div>
-          </form>
-        </section>
-      )}
+      <nav className="teacher-nav" aria-label={t.navLabel}>
+        {TEACHER_VIEWS.map((v) => (
+          <a key={v} href={teacherViewHref(v)} aria-current={view === v ? 'page' : undefined}>{t.views[v]}</a>
+        ))}
+      </nav>
 
       {pendingImportKind && (
         <section className="coast-card coast-card--sand" aria-labelledby="teacher-import-review-title" onKeyDown={(e) => confirmKeyDown(e, cancelPendingImport)}>
@@ -601,8 +497,155 @@ export function TeacherScreen({ storage }: { storage: StorageStatus }) {
         </div>
       )}
       <p role="status" className="coast-status">{statusMessage}</p>
+
+      {view === 'classes' && formOpen && (
+        <section className="coast-card coast-card--sand" aria-labelledby="teacher-create-title">
+          <h2 id="teacher-create-title">{t.createClass}</h2>
+          <form className="coast-form" onSubmit={(event) => void onCreateClass(event)}>
+            <div className="coast-field">
+              <label htmlFor="new-class-name">{t.classNameLabel}</label>
+              <input id="new-class-name" className="coast-input" value={className} maxLength={60} onChange={(e) => setClassName(e.target.value)} required />
+            </div>
+            <div className="coast-field">
+              <label htmlFor="new-class-roster">{t.rosterLabel}</label>
+              <textarea id="new-class-roster" className="coast-textarea" value={rosterText} onChange={(e) => setRosterText(e.target.value)} aria-describedby="roster-help" required />
+              <p id="roster-help" className="coast-help">{t.rosterHelp}</p>
+            </div>
+            <fieldset className="coast-choice-list">
+              <legend className="coast-label">{t.assignmentsLabel}</legend>
+              <p className="coast-help">{t.assignmentHelp}</p>
+              <ExperimentChoices selected={experimentIds} onChange={setExperimentIds} />
+            </fieldset>
+            <label className="coast-choice">
+              <input type="checkbox" checked={hintsEnabled} onChange={(e) => setHintsEnabled(e.target.checked)} />
+              <span>{t.hintsLabel}</span>
+            </label>
+            <p className="coast-help">{t.hintsHelp}</p>
+            {formError && <p role="alert" className="coast-notice coast-notice--error">{formError}</p>}
+            <div className="coast-actions">
+              <button type="submit" className="coast-btn" disabled={busy}>{t.saveClass}</button>
+              <button type="button" className="coast-btn coast-btn--quiet" onClick={() => { setFormOpen(false); setFormError('') }}>{strings.backup.cancel}</button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {view === 'classes' && (teacherClasses.length === 0 ? !formOpen && (
+        <section className="coast-card coast-card--sand" aria-labelledby="teacher-empty-title">
+          <h2 id="teacher-empty-title">{t.noClassesTitle}</h2>
+          <p>{t.noClassesBody}</p>
+          <div className="coast-actions">
+            <button type="button" className="coast-btn" onClick={() => setFormOpen(true)}>{t.createClass}</button>
+            <label className="coast-field coast-file-field">
+              <span>{t.importClassPack}</span>
+              <input ref={packInputRef} type="file" accept=".rustcoast,application/json" onChange={onPackFile} aria-label={strings.classroom.importInput} />
+            </label>
+          </div>
+        </section>
+      ) : (
+        <section className="coast-card coast-stack" aria-labelledby="teacher-classes-title">
+          <h2 id="teacher-classes-title">{t.classListTitle}</h2>
+          {classSelect}
+          <div className="coast-actions">
+            <button type="button" className="coast-btn" onClick={() => setFormOpen((open) => !open)}>{t.createClass}</button>
+            <label className="coast-field coast-file-field">
+              <span>{t.importClassPack}</span>
+              <input ref={packInputRef} type="file" accept=".rustcoast,application/json" onChange={onPackFile} aria-label={strings.classroom.importInput} />
+            </label>
+          </div>
+          {selectedClass && (
+            <>
+              <hr className="coast-divider" />
+              <h3>{t.classDetailsTitle}: {selectedClass.name}</h3>
+              <p>{t.rosterCount(selectedClass.nicknames.length)} · {selectedClass.hintsEnabled ? t.hintsOn : t.hintsOff}</p>
+              <h3>{t.assignedInvestigations}</h3>
+              <ul className="coast-list">
+                {selectedClass.experimentIds.map((id) => <li key={id}>{experimentTitle(id)}</li>)}
+              </ul>
+              <h3>{t.rosterTitle}</h3>
+              <ul className="coast-list">{rosterLines}</ul>
+              <div className="coast-actions">
+                <button type="button" className="coast-btn" onClick={() => exportPack(selectedClass)}>{t.exportPack}</button>
+                <button type="button" className="coast-btn coast-btn--quiet" onClick={() => { setEditedExperimentIds([...selectedClass.experimentIds]); setEditedHintsEnabled(selectedClass.hintsEnabled); setAddedStudents(''); setSettingsOpen(true) }}>{t.changeAssignments}</button>
+              </div>
+              {settingsOpen && (
+                <div className="coast-notice" role="group" aria-labelledby="class-settings-title">
+                  <h3 id="class-settings-title">{t.changeAssignments}</h3>
+                  <fieldset className="coast-choice-list">
+                    <legend className="coast-label">{t.assignmentsLabel}</legend>
+                    <ExperimentChoices selected={editedExperimentIds} onChange={setEditedExperimentIds} />
+                  </fieldset>
+                  <div className="coast-field">
+                    <label htmlFor="class-add-students">{t.addStudentsLabel}</label>
+                    <textarea id="class-add-students" className="coast-textarea" value={addedStudents} onChange={(e) => setAddedStudents(e.target.value)} aria-describedby="class-add-students-help" />
+                    <p id="class-add-students-help" className="coast-help">{t.addStudentsHelp}</p>
+                  </div>
+                  <label className="coast-choice"><input type="checkbox" checked={editedHintsEnabled} onChange={(e) => setEditedHintsEnabled(e.target.checked)} /><span>{t.hintsLabel}</span></label>
+                  <p className="coast-help">{t.hintsHelp}</p>
+                  <div className="coast-actions"><button type="button" className="coast-btn" disabled={busy} onClick={() => void saveClassSettings()}>{t.saveAssignments}</button><button type="button" className="coast-btn coast-btn--quiet" onClick={() => setSettingsOpen(false)}>{t.cancel}</button></div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      ))}
+
+      {view === 'results' && (
+        <>
+          <section className="coast-card" aria-labelledby="teacher-dashboard-title">
+            <h2 id="teacher-dashboard-title">{t.dashboardTitle}</h2>
+            {selectedClass ? (
+              <>
+                {classSelect}
+                <label className="coast-field coast-file-field">
+                  <span>{t.importResults}</span>
+                  <input ref={resultInputRef} type="file" multiple accept=".rustcoast,application/json" onChange={onResultFiles} aria-label={t.importResults} />
+                </label>
+                <p className="coast-help">{t.resultsHelp}</p>
+                <p>{t.resultsCount(classResults.length)} {t.submittedCount(submissions.length, selectedClass.nicknames.length)}</p>
+                {classResults.length === 0 && <p className="coast-notice">{t.noResultsYet}</p>}
+                <ProgressTable classroom={selectedClass} submissions={submissions} />
+                <p className="coast-help">{t.fieldNotesNote}</p>
+              </>
+            ) : (
+              <p>{t.resultsNeedClass} <a className="coast-link" href={teacherViewHref('classes')}>{t.createClass}</a></p>
+            )}
+            <p><button type="button" className="coast-btn coast-btn--quiet" onClick={() => setShowDemo(true)}>{t.demo}</button></p>
+          </section>
+          {selectedClass && <LabEvidence submissions={submissions} />}
+        </>
+      )}
+
+      {view === 'labs' && (
+        <section className="coast-card" aria-labelledby="teacher-labs-title">
+          <h2 id="teacher-labs-title">{t.labPreviewsTitle}</h2>
+          <LabPreviews />
+        </section>
+      )}
+
+      {view === 'lessons' && (
+        <section className="coast-card coast-card--sand" aria-labelledby="teacher-lessons-title">
+          <h2 id="teacher-lessons-title">{t.lessonsTitle}</h2>
+          <p>{t.lessonsIntro}</p>
+          {lessonPlans.map((plan) => {
+            const experiment = plan.experimentId ? experiments.find((e) => e.id === plan.experimentId) : undefined
+            return (
+              <details key={plan.id} className="coast-details">
+                <summary>
+                  <strong>{plan.title}</strong>
+                  {experiment ? <> · {experiment.title}</> : null}
+                </summary>
+                <LessonPlanSections plan={plan} headingLevel={3} />
+                <p>
+                  <button type="button" className="coast-btn coast-btn--quiet lesson-plan-print-btn" onClick={() => setPrintPlanId(plan.id)}>{t.printLesson}</button>
+                </p>
+              </details>
+            )
+          })}
+        </section>
+      )}
+
       <div className="coast-actions">
-        <button type="button" className="coast-btn coast-btn--quiet" onClick={() => setShowDemo(true)}>{t.demo}</button>
         <button type="button" className="coast-btn coast-btn--quiet" onClick={lockWorkspace}>{t.lock}</button>
       </div>
       {printPlan && createPortal(
@@ -668,7 +711,6 @@ function LessonPlanSections({ plan, headingLevel }: { plan: LessonPlan; headingL
 function LabPreviews() {
   return (
     <>
-      <h3>{t.labPreviewsTitle}</h3>
       <p className="coast-help">{t.labPreviewsHelp}</p>
       {experiments.map((exp) => {
         const def = experimentDefs.find((d) => d.experimentId === exp.id)
@@ -743,6 +785,10 @@ function AnswerKey({ experimentId }: { experimentId: string }) {
 
 function DemoDashboard({ onBack }: { onBack: () => void }) {
   const submissions = useMemo(() => demoSubmissions(), [])
+  // It opens from the end of the Results page, so start at its top.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
   return (
     <PageLayout title={t.demoLabel} intro={t.demoIntro(classroomDemo.className)} className="teacher-page teacher-page--demo">
       <section className="coast-card" aria-labelledby="demo-note-title">

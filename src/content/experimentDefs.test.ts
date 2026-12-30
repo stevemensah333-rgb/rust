@@ -172,8 +172,8 @@ describe('every derivation output is displayable and placeholder-free (H1/H2 reg
 
 describe('teacher results count wording', () => {
   it('uses the singular for exactly one submission', () => {
-    expect(strings.teacher.resultsCount(1)).toBe('1 result submission received')
-    expect(strings.teacher.resultsCount(0)).toBe('0 result submissions received')
-    expect(strings.teacher.resultsCount(7)).toBe('7 result submissions received')
+    expect(strings.teacher.resultsCount(1)).toBe('1 results file received.')
+    expect(strings.teacher.resultsCount(0)).toBe('0 results files received.')
+    expect(strings.teacher.resultsCount(7)).toBe('7 results files received.')
   })
 })

@@ -450,6 +450,9 @@ completed with every explanation item right first time; teacher-only).
 
 ## 8. Teacher module and assessment
 
+The page has four parts, each with its own address: Classes, Results, Labs
+and answers, and Lesson plans (`#/teacher?view=…`).
+
 Workflow:
 1. Open the local teacher workspace (4-digit PIN; a convenience lock on a
    shared device, not account security).
