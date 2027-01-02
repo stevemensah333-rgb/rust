@@ -76,6 +76,24 @@ async function turnOnPreview(page: Page) {
   await expect.poll(() => previewStored(page)).toBe(true)
 }
 
+test('the switch is drawn with the page, so the photo choice below it never jumps when the saved setting loads', async ({ page }) => {
+  // Note whether the switch was already there the first time the source choices appeared.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __switchWithChoices?: boolean }
+    new MutationObserver((_, obs) => {
+      if (!document.querySelector('.fs-choice[data-source]')) return
+      w.__switchWithChoices = !!document.querySelector('[data-rust-checker-switch]')
+      obs.disconnect()
+    }).observe(document, { childList: true, subtree: true })
+  })
+  await page.goto('/#/field-scan?task=field%3Avisible-corrosion')
+  await expect(page.getByLabel('I will add a photo too')).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { __switchWithChoices?: boolean }).__switchWithChoices)).toBe(true)
+  // Once the saved setting is read the box can be used, and it starts off.
+  await expect(topSwitch(page).getByLabel(SWITCH)).toBeEnabled()
+  await expect(topSwitch(page).getByLabel(SWITCH)).not.toBeChecked()
+})
+
 async function photo(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer } = JPG) {
   await page.goto('/#/field-scan?task=field%3Avisible-corrosion')
   await page.getByLabel('I will add a photo too').check()
