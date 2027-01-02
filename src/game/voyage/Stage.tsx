@@ -117,7 +117,7 @@ export function Stage({
             const inner = (
               <span className="voyage-tag">
                 <strong>{s.title}</strong>{' '}
-                {s.note && <span>{s.note}</span>}
+                {s.note && <span>{s.note}</span>}{' '}
                 {s.sight && <span className="stage-sight">{s.sight}</span>}
               </span>
             )

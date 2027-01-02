@@ -5,7 +5,7 @@
 // Tasks and on the town map. The completion rules themselves are unit-tested
 // in src/sim/completion.test.ts and src/sim/exp1CompletionAudit.test.ts.
 import { readFileSync } from 'node:fs'
-import { expect, test } from './helpers.ts'
+import { expect, stageSettled, test } from './helpers.ts'
 import { plantPart, savedRow } from './labRun.ts'
 
 const LABS = [
@@ -23,7 +23,7 @@ for (const [id, heading] of LABS) {
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.goto(`#/experiment/${id}`)
     await expect(page.getByRole('heading', { name: heading })).toBeVisible()
-    await expect(page.locator('.voyage-stage')).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+    await stageSettled(page, 20_000)
     // One lab, one way in: no other version, no evidence, no teacher wording.
     await expect(page.getByRole('button', { name: /Simple version/ })).toHaveCount(0)
     const text = await page.getByRole('main').innerText()

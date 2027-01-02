@@ -225,7 +225,8 @@ export function FoundryGame({
         title: m ? name : t.tube(i + 1),
         note: logged && m ? results[m] : m ? t.tube(i + 1) : t.emptyTube,
         sight: m && (v.ran || playing) ? sights[m] : undefined,
-        label: ranking ? `${name}: ${results[m]}. ${t.rankPick(name)}` : `${m ? name : ''} ${t.tube(i + 1)} ${m ? '' : t.emptyTube}: ${t.dropIn}`.trim(),
+        // The label replaces the button's words, so it carries the tube's description too.
+        label: ranking ? `${name}: ${results[m]}.${m && (v.ran || playing) ? ` ${sights[m]}` : ''} ${t.rankPick(name)}` : `${m ? name : ''} ${t.tube(i + 1)} ${m ? '' : t.emptyTube}: ${t.dropIn}`.trim(),
         state: ranking && held === m ? 'picked' : undefined,
         drop: v.step === 'load' ? `tube:${i}` : undefined,
         drag: ranking ? m : undefined,

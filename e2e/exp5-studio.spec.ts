@@ -2,12 +2,13 @@
 // clicks and a real drag, saved progress, old saves, phones and accessibility.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, test } from './helpers.ts'
+import { expect, flushSaves, stageSettled, test, settleAnimations } from './helpers.ts'
 
 const LAB = '#/experiment/quick-silver'
 const FADED = 'The dark tarnish faded and the silver is bright'
 const tap = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }).first().click()
 const axe = async (page: Page, where: string) => {
+  await settleAnimations(page)
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(violations.map((v) => v.id), where).toEqual([])
 }
@@ -25,7 +26,7 @@ test('Exp5 studio: a full game completes the official lab and earns Nanah’s st
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(LAB)
   await expect(page.getByRole('heading', { name: 'Welcome to the studio' })).toBeVisible()
-  await expect(page.locator('.voyage-stage')).toHaveAttribute('data-status', 'ready')
+  await stageSettled(page)
   await toTest(page)
   await axe(page, 'placing')
   const points = page.locator('.is-points dd')
@@ -69,6 +70,7 @@ test('Exp5 studio: a full game completes the official lab and earns Nanah’s st
   await page.waitForTimeout(500)
 
   // Progress survives closing the page.
+  await flushSaves(page)
   await page.reload()
   await tap(page, 'The electrolyte')
   await tap(page, 'Try it on a part')
@@ -111,6 +113,7 @@ test('Exp5 studio: an unreadable save still opens the game, never the plain vers
     })
     db.close()
   })
+  await flushSaves(page)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Welcome to the studio' })).toBeVisible()
 })

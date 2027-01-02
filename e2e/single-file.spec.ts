@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { expect, exploreCreatedAt, loadedFonts, test } from './helpers.ts'
+import { expect, exploreCreatedAt, loadedFonts, stageSettled, test } from './helpers.ts'
 import { completeExp1 } from './labRun.ts'
 
 const url = pathToFileURL(resolve('dist-single/rust-coast.html')).href
@@ -135,7 +135,7 @@ test('uses the bundled fonts from inside the file', async ({ page }) => {
 test('all six games open from file:// without a server', async ({ page }) => {
   for (const id of ['corrosion-exposure', 'mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'quick-silver', 'silver-pennies']) {
     await page.goto(url + `#/experiment/${id}`)
-    await expect(page.locator('.voyage-stage'), id).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+    await stageSettled(page, 20_000)
   }
 })
 

@@ -34,6 +34,12 @@
   text-align: left;
   transform: translateY(-50%);
 }
+/* Without the drawn tray the strip names sit on plain steel (3.4:1), so they get a paper card. */
+.foundry[data-step='load'] .voyage-stage:not([data-status='ready']) .voyage-spots li:has([data-drag]) .voyage-tag {
+  padding: 0.1rem 0.3rem;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
 .foundry[data-step='load'] .voyage-spots li:has([data-drag]) button:hover {
   border-color: var(--ink-soft);
 }

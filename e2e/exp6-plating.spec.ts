@@ -2,11 +2,12 @@
 // and a real drag, saved progress, old saves, phones and accessibility.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, test } from './helpers.ts'
+import { expect, flushSaves, stageSettled, test, settleAnimations } from './helpers.ts'
 
 const LAB = '#/experiment/silver-pennies'
 const tap = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }).first().click()
 const axe = async (page: Page, where: string) => {
+  await settleAnimations(page)
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(violations.map((v) => v.id), where).toEqual([])
 }
@@ -30,7 +31,7 @@ test('Exp6 plating: a full game completes the official lab and earns Kobena’s 
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(LAB)
   await expect(page.getByRole('heading', { name: 'Welcome to the plating floor' })).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.voyage-stage')).toHaveAttribute('data-status', 'ready')
+  await stageSettled(page)
   await toWire(page)
   await axe(page, 'wiring')
   const points = page.locator('.is-points dd')
@@ -57,6 +58,7 @@ test('Exp6 plating: a full game completes the official lab and earns Kobena’s 
   await page.waitForTimeout(500)
 
   // Progress survives closing the page.
+  await flushSaves(page)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Run 3 of 4' })).toBeVisible({ timeout: 20_000 })
   await run(page, 'No zinc coat forms on the penny', NONE)
@@ -124,6 +126,7 @@ test('Exp6 plating: an unreadable save still opens the game, never the plain ver
     })
     db.close()
   })
+  await flushSaves(page)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Welcome to the plating floor' })).toBeVisible({ timeout: 20_000 })
 })

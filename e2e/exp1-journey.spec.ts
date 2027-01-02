@@ -1,12 +1,34 @@
 // Experiment 1 as the voyage game: a full play-through on a real build, with
 // the completion rules' notes at every look, the rewards, and the saved lab.
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from './helpers.ts'
+import { expect, test, settleAnimations } from './helpers.ts'
 import { completeExp1, plant, savedRow } from './labRun.ts'
 
 type Page = import('@playwright/test').Page
 
+/** How many of the four cups have a stored note at the 5-minute look. */
+async function savedFiveMinuteNotes(page: Page): Promise<number> {
+  return page.evaluate(async () => {
+    const info = (await indexedDB.databases()).find((d) => d.name?.startsWith('rust-coast') && !d.name.includes('fieldscan'))
+    if (!info?.name) return 0
+    const db = await new Promise<IDBDatabase>((ok, no) => {
+      const r = indexedDB.open(info.name!)
+      r.onsuccess = () => ok(r.result)
+      r.onerror = () => no(r.error)
+    })
+    const rows = await new Promise<{ key: string; value: { current?: { notes?: Record<string, (string | null)[]> } } }[]>((ok) => {
+      const r = db.transaction('meta').objectStore('meta').getAll()
+      r.onsuccess = () => ok(r.result)
+      r.onerror = () => ok([])
+    })
+    db.close()
+    const row = rows.find((x) => String(x.key).startsWith('voyage:'))
+    return (row?.value.current?.notes?.['five-minutes'] ?? []).filter((n) => n !== null).length
+  })
+}
+
 async function expectAccessible(page: Page, where: string) {
+  await settleAnimations(page)
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`), where).toEqual([])
 }
@@ -34,7 +56,10 @@ test('Exp1 voyage: play to harbour with the rewards, and the lab completes once'
   await tap('Move the clock to 5-minute look')
   await tap('I could not tell')
   await tap('Same for the other cups')
-  // Unfinished voyages survive a reload.
+  // Unfinished voyages survive a reload. The game saves just after each
+  // change, so wait for the 5-minute notes to be stored before reloading.
+  await expect(page.getByRole('button', { name: 'Move the clock to 15–20-minute look', exact: true })).toBeVisible()
+  await expect.poll(() => savedFiveMinuteNotes(page)).toBe(4)
   await page.reload()
   const log = page.getByRole('textbox', { name: /^Ship’s log Write what you see/ })
   await expect(log).toHaveValue('')

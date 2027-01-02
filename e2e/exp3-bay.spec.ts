@@ -2,12 +2,13 @@
 // clicks and a real drag, saved progress, old saves, phones and accessibility.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, test } from './helpers.ts'
+import { expect, flushSaves, stageSettled, test, settleAnimations } from './helpers.ts'
 import { plant } from './labRun.ts'
 
 const LAB = '#/experiment/fruit-juice-objective'
 const tap = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }).first().click()
 const axe = async (page: Page, where: string) => {
+  await settleAnimations(page)
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(violations.map((v) => v.id), where).toEqual([])
 }
@@ -35,7 +36,7 @@ test('Exp3 bay: a full game completes the official lab, pays the intern and give
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(LAB)
   await expect(page.getByRole('heading', { name: 'Welcome to the electrical bay' })).toBeVisible()
-  await expect(page.locator('.voyage-stage')).toHaveAttribute('data-status', 'ready')
+  await stageSettled(page)
   await toTests(page)
 
   // The first strip goes in by dragging. The leads start the wrong way round.
@@ -81,6 +82,7 @@ test('Exp3 bay: a full game completes the official lab, pays the intern and give
   await expect(page.locator('.is-points dd')).toHaveText('110')
 
   // Progress survives closing the page.
+  await flushSaves(page)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Wake up the beacon' })).toBeVisible()
   await tap(page, '3.600 V')

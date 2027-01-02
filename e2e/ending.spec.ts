@@ -3,9 +3,10 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { expect, test } from './helpers.ts'
+import { expect, flushSaves, stageSettled, test, settleAnimations } from './helpers.ts'
 
 const axe = async (page: Page, where: string) => {
+  await settleAnimations(page)
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(violations.map((v) => v.id), where).toEqual([])
 }
@@ -29,6 +30,7 @@ async function seed(page: Page, labs: number) {
     })
     db.close()
   }, rows)
+  await flushSaves(page)
   await page.reload()
   await expect(page.locator('main').getByText(`${labs} of 6 investigations complete`)).toBeVisible()
 }
@@ -56,7 +58,7 @@ test('Ending: opens from Tasks and the town, shows the totals, ten jobs and a go
   await seed(page, 6)
   await page.locator('main').getByRole('link', { name: 'See your summer ending' }).click()
   await expect(page.getByRole('heading', { name: 'All six labs are done!' })).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.voyage-stage')).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+  await stageSettled(page, 20_000)
   // One game finished; the other labs were done in the simple version.
   await expect(page.getByRole('row', { name: /Silver Pennies/ })).toContainText('390 points, 3 of 3 stars')
   await expect(page.getByRole('row', { name: /Poly Coat/ })).toContainText('Lab done')

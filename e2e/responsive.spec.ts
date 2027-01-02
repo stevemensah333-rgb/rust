@@ -1,7 +1,7 @@
 // Every game at tablet, small-window and desktop sizes: nothing spills off the
 // page, no log table is cut off, and nothing written covers the experiment.
 import type { Page } from '@playwright/test'
-import { expect, test } from './helpers.ts'
+import { expect, stageSettled, test } from './helpers.ts'
 
 const SIZES = [[1920, 1080], [1280, 640], [1160, 760], [1140, 700], [1024, 768], [1024, 560], [834, 1112], [768, 1024], [712, 500], [390, 844], [320, 568]] as const
 const tap = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }).first().click()
@@ -41,7 +41,7 @@ async function open(page: Page, lab: string) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(`#/experiment/${lab}`)
-  await expect(page.locator('.voyage-stage')).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+  await stageSettled(page, 20_000)
 }
 test.describe('games fit every window', () => {
   test.beforeEach(() => test.setTimeout(120_000))

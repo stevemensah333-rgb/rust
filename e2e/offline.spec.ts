@@ -1,4 +1,4 @@
-import { expect, exploreCreatedAt, loadedFonts, test, waitForServiceWorker } from './helpers.ts'
+import { expect, exploreCreatedAt, loadedFonts, stageSettled, test, waitForServiceWorker } from './helpers.ts'
 import { completeExp1 } from './labRun.ts'
 
 test('works offline after the first visit', async ({ page, context }) => {
@@ -82,7 +82,7 @@ test('all six games open offline, and Experiment 1 can be played to harbour offl
   const fresh = await context.newPage()
   for (const id of ['mr-copper-miss-sulfate', 'fruit-juice-objective', 'poly-coat', 'quick-silver', 'silver-pennies', 'corrosion-exposure']) {
     await fresh.goto(`/#/experiment/${id}`)
-    await expect(fresh.locator('.voyage-stage'), id).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+    await stageSettled(fresh, 20_000)
   }
   await completeExp1(fresh)
   await fresh.reload()

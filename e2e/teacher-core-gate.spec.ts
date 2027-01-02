@@ -9,7 +9,7 @@
 // carry the same domain derivations on every browser.
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, TOWN_VIEW_KEY, test, waitForServiceWorker } from './helpers.ts'
+import { expect, TOWN_VIEW_KEY, stageSettled, test, waitForServiceWorker } from './helpers.ts'
 import { plantPart } from './labRun.ts'
 
 async function expectNoAxeViolations(page: import('@playwright/test').Page, name: string) {
@@ -86,7 +86,7 @@ async function openHubLab(page: import('@playwright/test').Page, title: string, 
   await page.locator('.task-row').filter({ hasText: title }).locator('a.task-go').click()
   await expect(page).toHaveURL(/#\/experiment\/.*profile=student%3A/)
   await expect(page.getByRole('heading', { name: heading })).toBeVisible()
-  await expect(page.locator('.voyage-stage')).toHaveAttribute('data-status', 'ready', { timeout: 30_000 })
+  await stageSettled(page, 30_000)
 }
 
 test('teacher core gate: pack -> fresh offline student (Exp1/3/4) -> results -> fresh offline teacher dashboard', async ({ browser, browserName }, testInfo) => {

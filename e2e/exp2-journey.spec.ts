@@ -1,6 +1,6 @@
 // Experiment 2 as the foundry game: a full play-through by drag, tap and
 // keyboard, saved progress, old saves, phones and accessibility.
-import { expect, test } from './helpers.ts'
+import { expect, flushSaves, stageSettled, test, settleAnimations } from './helpers.ts'
 import AxeBuilder from '@axe-core/playwright'
 import { plant } from './labRun.ts'
 
@@ -20,6 +20,7 @@ test('Exp2 foundry: work to payday by drag, tap and keyboard, and the lab comple
   const main = page.getByRole('main')
   const tap = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }).click()
   const check = async (step: string, early = false) => {
+    await settleAnimations(page)
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`), step).toEqual([])
     const text = await main.innerText()
@@ -35,7 +36,7 @@ test('Exp2 foundry: work to payday by drag, tap and keyboard, and the lab comple
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 })
     await page.mouse.up()
   }
-  await expect(page.locator('.voyage-stage[data-status="ready"]')).toBeVisible()
+  await stageSettled(page)
   await check('clean', true)
   await tap('Scrub the strips with steel wool')
 
@@ -67,6 +68,7 @@ test('Exp2 foundry: work to payday by drag, tap and keyboard, and the lab comple
     await tap('Record this tube')
   }
   // Unfinished work survives a reload.
+  await flushSaves(page)
   await page.reload()
   await tap('I could not tell')
   await expect(page.locator('.is-points dd')).toHaveText('40')
@@ -146,6 +148,7 @@ for (const [width, height] of [[390, 844], [320, 640]] as const)
     await page.getByRole('button', { name: /Tube 6 .*put it here/ }).click()
     await expect(page.getByText('1 of 6 tubes loaded')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    await settleAnimations(page)
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-    expect(violations.map((v) => v.id)).toEqual([])
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([])
   })

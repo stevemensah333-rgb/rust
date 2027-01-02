@@ -207,6 +207,13 @@
 .voyage-board p {
   margin-top: 0.4em;
 }
+/* Without the drawn board (no WebGL, or still loading) the words sit on the
+   plain steel background, too dark for ink (3.4:1), so they get a paper card. */
+.voyage-stage:not([data-status='ready']) .voyage-board {
+  padding: 0.3em 0.4em;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
 .voyage-toast {
   margin: 0;
   white-space: nowrap;
@@ -301,6 +308,13 @@
 }
 .voyage-part.is-dark {
   color: var(--paper);
+}
+/* Without the drawn hull the part names sit on plain steel, so they get a paper card. */
+.voyage-stage:not([data-status='ready']) .voyage-part {
+  padding: 0.15em 0.35em;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
 }
 /* Iron leaving the hull is corrosion, so it is rust-coloured. */
 .voyage-legend [data-kind='f'] {
