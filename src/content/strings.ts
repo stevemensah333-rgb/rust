@@ -473,6 +473,11 @@ export const strings = {
     title: 'Rust checker',
     previewTag: 'Preview',
     intro: 'An optional helper that looks for obvious rust in your photo. It is a learning tool, not an inspection. Your photo is checked on this device only and is never saved or sent.',
+    // The switch under the photo in Field Scan (also in Your data).
+    offerIntro: (mb: string) => `Want help spotting rust in this photo? Turn on the rust checker. Nothing downloads until you tap Download (${mb} MB), and then it works offline.`,
+    fieldSwitch: 'Use the rust checker on this device (preview)',
+    switchedOn: 'Rust checker turned on.',
+    switchedOff: 'Rust checker turned off.',
     download: (mb: string) => `Download the rust checker (${mb} MB)`,
     downloadNote: 'It downloads once from this website, then works offline. Nothing starts until you tap Download.',
     downloading: (got: string, total: string) => `Downloading: ${got} MB of ${total} MB`,

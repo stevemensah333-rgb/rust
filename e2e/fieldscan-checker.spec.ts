@@ -118,14 +118,41 @@ test('nothing under /fieldscan/ is requested on the landing page, town, labs or 
   )
 })
 
-test('preview off: no rust checker anywhere in Field Scan', async ({ page }) => {
+const offer = (page: Page) => page.locator('[data-rust-checker-offer]')
+
+test('preview off: Field Scan offers only the switch, with no checker and no download', async ({ page, context }) => {
+  const seen = watchPackRequests(context)
   await page.goto('/#/data')
   await expect(panel(page)).toHaveAttribute('data-checker-state', 'off')
   await expect(panel(page).locator('[data-checker-status]')).toHaveText('Preview off. Field Scan works fully without it.')
   await expect(panel(page).getByRole('button', { name: 'Remove the rust checker' })).toHaveCount(0)
   await photo(page)
   await expect(checker(page)).toHaveCount(0)
-  await expect(page.getByText(/rust checker|Check this photo|Possible corrosion/i)).toHaveCount(0)
+  await expect(offer(page).getByLabel('Use the rust checker on this device (preview)')).not.toBeChecked()
+  await expect(page.getByRole('button', { name: /Download the rust checker|Check this photo/ })).toHaveCount(0)
+  await expect(page.getByText(/Possible corrosion/i)).toHaveCount(0)
+  expect(seen).toEqual([])
+})
+
+test('the switch in Field Scan turns the preview on and off on this device, and downloads nothing by itself', async ({ page, context }) => {
+  const seen = watchPackRequests(context)
+  await photo(page)
+  await offer(page).getByLabel('Use the rust checker on this device (preview)').check()
+  await expect(checker(page).getByRole('button', { name: 'Download the rust checker (13.5 MB)' })).toBeVisible()
+  await expect(checker(page).getByLabel('Use the rust checker on this device (preview)')).toBeChecked()
+  await expect.poll(() => previewStored(page)).toBe(true)
+  await page.waitForTimeout(500)
+  expect(seen).toEqual([])
+  // Your data shows the same choice.
+  await page.goto('/#/data')
+  await expect(panel(page)).toHaveAttribute('data-checker-state', 'not-downloaded')
+  // Turning it off in Field Scan hides the checker again.
+  await photo(page)
+  await checker(page).getByLabel('Use the rust checker on this device (preview)').uncheck()
+  await expect(checker(page)).toHaveCount(0)
+  await expect(offer(page).getByLabel('Use the rust checker on this device (preview)')).not.toBeChecked()
+  await expect.poll(() => previewStored(page)).toBe(false)
+  expect(seen).toEqual([])
 })
 
 test('preview on: download with progress, cancel, retry after a failure, installed; works after reload and offline; nothing saved; remove', async ({ page, context }) => {
@@ -316,6 +343,8 @@ test('no axe violations and no sideways scroll at 390, 768 and 1366 wide, with r
       expect(over, `${label} @${w}: sideways overflow`).toBeLessThanOrEqual(1)
     }
   }
+  await photo(page)
+  await scan('Field Scan, preview off')
   await turnOnPreview(page)
   await scan('Your data, preview on', '[data-checker-state]')
   await page.locator('[data-checker-state] summary').click()
