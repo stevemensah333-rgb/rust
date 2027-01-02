@@ -260,7 +260,8 @@ describe('backup', () => {
       labSessions: 0,
     })
     expect(previewNamesLabel(preview)).toContain('Profiles: Ama')
-    expect(previewDateLabel(file.exportedAt)).toContain('2026')
+    // The export is stamped now, so expect its own year (a fixed year broke on 1 Jan 2027).
+    expect(previewDateLabel(file.exportedAt)).toContain(String(new Date(file.exportedAt).getFullYear()))
     expect(previewDateLabel('not a date')).toBe('')
   })
 
