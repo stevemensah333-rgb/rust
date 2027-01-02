@@ -13,7 +13,6 @@ import { strings } from '../../content/strings'
 import { useReducedMotion } from '../../ui/useReducedMotion'
 import { CoastFallback } from './CoastFallback'
 import { CoastPoster } from './CoastPoster'
-import { deviceWideDefaults } from '../../ui/render/quality'
 import { probeWebgl } from '../town/deviceSignals'
 import type { CoastScene3DProps } from './CoastScene3D'
 
@@ -42,8 +41,6 @@ function initialMode(): ViewMode {
   } catch {
     // Storage may be blocked; the default below still applies.
   }
-  // "2D (flat)" chosen in Your data: start with the illustration (C10).
-  if (deviceWideDefaults().flat) return '2d'
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number }).connection
   const nav = navigator as Navigator & { deviceMemory?: number }
   if (conn?.saveData || (nav.deviceMemory !== undefined && nav.deviceMemory <= 2)) return '2d'

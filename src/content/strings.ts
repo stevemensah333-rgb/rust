@@ -399,17 +399,6 @@ export const strings = {
       'penny-positive': 'Penny to positive terminal',
     },
   },
-  render: {
-    // The rendering adapter boundary's quality settings. A tier changes only
-    // presentation cost (pixels, shadows) — never the science, the controls,
-    // the evidence or the assessment, which are identical in every tier.
-    label: 'Display quality',
-    tier2d: '2D (flat)',
-    tierLite: 'Lite 3D',
-    tierStandard: 'Standard 3D',
-    tierHigh: 'High 3D',
-    highLocked: 'High unlocks after a Standard scene runs within the performance budget.',
-  },
   bench: {
     // Kit metals are named as the kit names them; steel stands in for iron.
     metals: { Mg: 'magnesium', Al: 'aluminium', Zn: 'zinc', Sn: 'tin', Pb: 'lead', Cu: 'copper', Fe: 'steel' },
@@ -903,7 +892,6 @@ export const strings = {
     filePortableJob: 'The whole app in one file. It opens without internet. It does not hold your progress: use a progress backup for that.',
     deviceTitle: 'This device',
     offlineLabel: 'Offline copy',
-    qualityHelp: 'This sets how the town and the start page draw. 2D (flat) starts them as flat pictures, and Lite 3D uses the town’s light mode, unless you chose a view there yourself. The labs are the same in every view.',
     modelLabel: 'Field Scan suggestions',
     modelStatus: 'Not available in this version. Field Scan works fully without them: your own notes are what count.',
     backupSaved: 'Backup file saved.',

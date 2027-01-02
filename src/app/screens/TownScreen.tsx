@@ -33,7 +33,6 @@ import { readSelected, writeSelected } from '../town/townSelection'
 import { viewportKind, type ViewportKind } from '../../town/viewport'
 import { IllustratedMap } from '../../ui/townmap/IllustratedMap'
 import { readDeviceSignals, readMarkedSlow, readTownPreference, writeMarkedSlow, writeTownPreference } from '../town/deviceSignals'
-import { deviceWideDefaults } from '../../ui/render/quality'
 import { endingText } from '../../content/ending'
 import { endingHref, parseRoute, parseTownProfileId, tasksHref, townHref } from '../router'
 import { RouteGlyph, routeStateSr } from '../../ui/townmap/LocationPin'
@@ -215,13 +214,10 @@ export function TownScreen({ storage }: { storage: ReturnType<typeof useStorageS
 
   // Rendering: device signals, the learner's remembered choice, and a slow mark from an earlier measurement.
   const signals = useMemo(() => readDeviceSignals(kind), [kind])
-  const [displayDefaults] = useState(deviceWideDefaults)
-  // A town choice wins; otherwise "2D (flat)" in Your data means the map.
-  const [preference, setPreference] = useState<TownRender | null>(() => readTownPreference() ?? (displayDefaults.flat ? '2d' : null))
+  const [preference, setPreference] = useState<TownRender | null>(readTownPreference)
   const [markedSlow, setMarkedSlow] = useState(readMarkedSlow)
   const [failed3d, setFailed3d] = useState(false)
-  const decided = decideRender(signals, preference, markedSlow)
-  const decision = displayDefaults.lite ? { ...decided, lite: true } : decided
+  const decision = decideRender(signals, preference, markedSlow)
   const render: TownRender = failed3d ? '2d' : decision.render
   const [stats, setStats] = useState<DioramaStats | null>(null)
   const [perf, setPerf] = useState<DioramaPerf | null>(null)

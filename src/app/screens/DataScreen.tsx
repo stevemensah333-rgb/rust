@@ -15,8 +15,7 @@ import {
 } from '../../data/backup'
 import { readPersistence } from '../../data/persistence'
 import { shouldSuggestInstall } from '../../data/storage'
-import { loadTier, saveTier, type QualityTier } from '../../ui/render/quality'
-import { QualitySettings } from '../../ui/render/QualitySettings'
+import { saveTier } from '../../ui/render/quality'
 import { CheckerPanel } from '../fieldscan/CheckerPanel'
 import { removeCheckerPack } from '../../fieldscan/packStore'
 import { useSwReadiness } from '../landing/useSwReadiness'
@@ -53,7 +52,6 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
   const [summaryRefresh, setSummaryRefresh] = useState(0)
   const usable = storage === 'ok'
   const [storageAtRisk, setStorageAtRisk] = useState(false)
-  const [tier, setTier] = useState<QualityTier>(() => loadTier())
   const { state: swState, retry: retrySw } = useSwReadiness()
   const l = strings.landing
 
@@ -163,12 +161,9 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
     if (!pending) return
     try {
       await restoreBackup(pending)
-      // A v3 backup may carry the display-quality preference; apply it now
-      // (it takes effect the next time a 3D-capable bench mounts).
-      if (pending.settings?.renderTier) {
-        saveTier(pending.settings.renderTier)
-        setTier(pending.settings.renderTier)
-      }
+      // A v3 backup may carry the old display-quality value. Nothing shows or
+      // uses it now, but keep it so the next backup carries it on unchanged.
+      if (pending.settings?.renderTier) saveTier(pending.settings.renderTier)
       { setMessage(t.restored); setMessageTone('ok') }
       setSummaryRefresh((n) => n + 1)
     } catch {
@@ -322,10 +317,6 @@ export function DataScreen({ storage }: { storage: StorageStatus }) {
           <dd data-model-state="unavailable">{t.modelStatus}</dd>
         </dl>
         <CheckerPanel key={summaryRefresh} />
-        <div className="data-quality">
-          <QualitySettings tier={tier} onChange={(next) => { setTier(next); saveTier(next) }} highPermitted={tier === 'high'} />
-          <p className="coast-help">{t.qualityHelp}</p>
-        </div>
       </section>
       <p className="coast-help">{t.version}: {previewDateLabel(__BUILD_ID__) || __BUILD_ID__}</p>
     </PageLayout>

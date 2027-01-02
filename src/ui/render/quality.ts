@@ -133,13 +133,3 @@ export function saveTier(tier: QualityTier, storage: KeyValueStorage | null = de
   }
 }
 
-/**
- * C10: the device-wide display setting as a default for the town and the
- * start page. "2D (flat)" asks for flat pictures there too, unless the
- * learner chose 3D on that view; "Lite 3D" asks for the town's light mode.
- * A per-view choice always wins; the science never changes.
- */
-export function deviceWideDefaults(storage: KeyValueStorage | null = defaultStorage()): { flat: boolean; lite: boolean } {
-  const tier = loadTier(storage)
-  return { flat: tier === '2d', lite: tier === 'lite3d' }
-}

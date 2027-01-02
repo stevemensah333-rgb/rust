@@ -193,7 +193,7 @@ test('restore refuses an oversized file before reading it, and changes nothing',
   await expect(page.locator('.coast-stat').filter({ hasText: 'Student profiles' })).toContainText('1')
 })
 
-test('A17: Your data explains each file, shows this device and keeps the display setting', async ({ page }) => {
+test('A17: Your data explains each file and shows this device', async ({ page }) => {
   await page.goto('/#/data')
   await expect(page.getByRole('heading', { name: 'Which file is which?' })).toBeVisible()
   for (const name of ['Progress backup (.rustcoast)', 'Class pack (.rustcoast)', 'Results file (.rustcoast)', 'Portable app (rust-coast.html)']) {
@@ -204,9 +204,7 @@ test('A17: Your data explains each file, shows this device and keeps the display
   await expect(page.locator('[data-model-state="unavailable"]')).toContainText('Not available in this version')
   // No install button for a model that does not exist.
   await expect(page.getByRole('button', { name: /install|download/i })).toHaveCount(0)
-  const quality = page.getByRole('group', { name: 'Display quality' })
-  await quality.getByLabel('2D (flat)').check()
-  await page.reload()
-  await expect(page.getByRole('group', { name: 'Display quality' }).getByLabel('2D (flat)')).toBeChecked()
+  // The old lab-bench display setting is gone: the town and start page have their own 2D/3D switch.
+  await expect(page.getByRole('group', { name: 'Display quality' })).toHaveCount(0)
   await expectNoAxeViolations(page, 'Your data')
 })
