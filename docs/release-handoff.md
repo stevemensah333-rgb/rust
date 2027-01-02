@@ -73,10 +73,9 @@ On main since 9a70aea (25 Dec 2026); details, evidence and limits in
 1. `npm ci && npm run build && npm run preview`, then open
    http://localhost:4173/ (or the deployed site once the branch is
    merged). The portable file cannot download the checker.
-2. Field Scan → "I will add a photo too" → take or choose a photo.
-3. Under the photo, tick "Use the rust checker on this device (preview)".
-   (The same switch is in Your data → This device → Rust checker.) Field
-   Scan works fully without it.
+2. Field Scan → near the top, tick "Use the rust checker on this device
+   (preview)". Field Scan works fully without it.
+3. "I will add a photo too" → take or choose a photo.
 4. Tap "Download the rust checker (13.5 MB)". Watch the progress; try
    Cancel, then "Try again". When it says "Installed", tap "Check this
    photo". You get one of three lines, never a number.

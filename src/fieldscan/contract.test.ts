@@ -138,7 +138,7 @@ describe('the optional model never reaches the core app', () => {
     const app = walk('src').filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes(`${join('src', 'fieldscan')}`))
     const users = app.filter((f) => /from ['"][./]*(?:\.\.\/)*fieldscan\//.test(readFileSync(f, 'utf8')))
     expect(users.sort()).toEqual(
-      [join('src', 'app', 'fieldscan', 'CheckerPanel.tsx'), join('src', 'app', 'fieldscan', 'RustChecker.tsx'), join('src', 'app', 'screens', 'DataScreen.tsx'), join('src', 'app', 'screens', 'FieldScanScreen.tsx')].sort(),
+      [join('src', 'app', 'fieldscan', 'CheckerPanel.tsx'), join('src', 'app', 'fieldscan', 'RustChecker.tsx'), join('src', 'app', 'fieldscan', 'RustCheckerSwitch.tsx'), join('src', 'app', 'screens', 'DataScreen.tsx'), join('src', 'app', 'screens', 'FieldScanScreen.tsx')].sort(),
     )
     // The runtime adapter, worker client and pipeline only ever arrive by a dynamic import(), after Check.
     const staticEngine = app.filter((f) => /^import (?!type)[^\n]*from ['"][^'"]*fieldscan\/(ortEngine|checkerClient|checker\.worker|pipeline)['"]/m.test(readFileSync(f, 'utf8')))

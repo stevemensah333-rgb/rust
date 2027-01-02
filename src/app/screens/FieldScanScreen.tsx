@@ -25,6 +25,7 @@ import type { StorageStatus } from '../useStorageState'
 import { AmaPanel } from '../../ui/ama/AmaPanel'
 import { amaForFieldScan } from '../ama/amaRules'
 import { RustChecker } from '../fieldscan/RustChecker'
+import { RustCheckerSwitch } from '../fieldscan/RustCheckerSwitch'
 import { CameraCapture } from '../fieldscan/CameraCapture'
 import { MAX_IMAGE_BYTES, checkImageBytes } from '../../fieldscan/imageInput'
 import './field-scan.css'
@@ -273,6 +274,9 @@ function FieldScanForLearner({ storage }: { storage: StorageStatus }) {
               />
             )}
           </section>
+
+          {/* The rust checker preview switch: easy to find, off by default (owner request, 2 Jan 2027). */}
+          <RustCheckerSwitch />
 
           {savedRecord === null ? (
             <>

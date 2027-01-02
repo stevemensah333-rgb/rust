@@ -1,23 +1,23 @@
 // Field Scan: the optional rust checker, under a chosen photo (owner
 // decisions, 25 Dec 2026; docs/fieldscan-release.md).
 //
-// Until it is released for everyone, it shows only a switch under the photo
-// (also in Your data); the checker itself appears once the person on this
-// device turns the preview on. Nothing downloads until the learner
+// Hidden unless it is released for everyone or the person on this device
+// turned on the preview with the switch near the top of Field Scan. Nothing downloads until the learner
 // taps Download; nothing runs until they tap "Check this photo". The answer
 // is one of three short lines with no number, is never saved, never becomes
 // part of the note and never changes a task or the six investigations. A new
 // photo, task or learner drops any answer or running check.
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { strings } from '../../content/strings'
 import { checkerAccess, FIELD_SCAN_RUST_CHECKER, packBytes } from '../../fieldscan/contract'
 import { canDownloadHere } from '../../fieldscan/packLoader'
-import { type CheckerStatus, type InstallProblem, installChecker, readCheckerStatus, removeCheckerPack, setCheckerPreview } from '../../fieldscan/packStore'
+import { type CheckerStatus, type InstallProblem, installChecker, readCheckerStatus, removeCheckerPack } from '../../fieldscan/packStore'
 import type { CheckOutcome } from '../../fieldscan/policy'
 import { contextKey, createScanJobs } from '../../fieldscan/session'
 import type { CheckerStart } from '../../fieldscan/checkerClient'
 import { AmaPanel } from '../../ui/ama/AmaPanel'
 import { amaForFieldSuggestion } from '../ama/amaRules'
+import { usePreviewChange } from './previewSignal'
 
 const t = strings.fieldScanChecker
 const TOTAL = packBytes(FIELD_SCAN_RUST_CHECKER)
@@ -76,6 +76,24 @@ export function RustChecker({
     }
   }, [])
 
+  // The switch near the top of Field Scan changed: read the choice again.
+  // Turning it off stops a download and frees the checker.
+  const onPreviewChange = useCallback(() => {
+    readCheckerStatus()
+      .then((s) => {
+        if (!live.current) return
+        if (!s.previewOn) {
+          downloadCtrl.current?.abort()
+          downloadCtrl.current = null
+          jobs.cancel()
+          setPhase({ kind: 'idle' })
+        }
+        setStatus(s)
+      })
+      .catch(() => undefined)
+  }, [jobs])
+  usePreviewChange(onPreviewChange)
+
   // A new photo, task or learner makes any answer stale.
   useEffect(() => {
     keyRef.current = key
@@ -108,43 +126,7 @@ export function RustChecker({
       .then((s) => live.current && setStatus(s))
       .catch(() => undefined)
 
-  // The preview switch lives here, under the photo, so learners find it where
-  // they need it. It is off by default, is kept per device and downloads
-  // nothing: the Download button below still does that.
-  async function setPreview(on: boolean) {
-    if (!on) {
-      downloadCtrl.current?.abort()
-      downloadCtrl.current = null
-      jobs.cancel()
-      setPhase({ kind: 'idle' })
-    }
-    setStatus((s) => (s ? { ...s, previewOn: on } : s))
-    setAnnounce(on ? t.switchedOn : t.switchedOff)
-    await setCheckerPreview(on).catch(() => undefined)
-    await refresh()
-  }
-
-  const previewSwitch =
-    access === 'public' ? null : (
-      <label className="fs-checker-optin">
-        <input type="checkbox" checked={status.previewOn} onChange={(e) => void setPreview(e.target.checked)} /> {t.fieldSwitch}
-      </label>
-    )
-
-  if (access === 'hidden')
-    return (
-      <section className="fs-demo fs-checker" aria-labelledby={`${uid}-title`} data-rust-checker-offer>
-        <h3 id={`${uid}-title`} className="fs-demo-title">
-          {t.title} <span className="fs-ai-tag">{t.previewTag}</span>
-        </h3>
-        <p className="fs-note">{t.offerIntro(mb(TOTAL))}</p>
-        {previewSwitch}
-        <p className="fs-note">{t.previewNote}</p>
-        <p className="sr-only" role="status" aria-live="polite">
-          {announce}
-        </p>
-      </section>
-    )
+  if (access === 'hidden') return null
 
   async function download() {
     downloadCtrl.current?.abort()
@@ -230,7 +212,6 @@ export function RustChecker({
         {t.title} {access === 'preview' && <span className="fs-ai-tag">{t.previewTag}</span>}
       </h3>
       <p className="fs-note">{t.intro}</p>
-      {previewSwitch}
 
       {!canDownloadHere(window.location.href) ? (
         <p className="fs-note" data-checker-file-unavailable>

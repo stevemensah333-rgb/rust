@@ -107,10 +107,11 @@ hash is pinned), so the app does not read or rely on those two fields;
 
 - **Visibility.** `checkerAccess()`: `public` only when `ownerApproval` and
   every technical check are true; otherwise `preview` if the person turned
-  on the preview on this device; otherwise `hidden`. The switch is in Field
-  Scan under the photo ("Use the rust checker on this device (preview)",
-  owner request, 2 Jan 2027) and also in Your data. While hidden, Field
-  Scan shows only that switch: no checker, no Download and no request.
+  on the preview on this device; otherwise `hidden`. The switch ("Use the
+  rust checker on this device (preview)") is near the top of Field Scan,
+  visible before any photo (owner request, 2 Jan 2027); Your data shows
+  only the status, Remove and the sources. While hidden, Field Scan shows
+  only that switch: no checker, no Download and no request.
 - **Where.** In Field Scan, under a photo the learner took (in-page camera,
   rear camera preferred) or chose. The manual flow is unchanged and no
   metal / clean-metal step is asked.

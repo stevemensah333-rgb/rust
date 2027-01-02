@@ -63,11 +63,16 @@ async function previewStored(page: Page): Promise<boolean> {
   )
 }
 
+const SWITCH = 'Use the rust checker on this device (preview)'
+const topSwitch = (page: Page) => page.locator('[data-rust-checker-switch]')
+
+/** The preview switch near the top of Field Scan: the only place to turn it on. */
 async function turnOnPreview(page: Page) {
-  await page.goto('/#/data')
-  await expect(panel(page)).toHaveAttribute('data-checker-state', 'off')
-  await page.getByLabel('Turn on the rust checker preview on this device').check()
-  await expect(panel(page)).toHaveAttribute('data-checker-state', 'not-downloaded')
+  // The same address photo() opens, so the chosen task stays in place.
+  await page.goto('/#/field-scan?task=field%3Avisible-corrosion')
+  await expect(topSwitch(page).getByLabel(SWITCH)).not.toBeChecked()
+  await topSwitch(page).getByLabel(SWITCH).check()
+  await expect(topSwitch(page)).toHaveAttribute('data-on', 'true')
   await expect.poll(() => previewStored(page)).toBe(true)
 }
 
@@ -118,39 +123,40 @@ test('nothing under /fieldscan/ is requested on the landing page, town, labs or 
   )
 })
 
-const offer = (page: Page) => page.locator('[data-rust-checker-offer]')
-
-test('preview off: Field Scan offers only the switch, with no checker and no download', async ({ page, context }) => {
+test('preview off: Your data has no switch; Field Scan shows the switch at the top, with no checker and no download', async ({ page, context }) => {
   const seen = watchPackRequests(context)
   await page.goto('/#/data')
   await expect(panel(page)).toHaveAttribute('data-checker-state', 'off')
-  await expect(panel(page).locator('[data-checker-status]')).toHaveText('Preview off. Field Scan works fully without it.')
+  await expect(panel(page).locator('[data-checker-status]')).toHaveText('Off. Turn it on in Field Scan. Field Scan works fully without it.')
+  await expect(panel(page).getByRole('checkbox')).toHaveCount(0)
   await expect(panel(page).getByRole('button', { name: 'Remove the rust checker' })).toHaveCount(0)
+  // The switch is there as soon as Field Scan opens, before any photo.
+  await page.goto('/#/field-scan')
+  await expect(topSwitch(page).getByLabel(SWITCH)).not.toBeChecked()
   await photo(page)
   await expect(checker(page)).toHaveCount(0)
-  await expect(offer(page).getByLabel('Use the rust checker on this device (preview)')).not.toBeChecked()
   await expect(page.getByRole('button', { name: /Download the rust checker|Check this photo/ })).toHaveCount(0)
   await expect(page.getByText(/Possible corrosion/i)).toHaveCount(0)
   expect(seen).toEqual([])
 })
 
-test('the switch in Field Scan turns the preview on and off on this device, and downloads nothing by itself', async ({ page, context }) => {
+test('the Field Scan switch turns the preview on and off on this device, and downloads nothing by itself', async ({ page, context }) => {
   const seen = watchPackRequests(context)
   await photo(page)
-  await offer(page).getByLabel('Use the rust checker on this device (preview)').check()
+  await topSwitch(page).getByLabel(SWITCH).check()
+  // The checker appears under the photo straight away.
   await expect(checker(page).getByRole('button', { name: 'Download the rust checker (13.5 MB)' })).toBeVisible()
-  await expect(checker(page).getByLabel('Use the rust checker on this device (preview)')).toBeChecked()
   await expect.poll(() => previewStored(page)).toBe(true)
   await page.waitForTimeout(500)
   expect(seen).toEqual([])
   // Your data shows the same choice.
   await page.goto('/#/data')
   await expect(panel(page)).toHaveAttribute('data-checker-state', 'not-downloaded')
-  // Turning it off in Field Scan hides the checker again.
+  // Turning it off hides the checker again at once.
   await photo(page)
-  await checker(page).getByLabel('Use the rust checker on this device (preview)').uncheck()
+  await expect(checker(page)).toBeVisible()
+  await topSwitch(page).getByLabel(SWITCH).uncheck()
   await expect(checker(page)).toHaveCount(0)
-  await expect(offer(page).getByLabel('Use the rust checker on this device (preview)')).not.toBeChecked()
   await expect.poll(() => previewStored(page)).toBe(false)
   expect(seen).toEqual([])
 })
@@ -346,6 +352,8 @@ test('no axe violations and no sideways scroll at 390, 768 and 1366 wide, with r
   await photo(page)
   await scan('Field Scan, preview off')
   await turnOnPreview(page)
+  await scan('Field Scan, switch on')
+  await page.goto('/#/data')
   await scan('Your data, preview on', '[data-checker-state]')
   await page.locator('[data-checker-state] summary').click()
   await scan('Your data, sources open', '[data-checker-state]')

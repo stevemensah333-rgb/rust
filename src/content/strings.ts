@@ -473,8 +473,9 @@ export const strings = {
     title: 'Rust checker',
     previewTag: 'Preview',
     intro: 'An optional helper that looks for obvious rust in your photo. It is a learning tool, not an inspection. Your photo is checked on this device only and is never saved or sent.',
-    // The switch under the photo in Field Scan (also in Your data).
-    offerIntro: (mb: string) => `Want help spotting rust in this photo? Turn on the rust checker. Nothing downloads until you tap Download (${mb} MB), and then it works offline.`,
+    // The switch near the top of Field Scan (the only place to turn it on).
+    offerIntro: (mb: string) => `Want help spotting rust in your photos? Turn on the rust checker. Nothing downloads until you tap Download (${mb} MB), and then it works offline.`,
+    switchOnNext: 'It is on. Choose “I will add a photo too” below, add a photo, then tap Download.',
     fieldSwitch: 'Use the rust checker on this device (preview)',
     switchedOn: 'Rust checker turned on.',
     switchedOff: 'Rust checker turned off.',
@@ -516,9 +517,8 @@ export const strings = {
     panelTitle: 'Rust checker',
     panelBody:
       'An optional photo helper for Field Scan. It looks for obvious rust and gives one of three answers. It is an educational prototype: not an inspection or safety tool, and not professionally checked. It never changes notes, tasks or the six investigations.',
-    previewSwitch: 'Turn on the rust checker preview on this device',
     previewNote: 'This is a preview for testing. Field Scan works fully without it.',
-    statusOff: 'Preview off. Field Scan works fully without it.',
+    statusOff: 'Off. Turn it on in Field Scan. Field Scan works fully without it.',
     statusNone: 'Not downloaded. Add a photo in Field Scan, then tap Download.',
     statusStored: 'Installed on this device. Its files are checked again each time it starts.',
     statusDamaged: 'The rust checker files on this device are damaged or out of date. Remove them, then download it again in Field Scan.',

@@ -1,12 +1,11 @@
-// Your data → This device: the rust checker preview switch, its status and
-// its remove action (owner decisions, 25 Dec 2026). While the owner has not
-// approved the checker, the switch is the only way to see it. The download
-// itself happens in Field Scan, after a photo. This panel never runs the
-// model and never downloads anything.
+// Your data → This device: the rust checker's status, its remove action and
+// its sources (owner decisions, 25 Dec 2026). The preview switch is in Field
+// Scan (owner request, 2 Jan 2027), and the download happens there, after a
+// photo. This panel never runs the model and never downloads anything.
 import { useEffect, useId, useState } from 'react'
 import { strings } from '../../content/strings'
 import { checkerAccess } from '../../fieldscan/contract'
-import { type CheckerStatus, readCheckerStatus, removeCheckerPack, setCheckerPreview } from '../../fieldscan/packStore'
+import { type CheckerStatus, readCheckerStatus, removeCheckerPack } from '../../fieldscan/packStore'
 
 const t = strings.fieldScanChecker
 
@@ -26,14 +25,6 @@ export function CheckerPanel() {
     }
   }, [reload])
 
-  async function toggle(on: boolean) {
-    setMessage('')
-    // Show the choice at once, then save it and read the real state back.
-    setStatus((s) => (s ? { ...s, previewOn: on } : s))
-    await setCheckerPreview(on).catch(() => undefined)
-    setReload((n) => n + 1)
-  }
-
   async function remove() {
     await removeCheckerPack().catch(() => undefined)
     setMessage(t.removed)
@@ -48,14 +39,6 @@ export function CheckerPanel() {
     <div className="data-demo" data-checker-state={state} aria-labelledby={`${uid}-title`} role="group">
       <h3 id={`${uid}-title`}>{t.panelTitle}</h3>
       <p>{t.panelBody}</p>
-      {access !== 'public' && (
-        <>
-          <label className="data-demo-optin">
-            <input type="checkbox" checked={status?.previewOn ?? false} disabled={!status} onChange={(e) => void toggle(e.target.checked)} /> {t.previewSwitch}
-          </label>
-          <p className="coast-help">{t.previewNote}</p>
-        </>
-      )}
       <p className="coast-help" data-checker-status>
         {statusText}
       </p>

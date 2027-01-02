@@ -15,12 +15,10 @@ test('dist-single holds only the one HTML file, with no rust checker package', (
 test('from file://: the checker is unavailable with a plain message, and a manual note still saves', async ({ page }) => {
   const requests: string[] = []
   page.on('request', (r) => requests.push(r.url()))
-  await page.goto(`${url}#/data`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Your data' })).toBeVisible()
-  await page.getByLabel('Turn on the rust checker preview on this device').check()
-  await expect(page.locator('[data-checker-state]')).toHaveAttribute('data-checker-state', 'not-downloaded')
-  await page.waitForTimeout(300)
   await page.goto(`${url}#/field-scan`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Field Scan' })).toBeVisible()
+  await page.getByLabel('Use the rust checker on this device (preview)').check()
+  await expect(page.locator('[data-rust-checker-switch]')).toHaveAttribute('data-on', 'true')
   await page.getByLabel('I will add a photo too').check()
   await page.locator('.fs-photo input[type=file]').setInputFiles('e2e/fixtures/fieldscan/scene-480x360.jpg')
   await expect(page.locator('.fs-photo-frame img')).toBeVisible()

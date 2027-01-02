@@ -182,7 +182,8 @@ test('the rust checker is off unless its preview is turned on: no download, no r
   await page.getByLabel('I will add a photo too').check()
   await page.locator('.fs-photo input[type=file]').setInputFiles({ name: 'scene.jpg', mimeType: 'image/jpeg', buffer: readFileSync('e2e/fixtures/fieldscan/scene-480x360.jpg') })
   await expect(page.locator('.fs-photo-frame img')).toBeVisible()
-  // Off by default: no checker block, download, check button or result text.
+  // Off by default: only the switch, with no checker block, download, check button or result text.
+  await expect(page.getByLabel('Use the rust checker on this device (preview)')).not.toBeChecked()
   await expect(page.locator('[data-rust-checker]')).toHaveCount(0)
   await expect(page.getByText('Check this photo')).toHaveCount(0)
   await expect(page.getByText(/Possible corrosion|No obvious corrosion|Download the rust checker/)).toHaveCount(0)
